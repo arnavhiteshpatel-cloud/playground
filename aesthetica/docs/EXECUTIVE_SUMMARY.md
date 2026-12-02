@@ -44,7 +44,7 @@ tune on. The final round (v3) ended with **11 functions enabled, 10 limited and 
 | Refusals | Profiles never measured as frontal; closed eyes never used for scale; simulations refused even as JPEG or screenshot copies (151 of 151, no real photo refused among 1,359) |
 | Network isolation | The engine ran its self-test, a real analysis and a recompute inside the app's deny-network sandbox on GitHub's macOS machines |
 
-The engine test suite has 686 tests; the last recorded macOS CI engine run passed. The audits found and fixed,
+The engine test suite has 688 tests, all passing on the final code (Linux, same library versions as the Mac install). The final Swift code, including the SwiftUI app, compiles on macOS and its 137 core tests pass; the final commits could not be run on GitHub's Apple Silicon machines (no runner capacity), where the last runs passed. The audits found and fixed,
 among others: photos of different people being combined, a third-party library (MediaPipe) sending usage logs to
 Google, the score rising when a photo was darkened, re-encoded simulations being analysed as real photos, and JSON
 exports keeping landmark coordinates.

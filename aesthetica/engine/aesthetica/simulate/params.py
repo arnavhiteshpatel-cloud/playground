@@ -144,7 +144,7 @@ COMMON = (
           help="Corner of the mandatory SIMULATION badge (the badge itself cannot be disabled)."),
     Param("label_scale", "float", 1.0, 0.5, 2.5, help="Badge size multiplier."),
     Param("compare", "bool", False, help="Also write a side-by-side ORIGINAL | SIMULATION image (compare_path)."),
-    Param("max_side", "int", 2560, 512, 4096,
+    Param("max_side", "int", 2048, 512, 4096,
           help="Longest side of the output; larger photos are downscaled for the preview (original untouched)."),
     Param("seed", "int", 0, 0, 2**31 - 1, help="Variation seed for procedural textures (same seed = same output)."),
 )

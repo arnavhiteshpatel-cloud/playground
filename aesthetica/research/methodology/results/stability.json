@@ -1,0 +1,95 @@
+{
+ "note": "Models trained on neutral-front photos of the training folds, applied to held-out persons' other London photos. 3/4 views are ~45 deg yaw (outside the scoring gate of 20 deg); reported to show why the gate exists.",
+ "models": {
+  "c_elig_geometry_3d": {
+   "sf": {
+    "n": 100,
+    "r_same_person_vs_neutral_front": 0.7780506346087418,
+    "mean_abs_shift": 0.4480177090732681,
+    "mean_shift": -0.44364590718094776,
+    "rms_shift": 0.5796274166742776,
+    "r_vs_panel_z": 0.29665005421191987,
+    "r_neutral_front_vs_panel_z_same_people": 0.31223589810292207
+   },
+   "nl3": {
+    "n": 100,
+    "r_same_person_vs_neutral_front": 0.7216429083628153,
+    "mean_abs_shift": 0.7559157910106582,
+    "mean_shift": -0.7559157910106582,
+    "rms_shift": 0.8062217180523813,
+    "r_vs_panel_z": 0.26864377498945613,
+    "r_neutral_front_vs_panel_z_same_people": 0.31223589810292207
+   },
+   "nr3": {
+    "n": 100,
+    "r_same_person_vs_neutral_front": 0.7523882857123887,
+    "mean_abs_shift": 0.8038625236923491,
+    "mean_shift": -0.8038625236923491,
+    "rms_shift": 0.8492887525347974,
+    "r_vs_panel_z": 0.20350571091377495,
+    "r_neutral_front_vs_panel_z_same_people": 0.31223589810292207
+   }
+  },
+  "d_siglip_loose_pooled": {
+   "sf": {
+    "n": 100,
+    "r_same_person_vs_neutral_front": 0.8813110106808275,
+    "mean_abs_shift": 0.30073846061942244,
+    "mean_shift": 0.10298217866731901,
+    "rms_shift": 0.3896039233405484,
+    "r_vs_panel_z": 0.5852345222737866,
+    "r_neutral_front_vs_panel_z_same_people": 0.6004783359187048
+   },
+   "nl3": {
+    "n": 100,
+    "r_same_person_vs_neutral_front": 0.7542341394470463,
+    "mean_abs_shift": 0.4763030245149945,
+    "mean_shift": 0.18973993116237356,
+    "rms_shift": 0.5889351326476109,
+    "r_vs_panel_z": 0.5727086127482632,
+    "r_neutral_front_vs_panel_z_same_people": 0.6004783359187048
+   },
+   "nr3": {
+    "n": 100,
+    "r_same_person_vs_neutral_front": 0.7223649783971025,
+    "mean_abs_shift": 0.475678190276332,
+    "mean_shift": 0.14886078706604156,
+    "rms_shift": 0.6162084832057209,
+    "r_vs_panel_z": 0.5502474843622819,
+    "r_neutral_front_vs_panel_z_same_people": 0.6004783359187048
+   }
+  },
+  "e_hybrid_elig_siglip": {
+   "sf": {
+    "n": 100,
+    "r_same_person_vs_neutral_front": 0.8880186710136618,
+    "mean_abs_shift": 0.2877463729897778,
+    "mean_shift": 0.06774849399232505,
+    "rms_shift": 0.3733936178474278,
+    "r_vs_panel_z": 0.6027944134048444,
+    "r_neutral_front_vs_panel_z_same_people": 0.603682633707048
+   },
+   "nl3": {
+    "n": 100,
+    "r_same_person_vs_neutral_front": 0.6451943019894425,
+    "mean_abs_shift": 0.5241136979357879,
+    "mean_shift": -0.22302507016538667,
+    "rms_shift": 0.7341931009140236,
+    "r_vs_panel_z": 0.5147998566490367,
+    "r_neutral_front_vs_panel_z_same_people": 0.603682633707048
+   },
+   "nr3": {
+    "n": 100,
+    "r_same_person_vs_neutral_front": 0.5930123913325499,
+    "mean_abs_shift": 0.6096111159692305,
+    "mean_shift": -0.40208289410358544,
+    "rms_shift": 0.88477360212883,
+    "r_vs_panel_z": 0.4653619596141907,
+    "r_neutral_front_vs_panel_z_same_people": 0.603682633707048
+   }
+  }
+ },
+ "smiling_extra_sd_geometry": 0.5796274166742776,
+ "smiling_extra_sd_hybrid": 0.3733936178474278,
+ "smiling_extra_sd": 0.5796274166742776
+}

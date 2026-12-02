@@ -87,7 +87,6 @@ def draw_badge(rgb: np.ndarray, corner: str = "bottom_right", scale: float = 1.0
 
 
 def png_metadata(kind: str, params: dict, extra: Optional[dict] = None) -> dict[str, str]:
-    import datetime
     from .. import __version__
     md = {
         SIM_KEY: "true",
@@ -95,8 +94,9 @@ def png_metadata(kind: str, params: dict, extra: Optional[dict] = None) -> dict[
         "Aesthetica-Kind": kind,
         "Aesthetica-Parameters": json.dumps(params, sort_keys=True, separators=(",", ":")),
         "Software": f"Aesthetica engine {__version__} (aesthetica.simulate)",
-        "Creation Time": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
     }
+    # no timestamp in the PNG itself: identical inputs + parameters give byte-identical files (repeatability);
+    # the creation time is recorded in the JSON sidecar
     for k, v in (extra or {}).items():
         md[f"Aesthetica-{k}"] = v if isinstance(v, str) else json.dumps(v, sort_keys=True, separators=(",", ":"))
     return md

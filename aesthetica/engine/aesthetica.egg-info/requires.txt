@@ -11,3 +11,8 @@ scikit-learn>=1.4
 [dev]
 pytest>=8
 jsonschema>=4
+pypdf>=4
+matplotlib>=3.8
+
+[embeddings]
+onnxruntime>=1.17

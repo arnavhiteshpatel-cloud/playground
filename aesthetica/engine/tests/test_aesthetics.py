@@ -89,12 +89,11 @@ def synthetic_params(rng_seed=0) -> dict:
                            "by_sex": {"female": model(geo_cols), "male": model(geo_cols, False)},
                            "resid_sd": {"female": 0.9, "male": 0.95},
                            "heldout": {"female": ho(0.25), "male": ho(0.05)}},
-        "interpretable_model": {"shape_mode": "2d", "component_stats": stats, "columns": all_cols,
-                                "by_sex": {"female": model(all_cols), "male": model(all_cols, False)}},
+        "explanatory_model": {"shape_mode": "2d", "component_stats": stats, "columns": all_cols,
+                              "by_sex": {"female": model(all_cols), "male": model(all_cols, False)}},
         "appearance_model": {"alpha": 100.0, "intercept": 0.0, "coef": coef.tolist(), "male_indicator_coef": 0.0,
-                             "emb_mean": [0.0] * 768, "emb_sd": [1.0] * 768},
-        "hybrid": {"w_appearance": 0.8, "w_interpretable": 0.4, "intercept": 0.0,
-                   "resid_sd": {"female": 0.7, "male": 0.75}, "heldout": {"female": ho(0.45), "male": ho(0.35)}},
+                             "emb_mean": [0.0] * 768, "emb_sd": [1.0] * 768, "model_id": "siglip_b16_vision",
+                             "resid_sd": {"female": 0.7, "male": 0.75}, "heldout": {"female": ho(0.45), "male": ho(0.35)}},
         "n_faces": {"female": {"london": 48, "3dsk": 50}, "male": {"london": 52, "3dsk": 50}},
         "reference_z": {s: {"london": q.tolist(), "3dsk": q.tolist()} for s in ("female", "male")},
         "rater_band": {s: {"q10": {"intercept": 4.13, "slope": 0.40}, "q50": {"intercept": 5.0, "slope": 0.5},
@@ -103,7 +102,8 @@ def synthetic_params(rng_seed=0) -> dict:
                   "male": {}},
         "family_support": {"female": {f: "supported" for f in FAMILIES}, "male": {"typicality": "weak"}},
         "jitter": {"appearance_pred_sd": 0.1},
-        "stability": {"smiling_extra_sd": 0.3},
+        "conditions": {"smiling_sd": {"appearance": 0.3, "geometry": 0.5},
+                       "photo_domain_sd": {"appearance": 0.5, "geometry": 0.2}},
     }
 
 
@@ -229,7 +229,7 @@ def test_validity_gate_withholds_unvalidated_mode(reg):
     r = run(reg, sex="male")                    # synthetic male geometry model: held-out r CI lower bound 0.05
     assert r["overall"]["score"] is None and "held-out validity" in r["overall"]["withheld_reason"]
     assert r["components"], "qualitative components still returned"
-    r = run(reg, sex="male", emb=np.zeros(768))  # hybrid mode is validated for male faces
+    r = run(reg, sex="male", emb=np.zeros(768))  # appearance mode is validated for male faces
     assert r["overall"]["score"] is not None
 
 
@@ -300,24 +300,39 @@ def test_monotonic_typicality(reg):
     assert S.typicality(base[S.SHAPE_IDX, :2], ref) < 1e-4
 
 
+def _comp(r, cid):
+    return next(c for c in r["components"] if c["id"] == cid)
+
+
 def test_monotonic_skin_and_embedding(reg):
     sk = {"L_mid_sd": 1.0, "a_coarse_sd": 0.6, "b_coarse_sd": 0.8, "L_fine_sd": 0.5}
     P = synthetic_params()
     coef = np.asarray(P["appearance_model"]["coef"])
     e0 = np.zeros(768)
-    lo = run(reg, emb=e0, skin={**sk, "L_mid_sd": 1.6})["overall"]["estimate_z"]
-    hi = run(reg, emb=e0, skin=sk)["overall"]["estimate_z"]
-    assert hi > lo                                                   # less even skin -> lower
+    lo = run(reg, emb=e0, skin={**sk, "L_mid_sd": 1.6})
+    hi = run(reg, emb=e0, skin=sk)
+    # skin is explanatory in appearance mode: it moves its component, never the score
+    assert _comp(hi, "skin_evenness")["score"] > _comp(lo, "skin_evenness")["score"]
+    assert _comp(hi, "skin_evenness")["weight"] == 0.0
+    assert hi["overall"]["estimate_z"] == lo["overall"]["estimate_z"]
     zs = [run(reg, emb=e0 + t * coef / np.linalg.norm(coef) * 30, skin=sk)["overall"]["estimate_z"] for t in (-1, 0, 1)]
     assert zs[0] < zs[1] < zs[2]                                     # along the model direction -> higher
-    assert run(reg, emb=e0, skin=sk)["overall"]["model_mode"] == "hybrid"
+    assert hi["overall"]["model_mode"] == "appearance"
+
+
+def test_wrong_embedding_model_ignored(reg):
+    inp = make_input(emb=np.ones(768))
+    inp["aesthetic_features"]["appearance_model"] = "some_other_model"
+    r = assess(meas(), [inp], {"sex_presentation": "female", "_registry_dir": reg})
+    assert r["overall"]["model_mode"] == "geometry"
 
 
 def test_skin_tone_never_used(reg):
     sk = {"L_mid_sd": 1.0, "a_coarse_sd": 0.6, "b_coarse_sd": 0.8, "L_fine_sd": 0.5}
-    a = run(reg, emb=np.zeros(768), skin={**sk, "audit_mean_L": 30.0})["overall"]["estimate_z"]
-    b = run(reg, emb=np.zeros(768), skin={**sk, "audit_mean_L": 80.0})["overall"]["estimate_z"]
-    assert a == b
+    a = run(reg, emb=np.zeros(768), skin={**sk, "audit_mean_L": 30.0})
+    b = run(reg, emb=np.zeros(768), skin={**sk, "audit_mean_L": 80.0})
+    assert a["overall"]["estimate_z"] == b["overall"]["estimate_z"]
+    assert a["components"] == b["components"]
 
 
 def test_smiling_widens_interval(reg):
@@ -368,3 +383,33 @@ def test_committed_registry_runs():
         json.dumps(r)
     # appearance model dimension matches the embedding produced by aesthetics.appearance
     assert len(P["appearance_model"]["coef"]) == 768
+
+
+def test_strengths_always_reported_and_honest(reg):
+    # strongly distinctive shape -> every geometry component below the median; strengths still name the least
+    # unfavourable component, framed as relative, never as praise
+    base = canonical_landmarks()
+    L = base.copy()
+    nose_y = base[4, 1]
+    L[:, 1] = np.where(base[:, 1] > nose_y, nose_y + 1.25 * (base[:, 1] - nose_y), base[:, 1])
+    r = run(reg, landmarks=L, measurements=meas(lip=0.45))
+    assert r["strengths"], "strengths must never be empty when components exist"
+    s0 = r["strengths"][0]
+    assert s0["rank"] == 1 and s0["evidence_class"] == 2 and s0["confidence"] in ("low", "moderate")
+    if s0["contribution_points"] < 0.12:
+        assert s0["relative_strength"] and "Relatively strongest" in s0["title"]
+    comps_in_both = {s["component"] for s in r["strengths"]} & {w.get("component") for w in r["weaker_points"]}
+    assert not comps_in_both
+    good = run(reg)
+    assert good["strengths"] and all(s["rank"] for s in good["strengths"])
+
+
+def test_skin_not_attributed_to_person_under_noncomparable_photo(reg):
+    sk = {"L_mid_sd": 2.0, "a_coarse_sd": 0.6, "b_coarse_sd": 0.8, "L_fine_sd": 0.5}     # very uneven
+    ok = run(reg, emb=np.zeros(768), skin=sk)
+    assert any(w.get("component") == "skin_evenness" and w["category"] == "grooming" for w in ok["weaker_points"])
+    iss = [{"id": "light.harsh_side", "severity": "moderate", "detection": "measured"}]
+    bad = run(reg, emb=np.zeros(768), skin=sk, issues=iss)
+    sk_items = [w for w in bad["weaker_points"] if w.get("component") == "skin_evenness"]
+    assert sk_items and all(w["category"] == "photography" for w in sk_items)
+    assert not any(s.get("component") == "skin_evenness" for s in bad["strengths"])

@@ -1,0 +1,17 @@
+# aesthetica.simulate (Team 11, appearance simulation) - runtime requirements.
+# Core features need NO new packages beyond engine/pyproject.toml (all wheels exist for macOS arm64):
+mediapipe>=0.10.14          # hair / multiclass segmentation via aesthetica.segment, landmarks via aesthetica.detect
+opencv-python-headless>=4.9 # rasterising, remap/warps, filters (verified with 5.1.0)
+numpy>=1.26                 # verified with 2.5.5
+pillow>=10                  # PNG text-chunk metadata, badge text (FreeType default font; verified with 13.0.0)
+
+# OPTIONAL (not needed by any shipped default path):
+# onnxruntime>=1.17         # only for the optional LaMa inpainting backend (simulate/inpaint.py; verified 1.32.0 on
+#                           # Linux x86_64; macOS arm64 wheels include the CoreML execution provider). Used only by
+#                           # facial_hair clean_shaven with experimental_lama=true (fails the quality benchmark).
+#   model: models/optional/lama/lama_fp32.onnx  (208,044,816 bytes,
+#          sha256 1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6,
+#          https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx) - optional download, see
+#          research/simulation/MODELS.md for provenance and terms.
+# python_coreml_stable_diffusion (apple/ml-stable-diffusion, MIT) + Core ML SD-1.5 inpainting resources:
+#                           # designed-only, untested, disabled (simulate/sd_coreml.py); macOS arm64 only.

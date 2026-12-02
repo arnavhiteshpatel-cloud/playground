@@ -71,12 +71,88 @@ Runtime (4-core container, 1024 px image): `assess` ~1.0 s (lighting fit 0.3 s, 
 | exposure (`exposure.py`) | skin highlight/shadow clipping, skin L* and luminance quantiles, frame dynamic range, face-vs-background luminance (backlight, stops) | measured | exposure sweep (15 sources, -3..+2 stops): over-exposure flagged 0.07/0.60/0.87/0.87/1.00 at 0/+0.5/+1/+1.5/+2 stops; under 0.07/0.13/0.20/0.47/1.00 at 0/-1/-1.5/-2/-3 stops (dark skin is not called under-exposed unless the whole frame lacks highlights). Backlight: the skin-based face/background ratio is confounded by skin tone (London studio photos: r = -0.98 with skin L*), so the probe is the sclera when the eyes are open (London neutral-front: max 2.9 stops -> threshold 3.0), else skin with a 3.5-stop threshold and 'suspected'. Back-lit harness renders (key light behind the head, bright background): 5/6 flagged; front-lit with bright background: 0/2. |
 | lighting (`lighting.py`) | dominant light direction (Lambertian clamped-cosine fit on mesh normals + SH1 fit), L/R and top/bottom asymmetry (stops), shading contrast, directional fraction, overhead / from-below light, specular fraction, colour cast (sclera, else skin hue) | measured (direction, asymmetry, contrast); reliable_detection/suspected (cast) | lighting sweep (97 harness views, azimuth -75..75, elevation -30..60, yaw 0/+-25): **angular error median 12.4 deg, mean 12.6, p90 19.1, max 25.4** (SH1 linear: median 12.9, p90 22.8). By true elevation (yaw 0): -30: 18.8, -15: 14.5, 0: 9.6, 15: 7.8, 30: 9.4, 45: 11.0, 60: 14.2 deg. Estimated vs true azimuth slope 0.88, elevation slope 0.64 (compressed). L/R asymmetry vs azimuth Spearman 0.98; side-light issue raised for every view with |azimuth| >= 30 deg and none with |azimuth| <= 15 deg (matches the spec's +-0.58-stop rule); overhead-light issue at true elevation 60: 11/11, 45: 5/11, <= 30: 0; from-below at -30: 9/11, >= -15: 0. Excluding the beard zone from the fit reduced the median error from 13.5 to 12.1 deg (12 views). Colour sweep: strong cool and magenta tints flagged, mild tints not. Recalibrated on real studio photos (London neutral-front, n=102): harsh-contrast threshold 3.0 stops (London max 2.90), sclera neutral point = London median (a* 4.9, b* 2.9), cast threshold 10 (London max distance 9.2). |
 | expression (`expression.py`) | blendshape states + landmark geometry (eye aspect, lip gap, mouth-corner lift); 10 states with the regions/measurement tags each compromises | reliable_detection (blendshape + geometry agree) / suspected | thresholds set on 3DSK neutral (n=100; 93 % classified neutral, in-sample). **Held-out London set**: neutral photos 88 % neutral (smile false-positive 4.9 %); smiling photos: smile sensitivity 72.5 %, specificity 95.1 % (n=102+102). With the initial heuristic thresholds (before 3DSK calibration) London neutral was 76 % neutral. |
-| eye state (`eyes.py`) | per-eye open / closed / uncertain from two sources: the landmark model (eyeBlink blendshape + mesh eye aspect, same network) and pixel appearance (iris-vs-sclera Michelson contrast inside the landmark eye opening); asymmetric fusion (model 'closed' wins; model 'open' + appearance 'closed' = uncertain). Exposed as `report.expression["eye_state"]` for the core team's iris gating | reliable_detection when both sources agree, else suspected | eye-state sweep (harness closed eyes, 37 renders x 2 eyes, varied light; open eyes: 23 dev + 40 London + 20 3DSK faces x 2 eyes; each x {plain, tinted-lens overlay, low light + noise}): closed eyes reported **open** 0/74 plain, 1/74 low light, 7/74 tinted (25/74 'uncertain'); the model cues alone reported 27/74 tinted closed eyes as open. Open eyes reported closed 1/186, uncertain 2-4/186 per variant. In-sample thresholds; only one closed-eye identity. |
+| eye state (`eyes.py`) | per-eye open / closed / uncertain from two sources: the landmark model (eyeBlink blendshape + mesh eye aspect, same network) and pixel appearance (iris-vs-sclera Michelson contrast inside the landmark eye opening); asymmetric fusion (model 'closed' wins; model 'open' + appearance 'closed' = uncertain). Exposed as `report.expression["eye_state"]` and `aesthetica.quality.eyes.eye_state_for(img, face)` for the core team's iris gating | reliable_detection when both sources agree, else suspected | eye-state sweep (harness closed eyes, 37 renders x 2 eyes, varied light; open eyes: 23 dev + 40 London + 20 3DSK faces x 2 eyes; each x {plain, tinted-lens overlay, low light + noise}): closed eyes reported **open** 0/74 plain, 1/74 low light, 7/74 tinted (25/74 'uncertain'); the model cues alone reported 27/74 tinted closed eyes as open. Open eyes reported closed 1/186, uncertain 2-4/186 per variant. In-sample thresholds; only one closed-eye identity. |
 | occlusion (`occlusion.py`) | hair coverage of each upper-face region (both hair models), facial hair (beard/moustache), glasses/sunglasses ('other' class + bridge/rim edges), hands/objects (body_skin/clothes/other/background inside skin regions), image-border cropping per region, self-occlusion from mesh normals, ear visibility | reliable_detection / suspected; measured for cropping | glasses (34 dev faces, labels by eye): 6/6 detected (incl. 1/1 sunglasses classified as sunglasses), 0/28 false positives after threshold adjustment on the same images (in-sample; 5/6 and sunglasses-as-glasses before). Occluder sweep (3 harness + 3 dev sources; synthetic skin-coloured 'hand', dark 'phone' and striped 'fabric' occluders entering forehead / cheek / chin / eye regions at 30/60/90 % coverage): region-specific occlusion issue raised in 161/162 non-eye cases; estimated vs true coverage abs. error median 0.04 (p90 0.18). Over the eye only 39 % produce an eye-region object issue but 93 % produce an eye-related issue (mostly reported as glasses/sunglasses, since the accessory class is the same). Pasted hair texture is mostly not recognised as hair (median hair coverage 0.07) but is flagged as a foreign object (72 % flagged). At 0 % coverage, flags came only from real hair/stubble in the sources (2 dev faces with bangs, harness stubble). Self-occlusion (harness yaw sweep): 0 hidden at yaw 0, far cheek 0.07 / 0.29 / 0.57 / 0.93 hidden at 15 / 30 / 45 / 60 deg. |
+| plausibility (`plausibility.py`) | fraction of the visible face-skin blob covered by the landmark mesh (segmentation) | measured (issue: reliable_detection) | London: front 0.74-0.99, 3/4 0.65-0.83 (n=50) vs 0.05-0.48 for detections on profile photos (n=25; visual check: landmarker locked onto the ear) -> threshold 0.5; on the full evaluation subset 38/38 profile-image detections and 0 front/3-4 views flagged. |
 | view (`view.py`) | yaw/pitch/roll from CameraPose (or MediaPipe transform), view class, profile-not-visible, camera distance (when supplied) | measured / reliable_detection | relies on the geometry module's validation. |
-| integrity (`integrity.py`) | beauty/editing app in metadata, skin-smoothing indicator (relative measures), skin chroma (over/under-saturation), grayscale. **Geometric warp (liquify) detection: NOT implemented** (see below) | suspected (reliable_detection for metadata facts) | SMOOTHING_RESULTS Warp: two bent-background-line prototypes were tested on the warp sweep (3 harness views x 4 synthetic straight-line backgrounds x liquify-like radial warps at the jaw, 3/6/10 % of the warp radius) and on natural dev-face backgrounds: edge-chain version 0/36 warped flagged; LSD-chain version 3/12 at the strongest warp, 0/12 unwarped, but 28/34 dev faces with natural backgrounds flagged. Both are disabled: no warp issue is emitted (prototypes kept in `calibration/warp_experimental.py`). |
+| integrity (`integrity.py`) | beauty/editing app in metadata, skin-smoothing indicator (relative measures), skin chroma (over/under-saturation), grayscale. **Geometric warp (liquify) detection: NOT implemented** (see below) | suspected (reliable_detection for metadata facts) | Skin smoothing (relative measures: (A) skin band-pass texture vs eyebrow-hair texture at the same scale <= 0.12, or (B) skin vs non-skin noise/texture floor <= 0.6 when that floor is measurable; gated by sharpness). Retouch sweep (edge-preserving skin-only smoothing, strengths 0.35/0.7/1.0): harness 0/3, 3/3, 0/3 (strength 1.0 widens edges, the sharpness gate reports blur instead); dev faces 2/6, 3/6, 6/6; unfiltered harness 0/3, globally denoised 0/9 (dev: 1/6 unfiltered - generator-smooth skin, 1/18 denoised). **Real unfiltered studio photos: London 0/152 front views, 3DSK 2/100** (at threshold 0.15 it was 9/100). Because sensitivity is only moderate it is emitted as an **info note** (severity info, skin penalty 0.1), never as a warning. Warp: two bent-background-line prototypes were tested on the warp sweep (3 harness views x 4 synthetic straight-line backgrounds x liquify-like radial warps at the jaw, 3/6/10 % of the warp radius) and on natural dev-face backgrounds: edge-chain version 0/36 warped flagged; LSD-chain version 3/12 at the strongest warp, 0/12 unwarped, but 28/34 dev faces with natural backgrounds flagged. Both are disabled: no warp issue is emitted (prototypes kept in `calibration/warp_experimental.py`). |
 | segmentation (`segment/`) | 6 pixel classes, hair, 20+ mesh regions | reliable_detection (model) / landmark polygons | visual checks only (overlays); no pixel-accurate ground truth available for real faces. |
 
+
+## 3b. False-positive evaluation on real, unfiltered studio photos (London set + 3DSK)
+
+`calibration/real_eval.py` ran `io.load_image -> detect.detect_faces(tta=0) -> segment -> assess` over the
+documented CC BY 4.0 sets (results = metrics/issues only, stored in git-ignored `validation/out/quality_dev/real_eval/`;
+no images, landmarks or overlays are kept). CPU budget in the shared container forced a subset: all front views
+(London neutral 102, smiling 102; 3DSK 100) plus every 3rd identity of the four London 3/4 folders (136) and every 6th
+of the four profile folders (68). These sets were used to **recalibrate** several thresholds (marked in the YAML), so
+the rates below are in-sample for those detectors. Cell = % of images with >= 1 issue of that type (in brackets: with
+severity moderate or worse).
+
+| issue type | 3DSK front (neutral) (n=100, faces=100) | London front neutral (n=102, faces=102) | London front smiling (n=102, faces=102) | London 3/4 neutral (n=68, faces=68) | London 3/4 smiling (n=68, faces=68) | London profile (n=68, faces=38) |
+|---|---|---|---|---|---|---|
+| resolution.low_texture | 100% (0%) | 100% (0%) | 100% (0%) | 100% (0%) | 100% (0%) | 100% (74%) |
+| occlusion.hair.temples | 86% (67%) | 78% (63%) | 75% (50%) | 93% (79%) | 93% (78%) | 0 |
+| view.profile_not_visible | 100% (0%) | 100% (0%) | 100% (0%) | 0 | 0 | 61% (0%) |
+| occlusion.ears | 35% (20%) | 27% (14%) | 35% (16%) | 100% (9%) | 96% (9%) | 0 |
+| pose.yaw | 0 | 0 | 0 | 100% (100%) | 100% (100%) | 58% (58%) |
+| occlusion.self | 10% (10%) | 1% (1%) | 0 | 100% (100%) | 100% (100%) | 0 |
+| occlusion.hair.hairline_band | 6% (6%) | 18% (18%) | 15% (15%) | 37% (37%) | 38% (38%) | 0 |
+| exposure.over | 68% (68%) | 0 | 0 | 0 | 0 | 0 |
+| occlusion.cropped | 64% (9%) | 0 | 0 | 0 | 0 | 0 |
+| expression.broad_smile | 0 | 0 | 46% (46%) | 0 | 24% (24%) | 0 |
+| expression.smile | 1% (1%) | 5% (5%) | 26% (26%) | 0 | 32% (32%) | 0 |
+| pose.roll | 0 | 0 | 2% (0%) | 6% (0%) | 19% (0%) | 58% (0%) |
+| light.colour_cast | 36% (36%) | 0 | 1% (1%) | 1% (1%) | 0 | 0 |
+| face.implausible_landmarks | 0 | 0 | 0 | 0 | 0 | 100% (100%) |
+| expression.asymmetric | 1% (1%) | 2% (2%) | 1% (1%) | 15% (15%) | 31% (31%) | 0 |
+| expression.gaze_off | 1% (0%) | 2% (0%) | 2% (0%) | 15% (0%) | 25% (0%) | 0 |
+| occlusion.hair.forehead | 1% (1%) | 3% (3%) | 3% (3%) | 10% (10%) | 15% (15%) | 0 |
+| expression.open_mouth | 2% (2%) | 0 | 11% (11%) | 0 | 7% (7%) | 0 |
+| pose.pitch | 1% (1%) | 1% (1%) | 0 | 1% (1%) | 3% (3%) | 26% (26%) |
+| expression.frown | 1% (1%) | 1% (1%) | 2% (2%) | 3% (3%) | 4% (4%) | 0 |
+| colour.saturation | 8% (8%) | 0 | 0 | 0 | 0 | 0 |
+| expression.brow_raise | 1% (1%) | 3% (3%) | 1% (1%) | 1% (1%) | 1% (1%) | 0 |
+| occlusion.hair.brows | 0 | 2% (2%) | 1% (1%) | 0 | 3% (3%) | 0 |
+| occlusion.hair.eyes | 0 | 0 | 0 | 1% (1%) | 6% (6%) | 0 |
+| occlusion.facial_hair | 0 | 2% (2%) | 2% (2%) | 0 | 0 | 0 |
+| occlusion.object.cheeks | 0 | 0 | 0 | 3% (3%) | 3% (3%) | 0 |
+| expression.lips_pursed | 1% (1%) | 2% (2%) | 0 | 0 | 0 | 0 |
+| integrity.recompression | 0 | 3% (0%) | 0 | 0 | 0 | 0 |
+| light.backlit | 0 | 0 | 0 | 1% (1%) | 3% (3%) | 0 |
+| integrity.retouch | 2% (0%) | 0 | 0 | 0 | 0 | 0 |
+| light.overhead | 1% (1%) | 0 | 0 | 0 | 1% (1%) | 0 |
+| light.harsh_side | 1% (1%) | 0 | 0 | 1% (1%) | 0 | 0 |
+| light.from_below | 1% (1%) | 0 | 0 | 1% (1%) | 0 | 0 |
+| expression.eye_state_uncertain | 0 | 0 | 0 | 0 | 3% (3%) | 0 |
+| integrity.landmark_precision | 0 | 0 | 0 | 0 | 0 | 5% (0%) |
+| integrity.upscaling | 0 | 0 | 1% (1%) | 0 | 0 | 0 |
+| expression.squint | 0 | 0 | 0 | 0 | 1% (1%) | 0 |
+
+Reading the table:
+* Expected / true findings: `resolution.low_texture` (info: ~3 px/mm is below the 6 px/mm needed for pores),
+  `view.profile_not_visible` (info), hair over the temples (real: the temple region lies at the hairline for most
+  people), `pose.yaw` / self-occlusion on 3/4 views, smile states on smiling photos, `face.implausible_landmarks` on
+  profile photos (the landmarker returned a face on 38/68 profile images; every one of these covered < 50 % of the
+  visible face skin - in 3 visual spot checks it had locked onto the ear - so all mesh-based detectors are switched off
+  and every region is unusable).
+* 3DSK-specific findings are image properties, not detector errors: these commercial reference photos are high-key and
+  colour-graded (median 10 % of facial skin clipped, frame p99 luminance = 1.0, skin chroma C* median 34 vs 15 in London,
+  warm sclera a*/b* 9.5/9.2 vs 4.9/2.9), hence `exposure.over`, `light.colour_cast` and `colour.saturation`.
+  `occlusion.cropped.neck` = the 3DSK framing cuts the neck.
+* Recalibrated after the first pass (rates before -> after, London neutral front unless stated): backlight 43 % -> 0
+  (skin-based ratio replaced by a sclera probe; r = -0.98 between skin L* and the old ratio), harsh light 10 % -> 0
+  (threshold 3.0 stops = above the London maximum 2.90), colour cast 8 % -> 0 (sclera neutral point and threshold from
+  London), side light on 3/4 views 24-46 % -> 0-1 % (fitted azimuth instead of 2-D halves when |yaw| > 15), hair over the
+  far eye/brow on 3/4 views 64-91 % -> 1-6 % (far-side regions gated by self-occlusion), backlight on 3/4 views 6 % ->
+  1-3 % (brighter eye's sclera), 'light from below' on 3DSK 34 % -> see table (elevation verdicts need >= 1.2 stops of
+  shading and < 5 % clipped skin), skin smoothing on 3DSK 9 % -> 2 %.
+* Remaining false-positive-like rates on neutral fronts: expression states 1-5 % each (smile 5 % London / 1 % 3DSK),
+  ears 'not visible' 27-35 % (spot check of 5 flagged London crops: ears covered by hair or out of view - heuristic,
+  'suspected', importance 0.3), hairline band hair 6-18 % (mostly real fringes).
+* Eye state on real photos (all eyes open): front views 0 'closed' / 0 'uncertain' of 608 eyes (London neutral 204,
+  London smiling 204, 3DSK 200); 3/4 views 0 'closed', 2 'uncertain' of 272 eyes.
+* Smile detection on London smiling fronts: 72 % (smile 26 % + broad smile 46 %), open mouth 11 %.
 
 ## 4. Per-region reliability
 
@@ -98,7 +174,9 @@ Every value in the YAML is annotated `[calibrated]` (set from a sweep in this do
 `[literature]` (source named), `[spec]` (from the photography team's research/photography/ROBUSTNESS_SPEC_DRAFT.md,
 itself marked TBC there) or `[heuristic]` (engineering judgement, not yet validated). Expression thresholds were set
 on the 3DSK neutral set (99th percentile of each blendshape score, never below the spec's TBC value) and then
-evaluated once on the London set (held out from threshold setting).
+evaluated once on the London set (held out from threshold setting). In a later pass (§3b) London and 3DSK were used to
+recalibrate backlight, harsh-light, colour-cast, elevation-gating, smoothing, side-light and occlusion-gating rules, so
+they are no longer held out for those detectors (expression thresholds were not changed).
 
 ## 6. Known weaknesses (honest list)
 
@@ -174,9 +252,9 @@ evaluated once on the London set (held out from threshold setting).
    recompression,screenshot,upscaling,landmark_precision,retouch,edited}` (no `integrity.warp`: not implemented), `resolution.low`,
    `exposure.{over,under}`, `light.{harsh,harsh_side,overhead,from_below,under_eye_shadow,specular,colour_cast,
    backlit}`, `expression.{smile,broad_smile,open_mouth,lips_pursed,eyes_closed,squint,brow_raise,frown,asymmetric,
-   gaze_off}`, `occlusion.{hair,facial_hair,glasses,object,cropped,self,ears}`, `pose.{yaw,pitch,roll}`,
+   gaze_off,eye_state_uncertain}`, `occlusion.{hair,facial_hair,glasses,object,cropped,self,ears}`, `pose.{yaw,pitch,roll}`,
    `camera.close_distance`, `view.profile_not_visible`, `colour.{saturation,grayscale}`, `framing.{tight,
-   multiple_faces}`, `face.not_detected`. Mapping to the photography spec's catalogue (ROBUSTNESS_SPEC_DRAFT Part a):
+   multiple_faces}`, `face.{not_detected,implausible_landmarks}`. Mapping to the photography spec's catalogue (ROBUSTNESS_SPEC_DRAFT Part a):
    I01 camera.close_distance, I05-I07 pose.*, I08-I13 expression.*, I14-I16 occlusion.*, I17 resolution.low /
    integrity.landmark_precision, I18 integrity.blur/motion_blur, I19 integrity.compression, I20 integrity.upscaling,
    I21 integrity.noise, I22 exposure.*, I23 light.harsh*, I24 light.colour_cast, I25 integrity.retouch, I26

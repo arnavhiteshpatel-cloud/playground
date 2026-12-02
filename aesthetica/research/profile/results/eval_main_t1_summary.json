@@ -1,0 +1,3956 @@
+{
+ "tag": "main_t1",
+ "n_items": 134,
+ "groups": {
+  "background": {
+   "n": 12,
+   "facing_correct": 1.0,
+   "status": {
+    "analyzed": 12
+   },
+   "landmarks": {
+    "g": {
+     "median_mm": 1.1009482250599492,
+     "p90_mm": 1.1855503801098295,
+     "n": 12,
+     "missing": 0
+    },
+    "n": {
+     "median_mm": 0.4698510727283157,
+     "p90_mm": 1.314083652512303,
+     "n": 12,
+     "missing": 0
+    },
+    "prn": {
+     "median_mm": 0.11835531199395985,
+     "p90_mm": 0.7535651438052144,
+     "n": 12,
+     "missing": 0
+    },
+    "c": {
+     "median_mm": 1.010037454444505,
+     "p90_mm": 1.2151687670636184,
+     "n": 12,
+     "missing": 0
+    },
+    "sn": {
+     "median_mm": 0.5313206361125983,
+     "p90_mm": 0.9717705399936708,
+     "n": 12,
+     "missing": 0
+    },
+    "ls": {
+     "median_mm": 0.159712994207796,
+     "p90_mm": 0.6655958338695768,
+     "n": 12,
+     "missing": 0
+    },
+    "sto": {
+     "median_mm": 0.34354252874919333,
+     "p90_mm": 1.544128348327258,
+     "n": 12,
+     "missing": 0
+    },
+    "li": {
+     "median_mm": 0.681205245966861,
+     "p90_mm": 1.1351487875123523,
+     "n": 12,
+     "missing": 0
+    },
+    "sl": {
+     "median_mm": 0.9028459678906064,
+     "p90_mm": 1.1551946671768938,
+     "n": 12,
+     "missing": 0
+    },
+    "pg": {
+     "median_mm": 0.519937065491523,
+     "p90_mm": 0.6083129300679825,
+     "n": 12,
+     "missing": 0
+    },
+    "gn": {
+     "median_mm": 2.4794747664442838,
+     "p90_mm": 3.001718255660799,
+     "n": 12,
+     "missing": 0
+    },
+    "me": {
+     "median_mm": 4.365224347370681,
+     "p90_mm": 4.671717725857001,
+     "n": 12,
+     "missing": 0
+    },
+    "cer": {
+     "median_mm": 3.6072341511729435,
+     "p90_mm": 3.8288275603327726,
+     "n": 12,
+     "missing": 0
+    },
+    "nk": {
+     "median_mm": 9.258454637717506,
+     "p90_mm": 33.00833787777424,
+     "n": 12,
+     "missing": 0
+    }
+   },
+   "measures": {
+    "cervicomental_angle": {
+     "n": 12,
+     "mae": 2.9815650157122513,
+     "median_abs": 3.132720638842315,
+     "bias": 2.7993025884302063,
+     "p90_abs": 3.448232048402946,
+     "mean_sd": 1.7278142065162339,
+     "ci95_coverage": 0.9166666666666666
+    },
+    "chin_height_proportion": {
+     "n": 12,
+     "mae": 0.06479918511039029,
+     "median_abs": 0.06365612661081091,
+     "bias": -0.06479918511039029,
+     "p90_abs": 0.07115587479575311,
+     "mean_sd": 0.030895621414248328,
+     "ci95_coverage": 0.3333333333333333
+    },
+    "e_line_lower_lip_ratio": {
+     "n": 12,
+     "mae": 0.2943575692795419,
+     "median_abs": 0.20197148715039992,
+     "bias": 0.25334155660004226,
+     "p90_abs": 0.7272169366883223,
+     "mean_sd": 0.23898235424628347,
+     "ci95_coverage": 0.75
+    },
+    "e_line_upper_lip_ratio": {
+     "n": 12,
+     "mae": 0.19444627428321834,
+     "median_abs": 0.12773710554189677,
+     "bias": 0.08599161841155316,
+     "p90_abs": 0.5454466309434832,
+     "mean_sd": 0.27749362413176365,
+     "ci95_coverage": 0.9166666666666666
+    },
+    "facial_convexity_angle_deg": {
+     "n": 12,
+     "mae": 0.6808009493976996,
+     "median_abs": 0.7487882114382387,
+     "bias": 0.6808009493976996,
+     "p90_abs": 0.9642911398836816,
+     "mean_sd": 0.27201831616061567,
+     "ci95_coverage": 0.4166666666666667
+    },
+    "forehead_inclination_deg": {
+     "n": 12,
+     "mae": 0.9811408907996095,
+     "median_abs": 0.9106568797492329,
+     "bias": 0.9811408907996095,
+     "p90_abs": 1.2169233869518983,
+     "mean_sd": 3.0920452861980956,
+     "ci95_coverage": 1.0
+    },
+    "lower_face_proportion": {
+     "n": 12,
+     "mae": 0.02275173960666574,
+     "median_abs": 0.023886965050879228,
+     "bias": -0.02275173960666574,
+     "p90_abs": 0.02573187237548037,
+     "mean_sd": 0.012073500601552269,
+     "ci95_coverage": 0.3333333333333333
+    },
+    "lower_face_throat_angle_deg": {
+     "n": 12,
+     "mae": 0.6423151609004746,
+     "median_abs": 0.4066897236940079,
+     "bias": 0.020618755797522443,
+     "p90_abs": 1.261547189026561,
+     "mean_sd": 0.21524656158782876,
+     "ci95_coverage": 0.5833333333333334
+    },
+    "lower_third_lip_chin_ratio": {
+     "n": 12,
+     "mae": 0.06607698294384821,
+     "median_abs": 0.06275065593792567,
+     "bias": 0.06607698294384821,
+     "p90_abs": 0.08134432899766472,
+     "mean_sd": 0.04189296391147293,
+     "ci95_coverage": 0.9166666666666666
+    },
+    "lower_vertical_height_depth_ratio": {
+     "n": 12,
+     "mae": 0.023593742018410035,
+     "median_abs": 0.01860698338441852,
+     "bias": -0.003714345038521407,
+     "p90_abs": 0.046290560560143273,
+     "mean_sd": 0.007544905430317283,
+     "ci95_coverage": 0.4166666666666667
+    },
+    "mentolabial_angle_deg": {
+     "n": 12,
+     "mae": 1.0072025477341338,
+     "median_abs": 1.130019901585925,
+     "bias": -0.5789337321525588,
+     "p90_abs": 1.6311011435010472,
+     "mean_sd": 1.0241220644236921,
+     "ci95_coverage": 1.0
+    },
+    "nasal_dorsum_convexity_ratio": {
+     "n": 12,
+     "mae": 0.2947839978087822,
+     "median_abs": 0.21410285321811745,
+     "bias": 0.1513368319724356,
+     "p90_abs": 0.6404966947431421,
+     "mean_sd": 0.01690142302410459,
+     "ci95_coverage": 0.0
+    },
+    "nasal_height_proportion": {
+     "n": 12,
+     "mae": 0.015962254549319866,
+     "median_abs": 0.017085446408441646,
+     "bias": 0.015962254549319866,
+     "p90_abs": 0.019038360745997397,
+     "mean_sd": 0.013504088746383314,
+     "ci95_coverage": 1.0
+    },
+    "nasal_tip_projection_sn_ratio": {
+     "n": 12,
+     "mae": 0.00860757632393292,
+     "median_abs": 0.007419730808664704,
+     "bias": -0.0071150050536223685,
+     "p90_abs": 0.01701531886742798,
+     "mean_sd": 0.03677520019735481,
+     "ci95_coverage": 1.0
+    },
+    "nasofacial_angle_deg": {
+     "n": 12,
+     "mae": 0.4430868114473621,
+     "median_abs": 0.25765680865677076,
+     "bias": 0.39441370764468875,
+     "p90_abs": 1.1173807633345363,
+     "mean_sd": 0.5747005270556416,
+     "ci95_coverage": 0.8333333333333334
+    },
+    "nasofrontal_angle_deg": {
+     "n": 12,
+     "mae": 2.4966704352714806,
+     "median_abs": 2.3738331258134195,
+     "bias": -2.4966704352714806,
+     "p90_abs": 3.040836238166855,
+     "mean_sd": 0.7180937947898621,
+     "ci95_coverage": 0.08333333333333333
+    },
+    "nasolabial_angle_deg": {
+     "n": 12,
+     "mae": 1.0547392366377533,
+     "median_abs": 0.8685662348930876,
+     "bias": -0.9722919925504812,
+     "p90_abs": 2.0270198303313096,
+     "mean_sd": 0.5840684449225328,
+     "ci95_coverage": 0.5833333333333334
+    },
+    "nasomental_angle_deg": {
+     "n": 12,
+     "mae": 0.3883029569031085,
+     "median_abs": 0.3014007827148646,
+     "bias": 0.10540941880648329,
+     "p90_abs": 0.8632589362907965,
+     "mean_sd": 0.7540711812313985,
+     "ci95_coverage": 1.0
+    },
+    "s_line_lower_lip_ratio": {
+     "n": 12,
+     "mae": 0.482226646796925,
+     "median_abs": 0.49563464728413753,
+     "bias": 0.3917708599432547,
+     "p90_abs": 0.6197836127567915,
+     "mean_sd": 0.233447696079052,
+     "ci95_coverage": 0.5
+    },
+    "s_line_upper_lip_ratio": {
+     "n": 12,
+     "mae": 0.6039834097492517,
+     "median_abs": 0.6021270189943404,
+     "bias": 0.35975173335434313,
+     "p90_abs": 1.0072627920373667,
+     "mean_sd": 0.21086245024386366,
+     "ci95_coverage": 0.4166666666666667
+    },
+    "thirds_mid_to_lower_ratio": {
+     "n": 12,
+     "mae": 0.07898814327429744,
+     "median_abs": 0.08004210943646983,
+     "bias": 0.07898814327429744,
+     "p90_abs": 0.08943244379692435,
+     "mean_sd": 0.06702968773603384,
+     "ci95_coverage": 1.0
+    },
+    "total_facial_convexity_angle_deg": {
+     "n": 12,
+     "mae": 1.4354151859251634,
+     "median_abs": 1.4263296902961713,
+     "bias": 1.4354151859251634,
+     "p90_abs": 1.5525542959475758,
+     "mean_sd": 0.21889147728628025,
+     "ci95_coverage": 0.0
+    }
+   },
+   "pitch_err": {
+    "mae": 0.11315876339113173,
+    "bias": 0.06556758960328109,
+    "max_abs": 0.26969083452948484
+   },
+   "silhouette_err_px_median": 0.14151282288916986,
+   "silhouette_err_mm_median": 0.03716165713593429,
+   "by_x": {
+    "dark": {
+     "n": 2,
+     "lm_median_mm": 0.8034231384197004,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.6955615565315583,
+      "nasofrontal_angle_deg": 3.1434723662964643,
+      "nasolabial_angle_deg": 1.4729523508204565,
+      "mentolabial_angle_deg": 0.7796345246226508,
+      "nasomental_angle_deg": 0.5861885268496536,
+      "cervicomental_angle": 2.9463382042859934,
+      "e_line_upper_lip_ratio": 0.15291639547895652,
+      "e_line_lower_lip_ratio": 0.17305884502702318,
+      "lower_face_proportion": 0.025025860788152
+     },
+     "pitch_mae": 0.030042206482951528,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "white": {
+     "n": 2,
+     "lm_median_mm": 0.8614562088510054,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.8581993971330348,
+      "nasofrontal_angle_deg": 1.7163578069076664,
+      "nasolabial_angle_deg": 0.8617002894051566,
+      "mentolabial_angle_deg": 1.1503520111201766,
+      "nasomental_angle_deg": 0.12716214213324406,
+      "cervicomental_angle": 3.2819210519953117,
+      "e_line_upper_lip_ratio": 0.13730713628387914,
+      "e_line_lower_lip_ratio": 0.22156499684378295,
+      "lower_face_proportion": 0.023554491090004792
+     },
+     "pitch_mae": 0.1498552873993133,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "clutter1": {
+     "n": 2,
+     "lm_median_mm": 0.8610408270256781,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.5666411882624658,
+      "nasofrontal_angle_deg": 2.6315916120258294,
+      "nasolabial_angle_deg": 0.8270693320330906,
+      "mentolabial_angle_deg": 0.8847570576202344,
+      "nasomental_angle_deg": 0.37458019680757104,
+      "cervicomental_angle": 3.071407008059296,
+      "e_line_upper_lip_ratio": 0.32536396761499553,
+      "e_line_lower_lip_ratio": 0.25131717906195794,
+      "lower_face_proportion": 0.024043394143882346
+     },
+     "pitch_mae": 0.10941077296111135,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "clutter2": {
+     "n": 2,
+     "lm_median_mm": 0.8205677050611364,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.60511009438477,
+      "nasofrontal_angle_deg": 2.67657197278551,
+      "nasolabial_angle_deg": 1.3568316436686843,
+      "mentolabial_angle_deg": 1.0341015944340057,
+      "nasomental_angle_deg": 0.2600257067081202,
+      "cervicomental_angle": 2.9983615965702626,
+      "e_line_upper_lip_ratio": 0.36158902560373374,
+      "e_line_lower_lip_ratio": 0.41688624875970204,
+      "lower_face_proportion": 0.02353269998842772
+     },
+     "pitch_mae": 0.14218439806167638,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "clutter3": {
+     "n": 2,
+     "lm_median_mm": 0.9426486200630633,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.6926999261849289,
+      "nasofrontal_angle_deg": 2.6838817673261985,
+      "nasolabial_angle_deg": 0.8110362588831421,
+      "mentolabial_angle_deg": 1.0643501970218097,
+      "nasomental_angle_deg": 0.13797214097219523,
+      "cervicomental_angle": 2.0668805523074525,
+      "e_line_upper_lip_ratio": 0.15777858654308652,
+      "e_line_lower_lip_ratio": 0.4356959256464088,
+      "lower_face_proportion": 0.02448745090734694
+     },
+     "pitch_mae": 0.09045782602788943,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "skin_like": {
+     "n": 2,
+     "lm_median_mm": 1.0874256218015277,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.66659353388944,
+      "nasofrontal_angle_deg": 2.128147086287214,
+      "nasolabial_angle_deg": 0.998845545015989,
+      "mentolabial_angle_deg": 1.130019901585925,
+      "nasomental_angle_deg": 0.843889027947867,
+      "cervicomental_angle": 3.5244816810551924,
+      "e_line_upper_lip_ratio": 0.031722534174658534,
+      "e_line_lower_lip_ratio": 0.26762222033837624,
+      "lower_face_proportion": 0.015866540722180633
+     },
+     "pitch_mae": 0.1570020894138484,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    }
+   }
+  },
+  "distance": {
+   "n": 12,
+   "facing_correct": 1.0,
+   "status": {
+    "analyzed": 12
+   },
+   "landmarks": {
+    "g": {
+     "median_mm": 1.4728785821644363,
+     "p90_mm": 3.081243634509661,
+     "n": 12,
+     "missing": 0
+    },
+    "n": {
+     "median_mm": 0.4207933846015031,
+     "p90_mm": 1.474042393102058,
+     "n": 12,
+     "missing": 0
+    },
+    "prn": {
+     "median_mm": 0.2927878194236584,
+     "p90_mm": 0.7781314107212944,
+     "n": 12,
+     "missing": 0
+    },
+    "c": {
+     "median_mm": 0.9287139025996485,
+     "p90_mm": 1.3352733300045412,
+     "n": 12,
+     "missing": 0
+    },
+    "sn": {
+     "median_mm": 0.4604375456647398,
+     "p90_mm": 0.7547754690781647,
+     "n": 12,
+     "missing": 0
+    },
+    "ls": {
+     "median_mm": 0.22704163625715001,
+     "p90_mm": 0.44908295996406317,
+     "n": 12,
+     "missing": 0
+    },
+    "sto": {
+     "median_mm": 0.4862113999811367,
+     "p90_mm": 1.7635833314796154,
+     "n": 12,
+     "missing": 0
+    },
+    "li": {
+     "median_mm": 0.5052087982829316,
+     "p90_mm": 1.0004557239298015,
+     "n": 12,
+     "missing": 0
+    },
+    "sl": {
+     "median_mm": 0.8666932749471554,
+     "p90_mm": 3.347562699110711,
+     "n": 12,
+     "missing": 0
+    },
+    "pg": {
+     "median_mm": 0.46123602825942883,
+     "p90_mm": 1.0341730335999264,
+     "n": 12,
+     "missing": 0
+    },
+    "gn": {
+     "median_mm": 1.5377710801603677,
+     "p90_mm": 2.9255656094892517,
+     "n": 12,
+     "missing": 0
+    },
+    "me": {
+     "median_mm": 4.20089850234795,
+     "p90_mm": 4.448080602904389,
+     "n": 12,
+     "missing": 0
+    },
+    "cer": {
+     "median_mm": 2.343734104792844,
+     "p90_mm": 3.5324075530098327,
+     "n": 12,
+     "missing": 0
+    },
+    "nk": {
+     "median_mm": 6.210307290490515,
+     "p90_mm": 9.547300214826427,
+     "n": 12,
+     "missing": 0
+    }
+   },
+   "measures": {
+    "cervicomental_angle": {
+     "n": 12,
+     "mae": 2.7378478991938784,
+     "median_abs": 3.003020324317461,
+     "bias": 2.7378478991938784,
+     "p90_abs": 3.3078439502526664,
+     "mean_sd": 1.5988589886525801,
+     "ci95_coverage": 0.8333333333333334
+    },
+    "chin_height_proportion": {
+     "n": 12,
+     "mae": 0.06997429173829843,
+     "median_abs": 0.06142535369250157,
+     "bias": -0.06997429173829843,
+     "p90_abs": 0.09709732472717393,
+     "mean_sd": 0.028884295461135422,
+     "ci95_coverage": 0.25
+    },
+    "e_line_lower_lip_ratio": {
+     "n": 12,
+     "mae": 0.3283501130528399,
+     "median_abs": 0.3687937201221265,
+     "bias": 0.2285584772006176,
+     "p90_abs": 0.5469647144929715,
+     "mean_sd": 0.2789726323253031,
+     "ci95_coverage": 0.75
+    },
+    "e_line_upper_lip_ratio": {
+     "n": 12,
+     "mae": 0.25072453057480226,
+     "median_abs": 0.1900468829092281,
+     "bias": 0.24167691215187803,
+     "p90_abs": 0.5170291779619299,
+     "mean_sd": 0.3298787732898578,
+     "ci95_coverage": 1.0
+    },
+    "facial_convexity_angle_deg": {
+     "n": 12,
+     "mae": 1.1102939248909014,
+     "median_abs": 0.9891581861840564,
+     "bias": 1.0716062862395717,
+     "p90_abs": 2.220089051967105,
+     "mean_sd": 0.27936339214015243,
+     "ci95_coverage": 0.3333333333333333
+    },
+    "forehead_inclination_deg": {
+     "n": 12,
+     "mae": 1.028870273713797,
+     "median_abs": 0.9312527541837365,
+     "bias": -0.40873965684749575,
+     "p90_abs": 1.6404961294899525,
+     "mean_sd": 3.079794281553802,
+     "ci95_coverage": 1.0
+    },
+    "lower_face_proportion": {
+     "n": 12,
+     "mae": 0.02475868810803607,
+     "median_abs": 0.02371455743978662,
+     "bias": -0.02475868810803607,
+     "p90_abs": 0.03122310590403007,
+     "mean_sd": 0.011514715146030585,
+     "ci95_coverage": 0.4166666666666667
+    },
+    "lower_face_throat_angle_deg": {
+     "n": 12,
+     "mae": 0.7406467067965453,
+     "median_abs": 0.5990587709532136,
+     "bias": 0.32220111185138595,
+     "p90_abs": 1.5909717073970884,
+     "mean_sd": 0.20603935932898865,
+     "ci95_coverage": 0.3333333333333333
+    },
+    "lower_third_lip_chin_ratio": {
+     "n": 12,
+     "mae": 0.0717985057862058,
+     "median_abs": 0.06134510898028067,
+     "bias": 0.0717985057862058,
+     "p90_abs": 0.10439038630180442,
+     "mean_sd": 0.03950051257726448,
+     "ci95_coverage": 0.8333333333333334
+    },
+    "lower_vertical_height_depth_ratio": {
+     "n": 12,
+     "mae": 0.03381533734061965,
+     "median_abs": 0.03354462234160854,
+     "bias": -0.026265734745319874,
+     "p90_abs": 0.056995764734185585,
+     "mean_sd": 0.006975143717281322,
+     "ci95_coverage": 0.25
+    },
+    "mentolabial_angle_deg": {
+     "n": 12,
+     "mae": 1.3094267662084107,
+     "median_abs": 1.3327682474596685,
+     "bias": 1.0221811614705867,
+     "p90_abs": 1.906889975970691,
+     "mean_sd": 1.0096583279971938,
+     "ci95_coverage": 0.6666666666666666
+    },
+    "nasal_dorsum_convexity_ratio": {
+     "n": 12,
+     "mae": 0.332927468837241,
+     "median_abs": 0.2861103849658384,
+     "bias": -0.2251065036678234,
+     "p90_abs": 0.4865824543961744,
+     "mean_sd": 0.014302833475901567,
+     "ci95_coverage": 0.0
+    },
+    "nasal_height_proportion": {
+     "n": 12,
+     "mae": 0.01843774464096494,
+     "median_abs": 0.0176227271450545,
+     "bias": 0.01843774464096494,
+     "p90_abs": 0.024525159800569823,
+     "mean_sd": 0.013072363719133956,
+     "ci95_coverage": 0.9166666666666666
+    },
+    "nasal_tip_projection_sn_ratio": {
+     "n": 12,
+     "mae": 0.007935483406841535,
+     "median_abs": 0.004457009429594788,
+     "bias": -0.005843585226432403,
+     "p90_abs": 0.017879104785109862,
+     "mean_sd": 0.03594341342959722,
+     "ci95_coverage": 1.0
+    },
+    "nasofacial_angle_deg": {
+     "n": 12,
+     "mae": 0.37929968073428216,
+     "median_abs": 0.2735627690235365,
+     "bias": 0.35566923496700653,
+     "p90_abs": 0.699102295995468,
+     "mean_sd": 0.5178792260928528,
+     "ci95_coverage": 1.0
+    },
+    "nasofrontal_angle_deg": {
+     "n": 12,
+     "mae": 3.5027845397267945,
+     "median_abs": 3.105427271736559,
+     "bias": -3.4129591819974032,
+     "p90_abs": 7.352332848682946,
+     "mean_sd": 0.7707460649626333,
+     "ci95_coverage": 0.3333333333333333
+    },
+    "nasolabial_angle_deg": {
+     "n": 12,
+     "mae": 0.6237962359394006,
+     "median_abs": 0.6264174598287795,
+     "bias": -0.5850633371640429,
+     "p90_abs": 1.3423818815482067,
+     "mean_sd": 0.40908807203327857,
+     "ci95_coverage": 0.5833333333333334
+    },
+    "nasomental_angle_deg": {
+     "n": 12,
+     "mae": 0.5421188990679676,
+     "median_abs": 0.29576968413176985,
+     "bias": 0.4046557440256085,
+     "p90_abs": 1.3210206886952678,
+     "mean_sd": 0.7628277108899112,
+     "ci95_coverage": 0.9166666666666666
+    },
+    "s_line_lower_lip_ratio": {
+     "n": 12,
+     "mae": 0.3561343698468253,
+     "median_abs": 0.292247188581757,
+     "bias": 0.01790916294873816,
+     "p90_abs": 0.6629123688622752,
+     "mean_sd": 0.2787629327892271,
+     "ci95_coverage": 0.8333333333333334
+    },
+    "s_line_upper_lip_ratio": {
+     "n": 12,
+     "mae": 0.4287109158663496,
+     "median_abs": 0.3494892994070218,
+     "bias": -0.03735513234333739,
+     "p90_abs": 1.1241930207185737,
+     "mean_sd": 0.262307907710253,
+     "ci95_coverage": 0.6666666666666666
+    },
+    "thirds_mid_to_lower_ratio": {
+     "n": 12,
+     "mae": 0.09308997509763932,
+     "median_abs": 0.09165531857980136,
+     "bias": 0.09308997509763932,
+     "p90_abs": 0.10207959663433322,
+     "mean_sd": 0.06398455988329257,
+     "ci95_coverage": 0.9166666666666666
+    },
+    "total_facial_convexity_angle_deg": {
+     "n": 12,
+     "mae": 2.0742591709050964,
+     "median_abs": 1.597250385178583,
+     "bias": 2.0742591709050964,
+     "p90_abs": 3.8332599855285796,
+     "mean_sd": 0.2349105816740696,
+     "ci95_coverage": 0.0
+    }
+   },
+   "pitch_err": {
+    "mae": 0.8749514135409843,
+    "bias": -0.8379989543513439,
+    "max_abs": 1.806223415301003
+   },
+   "silhouette_err_px_median": 0.12943906772828212,
+   "silhouette_err_mm_median": 0.03376561262018672,
+   "by_x": {
+    "0.3": {
+     "n": 2,
+     "lm_median_mm": 1.4758865876099778,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 2.3455887819983587,
+      "nasofrontal_angle_deg": 7.775164904584145,
+      "nasolabial_angle_deg": 1.209826984006952,
+      "mentolabial_angle_deg": 2.4299565648158534,
+      "nasomental_angle_deg": 1.4363835047503102,
+      "cervicomental_angle": 1.3159814623637374,
+      "e_line_upper_lip_ratio": 0.0838612814549613,
+      "e_line_lower_lip_ratio": 0.5622821003812746,
+      "lower_face_proportion": 0.027645183296983178
+     },
+     "pitch_mae": 1.0556990852414057,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "0.8": {
+     "n": 2,
+     "lm_median_mm": 0.496892867552879,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 1.3226123457799872,
+      "nasofrontal_angle_deg": 3.105427271736559,
+      "nasolabial_angle_deg": 0.7242801738295626,
+      "mentolabial_angle_deg": 0.5926189673656665,
+      "nasomental_angle_deg": 0.29576968413176985,
+      "cervicomental_angle": 3.0861306908358586,
+      "e_line_upper_lip_ratio": 0.2899763801755153,
+      "e_line_lower_lip_ratio": 0.358953293574821,
+      "lower_face_proportion": 0.024471124623857587
+     },
+     "pitch_mae": 0.8141220826395761,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "1.2": {
+     "n": 2,
+     "lm_median_mm": 0.537637450980369,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.746911598154469,
+      "nasofrontal_angle_deg": 3.1531234930683496,
+      "nasolabial_angle_deg": 0.3137686420709116,
+      "mentolabial_angle_deg": 0.6469276299452389,
+      "nasomental_angle_deg": 0.39572237926603293,
+      "cervicomental_angle": 2.914338286448441,
+      "e_line_upper_lip_ratio": 0.11685400094307408,
+      "e_line_lower_lip_ratio": 0.03826219691197119,
+      "lower_face_proportion": 0.027462435841517363
+     },
+     "pitch_mae": 0.9196892378953392,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "2.0": {
+     "n": 2,
+     "lm_median_mm": 0.47523126411461203,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.2884954003298503,
+      "nasofrontal_angle_deg": 0.7971676353732136,
+      "nasolabial_angle_deg": 0.23827911092189424,
+      "mentolabial_angle_deg": 1.5711915900970865,
+      "nasomental_angle_deg": 0.16255849452129212,
+      "cervicomental_angle": 2.85768678259916,
+      "e_line_upper_lip_ratio": 0.22914801592643474,
+      "e_line_lower_lip_ratio": 0.3748020948466495,
+      "lower_face_proportion": 0.02109058491654009
+     },
+     "pitch_mae": 0.739939522451619,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "3.0": {
+     "n": 2,
+     "lm_median_mm": 0.5505022770073151,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.0603949110096238,
+      "nasofrontal_angle_deg": 0.8147239551529282,
+      "nasolabial_angle_deg": 0.1587170535955238,
+      "mentolabial_angle_deg": 1.1850851695393487,
+      "nasomental_angle_deg": 0.12787505427061774,
+      "cervicomental_angle": 3.037678198751337,
+      "e_line_upper_lip_ratio": 0.2669303368934459,
+      "e_line_lower_lip_ratio": 0.09127470993181586,
+      "lower_face_proportion": 0.02145866582246253
+     },
+     "pitch_mae": 0.7923041674245921,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "0.45": {
+     "n": 2,
+     "lm_median_mm": 1.0737466740951116,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 1.8977605120731198,
+      "nasofrontal_angle_deg": 5.371099978445571,
+      "nasolabial_angle_deg": 1.0979054512115596,
+      "mentolabial_angle_deg": 1.43078067548727,
+      "nasomental_angle_deg": 0.8344042774677831,
+      "cervicomental_angle": 3.215271974164736,
+      "e_line_upper_lip_ratio": 0.5175771680553822,
+      "e_line_lower_lip_ratio": 0.5445262826705073,
+      "lower_face_proportion": 0.026424134146855682
+     },
+     "pitch_mae": 0.9279543855933741,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    }
+   }
+  },
+  "lighting": {
+   "n": 12,
+   "facing_correct": 1.0,
+   "status": {
+    "analyzed": 12
+   },
+   "landmarks": {
+    "g": {
+     "median_mm": 1.1382075823396214,
+     "p90_mm": 1.2203386169481554,
+     "n": 12,
+     "missing": 0
+    },
+    "n": {
+     "median_mm": 0.4509637884970058,
+     "p90_mm": 0.8517152891260205,
+     "n": 12,
+     "missing": 0
+    },
+    "prn": {
+     "median_mm": 0.1698501670373253,
+     "p90_mm": 0.43523711496980916,
+     "n": 12,
+     "missing": 0
+    },
+    "c": {
+     "median_mm": 0.9939659382996422,
+     "p90_mm": 1.391255080450962,
+     "n": 12,
+     "missing": 0
+    },
+    "sn": {
+     "median_mm": 0.5361615098739925,
+     "p90_mm": 0.921445554408144,
+     "n": 12,
+     "missing": 0
+    },
+    "ls": {
+     "median_mm": 0.22338652246145657,
+     "p90_mm": 0.30161862080247315,
+     "n": 12,
+     "missing": 0
+    },
+    "sto": {
+     "median_mm": 0.3573380270073465,
+     "p90_mm": 1.504062730463303,
+     "n": 12,
+     "missing": 0
+    },
+    "li": {
+     "median_mm": 0.5541202847374506,
+     "p90_mm": 0.878677554549193,
+     "n": 12,
+     "missing": 0
+    },
+    "sl": {
+     "median_mm": 0.9356307790721737,
+     "p90_mm": 6.84325900190525,
+     "n": 12,
+     "missing": 0
+    },
+    "pg": {
+     "median_mm": 0.5670945062144642,
+     "p90_mm": 0.6624671737576993,
+     "n": 12,
+     "missing": 0
+    },
+    "gn": {
+     "median_mm": 1.6280247311858445,
+     "p90_mm": 3.632720497703153,
+     "n": 12,
+     "missing": 0
+    },
+    "me": {
+     "median_mm": 4.089873601792794,
+     "p90_mm": 6.7221736461340145,
+     "n": 12,
+     "missing": 0
+    },
+    "cer": {
+     "median_mm": 2.0948363848112797,
+     "p90_mm": 3.7960035545392095,
+     "n": 12,
+     "missing": 0
+    },
+    "nk": {
+     "median_mm": 8.44932265207262,
+     "p90_mm": 9.793980593324067,
+     "n": 12,
+     "missing": 0
+    }
+   },
+   "measures": {
+    "cervicomental_angle": {
+     "n": 12,
+     "mae": 3.2181798821042826,
+     "median_abs": 2.9828020350530977,
+     "bias": 3.2181798821042826,
+     "p90_abs": 4.733682660946494,
+     "mean_sd": 1.5682250484430558,
+     "ci95_coverage": 0.6666666666666666
+    },
+    "chin_height_proportion": {
+     "n": 12,
+     "mae": 0.08718912073523903,
+     "median_abs": 0.061382270826226826,
+     "bias": -0.08718912073523903,
+     "p90_abs": 0.20225508385670113,
+     "mean_sd": 0.02974143977981473,
+     "ci95_coverage": 0.25
+    },
+    "e_line_lower_lip_ratio": {
+     "n": 12,
+     "mae": 0.2049140050947602,
+     "median_abs": 0.18327477409472648,
+     "bias": 0.17830705114984235,
+     "p90_abs": 0.48758481367296863,
+     "mean_sd": 0.23075687811901535,
+     "ci95_coverage": 0.8333333333333334
+    },
+    "e_line_upper_lip_ratio": {
+     "n": 12,
+     "mae": 0.16242311669767448,
+     "median_abs": 0.1273538920250239,
+     "bias": 0.1408762829526049,
+     "p90_abs": 0.4610965052214085,
+     "mean_sd": 0.26467818487219913,
+     "ci95_coverage": 0.9166666666666666
+    },
+    "facial_convexity_angle_deg": {
+     "n": 12,
+     "mae": 0.6029826282101899,
+     "median_abs": 0.6138643167763149,
+     "bias": 0.6029826282101899,
+     "p90_abs": 1.0081591789488613,
+     "mean_sd": 0.2564710417831852,
+     "ci95_coverage": 0.4166666666666667
+    },
+    "forehead_inclination_deg": {
+     "n": 12,
+     "mae": 1.1436614182566147,
+     "median_abs": 0.8636204479943093,
+     "bias": 1.0987583019189773,
+     "p90_abs": 1.0668932152799122,
+     "mean_sd": 3.105084213862231,
+     "ci95_coverage": 1.0
+    },
+    "lower_face_proportion": {
+     "n": 12,
+     "mae": 0.024726477481896197,
+     "median_abs": 0.023524903859377333,
+     "bias": -0.024726477481896197,
+     "p90_abs": 0.027982426477379443,
+     "mean_sd": 0.011499402442494241,
+     "ci95_coverage": 0.5
+    },
+    "lower_face_throat_angle_deg": {
+     "n": 12,
+     "mae": 0.918063572959594,
+     "median_abs": 1.0363067833693833,
+     "bias": 0.14883158179677025,
+     "p90_abs": 1.447412963807885,
+     "mean_sd": 0.21408073660031343,
+     "ci95_coverage": 0.4166666666666667
+    },
+    "lower_third_lip_chin_ratio": {
+     "n": 12,
+     "mae": 0.08892128656441185,
+     "median_abs": 0.06595170585556931,
+     "bias": 0.08892128656441185,
+     "p90_abs": 0.18013278645498085,
+     "mean_sd": 0.04069527732266582,
+     "ci95_coverage": 0.8333333333333334
+    },
+    "lower_vertical_height_depth_ratio": {
+     "n": 12,
+     "mae": 0.03318426552673842,
+     "median_abs": 0.035901878454169533,
+     "bias": -0.013041700066648398,
+     "p90_abs": 0.060464847617575604,
+     "mean_sd": 0.007300677613948296,
+     "ci95_coverage": 0.25
+    },
+    "mentolabial_angle_deg": {
+     "n": 12,
+     "mae": 3.195440166937471,
+     "median_abs": 0.5808013254812607,
+     "bias": -2.6688012310641063,
+     "p90_abs": 10.808826041661026,
+     "mean_sd": 1.1317704425069466,
+     "ci95_coverage": 0.8333333333333334
+    },
+    "nasal_dorsum_convexity_ratio": {
+     "n": 12,
+     "mae": 0.22256001674259562,
+     "median_abs": 0.0955032247077271,
+     "bias": -0.10058348709653882,
+     "p90_abs": 0.6413230780488334,
+     "mean_sd": 0.013332039586393162,
+     "ci95_coverage": 0.25
+    },
+    "nasal_height_proportion": {
+     "n": 12,
+     "mae": 0.01825766198129795,
+     "median_abs": 0.01710870258696276,
+     "bias": 0.01825766198129795,
+     "p90_abs": 0.02159463636828687,
+     "mean_sd": 0.013019873672568282,
+     "ci95_coverage": 0.8333333333333334
+    },
+    "nasal_tip_projection_sn_ratio": {
+     "n": 12,
+     "mae": 0.010519183812824318,
+     "median_abs": 0.012381955490245372,
+     "bias": -0.01020031335687506,
+     "p90_abs": 0.01954350427773928,
+     "mean_sd": 0.03584265844157537,
+     "ci95_coverage": 1.0
+    },
+    "nasofacial_angle_deg": {
+     "n": 12,
+     "mae": 0.21905171549593216,
+     "median_abs": 0.19263266736811424,
+     "bias": 0.2025085937036121,
+     "p90_abs": 0.3920399730807084,
+     "mean_sd": 0.5579490542901696,
+     "ci95_coverage": 1.0
+    },
+    "nasofrontal_angle_deg": {
+     "n": 12,
+     "mae": 2.6811209321265608,
+     "median_abs": 2.567871985873211,
+     "bias": -2.6811209321265608,
+     "p90_abs": 3.695383805693263,
+     "mean_sd": 0.7525324478544347,
+     "ci95_coverage": 0.08333333333333333
+    },
+    "nasolabial_angle_deg": {
+     "n": 12,
+     "mae": 0.6910086707629262,
+     "median_abs": 0.6630418740540591,
+     "bias": -0.6910086707629262,
+     "p90_abs": 0.9611939768901522,
+     "mean_sd": 0.5574068840933099,
+     "ci95_coverage": 1.0
+    },
+    "nasomental_angle_deg": {
+     "n": 12,
+     "mae": 0.2370024749975954,
+     "median_abs": 0.24555035244861756,
+     "bias": 0.1869001857252973,
+     "p90_abs": 0.37300302089653314,
+     "mean_sd": 0.7613956010936408,
+     "ci95_coverage": 1.0
+    },
+    "s_line_lower_lip_ratio": {
+     "n": 12,
+     "mae": 0.37215023359811594,
+     "median_abs": 0.3794939807167106,
+     "bias": 0.18203557521311117,
+     "p90_abs": 0.5381148791289132,
+     "mean_sd": 0.2332970526364622,
+     "ci95_coverage": 0.6666666666666666
+    },
+    "s_line_upper_lip_ratio": {
+     "n": 12,
+     "mae": 0.4319472595326115,
+     "median_abs": 0.4501025579916338,
+     "bias": 0.19701343875438027,
+     "p90_abs": 0.8354321240264824,
+     "mean_sd": 0.2081505723316274,
+     "ci95_coverage": 0.4166666666666667
+    },
+    "thirds_mid_to_lower_ratio": {
+     "n": 12,
+     "mae": 0.08230278399184222,
+     "median_abs": 0.0785961941169595,
+     "bias": 0.08230278399184222,
+     "p90_abs": 0.1205291960532591,
+     "mean_sd": 0.06239424170946267,
+     "ci95_coverage": 0.9166666666666666
+    },
+    "total_facial_convexity_angle_deg": {
+     "n": 12,
+     "mae": 1.3325842097858285,
+     "median_abs": 1.3446395172862537,
+     "bias": 1.3325842097858285,
+     "p90_abs": 1.5588441691658574,
+     "mean_sd": 0.2229625906438961,
+     "ci95_coverage": 0.0
+    }
+   },
+   "pitch_err": {
+    "mae": 0.10144568240858798,
+    "bias": -0.0770667444676529,
+    "max_abs": 0.2651509266750858
+   },
+   "silhouette_err_px_median": 0.11493125873378979,
+   "silhouette_err_mm_median": 0.030181265160765282,
+   "by_x": {
+    "dim": {
+     "n": 2,
+     "lm_median_mm": 0.5264890332094841,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.7504405355191324,
+      "nasofrontal_angle_deg": 2.28567246409132,
+      "nasolabial_angle_deg": 0.6087983419175771,
+      "mentolabial_angle_deg": 0.3840816452567424,
+      "nasomental_angle_deg": 0.22931180256625794,
+      "cervicomental_angle": 2.8338055250352596,
+      "e_line_upper_lip_ratio": 0.11014557287554183,
+      "e_line_lower_lip_ratio": 0.08117492519356428,
+      "lower_face_proportion": 0.02234614914004185
+     },
+     "pitch_mae": 0.04166760533668401,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "top_hard": {
+     "n": 2,
+     "lm_median_mm": 0.73320803399964,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.6350551814999932,
+      "nasofrontal_angle_deg": 2.53325581248761,
+      "nasolabial_angle_deg": 0.7248321073999264,
+      "mentolabial_angle_deg": 0.6591937407969652,
+      "nasomental_angle_deg": 0.2557876532869017,
+      "cervicomental_angle": 2.8769517871290162,
+      "e_line_upper_lip_ratio": 0.07585665583795187,
+      "e_line_lower_lip_ratio": 0.17311572094093286,
+      "lower_face_proportion": 0.022792884779489486
+     },
+     "pitch_mae": 0.03685936589760197,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "front_soft": {
+     "n": 2,
+     "lm_median_mm": 0.7562105605383711,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.6032990059634926,
+      "nasofrontal_angle_deg": 2.4781221695363485,
+      "nasolabial_angle_deg": 0.4217892673016266,
+      "mentolabial_angle_deg": 0.46861563393078143,
+      "nasomental_angle_deg": 0.11817825655160163,
+      "cervicomental_angle": 2.881723566769395,
+      "e_line_upper_lip_ratio": 0.0958870928943103,
+      "e_line_lower_lip_ratio": 0.14303298542632215,
+      "lower_face_proportion": 0.023281699409406664
+     },
+     "pitch_mae": 0.07884322804765875,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "warm_3000K": {
+     "n": 2,
+     "lm_median_mm": 0.6553577070774425,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.6391666045431066,
+      "nasofrontal_angle_deg": 2.171135042990201,
+      "nasolabial_angle_deg": 0.7609838374217333,
+      "mentolabial_angle_deg": 0.5808013254812607,
+      "nasomental_angle_deg": 0.2989064028413537,
+      "cervicomental_angle": 2.8809777790026914,
+      "e_line_upper_lip_ratio": 0.08790618586989041,
+      "e_line_lower_lip_ratio": 0.13067783311928505,
+      "lower_face_proportion": 0.020060784877627913
+     },
+     "pitch_mae": 0.07290594736565281,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "side_hard_near": {
+     "n": 2,
+     "lm_median_mm": 0.7233798262953897,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.6019865547506669,
+      "nasofrontal_angle_deg": 3.191421479075615,
+      "nasolabial_angle_deg": 0.7200233882801683,
+      "mentolabial_angle_deg": 0.660420885398807,
+      "nasomental_angle_deg": 0.3621360712773196,
+      "cervicomental_angle": 2.569638395803935,
+      "e_line_upper_lip_ratio": 0.0710304299308282,
+      "e_line_lower_lip_ratio": 0.17835349037360348,
+      "lower_face_proportion": 0.02388571798652478
+     },
+     "pitch_mae": 0.14258709651847745,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "from_behind_rim": {
+     "n": 2,
+     "lm_median_mm": 0.9199234099004509,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.38794788698474747,
+      "nasofrontal_angle_deg": 3.42711862457827,
+      "nasolabial_angle_deg": 0.9096250822565253,
+      "mentolabial_angle_deg": 16.41952777076027,
+      "nasomental_angle_deg": 0.1576946634621379,
+      "cervicomental_angle": 5.2659822388854,
+      "e_line_upper_lip_ratio": 0.5337127627775242,
+      "e_line_lower_lip_ratio": 0.5231290755148534,
+      "lower_face_proportion": 0.03599162869828648
+     },
+     "pitch_mae": 0.23581085128545287,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    }
+   }
+  },
+  "pitch": {
+   "n": 24,
+   "facing_correct": 1.0,
+   "status": {
+    "analyzed": 24
+   },
+   "landmarks": {
+    "g": {
+     "median_mm": 1.1654639652237027,
+     "p90_mm": 1.38212548149197,
+     "n": 24,
+     "missing": 0
+    },
+    "n": {
+     "median_mm": 0.235198192624877,
+     "p90_mm": 0.8483589509870704,
+     "n": 24,
+     "missing": 0
+    },
+    "prn": {
+     "median_mm": 0.20281807578600214,
+     "p90_mm": 0.5713995230712283,
+     "n": 24,
+     "missing": 0
+    },
+    "c": {
+     "median_mm": 1.2508330046082925,
+     "p90_mm": 1.562020579100301,
+     "n": 24,
+     "missing": 0
+    },
+    "sn": {
+     "median_mm": 0.6260725480458074,
+     "p90_mm": 0.9305522449322595,
+     "n": 24,
+     "missing": 0
+    },
+    "ls": {
+     "median_mm": 0.13895463036575528,
+     "p90_mm": 0.2391596251021992,
+     "n": 24,
+     "missing": 0
+    },
+    "sto": {
+     "median_mm": 0.37775618755676355,
+     "p90_mm": 0.7944197942385803,
+     "n": 24,
+     "missing": 0
+    },
+    "li": {
+     "median_mm": 0.45752186990194904,
+     "p90_mm": 1.1352867868358578,
+     "n": 24,
+     "missing": 0
+    },
+    "sl": {
+     "median_mm": 1.028593650481131,
+     "p90_mm": 1.4937872622708799,
+     "n": 24,
+     "missing": 0
+    },
+    "pg": {
+     "median_mm": 0.4491164659416307,
+     "p90_mm": 0.91185052077519,
+     "n": 24,
+     "missing": 0
+    },
+    "gn": {
+     "median_mm": 1.2998124957776847,
+     "p90_mm": 3.3484652544536253,
+     "n": 24,
+     "missing": 0
+    },
+    "me": {
+     "median_mm": 4.084118408850694,
+     "p90_mm": 4.362697678367565,
+     "n": 24,
+     "missing": 0
+    },
+    "cer": {
+     "median_mm": 2.1757912631259253,
+     "p90_mm": 3.461777993482255,
+     "n": 24,
+     "missing": 0
+    },
+    "nk": {
+     "median_mm": 7.423732548715391,
+     "p90_mm": 26.825902287512903,
+     "n": 24,
+     "missing": 0
+    }
+   },
+   "measures": {
+    "cervicomental_angle": {
+     "n": 24,
+     "mae": 2.8159155666156273,
+     "median_abs": 2.796035367803057,
+     "bias": 2.8159155666156273,
+     "p90_abs": 3.205128422702893,
+     "mean_sd": 1.6778492925856234,
+     "ci95_coverage": 0.9583333333333334
+    },
+    "chin_height_proportion": {
+     "n": 24,
+     "mae": 0.06424963573444052,
+     "median_abs": 0.06323976906371717,
+     "bias": -0.06424963573444052,
+     "p90_abs": 0.07322789341443031,
+     "mean_sd": 0.029921644743995297,
+     "ci95_coverage": 0.125
+    },
+    "e_line_lower_lip_ratio": {
+     "n": 24,
+     "mae": 0.2384460890806072,
+     "median_abs": 0.23970819607066618,
+     "bias": 0.230028521409815,
+     "p90_abs": 0.4899222945579897,
+     "mean_sd": 0.2457741464443183,
+     "ci95_coverage": 0.8333333333333334
+    },
+    "e_line_upper_lip_ratio": {
+     "n": 24,
+     "mae": 0.14012286780506555,
+     "median_abs": 0.09819157536982903,
+     "bias": 0.08764600144926411,
+     "p90_abs": 0.2926857780974057,
+     "mean_sd": 0.29907748260626366,
+     "ci95_coverage": 1.0
+    },
+    "facial_convexity_angle_deg": {
+     "n": 24,
+     "mae": 0.6117469700783479,
+     "median_abs": 0.6273366811757626,
+     "bias": 0.6117469700783479,
+     "p90_abs": 0.8735185729291771,
+     "mean_sd": 0.2786292280867317,
+     "ci95_coverage": 0.4583333333333333
+    },
+    "forehead_inclination_deg": {
+     "n": 24,
+     "mae": 0.8683302979245889,
+     "median_abs": 0.8628646749074784,
+     "bias": 0.5741713717119707,
+     "p90_abs": 1.2512184675223155,
+     "mean_sd": 3.0807370137961367,
+     "ci95_coverage": 1.0
+    },
+    "lower_face_proportion": {
+     "n": 24,
+     "mae": 0.020945698363975484,
+     "median_abs": 0.019832795076650145,
+     "bias": -0.020945698363975484,
+     "p90_abs": 0.02745985483425616,
+     "mean_sd": 0.011968296712918242,
+     "ci95_coverage": 0.7916666666666666
+    },
+    "lower_face_throat_angle_deg": {
+     "n": 24,
+     "mae": 0.7120950426689147,
+     "median_abs": 0.4793658812665811,
+     "bias": 0.1814033152067059,
+     "p90_abs": 1.5615945030202099,
+     "mean_sd": 0.21163343746364718,
+     "ci95_coverage": 0.4583333333333333
+    },
+    "lower_third_lip_chin_ratio": {
+     "n": 24,
+     "mae": 0.06550661497160039,
+     "median_abs": 0.06499906731013455,
+     "bias": 0.06550661497160039,
+     "p90_abs": 0.07510346092325584,
+     "mean_sd": 0.04053725558364171,
+     "ci95_coverage": 0.9166666666666666
+    },
+    "lower_vertical_height_depth_ratio": {
+     "n": 24,
+     "mae": 0.028752403987816807,
+     "median_abs": 0.02424906541524041,
+     "bias": -0.01352804824221448,
+     "p90_abs": 0.06847125791146785,
+     "mean_sd": 0.007312290478833539,
+     "ci95_coverage": 0.375
+    },
+    "mentolabial_angle_deg": {
+     "n": 24,
+     "mae": 0.8169363189272995,
+     "median_abs": 0.7865851564247919,
+     "bias": 0.10127318926086322,
+     "p90_abs": 1.3058022090975525,
+     "mean_sd": 1.0114759908934043,
+     "ci95_coverage": 0.9583333333333334
+    },
+    "nasal_dorsum_convexity_ratio": {
+     "n": 24,
+     "mae": 0.23092340981375245,
+     "median_abs": 0.2054776680976842,
+     "bias": 0.020279865313840517,
+     "p90_abs": 0.44414483736768673,
+     "mean_sd": 0.015910585281361363,
+     "ci95_coverage": 0.0
+    },
+    "nasal_height_proportion": {
+     "n": 24,
+     "mae": 0.014819362198796815,
+     "median_abs": 0.01355265892713875,
+     "bias": 0.014819362198796815,
+     "p90_abs": 0.021171383272880078,
+     "mean_sd": 0.013474343882371469,
+     "ci95_coverage": 1.0
+    },
+    "nasal_tip_projection_sn_ratio": {
+     "n": 24,
+     "mae": 0.00775107630645466,
+     "median_abs": 0.005349972817975834,
+     "bias": -0.0067299671665691715,
+     "p90_abs": 0.015647187681546208,
+     "mean_sd": 0.03693585405816177,
+     "ci95_coverage": 1.0
+    },
+    "nasofacial_angle_deg": {
+     "n": 24,
+     "mae": 0.36343601169933937,
+     "median_abs": 0.3137018459067207,
+     "bias": 0.2876445189349897,
+     "p90_abs": 0.6849397825211693,
+     "mean_sd": 0.5890280647788806,
+     "ci95_coverage": 1.0
+    },
+    "nasofrontal_angle_deg": {
+     "n": 24,
+     "mae": 2.198853875208117,
+     "median_abs": 2.0829825096837453,
+     "bias": -2.198853875208117,
+     "p90_abs": 3.1541659120180605,
+     "mean_sd": 0.8444403516906155,
+     "ci95_coverage": 0.2916666666666667
+    },
+    "nasolabial_angle_deg": {
+     "n": 24,
+     "mae": 0.7217698207509559,
+     "median_abs": 0.6770767832902251,
+     "bias": -0.6133063142996811,
+     "p90_abs": 1.1532692677781982,
+     "mean_sd": 0.4963985489208818,
+     "ci95_coverage": 0.7916666666666666
+    },
+    "nasomental_angle_deg": {
+     "n": 24,
+     "mae": 0.33123560246479516,
+     "median_abs": 0.2873641433662044,
+     "bias": 0.18182432969916698,
+     "p90_abs": 0.6022474513967552,
+     "mean_sd": 0.7995021813890483,
+     "ci95_coverage": 1.0
+    },
+    "s_line_lower_lip_ratio": {
+     "n": 24,
+     "mae": 0.5722448197575195,
+     "median_abs": 0.4906617598988374,
+     "bias": 0.3219753259778621,
+     "p90_abs": 1.3168153297611416,
+     "mean_sd": 0.23704578781775965,
+     "ci95_coverage": 0.5
+    },
+    "s_line_upper_lip_ratio": {
+     "n": 24,
+     "mae": 0.6816958141752719,
+     "median_abs": 0.572434203587955,
+     "bias": 0.24483736324513097,
+     "p90_abs": 1.348558793540925,
+     "mean_sd": 0.23140945384810632,
+     "ci95_coverage": 0.4583333333333333
+    },
+    "thirds_mid_to_lower_ratio": {
+     "n": 24,
+     "mae": 0.07861997416644492,
+     "median_abs": 0.07667963294635483,
+     "bias": 0.07861997416644492,
+     "p90_abs": 0.09332055931724323,
+     "mean_sd": 0.0663114920488286,
+     "ci95_coverage": 1.0
+    },
+    "total_facial_convexity_angle_deg": {
+     "n": 24,
+     "mae": 1.4766287385240098,
+     "median_abs": 1.4656297055334448,
+     "bias": 1.4766287385240098,
+     "p90_abs": 1.6485634436561072,
+     "mean_sd": 0.23359508690568723,
+     "ci95_coverage": 0.0
+    }
+   },
+   "pitch_err": {
+    "mae": 0.45170512261648327,
+    "bias": -0.3395956845669188,
+    "max_abs": 1.5672161344812165
+   },
+   "silhouette_err_px_median": 0.12814470022011043,
+   "silhouette_err_mm_median": 0.03365320773288083,
+   "by_x": {
+    "5": {
+     "n": 4,
+     "lm_median_mm": 0.8908884307036213,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.5437143035494145,
+      "nasofrontal_angle_deg": 2.615433240078282,
+      "nasolabial_angle_deg": 0.9156325745573213,
+      "mentolabial_angle_deg": 1.019591015017987,
+      "nasomental_angle_deg": 0.4114478294029027,
+      "cervicomental_angle": 2.830949138491434,
+      "e_line_upper_lip_ratio": 0.15989854545273596,
+      "e_line_lower_lip_ratio": 0.20842070806023338,
+      "lower_face_proportion": 0.021925017736013908
+     },
+     "pitch_mae": 0.47503479478580496,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "-5": {
+     "n": 4,
+     "lm_median_mm": 0.8671233322881345,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.5893243854824775,
+      "nasofrontal_angle_deg": 2.331786648267787,
+      "nasolabial_angle_deg": 0.771469180811394,
+      "mentolabial_angle_deg": 0.6998631462481839,
+      "nasomental_angle_deg": 0.3919845988607804,
+      "cervicomental_angle": 2.648007539175822,
+      "e_line_upper_lip_ratio": 0.1972449297586849,
+      "e_line_lower_lip_ratio": 0.2089729732702057,
+      "lower_face_proportion": 0.020063235520391992
+     },
+     "pitch_mae": 0.4486687563930547,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "10": {
+     "n": 4,
+     "lm_median_mm": 0.9015419883727873,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.5811409783144015,
+      "nasofrontal_angle_deg": 2.4075038255892665,
+      "nasolabial_angle_deg": 0.5740375480326207,
+      "mentolabial_angle_deg": 0.8058644980064429,
+      "nasomental_angle_deg": 0.46265465346309753,
+      "cervicomental_angle": 2.9747074673644462,
+      "e_line_upper_lip_ratio": 0.09106000252318891,
+      "e_line_lower_lip_ratio": 0.23130959589928146,
+      "lower_face_proportion": 0.02368451821673498
+     },
+     "pitch_mae": 0.37328398760335624,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "15": {
+     "n": 4,
+     "lm_median_mm": 0.7070967958499483,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.5657094162532843,
+      "nasofrontal_angle_deg": 1.7841121241724878,
+      "nasolabial_angle_deg": 0.5674284885126859,
+      "mentolabial_angle_deg": 0.788173617478698,
+      "nasomental_angle_deg": 0.20879308585090683,
+      "cervicomental_angle": 3.0359691281299916,
+      "e_line_upper_lip_ratio": 0.09728664215941096,
+      "e_line_lower_lip_ratio": 0.21536242301823183,
+      "lower_face_proportion": 0.018829072773945854
+     },
+     "pitch_mae": 0.4737947097766364,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "-10": {
+     "n": 4,
+     "lm_median_mm": 0.8978755524496224,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.7685349786359836,
+      "nasofrontal_angle_deg": 2.084379392103287,
+      "nasolabial_angle_deg": 0.5904411133680156,
+      "mentolabial_angle_deg": 1.0200196918993285,
+      "nasomental_angle_deg": 0.3080262203950568,
+      "cervicomental_angle": 2.753529720224222,
+      "e_line_upper_lip_ratio": 0.12793213588076302,
+      "e_line_lower_lip_ratio": 0.27496370313173646,
+      "lower_face_proportion": 0.02216498956996385
+     },
+     "pitch_mae": 0.48099507191166113,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "-15": {
+     "n": 4,
+     "lm_median_mm": 0.6603327610420925,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.6220577582345257,
+      "nasofrontal_angle_deg": 1.9699080210375897,
+      "nasolabial_angle_deg": 0.9116100192236978,
+      "mentolabial_angle_deg": 0.5681059449131567,
+      "nasomental_angle_deg": 0.20450722681602684,
+      "cervicomental_angle": 2.652330406307847,
+      "e_line_upper_lip_ratio": 0.16731495105560956,
+      "e_line_lower_lip_ratio": 0.29164713110395435,
+      "lower_face_proportion": 0.019007356366802314
+     },
+     "pitch_mae": 0.45845341522838634,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    }
+   }
+  },
+  "resolution": {
+   "n": 16,
+   "facing_correct": 1.0,
+   "status": {
+    "partial": 1,
+    "failed": 3,
+    "analyzed": 12
+   },
+   "landmarks": {
+    "g": {
+     "median_mm": 2.06120493377409,
+     "p90_mm": 3.5414799750110335,
+     "n": 13,
+     "missing": 3
+    },
+    "n": {
+     "median_mm": 0.3977251378295397,
+     "p90_mm": 1.4107162887330944,
+     "n": 13,
+     "missing": 3
+    },
+    "prn": {
+     "median_mm": 0.23882781420829247,
+     "p90_mm": 2.718408324496938,
+     "n": 13,
+     "missing": 3
+    },
+    "c": {
+     "median_mm": 0.91184396719529,
+     "p90_mm": 1.582971146292425,
+     "n": 13,
+     "missing": 3
+    },
+    "sn": {
+     "median_mm": 0.3627636657763346,
+     "p90_mm": 0.8236000925496657,
+     "n": 13,
+     "missing": 3
+    },
+    "ls": {
+     "median_mm": 0.21970382087586374,
+     "p90_mm": 0.52335043448079,
+     "n": 13,
+     "missing": 3
+    },
+    "sto": {
+     "median_mm": 0.737656140418416,
+     "p90_mm": 1.192260045310476,
+     "n": 13,
+     "missing": 3
+    },
+    "li": {
+     "median_mm": 0.3419721297616995,
+     "p90_mm": 1.1486167551988298,
+     "n": 12,
+     "missing": 4
+    },
+    "sl": {
+     "median_mm": 1.1665900184046845,
+     "p90_mm": 1.7449096223623903,
+     "n": 12,
+     "missing": 4
+    },
+    "pg": {
+     "median_mm": 1.1031182553555317,
+     "p90_mm": 1.9077172475642548,
+     "n": 12,
+     "missing": 4
+    },
+    "gn": {
+     "median_mm": 0.9524927219614059,
+     "p90_mm": 1.8877718033343238,
+     "n": 12,
+     "missing": 4
+    },
+    "me": {
+     "median_mm": 4.361581008033749,
+     "p90_mm": 4.709718277852386,
+     "n": 12,
+     "missing": 4
+    },
+    "cer": {
+     "median_mm": 1.518254617777108,
+     "p90_mm": 3.333530798337556,
+     "n": 12,
+     "missing": 4
+    },
+    "nk": {
+     "median_mm": 6.626155562224696,
+     "p90_mm": 8.583084284868638,
+     "n": 12,
+     "missing": 4
+    }
+   },
+   "measures": {
+    "cervicomental_angle": {
+     "n": 12,
+     "mae": 2.718361095287001,
+     "median_abs": 2.858129649712893,
+     "bias": 2.718361095287001,
+     "p90_abs": 3.631206782058047,
+     "mean_sd": 1.4872597390757658,
+     "ci95_coverage": 0.5
+    },
+    "chin_height_proportion": {
+     "n": 12,
+     "mae": 0.0643577508206987,
+     "median_abs": 0.06136770191267063,
+     "bias": -0.0643577508206987,
+     "p90_abs": 0.07465067481575183,
+     "mean_sd": 0.02741664727590087,
+     "ci95_coverage": 0.25
+    },
+    "e_line_lower_lip_ratio": {
+     "n": 12,
+     "mae": 0.4411369718115059,
+     "median_abs": 0.3076560250220801,
+     "bias": 0.3329643074459516,
+     "p90_abs": 0.9567239201362154,
+     "mean_sd": 0.31349339298471357,
+     "ci95_coverage": 0.75
+    },
+    "e_line_upper_lip_ratio": {
+     "n": 12,
+     "mae": 0.37153945217807816,
+     "median_abs": 0.2203322873106517,
+     "bias": 0.2747438086370972,
+     "p90_abs": 0.9905714686802011,
+     "mean_sd": 0.3561263886604225,
+     "ci95_coverage": 0.75
+    },
+    "facial_convexity_angle_deg": {
+     "n": 12,
+     "mae": 0.6103844263236127,
+     "median_abs": 0.41466773493162634,
+     "bias": 0.5583855940291258,
+     "p90_abs": 1.2341510388448798,
+     "mean_sd": 0.2840090151973466,
+     "ci95_coverage": 0.5833333333333334
+    },
+    "forehead_inclination_deg": {
+     "n": 13,
+     "mae": 4.336840831302208,
+     "median_abs": 1.468978130877506,
+     "bias": 4.3293315051054915,
+     "p90_abs": 2.388387069530381,
+     "mean_sd": 3.1260114874822564,
+     "ci95_coverage": 0.9230769230769231
+    },
+    "lower_face_proportion": {
+     "n": 12,
+     "mae": 0.024707638863624093,
+     "median_abs": 0.02486965109411765,
+     "bias": -0.024707638863624093,
+     "p90_abs": 0.0326693384955636,
+     "mean_sd": 0.011124338606689065,
+     "ci95_coverage": 0.3333333333333333
+    },
+    "lower_face_throat_angle_deg": {
+     "n": 12,
+     "mae": 0.5779654800938232,
+     "median_abs": 0.4507851129027216,
+     "bias": -0.4103509784065267,
+     "p90_abs": 1.1684061627392865,
+     "mean_sd": 0.2074030672518333,
+     "ci95_coverage": 0.25
+    },
+    "lower_third_lip_chin_ratio": {
+     "n": 12,
+     "mae": 0.06325470512102997,
+     "median_abs": 0.06722531295282286,
+     "bias": 0.06325470512102997,
+     "p90_abs": 0.0806182618046654,
+     "mean_sd": 0.03649516476506502,
+     "ci95_coverage": 0.5833333333333334
+    },
+    "lower_vertical_height_depth_ratio": {
+     "n": 12,
+     "mae": 0.017630869397716686,
+     "median_abs": 0.009651688504633105,
+     "bias": -0.002765801203620096,
+     "p90_abs": 0.041128554120995586,
+     "mean_sd": 0.007277310944125009,
+     "ci95_coverage": 0.6666666666666666
+    },
+    "mentolabial_angle_deg": {
+     "n": 12,
+     "mae": 1.793131965994834,
+     "median_abs": 1.9583149318064983,
+     "bias": -0.6333363544973096,
+     "p90_abs": 4.214459453870825,
+     "mean_sd": 1.1873205281649917,
+     "ci95_coverage": 0.6666666666666666
+    },
+    "nasal_dorsum_convexity_ratio": {
+     "n": 13,
+     "mae": 0.7983691077684215,
+     "median_abs": 0.3755148192485412,
+     "bias": 0.015423990042375286,
+     "p90_abs": 1.2993356075721163,
+     "mean_sd": 0.015655692670929477,
+     "ci95_coverage": 0.0
+    },
+    "nasal_height_proportion": {
+     "n": 12,
+     "mae": 0.018175871578303335,
+     "median_abs": 0.01824141856652406,
+     "bias": 0.018175871578303335,
+     "p90_abs": 0.027189573976192094,
+     "mean_sd": 0.012707241960546317,
+     "ci95_coverage": 0.75
+    },
+    "nasal_tip_projection_sn_ratio": {
+     "n": 13,
+     "mae": 0.023221811388941384,
+     "median_abs": 0.011171877011317222,
+     "bias": -0.01882997932852186,
+     "p90_abs": 0.014291651696687824,
+     "mean_sd": 0.03783620424718928,
+     "ci95_coverage": 0.9230769230769231
+    },
+    "nasofacial_angle_deg": {
+     "n": 12,
+     "mae": 0.5984447073214042,
+     "median_abs": 0.2719819046277223,
+     "bias": 0.45087331947534864,
+     "p90_abs": 1.7693710774112463,
+     "mean_sd": 0.5718375344448942,
+     "ci95_coverage": 0.8333333333333334
+    },
+    "nasofrontal_angle_deg": {
+     "n": 13,
+     "mae": 2.103130512214858,
+     "median_abs": 1.5758149367994747,
+     "bias": -1.3231012943076972,
+     "p90_abs": 4.112091659898249,
+     "mean_sd": 0.702842399547027,
+     "ci95_coverage": 0.46153846153846156
+    },
+    "nasolabial_angle_deg": {
+     "n": 13,
+     "mae": 1.4597371417795197,
+     "median_abs": 0.7209576198198846,
+     "bias": 0.905491278237499,
+     "p90_abs": 1.0839420309859265,
+     "mean_sd": 0.5336735468259562,
+     "ci95_coverage": 0.5384615384615384
+    },
+    "nasomental_angle_deg": {
+     "n": 12,
+     "mae": 0.2831663405044698,
+     "median_abs": 0.23242356369385675,
+     "bias": -0.23292594916988207,
+     "p90_abs": 0.490062758362231,
+     "mean_sd": 0.7855756527828603,
+     "ci95_coverage": 1.0
+    },
+    "s_line_lower_lip_ratio": {
+     "n": 12,
+     "mae": 0.5915855595538286,
+     "median_abs": 0.42485370663035704,
+     "bias": -0.20496599899389692,
+     "p90_abs": 1.2228845899828242,
+     "mean_sd": 0.3183927447461624,
+     "ci95_coverage": 0.5
+    },
+    "s_line_upper_lip_ratio": {
+     "n": 12,
+     "mae": 0.5139833088534125,
+     "median_abs": 0.5112416920995229,
+     "bias": -0.33142263483685813,
+     "p90_abs": 0.8825094121305034,
+     "mean_sd": 0.27963147152271023,
+     "ci95_coverage": 0.5
+    },
+    "thirds_mid_to_lower_ratio": {
+     "n": 12,
+     "mae": 0.11983150945808835,
+     "median_abs": 0.12207895917008804,
+     "bias": 0.11983150945808835,
+     "p90_abs": 0.183314068757814,
+     "mean_sd": 0.06711333533896675,
+     "ci95_coverage": 0.5
+    },
+    "total_facial_convexity_angle_deg": {
+     "n": 12,
+     "mae": 1.5295032957338701,
+     "median_abs": 1.2632594654723732,
+     "bias": 1.5295032957338701,
+     "p90_abs": 2.4209320200093543,
+     "mean_sd": 0.2580695279356381,
+     "ci95_coverage": 0.0
+    }
+   },
+   "pitch_err": {
+    "mae": 3.279232358778341,
+    "bias": 2.4890861923337164,
+    "max_abs": 37.17843295062869
+   },
+   "silhouette_err_px_median": 0.07126330087653798,
+   "silhouette_err_mm_median": 0.04825638452092185,
+   "by_x": {
+    "0.4": {
+     "n": 4,
+     "lm_median_mm": 0.9977472118551101,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.4395766955261635,
+      "nasofrontal_angle_deg": 0.8613094458557597,
+      "nasolabial_angle_deg": 0.8437711654817228,
+      "mentolabial_angle_deg": 3.2770735626595666,
+      "nasomental_angle_deg": 0.2983978840940438,
+      "cervicomental_angle": 2.7847055088266046,
+      "e_line_upper_lip_ratio": 0.12403314573197077,
+      "e_line_lower_lip_ratio": 0.8088757632248493,
+      "lower_face_proportion": 0.028342559997976496
+     },
+     "pitch_mae": 0.44112981175792,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "0.6": {
+     "n": 4,
+     "lm_median_mm": 0.906882564824779,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.21696999640581538,
+      "nasofrontal_angle_deg": 1.173015442917496,
+      "nasolabial_angle_deg": 0.46619838526851254,
+      "mentolabial_angle_deg": 0.3626289180786486,
+      "nasomental_angle_deg": 0.20571213137130684,
+      "cervicomental_angle": 3.1934937936062013,
+      "e_line_upper_lip_ratio": 0.17298036216514712,
+      "e_line_lower_lip_ratio": 0.1761640685765422,
+      "lower_face_proportion": 0.024167157387356697
+     },
+     "pitch_mae": 0.42151867197847726,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "0.18": {
+     "n": 4,
+     "lm_median_mm": 2.910766757410774,
+     "measure_mae": {
+      "nasofrontal_angle_deg": 3.981337581942796,
+      "nasolabial_angle_deg": 10.52545070739302
+     },
+     "pitch_mae": 37.17843295062869,
+     "status": [
+      "partial",
+      "failed",
+      "failed",
+      "failed"
+     ]
+    },
+    "0.25": {
+     "n": 4,
+     "lm_median_mm": 1.05040395964578,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 1.1746065870388591,
+      "nasofrontal_angle_deg": 3.8055148804393326,
+      "nasolabial_angle_deg": 0.8028134831849485,
+      "mentolabial_angle_deg": 1.7396934172462863,
+      "nasomental_angle_deg": 0.3453890060480589,
+      "cervicomental_angle": 2.1768839834281977,
+      "e_line_upper_lip_ratio": 0.8176048486371166,
+      "e_line_lower_lip_ratio": 0.3383710836331262,
+      "lower_face_proportion": 0.021613199205539085
+     },
+     "pitch_mae": 0.5002484446360363,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    }
+   }
+  },
+  "yaw": {
+   "n": 44,
+   "facing_correct": 1.0,
+   "status": {
+    "partial": 2,
+    "analyzed": 42
+   },
+   "landmarks": {
+    "g": {
+     "median_mm": 3.661755256197088,
+     "p90_mm": 9.461983380771635,
+     "n": 44,
+     "missing": 0
+    },
+    "n": {
+     "median_mm": 1.3585394205584875,
+     "p90_mm": 8.427430719283471,
+     "n": 44,
+     "missing": 0
+    },
+    "prn": {
+     "median_mm": 0.3109444622130448,
+     "p90_mm": 1.0098768669541476,
+     "n": 44,
+     "missing": 0
+    },
+    "c": {
+     "median_mm": 0.8756096678274411,
+     "p90_mm": 1.291766292389859,
+     "n": 44,
+     "missing": 0
+    },
+    "sn": {
+     "median_mm": 1.3037070109547813,
+     "p90_mm": 1.9845158407115862,
+     "n": 44,
+     "missing": 0
+    },
+    "ls": {
+     "median_mm": 2.1724605318867183,
+     "p90_mm": 2.905038357973608,
+     "n": 44,
+     "missing": 0
+    },
+    "sto": {
+     "median_mm": 1.5326127829343419,
+     "p90_mm": 6.2122991259843054,
+     "n": 44,
+     "missing": 0
+    },
+    "li": {
+     "median_mm": 1.1918307610080525,
+     "p90_mm": 2.5166310938219087,
+     "n": 43,
+     "missing": 1
+    },
+    "sl": {
+     "median_mm": 2.9550192329397333,
+     "p90_mm": 6.054630403585653,
+     "n": 42,
+     "missing": 2
+    },
+    "pg": {
+     "median_mm": 1.3699618213243663,
+     "p90_mm": 3.0886108800431864,
+     "n": 42,
+     "missing": 2
+    },
+    "gn": {
+     "median_mm": 1.6480036377685572,
+     "p90_mm": 3.510684937434119,
+     "n": 42,
+     "missing": 2
+    },
+    "me": {
+     "median_mm": 1.8836537328757434,
+     "p90_mm": 4.529790940388847,
+     "n": 42,
+     "missing": 2
+    },
+    "cer": {
+     "median_mm": 1.6726814887951034,
+     "p90_mm": 3.5814709096420065,
+     "n": 42,
+     "missing": 2
+    },
+    "nk": {
+     "median_mm": 8.21022495769987,
+     "p90_mm": 29.2376221377047,
+     "n": 42,
+     "missing": 2
+    }
+   },
+   "measures": {
+    "cervicomental_angle": {
+     "n": 42,
+     "mae": 10.127447474099242,
+     "median_abs": 3.0515292747057288,
+     "bias": -8.230614737182385,
+     "p90_abs": 29.097796534829733,
+     "mean_sd": 1.2116966148659356,
+     "ci95_coverage": 0.40476190476190477
+    },
+    "chin_height_proportion": {
+     "n": 42,
+     "mae": 0.05854441165011518,
+     "median_abs": 0.05439136614381462,
+     "bias": -0.05833314456936543,
+     "p90_abs": 0.1034108548063433,
+     "mean_sd": 0.022704211106883816,
+     "ci95_coverage": 0.2857142857142857
+    },
+    "e_line_lower_lip_ratio": {
+     "n": 42,
+     "mae": 1.1493263354617835,
+     "median_abs": 1.2682917956977566,
+     "bias": 1.083410983627304,
+     "p90_abs": 1.9198309881916342,
+     "mean_sd": 0.27295156204580684,
+     "ci95_coverage": 0.2619047619047619
+    },
+    "e_line_upper_lip_ratio": {
+     "n": 42,
+     "mae": 0.4526372105252035,
+     "median_abs": 0.37323482727286716,
+     "bias": 0.025319300650821514,
+     "p90_abs": 0.9159898242855972,
+     "mean_sd": 0.3946953434646371,
+     "ci95_coverage": 0.8571428571428571
+    },
+    "facial_convexity_angle_deg": {
+     "n": 42,
+     "mae": 3.0072275761076432,
+     "median_abs": 2.387485158036128,
+     "bias": 2.8916097243554746,
+     "p90_abs": 6.17225208043422,
+     "mean_sd": 0.24519821050169865,
+     "ci95_coverage": 0.19047619047619047
+    },
+    "forehead_inclination_deg": {
+     "n": 44,
+     "mae": 2.0932725972639816,
+     "median_abs": 1.2920142827849634,
+     "bias": -0.04217054491278233,
+     "p90_abs": 4.697774434933754,
+     "mean_sd": 3.1060988704396917,
+     "ci95_coverage": 0.9318181818181818
+    },
+    "lower_face_proportion": {
+     "n": 42,
+     "mae": 0.02231022168546389,
+     "median_abs": 0.022186006813601722,
+     "bias": 0.005666725818290311,
+     "p90_abs": 0.04616463470328764,
+     "mean_sd": 0.0090474603850286,
+     "ci95_coverage": 0.47619047619047616
+    },
+    "lower_face_throat_angle_deg": {
+     "n": 42,
+     "mae": 1.0150582286240546,
+     "median_abs": 0.8213984318020522,
+     "bias": 0.4265576229692038,
+     "p90_abs": 2.205940156873802,
+     "mean_sd": 0.20425135165431302,
+     "ci95_coverage": 0.2619047619047619
+    },
+    "lower_third_lip_chin_ratio": {
+     "n": 42,
+     "mae": 0.06871381539715567,
+     "median_abs": 0.06189416831443678,
+     "bias": 0.06821524105371927,
+     "p90_abs": 0.1614594902106037,
+     "mean_sd": 0.029955760033075922,
+     "ci95_coverage": 0.5952380952380952
+    },
+    "lower_vertical_height_depth_ratio": {
+     "n": 42,
+     "mae": 0.04057217832222145,
+     "median_abs": 0.037947246957521275,
+     "bias": 0.013162048844290215,
+     "p90_abs": 0.07145770183101902,
+     "mean_sd": 0.006928923171028463,
+     "ci95_coverage": 0.19047619047619047
+    },
+    "mentolabial_angle_deg": {
+     "n": 42,
+     "mae": 5.5261746016068845,
+     "median_abs": 3.4018732784330865,
+     "bias": 5.391064904155362,
+     "p90_abs": 15.135367072331478,
+     "mean_sd": 0.9781408353104045,
+     "ci95_coverage": 0.35714285714285715
+    },
+    "nasal_dorsum_convexity_ratio": {
+     "n": 44,
+     "mae": 0.5201364233639297,
+     "median_abs": 0.29891479811730415,
+     "bias": -0.035103471501487994,
+     "p90_abs": 1.229684897730513,
+     "mean_sd": 0.015343776311094926,
+     "ci95_coverage": 0.022727272727272728
+    },
+    "nasal_height_proportion": {
+     "n": 42,
+     "mae": 0.023017298194600036,
+     "median_abs": 0.01717475429591256,
+     "bias": -0.012108451057824158,
+     "p90_abs": 0.05162294006587426,
+     "mean_sd": 0.010688663338452658,
+     "ci95_coverage": 0.5952380952380952
+    },
+    "nasal_tip_projection_sn_ratio": {
+     "n": 44,
+     "mae": 0.019726548170837754,
+     "median_abs": 0.016897269493002798,
+     "bias": -0.002758859980063558,
+     "p90_abs": 0.03593929058890335,
+     "mean_sd": 0.03770944024503393,
+     "ci95_coverage": 1.0
+    },
+    "nasofacial_angle_deg": {
+     "n": 42,
+     "mae": 0.7469670806936765,
+     "median_abs": 0.7188267839165334,
+     "bias": 0.7366627830474056,
+     "p90_abs": 1.289118991451613,
+     "mean_sd": 0.6305644055832679,
+     "ci95_coverage": 0.8809523809523809
+    },
+    "nasofrontal_angle_deg": {
+     "n": 44,
+     "mae": 5.025045542452754,
+     "median_abs": 4.449288170226794,
+     "bias": -4.976466067326879,
+     "p90_abs": 9.090962608943725,
+     "mean_sd": 0.6877281085437583,
+     "ci95_coverage": 0.06818181818181818
+    },
+    "nasolabial_angle_deg": {
+     "n": 44,
+     "mae": 1.7952195722214739,
+     "median_abs": 1.4415625685643008,
+     "bias": -1.3626933120605877,
+     "p90_abs": 3.0868755839196726,
+     "mean_sd": 0.5789006342607599,
+     "ci95_coverage": 0.2727272727272727
+    },
+    "nasomental_angle_deg": {
+     "n": 42,
+     "mae": 1.7129569635600894,
+     "median_abs": 1.1548515142273885,
+     "bias": 1.540849788807142,
+     "p90_abs": 4.463599818158639,
+     "mean_sd": 0.7855799423595965,
+     "ci95_coverage": 0.5238095238095238
+    },
+    "s_line_lower_lip_ratio": {
+     "n": 42,
+     "mae": 1.250445063567673,
+     "median_abs": 1.1089678627376283,
+     "bias": 1.1458101671047838,
+     "p90_abs": 2.418285443328229,
+     "mean_sd": 0.2673833601490384,
+     "ci95_coverage": 0.23809523809523808
+    },
+    "s_line_upper_lip_ratio": {
+     "n": 42,
+     "mae": 0.5501591607483611,
+     "median_abs": 0.4538773698213914,
+     "bias": 0.1791762530668067,
+     "p90_abs": 1.1177424230873156,
+     "mean_sd": 0.3103478695817517,
+     "ci95_coverage": 0.5952380952380952
+    },
+    "thirds_mid_to_lower_ratio": {
+     "n": 42,
+     "mae": 0.06382963875034398,
+     "median_abs": 0.05474866481412888,
+     "bias": -0.008116024836651126,
+     "p90_abs": 0.12226689387324567,
+     "mean_sd": 0.04858206626467708,
+     "ci95_coverage": 0.8333333333333334
+    },
+    "total_facial_convexity_angle_deg": {
+     "n": 42,
+     "mae": 4.853308026303793,
+     "median_abs": 5.013753896993791,
+     "bias": 4.853308026303793,
+     "p90_abs": 8.802988219286807,
+     "mean_sd": 0.24516179239044306,
+     "ci95_coverage": 0.047619047619047616
+    }
+   },
+   "pitch_err": {
+    "mae": 1.0267905185109112,
+    "bias": 0.3086331964729176,
+    "max_abs": 11.77642596013548
+   },
+   "silhouette_err_px_median": 0.13120642403547822,
+   "silhouette_err_mm_median": 0.03424147171080579,
+   "by_x": {
+    "60": {
+     "n": 4,
+     "lm_median_mm": 3.7842379863722395,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 8.426533796379829,
+      "nasofrontal_angle_deg": 2.9938957518973197,
+      "nasolabial_angle_deg": 3.9795985034888517,
+      "mentolabial_angle_deg": 16.279356224115674,
+      "nasomental_angle_deg": 4.889598895331194,
+      "cervicomental_angle": 35.96896207753698,
+      "e_line_upper_lip_ratio": 0.8286053751373735,
+      "e_line_lower_lip_ratio": 2.2965416586449536,
+      "lower_face_proportion": 0.05773602038779794
+     },
+     "pitch_mae": 3.971750942414724,
+     "status": [
+      "analyzed",
+      "partial",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "65": {
+     "n": 4,
+     "lm_median_mm": 2.952738051568686,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 5.634497550134803,
+      "nasofrontal_angle_deg": 3.0932304840943488,
+      "nasolabial_angle_deg": 2.6095128809314296,
+      "mentolabial_angle_deg": 7.929854039018423,
+      "nasomental_angle_deg": 2.906709746508888,
+      "cervicomental_angle": 29.04778900554602,
+      "e_line_upper_lip_ratio": 0.284338231700763,
+      "e_line_lower_lip_ratio": 1.937937524569318,
+      "lower_face_proportion": 0.03619989289022327
+     },
+     "pitch_mae": 0.6385360650312465,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "70": {
+     "n": 4,
+     "lm_median_mm": 1.705551023485992,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 3.126176593500965,
+      "nasofrontal_angle_deg": 8.858381488684856,
+      "nasolabial_angle_deg": 2.0437367953392958,
+      "mentolabial_angle_deg": 5.856678372269528,
+      "nasomental_angle_deg": 1.3094600863506827,
+      "cervicomental_angle": 21.94433521443962,
+      "e_line_upper_lip_ratio": 0.7213105635273154,
+      "e_line_lower_lip_ratio": 1.3962532016952387,
+      "lower_face_proportion": 0.010729340997439357
+     },
+     "pitch_mae": 0.6876225839963872,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "75": {
+     "n": 4,
+     "lm_median_mm": 1.2995752258233473,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 1.5603257915397677,
+      "nasofrontal_angle_deg": 9.178223337636094,
+      "nasolabial_angle_deg": 1.303012932065176,
+      "mentolabial_angle_deg": 2.7500382607679157,
+      "nasomental_angle_deg": 0.36245323335544555,
+      "cervicomental_angle": 11.498010776635518,
+      "e_line_upper_lip_ratio": 0.5949258793505074,
+      "e_line_lower_lip_ratio": 1.3240512200819643,
+      "lower_face_proportion": 0.006123186560953481
+     },
+     "pitch_mae": 0.8136309180400114,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "80": {
+     "n": 4,
+     "lm_median_mm": 0.9179231948871327,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.18868955696166978,
+      "nasofrontal_angle_deg": 4.726453502950427,
+      "nasolabial_angle_deg": 0.8194645456236636,
+      "mentolabial_angle_deg": 2.0120121281490455,
+      "nasomental_angle_deg": 0.419947628594052,
+      "cervicomental_angle": 3.246920687819511,
+      "e_line_upper_lip_ratio": 0.38978807378337077,
+      "e_line_lower_lip_ratio": 0.22981602052072336,
+      "lower_face_proportion": 0.0038545712104522956
+     },
+     "pitch_mae": 0.5489056326891083,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "85": {
+     "n": 4,
+     "lm_median_mm": 0.5712217848086782,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.5218724393198713,
+      "nasofrontal_angle_deg": 1.6670143076286266,
+      "nasolabial_angle_deg": 0.6060665346,
+      "mentolabial_angle_deg": 3.293312948259036,
+      "nasomental_angle_deg": 0.5173040146831411,
+      "cervicomental_angle": 1.6828185356661436,
+      "e_line_upper_lip_ratio": 0.19539436920735875,
+      "e_line_lower_lip_ratio": 0.28237500143669103,
+      "lower_face_proportion": 0.011238645258763336
+     },
+     "pitch_mae": 0.4293127061978551,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "90": {
+     "n": 4,
+     "lm_median_mm": 0.6570166361402482,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.7380826749099043,
+      "nasofrontal_angle_deg": 2.684699938012095,
+      "nasolabial_angle_deg": 0.44537821913151987,
+      "mentolabial_angle_deg": 0.6834154758941153,
+      "nasomental_angle_deg": 0.20723209950806165,
+      "cervicomental_angle": 2.6548471057668053,
+      "e_line_upper_lip_ratio": 0.2312477120253955,
+      "e_line_lower_lip_ratio": 0.2958173482425235,
+      "lower_face_proportion": 0.022704535579156276
+     },
+     "pitch_mae": 0.4748601524288222,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "95": {
+     "n": 4,
+     "lm_median_mm": 0.8792580924803637,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 1.812624883397099,
+      "nasofrontal_angle_deg": 6.040194485440871,
+      "nasolabial_angle_deg": 1.3591403292231377,
+      "mentolabial_angle_deg": 1.103784680238249,
+      "nasomental_angle_deg": 0.571887059152175,
+      "cervicomental_angle": 3.091226075634154,
+      "e_line_upper_lip_ratio": 0.4994605507322387,
+      "e_line_lower_lip_ratio": 0.8294247040976488,
+      "lower_face_proportion": 0.023911665419231287
+     },
+     "pitch_mae": 0.4673696827012246,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "100": {
+     "n": 4,
+     "lm_median_mm": 1.4491873813641034,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 2.68846984516442,
+      "nasofrontal_angle_deg": 8.640644113693234,
+      "nasolabial_angle_deg": 1.3964967997458508,
+      "mentolabial_angle_deg": 1.8699229750108728,
+      "nasomental_angle_deg": 1.970367352519851,
+      "cervicomental_angle": 2.1549979427047035,
+      "e_line_upper_lip_ratio": 0.48906982413778155,
+      "e_line_lower_lip_ratio": 1.2497148710440193,
+      "lower_face_proportion": 0.02221783984539938
+     },
+     "pitch_mae": 0.44277357124081074,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "105": {
+     "n": 4,
+     "lm_median_mm": 2.010186563817502,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 4.2899890517399015,
+      "nasofrontal_angle_deg": 4.663599040475333,
+      "nasolabial_angle_deg": 2.994998371810265,
+      "mentolabial_angle_deg": 8.43380242070701,
+      "nasomental_angle_deg": 2.6655874731814393,
+      "cervicomental_angle": 1.8012839303006416,
+      "e_line_upper_lip_ratio": 0.17218476225540824,
+      "e_line_lower_lip_ratio": 1.4958123870895186,
+      "lower_face_proportion": 0.01915790987508162
+     },
+     "pitch_mae": 0.884038360854106,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "110": {
+     "n": 4,
+     "lm_median_mm": 2.334814713034951,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 6.260347753569306,
+      "nasofrontal_angle_deg": 2.729164516467087,
+      "nasolabial_angle_deg": 2.1900093824770224,
+      "mentolabial_angle_deg": 15.843326464628442,
+      "nasomental_angle_deg": 4.517200336038409,
+      "cervicomental_angle": 2.985663527168233,
+      "e_line_upper_lip_ratio": 0.7380222832552891,
+      "e_line_lower_lip_ratio": 1.7390906661164893,
+      "lower_face_proportion": 0.04642363302642941
+     },
+     "pitch_mae": 1.9358950880257273,
+     "status": [
+      "analyzed",
+      "partial",
+      "analyzed",
+      "analyzed"
+     ]
+    }
+   }
+  },
+  "yaw_left": {
+   "n": 6,
+   "facing_correct": 1.0,
+   "status": {
+    "analyzed": 6
+   },
+   "landmarks": {
+    "g": {
+     "median_mm": 2.8687768020464537,
+     "p90_mm": 4.650840987569417,
+     "n": 6,
+     "missing": 0
+    },
+    "n": {
+     "median_mm": 1.0004742546515475,
+     "p90_mm": 2.659689317269362,
+     "n": 6,
+     "missing": 0
+    },
+    "prn": {
+     "median_mm": 0.5459453235223528,
+     "p90_mm": 0.8478450257814472,
+     "n": 6,
+     "missing": 0
+    },
+    "c": {
+     "median_mm": 0.5230086921090389,
+     "p90_mm": 1.076978400709129,
+     "n": 6,
+     "missing": 0
+    },
+    "sn": {
+     "median_mm": 0.8470256927894908,
+     "p90_mm": 1.3104280608083343,
+     "n": 6,
+     "missing": 0
+    },
+    "ls": {
+     "median_mm": 0.6096878123677758,
+     "p90_mm": 2.592259575258442,
+     "n": 6,
+     "missing": 0
+    },
+    "sto": {
+     "median_mm": 0.5504630421001306,
+     "p90_mm": 2.28172625065773,
+     "n": 6,
+     "missing": 0
+    },
+    "li": {
+     "median_mm": 0.7732238053160763,
+     "p90_mm": 1.707438311718473,
+     "n": 6,
+     "missing": 0
+    },
+    "sl": {
+     "median_mm": 2.3501421787211596,
+     "p90_mm": 3.7670270233397405,
+     "n": 6,
+     "missing": 0
+    },
+    "pg": {
+     "median_mm": 1.0990781351076155,
+     "p90_mm": 1.6349733129595365,
+     "n": 6,
+     "missing": 0
+    },
+    "gn": {
+     "median_mm": 1.642616969178364,
+     "p90_mm": 2.7468584368032323,
+     "n": 6,
+     "missing": 0
+    },
+    "me": {
+     "median_mm": 1.7839952703791542,
+     "p90_mm": 4.4617207502555,
+     "n": 6,
+     "missing": 0
+    },
+    "cer": {
+     "median_mm": 1.9162624975268652,
+     "p90_mm": 2.9756440182719803,
+     "n": 6,
+     "missing": 0
+    },
+    "nk": {
+     "median_mm": 6.786147598260351,
+     "p90_mm": 8.998977778803255,
+     "n": 6,
+     "missing": 0
+    }
+   },
+   "measures": {
+    "cervicomental_angle": {
+     "n": 6,
+     "mae": 2.082233906757338,
+     "median_abs": 2.3497930261790287,
+     "bias": -2.082233906757338,
+     "p90_abs": 2.938280629379449,
+     "mean_sd": 1.4708936351214732,
+     "ci95_coverage": 0.8333333333333334
+    },
+    "chin_height_proportion": {
+     "n": 6,
+     "mae": 0.047625085627786966,
+     "median_abs": 0.04579667345704572,
+     "bias": -0.04066270529993458,
+     "p90_abs": 0.0866350129345366,
+     "mean_sd": 0.026490290737289517,
+     "ci95_coverage": 0.6666666666666666
+    },
+    "e_line_lower_lip_ratio": {
+     "n": 6,
+     "mae": 0.8937085994755899,
+     "median_abs": 0.5789721755665829,
+     "bias": 0.8937085994755899,
+     "p90_abs": 1.779322252479684,
+     "mean_sd": 0.26612703402671095,
+     "ci95_coverage": 0.3333333333333333
+    },
+    "e_line_upper_lip_ratio": {
+     "n": 6,
+     "mae": 0.3319070250338945,
+     "median_abs": 0.24333667581049756,
+     "bias": 0.279853063307591,
+     "p90_abs": 0.5951248819837369,
+     "mean_sd": 0.40215004562796924,
+     "ci95_coverage": 1.0
+    },
+    "facial_convexity_angle_deg": {
+     "n": 6,
+     "mae": 2.2402338848590566,
+     "median_abs": 2.4534878539332965,
+     "bias": 2.1522353944510733,
+     "p90_abs": 4.024974803529915,
+     "mean_sd": 0.2833297456320314,
+     "ci95_coverage": 0.3333333333333333
+    },
+    "forehead_inclination_deg": {
+     "n": 6,
+     "mae": 0.9183850138204397,
+     "median_abs": 0.7380604252472818,
+     "bias": 0.28682202379560123,
+     "p90_abs": 1.732076859159628,
+     "mean_sd": 3.0280818053190246,
+     "ci95_coverage": 1.0
+    },
+    "lower_face_proportion": {
+     "n": 6,
+     "mae": 0.014202724820936707,
+     "median_abs": 0.015044042808628588,
+     "bias": -0.0031373205327686247,
+     "p90_abs": 0.02382272023153159,
+     "mean_sd": 0.010867143207797206,
+     "ci95_coverage": 0.8333333333333334
+    },
+    "lower_face_throat_angle_deg": {
+     "n": 6,
+     "mae": 0.7329940064916679,
+     "median_abs": 0.7266863663529719,
+     "bias": 0.45168352716126253,
+     "p90_abs": 1.2561542241402037,
+     "mean_sd": 0.20242909627046443,
+     "ci95_coverage": 0.3333333333333333
+    },
+    "lower_third_lip_chin_ratio": {
+     "n": 6,
+     "mae": 0.03341193884341006,
+     "median_abs": 0.030521769530455434,
+     "bias": 0.028470354110133433,
+     "p90_abs": 0.0623016698998598,
+     "mean_sd": 0.034522840119974835,
+     "ci95_coverage": 1.0
+    },
+    "lower_vertical_height_depth_ratio": {
+     "n": 6,
+     "mae": 0.02318717004436636,
+     "median_abs": 0.022935983249405878,
+     "bias": 0.006481026870834554,
+     "p90_abs": 0.04043078735935052,
+     "mean_sd": 0.007195683424638277,
+     "ci95_coverage": 0.3333333333333333
+    },
+    "mentolabial_angle_deg": {
+     "n": 6,
+     "mae": 3.7660552663874447,
+     "median_abs": 2.933281893699501,
+     "bias": 3.6252137592509874,
+     "p90_abs": 7.51868599663419,
+     "mean_sd": 0.9621304069029408,
+     "ci95_coverage": 0.3333333333333333
+    },
+    "nasal_dorsum_convexity_ratio": {
+     "n": 6,
+     "mae": 0.2668804264257228,
+     "median_abs": 0.2379106587227888,
+     "bias": -0.17704112308759826,
+     "p90_abs": 0.41164747361458703,
+     "mean_sd": 0.008765033623233867,
+     "ci95_coverage": 0.0
+    },
+    "nasal_height_proportion": {
+     "n": 6,
+     "mae": 0.014844085061323333,
+     "median_abs": 0.015090224169099442,
+     "bias": -0.0028306488951471607,
+     "p90_abs": 0.02219456201398215,
+     "mean_sd": 0.012658119589303683,
+     "ci95_coverage": 1.0
+    },
+    "nasal_tip_projection_sn_ratio": {
+     "n": 6,
+     "mae": 0.008526747581111743,
+     "median_abs": 0.006791212270082614,
+     "bias": -0.00726125779135577,
+     "p90_abs": 0.016890795788618657,
+     "mean_sd": 0.03703129803334446,
+     "ci95_coverage": 1.0
+    },
+    "nasofacial_angle_deg": {
+     "n": 6,
+     "mae": 0.9066299589197856,
+     "median_abs": 0.8184203244298818,
+     "bias": 0.9066299589197856,
+     "p90_abs": 1.5459891114992974,
+     "mean_sd": 0.5939102082480141,
+     "ci95_coverage": 0.6666666666666666
+    },
+    "nasofrontal_angle_deg": {
+     "n": 6,
+     "mae": 5.829339917778465,
+     "median_abs": 6.561244545553635,
+     "bias": -5.829339917778465,
+     "p90_abs": 7.812353611793895,
+     "mean_sd": 0.7983431710601089,
+     "ci95_coverage": 0.0
+    },
+    "nasolabial_angle_deg": {
+     "n": 6,
+     "mae": 0.9278218928492189,
+     "median_abs": 0.9706562242897903,
+     "bias": -0.518460418167327,
+     "p90_abs": 1.5329482146561872,
+     "mean_sd": 0.42684537537567274,
+     "ci95_coverage": 0.5
+    },
+    "nasomental_angle_deg": {
+     "n": 6,
+     "mae": 1.441746525134846,
+     "median_abs": 1.4321993694586155,
+     "bias": 0.7857065411994029,
+     "p90_abs": 1.9089802300427579,
+     "mean_sd": 0.8017496767970332,
+     "ci95_coverage": 0.5
+    },
+    "s_line_lower_lip_ratio": {
+     "n": 6,
+     "mae": 1.0084356275062738,
+     "median_abs": 0.9970505686246722,
+     "bias": 0.9855427906948272,
+     "p90_abs": 1.7781282124167754,
+     "mean_sd": 0.2547643952149418,
+     "ci95_coverage": 0.3333333333333333
+    },
+    "s_line_upper_lip_ratio": {
+     "n": 6,
+     "mae": 0.4864806815413707,
+     "median_abs": 0.19843275334278232,
+     "bias": 0.4199223568362796,
+     "p90_abs": 1.233826871879097,
+     "mean_sd": 0.3121342423933353,
+     "ci95_coverage": 0.6666666666666666
+    },
+    "thirds_mid_to_lower_ratio": {
+     "n": 6,
+     "mae": 0.03890964313545856,
+     "median_abs": 0.03544585158313529,
+     "bias": 0.008372341432430782,
+     "p90_abs": 0.07092297685183402,
+     "mean_sd": 0.05621158095657611,
+     "ci95_coverage": 1.0
+    },
+    "total_facial_convexity_angle_deg": {
+     "n": 6,
+     "mae": 3.8243619098444177,
+     "median_abs": 3.931260358260843,
+     "bias": 3.8243619098444177,
+     "p90_abs": 7.039664223846714,
+     "mean_sd": 0.2529647324010865,
+     "ci95_coverage": 0.16666666666666666
+    }
+   },
+   "pitch_err": {
+    "mae": 0.7377722412345517,
+    "bias": -0.7056045919124232,
+    "max_abs": 1.5018968893098954
+   },
+   "silhouette_err_px_median": 0.1070977664889805,
+   "silhouette_err_mm_median": 0.028545611127212548,
+   "by_x": {
+    "-75": {
+     "n": 2,
+     "lm_median_mm": 0.8873938766509579,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 2.4534878539332965,
+      "nasofrontal_angle_deg": 7.7369368592008385,
+      "nasolabial_angle_deg": 1.5329482146561872,
+      "mentolabial_angle_deg": 2.6511224444226684,
+      "nasomental_angle_deg": 1.5257567656526447,
+      "cervicomental_angle": 2.4321761256028793,
+      "e_line_upper_lip_ratio": 0.42713137022899517,
+      "e_line_lower_lip_ratio": 0.47056558123553716,
+      "lower_face_proportion": 0.02382272023153159
+     },
+     "pitch_mae": 0.8450361255445094,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "-90": {
+     "n": 2,
+     "lm_median_mm": 0.5264646915588346,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.24223899711395802,
+      "nasofrontal_angle_deg": 3.1144215959878636,
+      "nasolabial_angle_deg": 0.9706562242897903,
+      "mentolabial_angle_deg": 1.1283573581054753,
+      "nasomental_angle_deg": 0.9840599759031647,
+      "cervicomental_angle": 0.9586280647135368,
+      "e_line_upper_lip_ratio": 0.36300658864769186,
+      "e_line_lower_lip_ratio": 0.43123796471154874,
+      "lower_face_proportion": 0.003741411422649943
+     },
+     "pitch_mae": 0.7616830431367183,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "-105": {
+     "n": 2,
+     "lm_median_mm": 1.9876203177530951,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 4.024974803529915,
+      "nasofrontal_angle_deg": 6.6366612981466915,
+      "nasolabial_angle_deg": 0.2798612396016793,
+      "mentolabial_angle_deg": 7.51868599663419,
+      "nasomental_angle_deg": 1.8154228338487286,
+      "cervicomental_angle": 2.855897529955598,
+      "e_line_upper_lip_ratio": 0.2055831162249966,
+      "e_line_lower_lip_ratio": 1.779322252479684,
+      "lower_face_proportion": 0.015044042808628588
+     },
+     "pitch_mae": 0.6065975550224272,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    }
+   }
+  },
+  "yaw_pitch": {
+   "n": 8,
+   "facing_correct": 1.0,
+   "status": {
+    "analyzed": 8
+   },
+   "landmarks": {
+    "g": {
+     "median_mm": 2.2703665613968886,
+     "p90_mm": 3.449262134735377,
+     "n": 8,
+     "missing": 0
+    },
+    "n": {
+     "median_mm": 0.3079908720212877,
+     "p90_mm": 0.885361634136536,
+     "n": 8,
+     "missing": 0
+    },
+    "prn": {
+     "median_mm": 0.20957058540833462,
+     "p90_mm": 0.40483620911454743,
+     "n": 8,
+     "missing": 0
+    },
+    "c": {
+     "median_mm": 0.9893393246346869,
+     "p90_mm": 2.2627082243696512,
+     "n": 8,
+     "missing": 0
+    },
+    "sn": {
+     "median_mm": 0.9140995197729955,
+     "p90_mm": 1.5575329697813465,
+     "n": 8,
+     "missing": 0
+    },
+    "ls": {
+     "median_mm": 0.5400684903114168,
+     "p90_mm": 1.8428004358729273,
+     "n": 8,
+     "missing": 0
+    },
+    "sto": {
+     "median_mm": 0.9971230875978543,
+     "p90_mm": 1.731211060801527,
+     "n": 8,
+     "missing": 0
+    },
+    "li": {
+     "median_mm": 0.8814721103223271,
+     "p90_mm": 1.7632713525865882,
+     "n": 8,
+     "missing": 0
+    },
+    "sl": {
+     "median_mm": 1.8554158522968218,
+     "p90_mm": 3.38839461645405,
+     "n": 8,
+     "missing": 0
+    },
+    "pg": {
+     "median_mm": 0.773769770572537,
+     "p90_mm": 1.2851484164403406,
+     "n": 8,
+     "missing": 0
+    },
+    "gn": {
+     "median_mm": 1.6380670817028373,
+     "p90_mm": 3.990074870437077,
+     "n": 8,
+     "missing": 0
+    },
+    "me": {
+     "median_mm": 2.389280748189046,
+     "p90_mm": 4.869254020001721,
+     "n": 8,
+     "missing": 0
+    },
+    "cer": {
+     "median_mm": 1.0313610896422372,
+     "p90_mm": 3.3982762329566896,
+     "n": 8,
+     "missing": 0
+    },
+    "nk": {
+     "median_mm": 6.2595722389559665,
+     "p90_mm": 7.232937025183633,
+     "n": 8,
+     "missing": 0
+    }
+   },
+   "measures": {
+    "cervicomental_angle": {
+     "n": 8,
+     "mae": 2.5206918807942174,
+     "median_abs": 2.4816820333338825,
+     "bias": 0.08399624608222922,
+     "p90_abs": 3.321044304486713,
+     "mean_sd": 1.3274156049188819,
+     "ci95_coverage": 0.75
+    },
+    "chin_height_proportion": {
+     "n": 8,
+     "mae": 0.055478557602247625,
+     "median_abs": 0.05488612790705813,
+     "bias": -0.05376092075811538,
+     "p90_abs": 0.1056108608555619,
+     "mean_sd": 0.02464860934247401,
+     "ci95_coverage": 0.5
+    },
+    "e_line_lower_lip_ratio": {
+     "n": 8,
+     "mae": 0.8182077814347423,
+     "median_abs": 0.7855591787174125,
+     "bias": 0.7163702088516969,
+     "p90_abs": 1.2377165409523996,
+     "mean_sd": 0.2676672263409997,
+     "ci95_coverage": 0.25
+    },
+    "e_line_upper_lip_ratio": {
+     "n": 8,
+     "mae": 0.38978043981402266,
+     "median_abs": 0.305847384982187,
+     "bias": 0.12424551076325774,
+     "p90_abs": 0.7513108887683383,
+     "mean_sd": 0.367877842361495,
+     "ci95_coverage": 0.875
+    },
+    "facial_convexity_angle_deg": {
+     "n": 8,
+     "mae": 1.3305328397623875,
+     "median_abs": 1.3458241612140256,
+     "bias": 1.2182522593178753,
+     "p90_abs": 2.3968105684097054,
+     "mean_sd": 0.25468377815319254,
+     "ci95_coverage": 0.5
+    },
+    "forehead_inclination_deg": {
+     "n": 8,
+     "mae": 1.227464123241509,
+     "median_abs": 1.4207288376410334,
+     "bias": 0.8173337396795441,
+     "p90_abs": 2.073042338010135,
+     "mean_sd": 3.051243213616347,
+     "ci95_coverage": 1.0
+    },
+    "lower_face_proportion": {
+     "n": 8,
+     "mae": 0.01062089961270922,
+     "median_abs": 0.010111958779948416,
+     "bias": -0.010610572058915455,
+     "p90_abs": 0.022134215925267608,
+     "mean_sd": 0.009975628070893755,
+     "ci95_coverage": 1.0
+    },
+    "lower_face_throat_angle_deg": {
+     "n": 8,
+     "mae": 1.412895042613556,
+     "median_abs": 0.8110300535465385,
+     "bias": 1.0301597196831942,
+     "p90_abs": 3.1295792152033117,
+     "mean_sd": 0.20925961057786702,
+     "ci95_coverage": 0.25
+    },
+    "lower_third_lip_chin_ratio": {
+     "n": 8,
+     "mae": 0.05709421244152531,
+     "median_abs": 0.05346367292635523,
+     "bias": 0.05458457608797647,
+     "p90_abs": 0.11391213676997484,
+     "mean_sd": 0.03305602798490742,
+     "ci95_coverage": 0.75
+    },
+    "lower_vertical_height_depth_ratio": {
+     "n": 8,
+     "mae": 0.04669222021287399,
+     "median_abs": 0.047480123346968384,
+     "bias": -0.011071566349253534,
+     "p90_abs": 0.07379766167297681,
+     "mean_sd": 0.007094222281958604,
+     "ci95_coverage": 0.0
+    },
+    "mentolabial_angle_deg": {
+     "n": 8,
+     "mae": 1.5533049348327133,
+     "median_abs": 0.9094338188297968,
+     "bias": 1.3187852315347435,
+     "p90_abs": 3.6034812385485733,
+     "mean_sd": 1.0634217092781861,
+     "ci95_coverage": 0.625
+    },
+    "nasal_dorsum_convexity_ratio": {
+     "n": 8,
+     "mae": 0.37098730753117315,
+     "median_abs": 0.416311290039679,
+     "bias": 0.07721751211490219,
+     "p90_abs": 0.5145843295303039,
+     "mean_sd": 0.019017688174669714,
+     "ci95_coverage": 0.0
+    },
+    "nasal_height_proportion": {
+     "n": 8,
+     "mae": 0.00966133221405379,
+     "median_abs": 0.009003715707177729,
+     "bias": 0.003453833097877314,
+     "p90_abs": 0.01594265523610151,
+     "mean_sd": 0.011897134009491458,
+     "ci95_coverage": 1.0
+    },
+    "nasal_tip_projection_sn_ratio": {
+     "n": 8,
+     "mae": 0.020240857002852504,
+     "median_abs": 0.022112215469732244,
+     "bias": -0.020240857002852504,
+     "p90_abs": 0.02976751378386485,
+     "mean_sd": 0.03598041695722965,
+     "ci95_coverage": 1.0
+    },
+    "nasofacial_angle_deg": {
+     "n": 8,
+     "mae": 0.4836936024903351,
+     "median_abs": 0.4307065294363852,
+     "bias": 0.4836936024903351,
+     "p90_abs": 0.703236419484289,
+     "mean_sd": 0.5880915284838555,
+     "ci95_coverage": 1.0
+    },
+    "nasofrontal_angle_deg": {
+     "n": 8,
+     "mae": 5.8912675183179,
+     "median_abs": 6.20341804455056,
+     "bias": -5.8912675183179,
+     "p90_abs": 7.703427426304441,
+     "mean_sd": 0.9495889705092563,
+     "ci95_coverage": 0.0
+    },
+    "nasolabial_angle_deg": {
+     "n": 8,
+     "mae": 1.5889180508493315,
+     "median_abs": 1.5539690931479626,
+     "bias": -1.4968159094783378,
+     "p90_abs": 2.7277982138586823,
+     "mean_sd": 0.660125247101904,
+     "ci95_coverage": 0.375
+    },
+    "nasomental_angle_deg": {
+     "n": 8,
+     "mae": 0.9210559140694095,
+     "median_abs": 1.0420327304583168,
+     "bias": 0.6513413873581548,
+     "p90_abs": 1.6465954848067355,
+     "mean_sd": 0.7819006531345137,
+     "ci95_coverage": 0.625
+    },
+    "s_line_lower_lip_ratio": {
+     "n": 8,
+     "mae": 0.9793355410258173,
+     "median_abs": 0.8138159986312536,
+     "bias": 0.9579208158795216,
+     "p90_abs": 1.9554955610440847,
+     "mean_sd": 0.25220083922239045,
+     "ci95_coverage": 0.375
+    },
+    "s_line_upper_lip_ratio": {
+     "n": 8,
+     "mae": 0.8162935164985909,
+     "median_abs": 0.6673294756834507,
+     "bias": 0.5125921919069799,
+     "p90_abs": 1.8027604689059875,
+     "mean_sd": 0.2789933357475536,
+     "ci95_coverage": 0.375
+    },
+    "thirds_mid_to_lower_ratio": {
+     "n": 8,
+     "mae": 0.048754810525685505,
+     "median_abs": 0.04971971434376843,
+     "bias": 0.02139135187748062,
+     "p90_abs": 0.07949988998486353,
+     "mean_sd": 0.052605685154551246,
+     "ci95_coverage": 1.0
+    },
+    "total_facial_convexity_angle_deg": {
+     "n": 8,
+     "mae": 2.759941650123004,
+     "median_abs": 2.6859205554857226,
+     "bias": 2.759941650123004,
+     "p90_abs": 4.752009700140325,
+     "mean_sd": 0.21787474211239655,
+     "ci95_coverage": 0.0
+    }
+   },
+   "pitch_err": {
+    "mae": 0.2841777404678577,
+    "bias": 0.08181841542582069,
+    "max_abs": 0.7512061878964591
+   },
+   "silhouette_err_px_median": 0.11988931726085114,
+   "silhouette_err_mm_median": 0.03170306863481259,
+   "by_x": {
+    "98/8": {
+     "n": 2,
+     "lm_median_mm": 0.9945316046775585,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 2.2713762865410985,
+      "nasofrontal_angle_deg": 6.656299735125984,
+      "nasolabial_angle_deg": 1.5539690931479626,
+      "mentolabial_angle_deg": 0.9094338188297968,
+      "nasomental_angle_deg": 1.4870050103961603,
+      "cervicomental_angle": 2.623095627148601,
+      "e_line_upper_lip_ratio": 0.6097008490799052,
+      "e_line_lower_lip_ratio": 0.9545655462330029,
+      "lower_face_proportion": 0.022424201728806215
+     },
+     "pitch_mae": 0.16361975457777644,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "80/10": {
+     "n": 2,
+     "lm_median_mm": 1.0642435462982367,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.34916410142606935,
+      "nasofrontal_angle_deg": 5.229911492377113,
+      "nasolabial_angle_deg": 1.6973829892299648,
+      "mentolabial_angle_deg": 2.6531115998427026,
+      "nasomental_angle_deg": 0.3694289859660671,
+      "cervicomental_angle": 3.359836574505337,
+      "e_line_upper_lip_ratio": 0.5859407919844006,
+      "e_line_lower_lip_ratio": 0.5572479801672805,
+      "lower_face_proportion": 0.0015684144365216146
+     },
+     "pitch_mae": 0.2410988955062976,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "82/-8": {
+     "n": 2,
+     "lm_median_mm": 0.5722535671511645,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.34031188251529443,
+      "nasofrontal_angle_deg": 3.9259951082300546,
+      "nasolabial_angle_deg": 0.8383230167378386,
+      "mentolabial_angle_deg": 0.8745430622852837,
+      "nasomental_angle_deg": 0.17000006745644214,
+      "cervicomental_angle": 1.5135546949186391,
+      "e_line_upper_lip_ratio": 0.305847384982187,
+      "e_line_lower_lip_ratio": 0.4369837167863575,
+      "lower_face_proportion": 0.0026139455594077488
+     },
+     "pitch_mae": 0.1274027624668621,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "100/-10": {
+     "n": 2,
+     "lm_median_mm": 1.553506029609606,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 2.3612790885670876,
+      "nasofrontal_angle_deg": 7.752863737538448,
+      "nasolabial_angle_deg": 2.26599710428156,
+      "mentolabial_angle_deg": 1.77613125837307,
+      "nasomental_angle_deg": 1.6577895924589683,
+      "cervicomental_angle": 2.5862806266042924,
+      "e_line_upper_lip_ratio": 0.05763273320959783,
+      "e_line_lower_lip_ratio": 1.3240338825523281,
+      "lower_face_proportion": 0.0158770367261013
+     },
+     "pitch_mae": 0.6045895493204947,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    }
+   }
+  },
+  "_nominal_like": {
+   "n": 40,
+   "facing_correct": 1.0,
+   "status": {
+    "analyzed": 40
+   },
+   "landmarks": {
+    "g": {
+     "median_mm": 1.1467017410361702,
+     "p90_mm": 1.659992100584719,
+     "n": 40,
+     "missing": 0
+    },
+    "n": {
+     "median_mm": 0.30888177868248556,
+     "p90_mm": 1.007739558424211,
+     "n": 40,
+     "missing": 0
+    },
+    "prn": {
+     "median_mm": 0.2100599426543862,
+     "p90_mm": 0.6300397670038241,
+     "n": 40,
+     "missing": 0
+    },
+    "c": {
+     "median_mm": 1.0268160210556072,
+     "p90_mm": 1.5488440206040837,
+     "n": 40,
+     "missing": 0
+    },
+    "sn": {
+     "median_mm": 0.6413650812399162,
+     "p90_mm": 1.0013140437703503,
+     "n": 40,
+     "missing": 0
+    },
+    "ls": {
+     "median_mm": 0.16414993260790905,
+     "p90_mm": 0.37391092611342736,
+     "n": 40,
+     "missing": 0
+    },
+    "sto": {
+     "median_mm": 0.43266959713208486,
+     "p90_mm": 0.9006604839317093,
+     "n": 40,
+     "missing": 0
+    },
+    "li": {
+     "median_mm": 0.6617776169150238,
+     "p90_mm": 1.1698606467466754,
+     "n": 40,
+     "missing": 0
+    },
+    "sl": {
+     "median_mm": 0.9889473832355065,
+     "p90_mm": 2.541059072855475,
+     "n": 40,
+     "missing": 0
+    },
+    "pg": {
+     "median_mm": 0.5363531859333626,
+     "p90_mm": 0.8397310122525797,
+     "n": 40,
+     "missing": 0
+    },
+    "gn": {
+     "median_mm": 1.2619400445639386,
+     "p90_mm": 3.497755829779298,
+     "n": 40,
+     "missing": 0
+    },
+    "me": {
+     "median_mm": 4.070472484908619,
+     "p90_mm": 4.663570525970686,
+     "n": 40,
+     "missing": 0
+    },
+    "cer": {
+     "median_mm": 1.7178164799076632,
+     "p90_mm": 3.7340751095580695,
+     "n": 40,
+     "missing": 0
+    },
+    "nk": {
+     "median_mm": 7.290740091926736,
+     "p90_mm": 9.827679217931223,
+     "n": 40,
+     "missing": 0
+    }
+   },
+   "measures": {
+    "cervicomental_angle": {
+     "n": 40,
+     "mae": 2.8290625228635875,
+     "median_abs": 2.7193791235355604,
+     "bias": 2.7773940181542214,
+     "p90_abs": 3.2537963655528244,
+     "mean_sd": 1.5890463175465488,
+     "ci95_coverage": 0.8
+    },
+    "chin_height_proportion": {
+     "n": 40,
+     "mae": 0.07101059354302221,
+     "median_abs": 0.061382270826226826,
+     "bias": -0.07078876310823497,
+     "p90_abs": 0.09045796882148921,
+     "mean_sd": 0.029341631984563115,
+     "ci95_coverage": 0.2
+    },
+    "e_line_lower_lip_ratio": {
+     "n": 40,
+     "mae": 0.2946026049422601,
+     "median_abs": 0.2261426775376263,
+     "bias": 0.21239635723661338,
+     "p90_abs": 0.6197854579615393,
+     "mean_sd": 0.2563500710960138,
+     "ci95_coverage": 0.75
+    },
+    "e_line_upper_lip_ratio": {
+     "n": 40,
+     "mae": 0.19895075956733893,
+     "median_abs": 0.14501116424198646,
+     "bias": 0.12761314810307106,
+     "p90_abs": 0.5434213299989009,
+     "mean_sd": 0.3053603017174874,
+     "ci95_coverage": 0.975
+    },
+    "facial_convexity_angle_deg": {
+     "n": 40,
+     "mae": 0.7364242528239722,
+     "median_abs": 0.6758342277223051,
+     "bias": 0.6320497649599979,
+     "p90_abs": 1.5129071029654513,
+     "mean_sd": 0.2674823237554545,
+     "ci95_coverage": 0.4
+    },
+    "forehead_inclination_deg": {
+     "n": 40,
+     "mae": 0.9592877189198807,
+     "median_abs": 0.8918002714415305,
+     "bias": 0.7232236728262348,
+     "p90_abs": 1.3287419315787312,
+     "mean_sd": 3.0869788087727583,
+     "ci95_coverage": 1.0
+    },
+    "lower_face_proportion": {
+     "n": 40,
+     "mae": 0.021987203974594423,
+     "median_abs": 0.022186006813601722,
+     "bias": -0.02193172362547121,
+     "p90_abs": 0.027803418029871563,
+     "mean_sd": 0.011603479249071895,
+     "ci95_coverage": 0.6
+    },
+    "lower_face_throat_angle_deg": {
+     "n": 40,
+     "mae": 0.8984954990960101,
+     "median_abs": 0.8784559152408775,
+     "bias": 0.20783821190177285,
+     "p90_abs": 1.7322860737010446,
+     "mean_sd": 0.21037801656480778,
+     "ci95_coverage": 0.325
+    },
+    "lower_third_lip_chin_ratio": {
+     "n": 40,
+     "mae": 0.0713750622107424,
+     "median_abs": 0.06436091913459469,
+     "bias": 0.0713750622107424,
+     "p90_abs": 0.0814821298985937,
+     "mean_sd": 0.03973253348747212,
+     "ci95_coverage": 0.875
+    },
+    "lower_vertical_height_depth_ratio": {
+     "n": 40,
+     "mae": 0.03741168890844267,
+     "median_abs": 0.03648113510812223,
+     "bias": -0.013968726683770675,
+     "p90_abs": 0.07228895684794338,
+     "mean_sd": 0.007224151651588845,
+     "ci95_coverage": 0.25
+    },
+    "mentolabial_angle_deg": {
+     "n": 40,
+     "mae": 1.8212171956375756,
+     "median_abs": 0.751697078159836,
+     "bias": -0.29960981405371,
+     "p90_abs": 3.1660873980610442,
+     "mean_sd": 1.0788413658174776,
+     "ci95_coverage": 0.825
+    },
+    "nasal_dorsum_convexity_ratio": {
+     "n": 40,
+     "mae": 0.22202729933191173,
+     "median_abs": 0.13047937083656486,
+     "bias": -0.09066361929138346,
+     "p90_abs": 0.4739101071153193,
+     "mean_sd": 0.013005834973549587,
+     "ci95_coverage": 0.1
+    },
+    "nasal_height_proportion": {
+     "n": 40,
+     "mae": 0.01606276992313174,
+     "median_abs": 0.01604145309521335,
+     "bias": 0.015617882992385045,
+     "p90_abs": 0.021808694033328878,
+     "mean_sd": 0.013112159654122333,
+     "ci95_coverage": 0.95
+    },
+    "nasal_tip_projection_sn_ratio": {
+     "n": 40,
+     "mae": 0.009373707661521164,
+     "median_abs": 0.0077945214496310256,
+     "bias": -0.008966865245217857,
+     "p90_abs": 0.01799837728881435,
+     "mean_sd": 0.0363717070006739,
+     "ci95_coverage": 1.0
+    },
+    "nasofacial_angle_deg": {
+     "n": 40,
+     "mae": 0.37035857468218214,
+     "median_abs": 0.2884845849530908,
+     "bias": 0.3199207424858764,
+     "p90_abs": 0.6994568297102821,
+     "mean_sd": 0.5812494063402893,
+     "ci95_coverage": 0.975
+    },
+    "nasofrontal_angle_deg": {
+     "n": 40,
+     "mae": 2.7874374633499897,
+     "median_abs": 2.511174231725107,
+     "bias": -2.7874374633499897,
+     "p90_abs": 4.213467629415696,
+     "mean_sd": 0.7532403316347259,
+     "ci95_coverage": 0.15
+    },
+    "nasolabial_angle_deg": {
+     "n": 40,
+     "mae": 0.7335191512012788,
+     "median_abs": 0.6630418740540591,
+     "bias": -0.6776399160560824,
+     "p90_abs": 1.1713485946471438,
+     "mean_sd": 0.5010237851729569,
+     "ci95_coverage": 0.775
+    },
+    "nasomental_angle_deg": {
+     "n": 40,
+     "mae": 0.35815439004580013,
+     "median_abs": 0.29350686523586944,
+     "bias": 0.18705325729335698,
+     "p90_abs": 0.7108078314440264,
+     "mean_sd": 0.776144154796972,
+     "ci95_coverage": 1.0
+    },
+    "s_line_lower_lip_ratio": {
+     "n": 40,
+     "mae": 0.46959116485126823,
+     "median_abs": 0.3794939807167106,
+     "bias": 0.22188767589524297,
+     "p90_abs": 0.989855427900607,
+     "mean_sd": 0.25107983673630285,
+     "ci95_coverage": 0.55
+    },
+    "s_line_upper_lip_ratio": {
+     "n": 40,
+     "mae": 0.5169490873526632,
+     "median_abs": 0.4409939448250759,
+     "bias": 0.16875453764716952,
+     "p90_abs": 1.1767775212984366,
+     "mean_sd": 0.23833961563445,
+     "ci95_coverage": 0.5
+    },
+    "thirds_mid_to_lower_ratio": {
+     "n": 40,
+     "mae": 0.07713039153927971,
+     "median_abs": 0.0757879237411202,
+     "bias": 0.07480815720922242,
+     "p90_abs": 0.09489835426821644,
+     "mean_sd": 0.06397993388546197,
+     "ci95_coverage": 0.975
+    },
+    "total_facial_convexity_angle_deg": {
+     "n": 40,
+     "mae": 1.5007879805520994,
+     "median_abs": 1.466209272587406,
+     "bias": 1.5007879805520994,
+     "p90_abs": 1.8978051785817327,
+     "mean_sd": 0.2290384512352463,
+     "ci95_coverage": 0.05
+    }
+   },
+   "pitch_err": {
+    "mae": 0.34538621992475427,
+    "bias": -0.2760508482722349,
+    "max_abs": 1.6432949759354347
+   },
+   "silhouette_err_px_median": 0.12589765262531044,
+   "silhouette_err_mm_median": 0.03313967357635689,
+   "by_x": {
+    "5": {
+     "n": 4,
+     "lm_median_mm": 0.8908884307036213,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.5437143035494145,
+      "nasofrontal_angle_deg": 2.615433240078282,
+      "nasolabial_angle_deg": 0.9156325745573213,
+      "mentolabial_angle_deg": 1.019591015017987,
+      "nasomental_angle_deg": 0.4114478294029027,
+      "cervicomental_angle": 2.830949138491434,
+      "e_line_upper_lip_ratio": 0.15989854545273596,
+      "e_line_lower_lip_ratio": 0.20842070806023338,
+      "lower_face_proportion": 0.021925017736013908
+     },
+     "pitch_mae": 0.47503479478580496,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "-5": {
+     "n": 4,
+     "lm_median_mm": 0.8671233322881345,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.5893243854824775,
+      "nasofrontal_angle_deg": 2.331786648267787,
+      "nasolabial_angle_deg": 0.771469180811394,
+      "mentolabial_angle_deg": 0.6998631462481839,
+      "nasomental_angle_deg": 0.3919845988607804,
+      "cervicomental_angle": 2.648007539175822,
+      "e_line_upper_lip_ratio": 0.1972449297586849,
+      "e_line_lower_lip_ratio": 0.2089729732702057,
+      "lower_face_proportion": 0.020063235520391992
+     },
+     "pitch_mae": 0.4486687563930547,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "10": {
+     "n": 4,
+     "lm_median_mm": 0.9015419883727873,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.5811409783144015,
+      "nasofrontal_angle_deg": 2.4075038255892665,
+      "nasolabial_angle_deg": 0.5740375480326207,
+      "mentolabial_angle_deg": 0.8058644980064429,
+      "nasomental_angle_deg": 0.46265465346309753,
+      "cervicomental_angle": 2.9747074673644462,
+      "e_line_upper_lip_ratio": 0.09106000252318891,
+      "e_line_lower_lip_ratio": 0.23130959589928146,
+      "lower_face_proportion": 0.02368451821673498
+     },
+     "pitch_mae": 0.37328398760335624,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "85": {
+     "n": 4,
+     "lm_median_mm": 0.5712217848086782,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.5218724393198713,
+      "nasofrontal_angle_deg": 1.6670143076286266,
+      "nasolabial_angle_deg": 0.6060665346,
+      "mentolabial_angle_deg": 3.293312948259036,
+      "nasomental_angle_deg": 0.5173040146831411,
+      "cervicomental_angle": 1.6828185356661436,
+      "e_line_upper_lip_ratio": 0.19539436920735875,
+      "e_line_lower_lip_ratio": 0.28237500143669103,
+      "lower_face_proportion": 0.011238645258763336
+     },
+     "pitch_mae": 0.4293127061978551,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "90": {
+     "n": 4,
+     "lm_median_mm": 0.6570166361402482,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.7380826749099043,
+      "nasofrontal_angle_deg": 2.684699938012095,
+      "nasolabial_angle_deg": 0.44537821913151987,
+      "mentolabial_angle_deg": 0.6834154758941153,
+      "nasomental_angle_deg": 0.20723209950806165,
+      "cervicomental_angle": 2.6548471057668053,
+      "e_line_upper_lip_ratio": 0.2312477120253955,
+      "e_line_lower_lip_ratio": 0.2958173482425235,
+      "lower_face_proportion": 0.022704535579156276
+     },
+     "pitch_mae": 0.4748601524288222,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "95": {
+     "n": 4,
+     "lm_median_mm": 0.8792580924803637,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 1.812624883397099,
+      "nasofrontal_angle_deg": 6.040194485440871,
+      "nasolabial_angle_deg": 1.3591403292231377,
+      "mentolabial_angle_deg": 1.103784680238249,
+      "nasomental_angle_deg": 0.571887059152175,
+      "cervicomental_angle": 3.091226075634154,
+      "e_line_upper_lip_ratio": 0.4994605507322387,
+      "e_line_lower_lip_ratio": 0.8294247040976488,
+      "lower_face_proportion": 0.023911665419231287
+     },
+     "pitch_mae": 0.4673696827012246,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "-10": {
+     "n": 4,
+     "lm_median_mm": 0.8978755524496224,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.7685349786359836,
+      "nasofrontal_angle_deg": 2.084379392103287,
+      "nasolabial_angle_deg": 0.5904411133680156,
+      "mentolabial_angle_deg": 1.0200196918993285,
+      "nasomental_angle_deg": 0.3080262203950568,
+      "cervicomental_angle": 2.753529720224222,
+      "e_line_upper_lip_ratio": 0.12793213588076302,
+      "e_line_lower_lip_ratio": 0.27496370313173646,
+      "lower_face_proportion": 0.02216498956996385
+     },
+     "pitch_mae": 0.48099507191166113,
+     "status": [
+      "analyzed",
+      "analyzed",
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "dim": {
+     "n": 2,
+     "lm_median_mm": 0.5264890332094841,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.7504405355191324,
+      "nasofrontal_angle_deg": 2.28567246409132,
+      "nasolabial_angle_deg": 0.6087983419175771,
+      "mentolabial_angle_deg": 0.3840816452567424,
+      "nasomental_angle_deg": 0.22931180256625794,
+      "cervicomental_angle": 2.8338055250352596,
+      "e_line_upper_lip_ratio": 0.11014557287554183,
+      "e_line_lower_lip_ratio": 0.08117492519356428,
+      "lower_face_proportion": 0.02234614914004185
+     },
+     "pitch_mae": 0.04166760533668401,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "top_hard": {
+     "n": 2,
+     "lm_median_mm": 0.73320803399964,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.6350551814999932,
+      "nasofrontal_angle_deg": 2.53325581248761,
+      "nasolabial_angle_deg": 0.7248321073999264,
+      "mentolabial_angle_deg": 0.6591937407969652,
+      "nasomental_angle_deg": 0.2557876532869017,
+      "cervicomental_angle": 2.8769517871290162,
+      "e_line_upper_lip_ratio": 0.07585665583795187,
+      "e_line_lower_lip_ratio": 0.17311572094093286,
+      "lower_face_proportion": 0.022792884779489486
+     },
+     "pitch_mae": 0.03685936589760197,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "front_soft": {
+     "n": 2,
+     "lm_median_mm": 0.7562105605383711,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.6032990059634926,
+      "nasofrontal_angle_deg": 2.4781221695363485,
+      "nasolabial_angle_deg": 0.4217892673016266,
+      "mentolabial_angle_deg": 0.46861563393078143,
+      "nasomental_angle_deg": 0.11817825655160163,
+      "cervicomental_angle": 2.881723566769395,
+      "e_line_upper_lip_ratio": 0.0958870928943103,
+      "e_line_lower_lip_ratio": 0.14303298542632215,
+      "lower_face_proportion": 0.023281699409406664
+     },
+     "pitch_mae": 0.07884322804765875,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "warm_3000K": {
+     "n": 2,
+     "lm_median_mm": 0.6553577070774425,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.6391666045431066,
+      "nasofrontal_angle_deg": 2.171135042990201,
+      "nasolabial_angle_deg": 0.7609838374217333,
+      "mentolabial_angle_deg": 0.5808013254812607,
+      "nasomental_angle_deg": 0.2989064028413537,
+      "cervicomental_angle": 2.8809777790026914,
+      "e_line_upper_lip_ratio": 0.08790618586989041,
+      "e_line_lower_lip_ratio": 0.13067783311928505,
+      "lower_face_proportion": 0.020060784877627913
+     },
+     "pitch_mae": 0.07290594736565281,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "side_hard_near": {
+     "n": 2,
+     "lm_median_mm": 0.7233798262953897,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.6019865547506669,
+      "nasofrontal_angle_deg": 3.191421479075615,
+      "nasolabial_angle_deg": 0.7200233882801683,
+      "mentolabial_angle_deg": 0.660420885398807,
+      "nasomental_angle_deg": 0.3621360712773196,
+      "cervicomental_angle": 2.569638395803935,
+      "e_line_upper_lip_ratio": 0.0710304299308282,
+      "e_line_lower_lip_ratio": 0.17835349037360348,
+      "lower_face_proportion": 0.02388571798652478
+     },
+     "pitch_mae": 0.14258709651847745,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    },
+    "from_behind_rim": {
+     "n": 2,
+     "lm_median_mm": 0.9199234099004509,
+     "measure_mae": {
+      "facial_convexity_angle_deg": 0.38794788698474747,
+      "nasofrontal_angle_deg": 3.42711862457827,
+      "nasolabial_angle_deg": 0.9096250822565253,
+      "mentolabial_angle_deg": 16.41952777076027,
+      "nasomental_angle_deg": 0.1576946634621379,
+      "cervicomental_angle": 5.2659822388854,
+      "e_line_upper_lip_ratio": 0.5337127627775242,
+      "e_line_lower_lip_ratio": 0.5231290755148534,
+      "lower_face_proportion": 0.03599162869828648
+     },
+     "pitch_mae": 0.23581085128545287,
+     "status": [
+      "analyzed",
+      "analyzed"
+     ]
+    }
+   }
+  }
+ }
+}

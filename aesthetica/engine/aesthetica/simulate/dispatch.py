@@ -25,7 +25,7 @@ import numpy as np
 
 from . import label as lab
 from .errors import SimulationParamError
-from .params import COMMON, COMMON_NAMES, Param, describe, validate
+from .params import COMMON, COMMON_NAMES, describe, validate
 
 log = logging.getLogger("aesthetica.simulate")
 
@@ -36,7 +36,8 @@ _KINDS: dict[str, dict] = {
     "facial_hair": {"module": "facial_hair", "title": "Facial hair"},
     "brows": {"module": "brows", "title": "Eyebrows"},
     "makeup": {"module": "makeup", "title": "Makeup / colour"},
-    "hairstyle": {"module": "hairstyle", "title": "Hairstyle (limited)"},
+    "hairstyle": {"module": "hairstyle", "title": "Hairstyle volume/length (limited, experimental)",
+                  "experimental": True},
     "geometry_warp": {"module": "geometry_warp", "title": "Educational geometry visualisation",
                       "educational": True},
     "combo": {"module": None, "title": "Several styling simulations in one image"},
@@ -47,6 +48,7 @@ _ALIASES = {"hair_color": "hair_colour", "haircolour": "hair_colour", "haircolor
             "make_up": "makeup"}
 
 SUBLINE = "Illustration only - not a photo of a real outcome"
+MAX_YAW_DEG = 50.0
 EDU_SUBLINE = lab.EDU_TEXT
 
 
@@ -84,7 +86,8 @@ def capabilities() -> dict:
                            "labelling": {"badge": lab.BADGE_TEXT, "png_text_key": lab.SIM_KEY,
                                          "output_folder": "simulations/"}}
     for k, info in _KINDS.items():
-        entry = {"title": info["title"], "educational": bool(info.get("educational"))}
+        entry = {"title": info["title"], "educational": bool(info.get("educational")),
+                 "experimental": bool(info.get("experimental"))}
         if info["module"]:
             try:
                 m = _module(k)
@@ -177,6 +180,12 @@ def simulate(analysis_dir: Optional[str] = None, input_id: Optional[str] = None,
         validate(k, _module(k).SPECS, raw)
     from .context import load_context
     ctx = load_context(analysis_dir, input_id, source_path=source_path, max_side=common["max_side"])
+    yaw = ctx.yaw_deg()
+    if abs(yaw) > MAX_YAW_DEG:
+        from .errors import SimulationInputError
+        raise SimulationInputError(f"simulations need a frontal to oblique photo (head turned ~{abs(yaw):.0f} deg; "
+                                   f"limit {MAX_YAW_DEG:.0f} deg) - landmark templates are not reliable in profile",
+                                   "unsupported_view", {"yaw_deg": round(yaw, 1)})
     if progress_cb:
         progress_cb("simulate", 0.2, "loaded")
     if k == "combo":
@@ -233,6 +242,8 @@ def _write_outputs(ctx, kind: str, p: dict, common: dict, res: dict, t0: float) 
     out["runtime_s"] = round(time.perf_counter() - t0, 3)
     side = {k: v for k, v in out.items() if k not in ("diagnostics",)}
     side["metadata"] = md
+    import datetime
+    side["created_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     side["diagnostics"] = res.get("diagnostics", {})
     tmp = path.with_suffix(".json.tmp")
     from ..jsonutil import to_jsonable

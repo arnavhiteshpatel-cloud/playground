@@ -300,9 +300,6 @@ def main(only=None, repeats=5):
     return allres
 
 
-if __name__ == "__main__":
-    only = sys.argv[1].split(",") if len(sys.argv) > 1 else None
-    main(only)
 
 
 def run_stability(df, fn, name, poses=("sf", "nl3", "nr3", "sl3", "sr3"), k=10, seed=1000, **kw):
@@ -388,4 +385,10 @@ CANDIDATES.update({
     "c_elig_geometry_3d": (cand_elig, {"shape_mode": "3d"}),
     "c_elig_with_skin": (cand_elig, {"skin": True}),
     "e_hybrid_elig_dinov2": (cand_hybrid_elig, {"emb": "dinov2s_loose"}),
+    "e_hybrid_elig_siglip": (cand_hybrid_elig, {"emb": "siglipb16_loose"}),
 })
+
+
+if __name__ == "__main__":
+    only = sys.argv[1].split(",") if len(sys.argv) > 1 else None
+    main(only)

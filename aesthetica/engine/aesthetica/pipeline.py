@@ -283,9 +283,14 @@ def _profile_fn():
     return None
 
 
-def _run_profile(rec: dict, ctx: _Ctx, face=None, pose=None) -> None:
-    """Lateral-view analysis (profile team's module, guarded). Stores rec['profile'] and, when the module analysed a
-    lateral view, rec['profile_usable'] / rec['profile_measurements']."""
+PROFILE_OPTIONS = {"tta": 3}   # profile team's recommended setting (research/profile/README.md section 1)
+
+
+def _run_profile(rec: dict, ctx: _Ctx, face=None, pose=None, use: bool = True, not_used_reason: str = "") -> None:
+    """Lateral-view analysis (profile team's module) - called for every input as the profile team recommends; the
+    module refuses frontal / three-quarter views itself. Its measurements are USED only when ``use`` (the core view
+    classification says lateral/profile, or no frontal face was found); otherwise the result is recorded with
+    ``not_used_reason`` (e.g. the 35-53 deg oblique band, where neither frontal nor profile measurements are reliable)."""
     fn = _profile_fn()
     iid = rec["input_id"]
     if fn is None:
@@ -296,7 +301,7 @@ def _run_profile(rec: dict, ctx: _Ctx, face=None, pose=None) -> None:
     ctx.check_cancel()
     t0 = time.perf_counter()
     try:
-        res = fn(rec["img"], face=face, pose=pose)
+        res = fn(rec["img"], face, pose, dict(PROFILE_OPTIONS))
     except CancelledError:
         raise
     except Exception as e:  # noqa: BLE001
@@ -308,9 +313,18 @@ def _run_profile(rec: dict, ctx: _Ctx, face=None, pose=None) -> None:
     ctx.stage_log.append({"stage": "profile", "input_id": iid, "status": "ok",
                           "seconds": round(time.perf_counter() - t0, 4)})
     rec["profile"] = res
-    if _get(res, "status") in ("analyzed", "partial"):
+    analysed = _get(res, "status") in ("analyzed", "partial")
+    if analysed and use:
         rec["profile_usable"] = True
         rec["profile_measurements"] = list(_get(res, "measurements", []) or [])
+        rec["profile_issues"] = list(_get(res, "quality_issues", []) or [])
+        rec["profile_note"] = "lateral view analysed by the profile module; results used"
+    elif analysed:
+        rec["profile_note"] = "profile module analysed this image but its results are NOT used: " + not_used_reason
+        ctx.limit(f"{iid}: lateral-view results not used ({not_used_reason})")
+    else:
+        rec["profile_note"] = "profile module: " + str(_get(res, "status")) + (
+            " (" + "; ".join(map(str, _get(res, "reasons", []) or []))[:200] + ")" if _get(res, "reasons") else "")
 
 
 def _analyze_input(i: int, rec: dict, opts: dict, ctx: _Ctx) -> dict:
@@ -337,7 +351,8 @@ def _analyze_input(i: int, rec: dict, opts: dict, ctx: _Ctx) -> dict:
     ctx.per_input_progress(i, "detect", f"{iid}: {len(faces)} face(s)")
     if not faces:
         rec["reasons"].append("no face detected")
-        _run_profile(rec, ctx)   # a true profile is usually not found by the frontal-topology detector
+        if not opts.get("skip_scoring"):
+            _run_profile(rec, ctx)   # a true profile is usually not found by the frontal-topology detector
         return rec
     face = faces[0]
     rec["face"] = face
@@ -401,11 +416,26 @@ def _analyze_input(i: int, rec: dict, opts: dict, ctx: _Ctx) -> dict:
             ctx.limit(f"{iid}: iris scale not used ({'; '.join(blk)})")
         except Exception as e:  # noqa: BLE001
             ctx.limit(f"geometry recompute failed for {iid} ({type(e).__name__}: {str(e)[:160]})")
-    if is_profile:
-        # mis-fitted meshes (ear / hair) are not passed on; genuine half-face fits are lateral-view evidence
-        good = not lat.get("misfit_suspected")
-        _run_profile(rec, ctx, face=face if good else None, pose=pose if good else None)
-    elif not opts.get("skip_scoring"):
+    if not opts.get("skip_scoring"):
+        frontal_ok = bool(pmeta.get("frontal_measurements_allowed", True)) if pose is not None else True
+        # D-016: the profile module (~2.5-3 s/input) only runs when its result can be used (lateral view, or no
+        # frontal face found - see above). For frontal/oblique inputs it is skipped unless options.profile_always
+        # is set (diagnostics), because its output would be discarded anyway.
+        if is_profile:
+            _run_profile(rec, ctx, face, pose, use=True)
+        elif opts.get("profile_always"):
+            if not frontal_ok:
+                _run_profile(rec, ctx, face, pose, use=False,
+                             not_used_reason="oblique view band (estimated |yaw| >= 35 deg but not lateral): neither "
+                                             "frontal nor profile measurements are reliable")
+            else:
+                _run_profile(rec, ctx, face, pose, use=False,
+                             not_used_reason="the core view classification found a frontal/three-quarter face")
+        else:
+            rec["profile_note"] = ("profile module not run: " +
+                                   ("oblique view band (|yaw| >= 35 deg but not lateral)" if not frontal_ok
+                                    else "frontal/three-quarter view (lateral analysis needs a side-profile photo)"))
+    if not is_profile and not opts.get("skip_scoring"):
         normalized = rec["normalized"]
         if pose is not None and not pmeta.get("frontal_measurements_allowed", True):
             normalized = None   # oblique band: no frontalised fallback for frontal measurements
@@ -413,6 +443,11 @@ def _analyze_input(i: int, rec: dict, opts: dict, ctx: _Ctx) -> dict:
                       " - frontal measurements excluded")
         rec["measurements"] = ctx.run("measure", iid, "measure", "compute_all", img, face, rec["pose"],
                                       normalized, rec["quality"])
+        # Appearance features for the selected aesthetic model (docs/METHODOLOGY.md). Kept in memory only: the
+        # embedding is passed to aesthetics.assess() but never written to result.json (privacy).
+        if pose is None or pmeta.get("frontal_measurements_allowed", True):
+            rec["aesthetic_features"] = ctx.run("aesthetics", iid, "aesthetics", "input_features", img, face,
+                                                rec.get("masks"))
     ctx.per_input_progress(i, "measure", f"{iid}: measurements")
     return rec
 
@@ -483,9 +518,16 @@ def _input_json(rec: dict, include_landmarks: bool = True) -> dict:
         entry["error"] = err.to_dict() if isinstance(err, AestheticaError) else {"message": str(err)}
     if rec.get("view"):
         entry["view"] = rec["view"]
+    if rec.get("profile") is None and rec.get("profile_note"):
+        entry["profile"] = {"status": "not_run", "used": False, "note": rec.get("profile_note")}   # D-016
     if rec.get("profile") is not None:
         pr = rec["profile"]
         entry["profile"] = pr.to_dict() if hasattr(pr, "to_dict") else pr
+        if isinstance(entry["profile"], dict):
+            entry["profile"]["used"] = bool(rec.get("profile_usable"))
+            entry["profile"]["note"] = rec.get("profile_note")
+        if rec.get("profile_usable"):
+            entry["quality"]["issues"] = list(entry["quality"]["issues"]) + list(rec.get("profile_issues") or [])
     if rec.get("video_meta"):
         vm = rec["video_meta"]
         entry["video"] = {k: vm.get(k) for k in ("fps", "duration_s", "n_frames", "codec", "rotation_deg", "decoder")}
@@ -680,7 +722,8 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
     by_id = {e["input_id"]: e for e in inputs_json}
     for r in recs:
         if r.get("reasons") and not r.get("usable"):
-            ctx.limit(f"{r['input_id']} ({os.path.basename(r['source_path'])}) not analysed: " + "; ".join(r["reasons"]))
+            what = "analysed as a lateral (profile) view only" if r.get("profile_usable") else "not analysed"
+            ctx.limit(f"{r['input_id']} ({os.path.basename(r['source_path'])}) {what}: " + "; ".join(r["reasons"]))
 
     measurements: list = []
     fusion_report: Optional[dict] = None
@@ -726,10 +769,25 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
                 e["selection_reason"] = "best single input (frontal-most, highest resolution)"
                 if len(usable) > 1:
                     ctx.limit(f"multi-input fusion unavailable: results are from {prim['input_id']} only")
+        # ---- true-profile measurements merged BEFORE methodology/guidance/recommendations (profile values preferred
+        # for profile ids; frontal estimates kept at weight 0 - measure/profile_merge.py)
+        if profiled:
+            prof_ms = [m for r in profiled for m in (r.get("profile_measurements") or [])]
+            dist_ctx = {}
+            for r in profiled:
+                dm = (_camera_json(r.get("pose")) or {}).get("distance_m") or {}
+                if isinstance(dm, dict) and dm.get("est") is not None:
+                    dist_ctx[r["input_id"]] = {"distance_m": dm["est"]}
+            merged = ctx.run("profile_merge", None, "measure", "merge_profile_measurements", measurements, prof_ms,
+                             dist_ctx or None)
+            if merged is not None:
+                measurements = _measurement_list(merged)
         # ---- methodology
         ctx.global_progress("aesthetics", "assessment")
         a_opts = {k: opts[k] for k in ("sex_presentation", "frameworks", "user_prefs")}
-        assessment = ctx.run("aesthetics", None, "aesthetics", "assess", measurements, inputs_json, a_opts)
+        _feat = {r["input_id"]: r.get("aesthetic_features") for r in recs}
+        a_inputs = [dict(e, aesthetic_features=_feat.get(e["input_id"])) for e in inputs_json]   # not persisted
+        assessment = ctx.run("aesthetics", None, "aesthetics", "assess", measurements, a_inputs, a_opts)
         if isinstance(assessment, dict):
             regions = assessment.pop("regions", None) or []
         ctx.global_progress("guidance", "guidance")

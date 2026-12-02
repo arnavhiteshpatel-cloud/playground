@@ -362,7 +362,7 @@ def _detect(img) -> tuple[np.ndarray, Optional[Camera], str, list]:
 
 
 def load_context(analysis_dir, input_id: Optional[str], source_path: Optional[str] = None,
-                 max_side: int = 2560) -> FaceContext:
+                 max_side: int = 2048) -> FaceContext:
     import cv2
     if analysis_dir is None or not isinstance(analysis_dir, (str, Path)) or not str(analysis_dir):
         raise SimulationParamError("simulate requires analysis_dir (the analysis folder containing result.json)",
@@ -456,7 +456,7 @@ def load_context(analysis_dir, input_id: Optional[str], source_path: Optional[st
                        other_faces=others)
 
 
-def context_from_image(rgb: np.ndarray, input_id: str = "img0", max_side: int = 2560) -> FaceContext:
+def context_from_image(rgb: np.ndarray, input_id: str = "img0", max_side: int = 2048) -> FaceContext:
     """Context from an in-memory RGB image (benchmarks/tests): detection + pose, no analysis directory."""
     import cv2
     from ..types import ImageInput

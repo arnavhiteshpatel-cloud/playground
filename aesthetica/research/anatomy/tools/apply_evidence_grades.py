@@ -82,7 +82,8 @@ def parse_review(doc):
             cls = int(cls.strip().strip("(")[0])
         if mid is None or cls is None:
             continue
-        out[mid] = {"class": cls, "note": it.get("note") or it.get("rationale") or it.get("justification") or "",
+        out[mid] = {"class": cls, "note": it.get("association_summary") or it.get("note") or it.get("rationale") or it.get("justification") or "",
+                    "extra": {k: it[k] for k in ("confidence", "science_coverage", "role_recommendation") if k in it},
                     "source_ids": list(it.get("source_ids") or it.get("sources") or it.get("evidence_ids") or []),
                     "raw": it}
     return out
@@ -113,6 +114,14 @@ def main():
             if a.get("class") == "to_be_reviewed":
                 missing.append(m["id"])
             continue
+        reviewed = str(a.get("graded_by") or "").startswith("independent reviewer")
+        if reviewed and p["class"] == a.get("class"):
+            # refresh the reviewer's text/metadata (earlier tool version kept the pre-review note)
+            a["note"] = p["note"] or a.get("note")
+            a["source_ids"] = list(dict.fromkeys(list(p["source_ids"]) + [str(REVIEW.relative_to(ROOT))]))
+            a.update(p["extra"])
+            applied.append(m["id"])
+            continue
         if a.get("class") == "to_be_reviewed":
             prov = list(a.get("provenance") or [])
             prov.append({"class": a.get("class"), "note": a.get("note"), "source_ids": a.get("source_ids"), "set_by": "Team 3 (initial registry)"})
@@ -121,6 +130,7 @@ def main():
             a["note"] = p["note"] or a.get("note")
             a["source_ids"] = list(dict.fromkeys(list(p["source_ids"]) + [str(REVIEW.relative_to(ROOT))]))
             a["graded_by"] = "independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)"
+            a.update(p["extra"])
             applied.append(m["id"])
         elif p["class"] != a.get("class"):
             a["reviewer_proposal"] = {"class": p["class"], "note": p["note"], "source_ids": p["source_ids"]}

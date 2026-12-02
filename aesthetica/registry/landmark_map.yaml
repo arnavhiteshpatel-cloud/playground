@@ -57,6 +57,7 @@ landmarks:
     fidelity: poor
     notes: Verified on renders and synthetic faces - lies on the upper forehead roughly 2/3 of the way from glabella to a typical hairline; position is mesh-template driven. Must NOT be used as trichion.
   g:
+    profile_silhouette_definition: "most prominent point in front of the chord n' -> forehead point 45 mm (arc) above (render error median 1.15 mm, p90 1.66) - aesthetica.profile (research/profile/README.md 2.3, 4.2)"
     name: Glabella
     side: midline
     definition: Most prominent midline point between the eyebrows (Farkas g).
@@ -65,6 +66,7 @@ landmarks:
     fidelity: approximate
     notes: Index 9 was the most anterior (min z) of midline points 151/9/8 on 28/34 synthetic faces and the render; it sits at the level of the upper margin of the brow heads. Frontal-photo position is reliable to a few mm vertically; its anteroposterior prominence is a model estimate.
   n:
+    profile_silhouette_definition: "deepest point behind the chord g -> prn (render 0.31 / 1.01 mm) - aesthetica.profile (research/profile/README.md 2.3, 4.2)"
     name: Nasion (soft tissue)
     side: midline
     definition: Point in the midline of both the nasal root and the nasofrontal suture; in soft-tissue photogrammetry usually taken as the deepest point of the nasofrontal concavity (sellion/soft-tissue nasion).
@@ -73,6 +75,7 @@ landmarks:
     fidelity: approximate
     notes: 168 was the deepest midline point (max z) between glabella and nasal dorsum on 23/34 synthetic faces (8 on the rest) and on the render; it lies at about the level of the upper-eyelid crease. The bony nasion (suture) cannot be located from photographs.
   prn:
+    profile_silhouette_definition: "outline maximum with the largest protrusion over +-25 mm arc on the face-skin outline (render 0.21 / 0.63 mm) - aesthetica.profile (research/profile/README.md 2.3, 4.2)"
     name: Pronasale
     side: midline
     definition: Most protruded point of the nasal tip (Farkas prn).
@@ -81,6 +84,7 @@ landmarks:
     fidelity: approximate
     notes: Index 4 was the most anterior nasal point on all 34 synthetic faces and the render (index 1, often called "nose tip", lies lower on the lobule near the infratip). In frontal view, the 2D projection of prn is reliable; its projection (depth) is estimated.
   c_prime:
+    profile_silhouette_definition: "columella tangent point c: tangent from sn to the lower nasal outline (render 1.03 / 1.55 mm) - aesthetica.profile (research/profile/README.md 2.3, 4.2)"
     name: Columella point (c')
     side: midline
     definition: Most anterior point of the columella (used as the upper arm of the nasolabial angle).
@@ -88,6 +92,7 @@ landmarks:
     fidelity: approximate
     notes: 19 lies on the columella between the infratip (1) and the columella base (94). Columella shape is barely constrained in a frontal image; nasolabial-angle work needs lateral views.
   sn:
+    profile_silhouette_definition: "deepest point behind the chord prn -> ls (render 0.64 / 1.00 mm) - aesthetica.profile (research/profile/README.md 2.3, 4.2)"
     validation_v1_real_face: {median_err_pct_ipd: 2.77, p90_err_pct_ipd: 4.54, bias_x_pct_ipd: -0.14, bias_y_pct_ipd: +2.32, n: 102, source: 'validation/results/engine_validation_v1.md 7a (engine TTA vs manual templates, London neutral front; 1 % IPD ~ 0.63 mm; +y = down)'}
     name: Subnasale
     side: midline
@@ -97,6 +102,7 @@ landmarks:
     fidelity: good
     notes: Visually verified on renders and synthetic faces (2 = columella-lip junction; 94 = columella base slightly higher). Real faces (validation v1) - 2.8 % IPD median error with a +2.3 % IPD downward offset vs manual subnasale; fidelity kept "good" for 2D position but vertical philtrum/nasal heights inherit this offset.
   ls:
+    profile_silhouette_definition: "MOST ANTERIOR point of the upper lip (cephalometric usage) - differs from the frontal Farkas vermilion-border midpoint (render 0.16 / 0.37 mm) - aesthetica.profile (research/profile/README.md 2.3, 4.2)"
     validation_v1_real_face: {median_err_pct_ipd: 1.30, p90_err_pct_ipd: 2.39, bias_x_pct_ipd: -0.03, bias_y_pct_ipd: +0.15, n: 102, source: 'validation/results/engine_validation_v1.md 7a (engine TTA vs manual templates, London neutral front; 1 % IPD ~ 0.63 mm; +y = down)'}
     name: Labrale superius
     side: midline
@@ -105,6 +111,7 @@ landmarks:
     fidelity: good
     notes: Verified; 0 sits on the vermilion border at the trough of Cupid's bow.
   sto:
+    profile_silhouette_definition: "deepest point between the lips (render 0.43 / 0.90 mm) - aesthetica.profile (research/profile/README.md 2.3, 4.2)"
     validation_v1_real_face: {median_err_pct_ipd: 0.94, p90_err_pct_ipd: 2.01, bias_x_pct_ipd: -0.18, bias_y_pct_ipd: +0.18, n: 102, source: 'validation/results/engine_validation_v1.md 7a (engine TTA vs manual templates, London neutral front; 1 % IPD ~ 0.63 mm; +y = down)'}
     name: Stomion
     side: midline
@@ -113,6 +120,7 @@ landmarks:
     fidelity: good
     notes: 13/14 are the inner upper/lower lip midline points; with lips closed they coincide. With parted lips the midpoint is used and lip measurements are gated by jawOpen/mouth blendshapes.
   li:
+    profile_silhouette_definition: "MOST ANTERIOR point of the lower lip (cephalometric usage; render 0.66 / 1.17 mm) - aesthetica.profile (research/profile/README.md 2.3, 4.2)"
     validation_v1_real_face: {median_err_pct_ipd: 1.64, p90_err_pct_ipd: 3.04, bias_x_pct_ipd: -0.65, bias_y_pct_ipd: -0.55, n: 102, source: 'validation/results/engine_validation_v1.md 7a (engine TTA vs manual templates, London neutral front; 1 % IPD ~ 0.63 mm; +y = down)'}
     name: Labrale inferius
     side: midline
@@ -121,6 +129,7 @@ landmarks:
     fidelity: approximate
     notes: On the render, 17 sat on or slightly below the visible lower vermilion border; the lower vermilion border has low contrast in many photos.
   sl:
+    profile_silhouette_definition: "deepest point of the labiomental fold (soft-tissue B point; render 0.99 / 2.54 mm; found on 80 % of London profiles) - aesthetica.profile (research/profile/README.md 2.3, 4.2)"
     name: Sublabiale
     side: midline
     definition: Lower border of the lower lip / deepest point of the labiomental sulcus in the midline (Farkas sl).
@@ -128,6 +137,7 @@ landmarks:
     fidelity: approximate
     notes: 18 lies in the labiomental region below the lower lip. MediaPipe depth there is unreliable (18 was estimated MORE anterior than the soft-tissue chin on 23/34 faces, which is anatomically implausible for most adults), so profile constructions using sl/pg depth are poor.
   pg:
+    profile_silhouette_definition: "most anterior chin point (fallback: tangent from n' to the chin outline; render 0.54 / 0.84 mm; found on 80 % of London profiles) - aesthetica.profile (research/profile/README.md 2.3, 4.2)"
     name: Pogonion (soft tissue)
     side: midline
     definition: Most anterior midpoint of the chin (Farkas pg).
@@ -135,6 +145,7 @@ landmarks:
     fidelity: approximate
     notes: Frontal 2D position approximate (199 is on the midline of the soft-tissue chin). Depth (anterior projection) is poor - see sl. True pogonion is defined in profile.
   gn:
+    profile_silhouette_definition: "chin point farthest outside the chord pg -> me (render 1.26 / 3.50 mm) - aesthetica.profile (research/profile/README.md 2.3, 4.2)"
     name: Gnathion (soft tissue)
     side: midline
     definition: Lowest median landmark on the lower border of the mandible / midpoint between pogonion and menton on the chin contour (Farkas gn).
@@ -142,6 +153,7 @@ landmarks:
     fidelity: approximate
     notes: In frontal photographs gn and me project close together; Farkas face height n-gn is approximated with n-me (152) in this registry (see face measurements).
   me:
+    profile_silhouette_definition: "strongest convex turn of the chin into the submental outline - POOR (render 4.07 / 4.66 mm, systematic on rounded chins); NOT the frontal MediaPipe 152 point - aesthetica.profile (research/profile/README.md 2.3, 4.2)"
     validation_v1_real_face: {median_err_pct_ipd: 3.77, p90_err_pct_ipd: 7.79, bias_x_pct_ipd: -1.56, bias_y_pct_ipd: -2.74, n: 102, source: 'validation/results/engine_validation_v1.md 7a (engine TTA vs manual templates, London neutral front; 1 % IPD ~ 0.63 mm; +y = down)'}
     name: Menton (soft tissue)
     side: midline
@@ -530,3 +542,45 @@ landmarks:
     <<: *crease
     name: Upper eyelid crease (left)
     side: left
+
+  # ------------------------------------------------------------------ lateral-view (silhouette) landmarks
+  # Located on the head/neck silhouette of a TRUE profile photo by aesthetica.profile (no MediaPipe index).
+  cer:
+    name: Cervical point (soft tissue)
+    side: midline
+    definition: Innermost point of the angle between the submental line and the anterior neck line (Legan & Burstone 1980).
+    mediapipe_construction: {type: not_available, reason: "no MediaPipe vertex below the chin outline; lateral silhouette only", external_source: "aesthetica.profile ProfileResult.landmarks['cer']"}
+    fidelity: not_available
+    profile_silhouette_definition: "innermost outline point between the submental and neck tangent points (render error median 1.72 mm, p90 3.73; found on 77.5 % of London profiles)"
+    notes: Depends on neck posture; collars and beards hide it.
+  nk:
+    name: Anterior neck tangent point
+    side: midline
+    definition: Tangent point of the anterior neck line drawn from the cervical point (Ellenbogen & Karlin 1980 neck line).
+    mediapipe_construction: {type: not_available, reason: "lateral silhouette only", external_source: "aesthetica.profile ProfileResult.landmarks['nk']"}
+    fidelity: not_available
+    profile_silhouette_definition: "tangent point 8-60 mm below cer - POOR position (render 7.29 / 9.83 mm), only its direction matters"
+    notes: Only the line direction is used (cervicomental angle).
+  s_pt:
+    name: Steiner S-line nasal point
+    side: midline
+    definition: Middle of the S-shaped curve of the lower nasal outline between subnasale and pronasale (Steiner 1953).
+    mediapipe_construction: {type: not_available, reason: "lateral silhouette only", external_source: "aesthetica.profile (inflection of the lower nasal outline; fallback arc midpoint)"}
+    fidelity: not_available
+    notes: Construction point for the S-line.
+  fh_pt:
+    name: Forehead outline point 35 mm above glabella
+    side: midline
+    definition: Point on the forehead outline 35 mm (arc) above soft-tissue glabella (construction for forehead inclination).
+    mediapipe_construction: {type: not_available, reason: "lateral silhouette only", external_source: "aesthetica.profile"}
+    fidelity: not_available
+    notes: Withheld when hair forms the forehead outline.
+  ear_profile:
+    name: Ear point (tragion proxy, lateral view)
+    side: midline
+    definition: Anterior border of the darkest skin blob in the ear-like region of a profile photo (heuristic).
+    mediapipe_construction: {type: not_available, reason: "no ear landmarks in MediaPipe", external_source: "aesthetica.profile ProfileResult.landmarks['ear']"}
+    fidelity: not_available
+    profile_silhouette_definition: "POOR: 7-38 mm from the tragion on renders; used only for an ear_visible flag"
+    notes: Not usable as tragion (no Frankfort horizontal from it).
+

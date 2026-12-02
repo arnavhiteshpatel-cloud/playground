@@ -6,10 +6,12 @@ registry/aesthetic_model_params.json (research/methodology/fit_final.py).
 Estimand: the position of the face's AVERAGE rating by a named reference rater panel among that panel's reference
 faces of the user-selected sex presentation (within-panel z), displayed as score10 = 5 + z (convention).
 Two model modes:
-  * hybrid   - holistic DINOv2 appearance embedding (needs ``inputs_summary[i]["aesthetic_features"]``, produced
-               by ``aesthetics.input_features(img, face, masks)``) stacked with the interpretable component model;
-  * geometry - interpretable landmark/measurement components only (no image access), with its own, larger,
-               held-out uncertainty and its own validity gate per sex.
+  * appearance - holistic SigLIP-B/16 image embedding + ridge (needs ``inputs_summary[i]["aesthetic_features"]``,
+                 produced by ``aesthetics.input_features(img, face, masks)``); the interpretable families are computed
+                 alongside as EXPLANATORY components (not part of the score; a stacked hybrid gave no held-out gain
+                 and was less pose-stable);
+  * geometry   - interpretable landmark components only (no image access), with its own, larger, held-out
+                 uncertainty and its own validity gate per sex.
 Uncertainty components are kept separate: model (held-out residual), measurement (Monte Carlo over landmark
 SDs + embedding jitter), photo conditions (inflation table), missing components (prior variance), and - never
 added to the panel-average interval - individual-rater disagreement.
@@ -196,20 +198,22 @@ def predict_input(inp: dict, meas: dict, sex: str, cfg: dict, P: dict, rng: np.r
     lm = np.asarray(lm, dtype=float) if lm is not None else None
     feats = inp.get("aesthetic_features") or {}
     emb = feats.get("embedding")
+    want = (P.get("appearance_model") or {}).get("model_id")
+    if emb is not None and want and feats.get("appearance_model") not in (None, want):
+        emb = None          # embedding from a different image model: coefficients do not apply
     p_app = appearance_predict(emb, sex, P) if P.get("appearance_model") else None
-    mode = "hybrid" if p_app is not None else "geometry"
-    block = P["interpretable_model"] if mode == "hybrid" else P["geometry_model"]
+    # appearance mode: the score is the appearance model; the interpretable (explanatory) model only explains.
+    # geometry mode: no image features -> the interpretable geometry model IS the score.
+    mode = "appearance" if p_app is not None else "geometry"
+    block = P["explanatory_model"] if mode == "appearance" else P["geometry_model"]
     smode = block.get("shape_mode", "2d")
     raw = raw_components(lm, meas, feats, sex, P, smode)
     model = block["by_sex"][sex]
     cols = block["columns"]
-    if mode == "hybrid":
-        w_a, w_i, w0 = P["hybrid"]["w_appearance"], P["hybrid"]["w_interpretable"], P["hybrid"]["intercept"]
-    else:
-        w_a, w_i, w0 = 0.0, 1.0, 0.0
+    w_i = 1.0
     x = standardise(raw, sex, block, cols)
     p_int, contrib, miss_var = linear_predict(x, model)
-    z = w0 + w_i * p_int + (w_a * p_app if p_app is not None else 0.0)
+    z = p_app if mode == "appearance" else p_int
     # ---- measurement uncertainty: Monte Carlo over landmark SDs (shape/adiposity) and measurement SDs
     sims, fam_sims = [], []
     if lm is not None:
@@ -234,17 +238,20 @@ def predict_input(inp: dict, meas: dict, sex: str, cfg: dict, P: dict, rng: np.r
                         r2[c] = raw[c] + rng.normal() * float(msd)
             x2 = standardise(r2, sex, block, cols)
             pz, c2, _ = linear_predict(x2, model)
-            sims.append(w_i * pz)
-            fam_sims.append({f: w_i * sum(v for c in fc if (v := c2.get(c)) is not None) for f, fc in P["families"].items()})
+            sims.append(pz)
+            fam_sims.append({f: sum(v for c in fc if (v := c2.get(c)) is not None) for f, fc in P["families"].items()})
     sd_geom = float(np.std(sims)) if sims else 0.0
     fam_sd = {f: float(np.std([d[f] for d in fam_sims])) for f in P["families"]} if fam_sims else {}
-    sd_app = 0.0
-    if mode == "hybrid":
-        sd_app = float(((P.get("jitter") or {}).get("appearance_pred_sd") or 0.15)) * abs(w_a)
-    contrib_scaled = {c: (None if v is None else w_i * v) for c, v in contrib.items()}
+    if mode == "appearance":
+        # measured photo-processing jitter of the appearance prediction (research/methodology/photo_jitter.py)
+        j = P.get("jitter") or {}
+        sd_meas = float(j.get("appearance_pred_rmse_vs_original") or j.get("appearance_pred_sd") or 0.3)
+        sd_missing = 0.0
+    else:
+        sd_meas, sd_missing = sd_geom, math.sqrt(miss_var)
     return {"input_id": inp.get("input_id"), "mode": mode, "z": float(z), "p_app": p_app, "p_int": p_int,
-            "w_app": w_a, "w_int": w_i, "contrib": contrib_scaled, "x": x, "raw": raw,
-            "sd_meas": math.hypot(sd_geom, sd_app), "sd_missing": math.sqrt(miss_var) * w_i, "fam_sd": fam_sd,
+            "explanatory_only": mode == "appearance", "contrib": contrib, "x": x, "raw": raw,
+            "sd_meas": sd_meas, "sd_missing": sd_missing, "sd_explanatory_meas": sd_geom, "fam_sd": fam_sd,
             "missing": [c for c, v in contrib.items() if v is None]}
 
 
@@ -289,11 +296,11 @@ def eligibility(inp: dict, cfg: dict) -> tuple[bool, list[str], dict]:
     return (len(reasons) == 0), reasons, cond
 
 
-def condition_sd(conds: dict, cfg: dict, P: dict) -> tuple[float, list[str]]:
+def condition_sd(conds: dict, cfg: dict, P: dict, mode: str = "geometry") -> tuple[float, list[str]]:
     infl = cfg["uncertainty"]["inflation"]
     terms, notes = [], []
     if conds.get("smiling"):
-        s = (P.get("stability") or {}).get("smiling_extra_sd", infl.get("smiling", 0.0)) or infl.get("smiling", 0.0)
+        s = ((P.get("conditions") or {}).get("smiling_sd") or {}).get(mode) or infl.get("smiling", 0.35)
         terms.append(float(s))
         notes.append("smiling photo (model shift between neutral and smiling photos of the same people)")
     if conds.get("other_expression"):
@@ -339,7 +346,7 @@ FAMILY_TEXT = {
                       "unevenness) but only weakly for male faces. Lighting, makeup, filters and compression change this "
                       "measurement; skin tone itself is never scored."),
     "holistic_appearance": ("Overall appearance rated favourably by the image model", "Overall appearance rated less favourably by the image model",
-                            "Holistic image model (DINOv2 embedding + ridge) trained on the reference panels; it is not decomposable "
+                            "Holistic image model (SigLIP-B/16 embedding + ridge) trained on the reference panels; it is not decomposable "
                             "into named features and also reflects hair, grooming, expression and facial fullness in the photo."),
 }
 PHOTO_ISSUE_TEXT = {
@@ -402,7 +409,9 @@ def _base_limitations(cfg, P, sex) -> list[str]:
         "The 1–10 scale, the 5 = median / 1 point = 1 SD anchor, tier names and tier boundaries are display "
         "conventions, not scientific facts.",
         "Studio reference photos differ from phone photos; camera distance, lighting, expression, hair and makeup "
-        "change both the measurements and how people rate a face.",
+        "change both the measurements and how people rate a face. The image model scored unfamiliar photo styles "
+        "and degraded copies lower (by about 0.2-1.0 points in our tests); this is included in the interval but "
+        "not corrected.",
     ]
     return lim
 
@@ -454,36 +463,42 @@ def assess(measurements, inputs_summary, options) -> dict:  # noqa: C901
     # ---------------- predict per input and combine
     preds = [predict_input(i, meas, sex, cfg, P, rng) for i in elig]
     modes = {p["mode"] for p in preds}
-    mode = "hybrid" if "hybrid" in modes else "geometry"
+    mode = "appearance" if "appearance" in modes else "geometry"
     preds = [p for p in preds if p["mode"] == mode]
     n = len(preds)
     z = float(np.mean([p["z"] for p in preds]))
     between = float(np.var([p["z"] for p in preds], ddof=1)) if n > 1 else 0.0
     sd_meas = math.sqrt(np.mean([p["sd_meas"] ** 2 for p in preds]) / n + between)
     sd_missing = float(np.mean([p["sd_missing"] for p in preds]))
-    mp = P["hybrid"] if mode == "hybrid" else P["geometry_model"]
+    mp = P["appearance_model"] if mode == "appearance" else P["geometry_model"]
     sd_model = float(mp["resid_sd"][sex])
-    sd_cond, cond_notes = condition_sd(conds, cfg, P)
-    sd_total = math.sqrt(sd_model ** 2 + sd_meas ** 2 + sd_cond ** 2 + sd_missing ** 2)
-    var_parts = {"model": sd_model ** 2, "measurement": sd_meas ** 2, "photo_conditions": sd_cond ** 2,
-                 "missing_components": sd_missing ** 2}
+    sd_cond, cond_notes = condition_sd(conds, cfg, P, mode)
+    # every user photo is outside the studio reference domain: measured cross-panel level shift (fit_final.py)
+    sd_domain = float(((P.get("conditions") or {}).get("photo_domain_sd") or {}).get(mode) or 0.0)
+    sd_total = math.sqrt(sd_model ** 2 + sd_meas ** 2 + sd_cond ** 2 + sd_missing ** 2 + sd_domain ** 2)
+    var_parts = {"model": sd_model ** 2, "photo_domain": sd_domain ** 2, "measurement": sd_meas ** 2,
+                 "photo_conditions": sd_cond ** 2, "missing_components": sd_missing ** 2}
     tot_var = sum(var_parts.values())
     shares = {k: v / tot_var for k, v in var_parts.items()}
     input_share = shares["measurement"] + shares["photo_conditions"] + shares["missing_components"]
     trace.append({"step": "prediction", "mode": mode, "n_inputs_used": n, "z_estimate": round(z, 3),
                   "per_input": [{"input_id": p["input_id"], "z": round(p["z"], 3),
-                                 "appearance_part": None if p["p_app"] is None else round(p["w_app"] * p["p_app"], 3),
-                                 "interpretable_part": round(p["w_int"] * p["p_int"], 3), "missing": p["missing"]} for p in preds],
-                  "sd": {"model": round(sd_model, 3), "measurement": round(sd_meas, 3), "photo_conditions": round(sd_cond, 3),
+                                 "appearance_model_z": None if p["p_app"] is None else round(p["p_app"], 3),
+                                 "interpretable_model_z": round(p["p_int"], 3),
+                                 "interpretable_role": "explanatory only" if p["explanatory_only"] else "score",
+                                 "missing": p["missing"]} for p in preds],
+                  "sd": {"model": round(sd_model, 3), "photo_domain": round(sd_domain, 3), "measurement": round(sd_meas, 3),
+                         "photo_conditions": round(sd_cond, 3),
                          "missing_components": round(sd_missing, 3), "total": round(sd_total, 3)}})
     # ---------------- validity / withholding
     W = cfg["withholding"]
     ho = mp["heldout"][sex]
     comps = build_components(preds, mode, sex, P, sd_meas)
-    strengths, weaker = strengths_weaker(comps, sex, P, photo_points, conds)
+    skin_ok, skin_why = skin_comparable(elig)
+    strengths, weaker = strengths_weaker(comps, sex, P, photo_points, conds, skin_ok, skin_why)
     sens = sensitivity(comps, var_parts, shares, cond_notes)
     if ho["r_ci"][0] < W["min_heldout_r_lower95"]:
-        reason = (f"The {'geometry-only' if mode == 'geometry' else 'hybrid'} model has no demonstrated held-out validity for "
+        reason = (f"The {'geometry-only' if mode == 'geometry' else 'appearance'} model has no demonstrated held-out validity for "
                   f"{sex} faces (cross-validated r = {ho['r']:.2f}, 95% CI {ho['r_ci'][0]:.2f} to {ho['r_ci'][1]:.2f}); "
                   "a numeric estimate would be essentially noise." +
                   (" The image-based model (needs the appearance model installed) is required for a score." if mode == "geometry" else ""))
@@ -504,8 +519,9 @@ def assess(measurements, inputs_summary, options) -> dict:  # noqa: C901
     retake = input_share > cfg["tiers"]["rules"].get("retake_photos_if_input_share_over", 0.5)
     unc_text = ("Most of the uncertainty comes from the photo/measurements: better photos (frontal, neutral, even light, "
                 "≥1.2 m) would narrow it." if retake else
-                "Most of the uncertainty is the model's limit (how well photos predict panel ratings), not the photo: "
-                f"the estimate cannot be narrower than about ±{Z80 * sd_model:.1f} points even with perfect photos.")
+                "Most of the uncertainty is the model's limit (how well photos predict panel ratings) and the difference "
+                "between your photo and the studio reference photos, not a fixable photo problem: the estimate cannot "
+                f"be narrower than about ±{Z80 * math.hypot(sd_model, sd_domain):.1f} points even with good photos.")
     pct = {d: T.reference_percentile(z, np.asarray(P["reference_z"][sex][d])) for d in ("london", "3dsk")}
     band = P["rater_band"][sex]
     rq10 = band["q10"]["intercept"] + band["q10"]["slope"] * z
@@ -514,7 +530,7 @@ def assess(measurements, inputs_summary, options) -> dict:  # noqa: C901
     beyond_ref = abs(z) > 2.0
     panel_txt = ("panel-average rating position among the reference faces (London: 2,324 online raters, mostly UK, "
                  f"{P['n_faces'][sex]['london']} {sex} faces; 3DSK: 200 Central European raters, {P['n_faces'][sex]['3dsk']} {sex} faces)")
-    basis = (f"{'Hybrid image + geometry' if mode == 'hybrid' else 'Geometry-only'} model; {n} frontal-equivalent photo(s); "
+    basis = (f"{'Holistic image (SigLIP) model' if mode == 'appearance' else 'Geometry-only (landmark) model'}; {n} frontal-equivalent photo(s); "
              f"estimated {panel_txt}. Held-out accuracy for {sex} faces: r = {ho['r']:.2f} "
              f"(95% CI {ho['r_ci'][0]:.2f}–{ho['r_ci'][1]:.2f}), mean absolute error {ho['mae']:.2f} points.")
     overall = {
@@ -557,7 +573,8 @@ def assess(measurements, inputs_summary, options) -> dict:  # noqa: C901
         lim.append("The estimate lies beyond ±2 SD of the reference panel, where ~100 reference faces cannot resolve positions.")
     if mode == "geometry":
         lim.append("Image-based appearance model unavailable for this analysis: geometry-only estimate with wider, "
-                   "separately validated uncertainty (skin, hair, grooming and expression are not part of it).")
+                   "separately validated uncertainty (skin, hair, grooming and expression are not part of it). It "
+                   "over-estimated faces aged 35+ in the reference data (landmark shape carries no age information).")
     for iid, why in excluded.items():
         lim.append(f"{iid} not used for the score: " + "; ".join(why))
     return {"status": "complete", "methodology_version": VERSION, "overall": overall, "components": comps,
@@ -567,15 +584,19 @@ def assess(measurements, inputs_summary, options) -> dict:  # noqa: C901
 
 # ---------------------------------------------------------------------------------------------- outputs
 def build_components(preds: list[dict], mode: str, sex: str, P: dict, sd_meas: float) -> list[dict]:
+    """Component list.  appearance mode: the holistic component carries the whole score (weight 1); the
+    interpretable families are EXPLANATORY (weight 0 in the score; their 'score' is the contribution they would
+    have in the separately fitted explanatory model).  geometry mode: the families are the score."""
     fams = P["families"]
     comps = []
     support = (P.get("family_support") or {}).get(sex, {})
-    if mode == "hybrid":
-        a = float(np.mean([p["w_app"] * p["p_app"] for p in preds]))
+    block = P["explanatory_model"] if mode == "appearance" else P["geometry_model"]
+    if mode == "appearance":
+        a = float(np.mean([p["p_app"] for p in preds]))
         comps.append({"id": "holistic_appearance", "name": FAMILY_NAMES["holistic_appearance"], "score": round(a, 2),
-                      "weight": round(abs(preds[0]["w_app"]), 3), "interval": None, "contributing_measurements": [],
-                      "evidence_class": 2, "unit": "score10 points vs reference-average face",
-                      "measurable": True, "support_in_reference_data": "held-out validated (see basis)"})
+                      "weight": 1.0, "role": "score", "interval": None, "contributing_measurements": ["aesthetic_features.embedding"],
+                      "evidence_class": 2, "unit": "score10 points vs reference-median face",
+                      "measurable": True, "support_in_reference_data": "held-out validated (see overall.basis)"})
     for fam, cols in fams.items():
         cs = [c for c in cols if c in preds[0]["contrib"]]
         if not cs:
@@ -583,19 +604,25 @@ def build_components(preds: list[dict], mode: str, sex: str, P: dict, sd_meas: f
         vals = [sum(v for c in cs if (v := p["contrib"].get(c)) is not None) for p in preds]
         measured = [c for c in cs if preds[0]["contrib"].get(c) is not None]
         pos = None
-        if len(cs) == 1 and cs[0] in preds[0]["x"]:
-            zc = preds[0]["x"][cs[0]]
+        base = [c for c in cs if not c.endswith("^2")]
+        if len(base) == 1 and base[0] in preds[0]["x"]:
+            zc = preds[0]["x"][base[0]]
             pos = round(100 * 0.5 * (1 + math.erf(zc / math.sqrt(2))))
         fsd = float(np.mean([p.get("fam_sd", {}).get(fam, 0.0) for p in preds]))
         cv_ = float(np.mean(vals))
+        coef = block["by_sex"][sex]["coef"]
         comps.append({"id": fam, "name": FAMILY_NAMES.get(fam, fam), "score": round(cv_, 2) if measured else None,
-                      "weight": round(math.sqrt(sum((P["interpretable_model" if mode == "hybrid" else "geometry_model"]["by_sex"][sex]["coef"].get(c, 0) * preds[0]["w_int"]) ** 2 for c in cs)), 3),
+                      "weight": 0.0 if mode == "appearance" else round(math.sqrt(sum(coef.get(c, 0) ** 2 for c in cs)), 3),
+                      "role": "explanatory (not part of the score)" if mode == "appearance" else "score",
+                      "explanatory_coefficient_norm": round(math.sqrt(sum(coef.get(c, 0) ** 2 for c in cs)), 3),
                       "interval": [round(cv_ - Z80 * fsd, 2), round(cv_ + Z80 * fsd, 2)] if measured else None,
                       "interval_note": "80% measurement interval of the contribution (landmark / measurement noise only)",
                       "contributing_measurements": sorted({_basis_id(c) for c in measured}),
                       "missing_measurements": sorted({_basis_id(c) for c in cs if c not in measured}),
                       "measurable": bool(measured), "evidence_class": 2,
                       "position_percentile_within_sex": pos,
+                      "position_note": "position of the raw feature among the reference faces of the selected sex "
+                                       "(for typicality: higher = more distinctive)",
                       "unit": "score10 points vs reference-average face (contribution)",
                       "support_in_reference_data": support.get(fam, "not tested")})
     return comps
@@ -612,36 +639,113 @@ def _basis_id(c: str) -> str:
         c, "landmarks:" + c.replace("adi:", "adiposity_"))
 
 
-def strengths_weaker(comps, sex, P, photo_points, conds) -> tuple[list, list]:
+SKIN_SENSITIVE_ISSUES = ("integrity", "light", "exposure", "noise", "compression", "sharpness", "resolution")
+
+
+def skin_comparable(inputs: list[dict]) -> tuple[bool, list[str]]:
+    """Skin statistics are only interpreted as a property of the person when the photo conditions are comparable
+    with the studio reference photos: skin region reliability 'high' and no moderate+ lighting / exposure / noise /
+    compression / sharpness / resolution / editing issue.  Otherwise they are reported as photographic."""
+    why = []
+    for inp in inputs:
+        rr = ((inp.get("region_reliability") or {}).get("skin") or {})
+        if rr and rr.get("label") not in ("high",):
+            why.append(f"skin region reliability {rr.get('label')}")
+        for i in _issues(inp):
+            iid = str(i.get("id") or "")
+            if iid.startswith(SKIN_SENSITIVE_ISSUES) and i.get("severity") in ("moderate", "major", "critical"):
+                why.append(iid)
+    return (len(why) == 0), sorted(set(why))
+
+
+def _position_phrase(score: float, thr: float) -> str:
+    if score >= thr:
+        return "above the reference median"
+    if score > -thr:
+        return "near the reference median"
+    return "below the reference median, but the least so among your measured components"
+
+
+def strengths_weaker(comps, sex, P, photo_points, conds, skin_ok: bool = True, skin_why=()) -> tuple[list, list]:
+    """Strengths are ALWAYS reported as the person's relatively strongest components (ranked by their estimated
+    contribution, i.e. relative to their own profile and to the reference distribution), each honestly framed by
+    where it lies (above / near / below the reference median) - never invented praise.  A component appears in at
+    most one list.  Weaker points: remaining components with contribution <= -thr, expression and photography
+    points.  Skin evenness is treated as photographic (not a property of the person) unless the photo conditions
+    are comparable with the studio reference photos."""
     support = (P.get("family_support") or {}).get(sex, {})
-    strengths, weaker = [], []
     thr = 0.12
+    cands, weaker = [], []
     for c in comps:
         fam = c["id"]
         if c.get("score") is None or fam not in FAMILY_TEXT:
             continue
-        sup = support.get(fam, "not tested") if fam != "holistic_appearance" else "validated"
-        if sup in ("none", "not tested"):
+        sup = "validated" if fam == "holistic_appearance" else support.get(fam, "not tested")
+        if sup in ("none", "not tested") or (fam == "sex_typicality" and sex == "male"):
             continue
-        if fam == "sex_typicality" and sex == "male":
-            continue
+        cands.append((c, sup))
+    skin_photo = None
+    eligible = []
+    for c, sup in cands:
+        if c["id"] == "skin_evenness" and not skin_ok:
+            if c["score"] <= -thr:
+                skin_photo = {"title": "Skin evenness not comparable with the studio reference photos", "category": "photography",
+                              "basis": c["contributing_measurements"] + list(skin_why), "confidence": "low", "evidence_class": 1,
+                              "component": "skin_evenness",
+                              "explanation": "The measured colour/texture unevenness is not interpreted as a property of your skin "
+                                             "because the photo conditions differ from the studio reference photos ("
+                                             + ", ".join(skin_why) + "); lighting, sharpness, compression, processing or "
+                                             "synthetic images change this measurement. Use even, diffuse light and an unedited, sharp photo."}
+            continue                     # never a strength or a personal weakness under non-comparable conditions
+        eligible.append((c, sup))
+    eligible.sort(key=lambda cs: -cs[0]["score"])
+
+    def item(c, sup, relative):
+        fam = c["id"]
         good, bad, expl = FAMILY_TEXT[fam]
         conf = "moderate" if sup in ("supported", "validated") and abs(c["score"]) >= 2 * thr else "low"
-        item = {"explanation": expl + f" Estimated contribution {c['score']:+.2f} points.", "basis": c["contributing_measurements"] or [fam],
-                "confidence": conf, "evidence_class": 2, "component": fam}
-        if c["score"] >= thr:
-            strengths.append({"title": good, **item})
-        elif c["score"] <= -thr:
-            cat = "grooming" if fam == "skin_evenness" else "anatomy"
-            weaker.append({"title": bad, "category": cat, **item})
+        role = ("" if c.get("role") == "score" else
+                " Shown to explain the estimate; the score itself comes from the holistic image model.")
+        pos = _position_phrase(c["score"], thr)
+        title = good if c["score"] >= thr else f"Relatively strongest: {FAMILY_NAMES.get(fam, fam).split(' (')[0].lower()} ({pos})"
+        return {"title": title, "explanation": expl + f" Estimated contribution {c['score']:+.2f} points ({pos})." + role,
+                "basis": c["contributing_measurements"] or [fam], "confidence": conf, "evidence_class": 2,
+                "component": fam, "relative_strength": relative, "position": pos, "contribution_points": c["score"],
+                "rank": None}
+
+    strengths = []
+    for k, (c, sup) in enumerate(eligible[:3]):
+        if k > 0 and c["score"] <= -thr:
+            break                        # only the single least-unfavourable component is shown if all are below median
+        it = item(c, sup, relative=c["score"] < thr)
+        it["rank"] = k + 1
+        strengths.append(it)
+    used = {s["component"] for s in strengths}
+    for c, sup in eligible:
+        if c["id"] in used or c["score"] > -thr or c["id"] == "holistic_appearance":
+            continue
+        good, bad, expl = FAMILY_TEXT[c["id"]]
+        cat = "grooming" if c["id"] == "skin_evenness" else "anatomy"
+        weaker.append({"title": bad, "category": cat,
+                       "explanation": expl + f" Estimated contribution {c['score']:+.2f} points." + (
+                           "" if c.get("role") == "score" else " Shown to explain the estimate; the score itself comes from the holistic image model."),
+                       "basis": c["contributing_measurements"] or [c["id"]], "evidence_class": 2, "component": c["id"],
+                       "confidence": "moderate" if sup in ("supported", "validated") and abs(c["score"]) >= 2 * thr else "low",
+                       "contribution_points": c["score"]})
+    weaker.sort(key=lambda d: d["contribution_points"])
     if conds.get("smiling"):
         weaker.append({"title": "Smiling photo", "category": "expression", "basis": ["expression"], "confidence": "moderate",
                        "evidence_class": 2,
                        "explanation": "The reference photos were neutral; smiling changes both the measurements and "
                                       "ratings (smiling usually raises them). Use a neutral photo for comparability."})
-    strengths.sort(key=lambda d: -abs(float(d["explanation"].split("contribution ")[-1].split(" ")[0])) if "contribution" in d["explanation"] else 0)
-    weaker = sorted([w for w in weaker if w["category"] != "photography"],
-                    key=lambda d: -abs(float(d["explanation"].split("contribution ")[-1].split(" ")[0])) if "contribution" in d["explanation"] else 0) + photo_points
+    if skin_photo:
+        weaker.append(skin_photo)
+    weaker += photo_points
+    if not strengths:
+        strengths.append({"title": "No component could be ranked", "explanation": "None of the evidence-supported components "
+                          "could be measured in this photo, so no relative strengths can be named honestly.",
+                          "basis": [], "confidence": "low", "evidence_class": 1, "component": None,
+                          "relative_strength": True, "position": None, "rank": None})
     return strengths, weaker
 
 
@@ -710,7 +814,7 @@ def describe_regions(meas: dict, sex: str, P: dict) -> list[dict]:
 
 # ---------------------------------------------------------------------------------------------- proposed hook
 def input_features(img, face, masks=None) -> dict:
-    """Per-input appearance features needed by the hybrid model (proposed pipeline hook: call in
+    """Per-input appearance features needed by the appearance model (proposed pipeline hook: call in
     pipeline._analyze_input and expose as inputs_summary[i]['aesthetic_features']).  Never raises."""
     out: dict[str, Any] = {"embedding": None, "skin": None, "appearance_model": None, "errors": []}
     rgb = _get(img, "rgb")
@@ -722,7 +826,7 @@ def input_features(img, face, masks=None) -> dict:
         from . import appearance as A
         if A.available():
             out["embedding"] = [float(x) for x in A.embed_face(rgb, np.asarray(lm))]
-            out["appearance_model"] = A.MODEL_ID
+            out["appearance_model"] = A.MODEL_ID          # must match params appearance_model.model_id
         else:
             out["errors"].append("appearance model not installed")
     except Exception as e:  # noqa: BLE001

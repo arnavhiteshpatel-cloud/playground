@@ -154,6 +154,42 @@ def section_profile(identity: str):
 
 
 @lru_cache(maxsize=None)
+def envelope_profile(identity: str):
+    """Orthographic lateral silhouette (envelope of the whole head projected onto the sagittal plane, i.e. an ideal
+    true-lateral photograph at infinite distance), anterior part vertex -> neck, FH-frame mm (x anterior, y down).
+    Differs from the midsagittal section where off-midline tissue protrudes beyond the midline (submental region,
+    neck, glabellar/brow region)."""
+    V = head_vertices(identity)
+    _, f, _ = load_base_mesh()
+    Q = to_fh2d(identity, V)
+    lo = Q.min(0) - 5
+    hi = Q.max(0) + 5
+    W, H = (np.ceil((hi - lo) / RASTER_MM)).astype(int)
+    img = np.zeros((H, W), np.uint8)
+    tri = np.round((Q[f] - lo) / RASTER_MM * 16).astype(np.int32)
+    cv2.fillPoly(img, list(tri), 255, cv2.LINE_8, 4)
+    cs, _ = cv2.findContours(img, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    cnt = max(cs, key=cv2.contourArea)[:, 0, :].astype(float)
+    P2all = cnt * RASTER_MM + lo + 0.5 * RASTER_MM
+    P3all = from_fh2d(identity, P2all)
+    top = int(np.argmin(P2all[:, 1]))
+    n_ = len(P2all)
+    fwd = P2all[(top + 20) % n_, 0] > P2all[top, 0]
+    order = [(top + k) % n_ if fwd else (top - k) % n_ for k in range(n_)]
+    out = []
+    for i in order:
+        if P3all[i, 1] < NECK_STOP_Y_M:
+            break
+        out.append(i)
+    return PC.smooth(PC.resample(P2all[out], 0.1), 1.0)
+
+
+@lru_cache(maxsize=None)
+def gt_landmarks_envelope(identity: str):
+    return PL.locate(envelope_profile(identity), unit=1.0)
+
+
+@lru_cache(maxsize=None)
 def gt_landmarks(identity: str):
     """Engine landmark definitions on the exact section in the FH frame. Returns (ProfileLandmarks, dict name->3D)."""
     P3, P2 = section_profile(identity)

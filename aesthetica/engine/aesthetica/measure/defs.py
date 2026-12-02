@@ -375,9 +375,6 @@ def not_available(F: FaceFrame, reason: str = "not measurable with the current l
     raise NotAvailable(reason)
 
 
-PUBLIC = [n for n, f in list(globals().items())
-          if callable(f) and not n.startswith("_") and getattr(f, "__module__", None) == __name__
-          and n not in ("ScaleUnavailable", "NotAvailable")]
 
 
 # ------------------------------------------------------------------------------------------ added helpers
@@ -392,6 +389,14 @@ def line_angle_deg(F: FaceFrame, a1: Pt, b1: Pt, a2: Pt, b2: Pt, plane: str = "y
 def vertical_offset_ratio(F: FaceFrame, a: Pt, b: Pt, normalizer=("sn", "me")) -> np.ndarray:
     """Signed vertical offset (y(a) - y(b)) / length(normalizer); positive = a lies BELOW b."""
     return (_pt(F, a)[:, 1] - _pt(F, b)[:, 1]) / _length(F, {"pts": list(normalizer), "axis": "y"})
+
+
+def profile_silhouette_only(F: FaceFrame, producer: str = "aesthetica.profile.analyze_profile", reason: str = "") -> np.ndarray:
+    """Lateral-view (silhouette) measurement: produced by the profile module from a true profile photo, never from
+    frontal face landmarks. compute_all reports it not_measurable; measure.merge_profile_measurements inserts the
+    profile module's MeasurementResult."""
+    raise NotAvailable(reason or f"measured from a true lateral photo by {producer} (silhouette landmarks); "
+                                 "not computable from frontal landmarks")
 
 
 PUBLIC = [n for n, f in list(globals().items())

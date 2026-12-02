@@ -102,8 +102,11 @@ def assess_integrity(ctx: Context, sharp_values: dict | None = None, noise_value
         vals["smoothing_cues"] = cues
         vals["smoothing_brow_reference_valid"] = bool(brow_ok)
         if sharp_ok and cues:
+            # downgraded to an info note: studio-photo false positives 0/152 (London) and 2/100 (3DSK), but only
+            # moderate sensitivity on synthetic skin-only smoothing (see README) -> small penalty, severity info
             res.add_issue(id="integrity.skin_smoothing", type="integrity.retouch", detection="suspected",
-                          penalty_by_region={"skin": 0.55 if (cue_a and cue_b) else 0.35},
+                          severity="info",
+                          penalty_by_region={"skin": 0.1},
                           evidence={"cues": cues, "skin_texture_sd": e_skin, "nonskin_texture_sd": e_bg,
                                     "brow_texture_sd": e_brow, "skin_to_brow_ratio": r_br,
                                     "skin_to_nonskin_ratio": r_ns},

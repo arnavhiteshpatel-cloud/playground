@@ -39,11 +39,12 @@ class InputError(AestheticaError):
       too_small          decoded image smaller than the minimum usable size
       too_large          exceeds the pixel budget (decompression-bomb protection)
       video_decode_failed  video container recognised but no frame could be decoded
+      simulated_image    an image produced by aesthetica.simulate (never analysed)
     """
 
     code = "input_error"
     CODES = ("not_found", "unreadable", "no_image_data", "unsupported_format", "corrupted", "too_small",
-             "too_large", "video_decode_failed")
+             "too_large", "video_decode_failed", "simulated_image")
 
 
 class ModelError(AestheticaError):

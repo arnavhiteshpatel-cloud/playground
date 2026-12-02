@@ -126,6 +126,24 @@ def _icc_to_srgb(img: Image.Image, traits: dict) -> Image.Image:
     return img
 
 
+def _is_simulation(path: Path) -> bool:
+    """Images written by aesthetica.simulate (PNG text chunk / simulations/ folder) must never be analysed."""
+    try:
+        from ..simulate import is_simulation
+    except Exception:  # simulate module unavailable -> fall back to the documented marker
+        try:
+            if path.parent.name == "simulations":
+                return True
+            with Image.open(path) as im:
+                return str((getattr(im, "text", {}) or {}).get("Aesthetica-Simulation", "")).lower() == "true"
+        except Exception:
+            return False
+    try:
+        return bool(is_simulation(str(path)))
+    except Exception:
+        return False
+
+
 def file_sha256(path: str, chunk: int = 1 << 20) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -154,6 +172,9 @@ def load_image(path: str, input_id: Optional[str] = None, max_analysis_pixels: i
         raise InputError(f"Cannot read file {p.name}: {e.strerror}", "unreadable", {"path": str(p)}) from e
     if size == 0 or not head:
         raise InputError(f"{p.name} is empty", "no_image_data", {"path": str(p)})
+    if _is_simulation(p):
+        raise InputError("This is a simulated image produced by Aesthetica; analysis is only run on original photos",
+                         "simulated_image", {"path": str(p)})
     fmt = sniff_format(head)
     if fmt == "video":
         raise InputError(f"{p.name} is a video; use load_video_frames", "unsupported_format",

@@ -49,7 +49,7 @@ def _compact(m):
     return m
 
 
-def run(limit: int | None, name: str, start: int = 0):
+def run(limit: int | None, name: str, start: int = 0, views: str | None = None):
     from aesthetica.io import load_image
     from aesthetica.detect import detect_faces
     from aesthetica.segment import segment
@@ -64,6 +64,9 @@ def run(limit: int | None, name: str, start: int = 0):
             except Exception:
                 pass
     items = image_list()[start:limit]
+    if views:
+        keys = views.split(",")
+        items = [it for it in items if any(k in it[1] for k in keys)]
     t0 = time.time()
     with open(out, "a") as fh:
         for k, (dset, view, p) in enumerate(items):
@@ -136,8 +139,9 @@ if __name__ == "__main__":
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--out", default="v1")
     ap.add_argument("--start", type=int, default=0)
+    ap.add_argument("--views", default=None, help="comma-separated substrings of view names, e.g. 3quarter,profile")
     a = ap.parse_args()
     if a.cmd == "run":
-        run(a.limit, a.out, a.start)
+        run(a.limit, a.out, a.start, a.views)
     else:
         print(json.dumps(summarize(a.out), indent=1))

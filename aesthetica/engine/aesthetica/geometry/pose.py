@@ -24,7 +24,12 @@ rigid landmark subset (geometry.shape.RIGID_IDS). The profile log-likelihood use
 form  l(f) = -(n_eff/2) log SSE(f)  with an *effective* number of independent residuals ``N_EFF`` (residuals
 are dominated by the person-vs-model shape mismatch and are strongly correlated; n_eff deflates the evidence).
 Posterior(f) ~ prior(f) * exp(l(f)). Pose uncertainty: Monte Carlo over TTA landmark samples x focal
-posterior quantiles, plus a floor (``POSE_SD_FLOOR``) for systematic model error.
+posterior quantiles, plus a floor (``POSE_SD_FLOOR``) for systematic model error, then multiplied by the view-band
+inflation of ``calibration.POSE_SD_BANDS`` (VAL-v1 + DEV calibrated). |view yaw| >= 35 deg: yaw is a lower bound and
+frontal measurements are excluded; lateral / mis-fit views (detect.lateral) get view_class "profile".
+
+Distance policy (VAL-v1): ``distance_m['est']`` is numeric only with a trusted EXIF focal length; otherwise ``est`` is
+None and only 95 % bounds + a qualitative class are reported (internal value in ``meta['distance_internal']``).
 """
 from __future__ import annotations
 

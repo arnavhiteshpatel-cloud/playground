@@ -83,6 +83,9 @@ class DetectorResult:
                            correction=correction or {"performed": False, "method": None, "validated": False,
                                                      "residual_note": ""},
                            impact=impact)
+        # accepted contract addition (ARCHITECTURE §9): QualityIssue.region_penalties {region: 0..1}. Set as an
+        # attribute so it serialises via to_dict() even before types.py declares the field.
+        iss.region_penalties = dict(pen)
         self.issues.append(iss)
         self.region_penalties[id] = pen
         return iss

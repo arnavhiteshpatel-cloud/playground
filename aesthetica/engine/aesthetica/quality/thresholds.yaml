@@ -83,11 +83,16 @@ exposure:
 lighting:
   side_asym_stops: 0.6         # [spec] I23 L/R cheek ratio outside [0.67, 1.5] (= +-0.58 stops); harness sweep: key light
                                #   at azimuth 15 deg -> 0.24-0.42 stops, 30 deg -> 0.63-0.88 stops
+  side_asym_max_yaw_deg: 15    # [calibrated on London 3/4 views] above this yaw use the fitted azimuth, not 2-D halves
+  side_azimuth_deg: 26         # [calibrated] harness: |true azimuth| 30 deg <-> estimated ~26 deg (slope 0.88)
   harsh_contrast_stops: 3.0    # [calibrated on real studio photos] p95/p5 skin luminance: London neutral-front max 2.90
                                #   (p99 2.88, n=102); harness key 2.0 + ambient 0.2/0.4 -> 3.9/3.1, ambient 0.6 -> 2.7
   harsh_directional_fraction: 0.6   # [heuristic]
   overhead_elevation_deg: 38   # [calibrated] on ESTIMATED elevation (compressed: true 60 -> median 47, min 39; true 45 -> 36.5)
   below_elevation_deg: -8      # [calibrated] true -30 -> median estimate -12; true 0 -> min +4.9
+  elevation_min_contrast_stops: 1.2   # [calibrated on real photos] no over/under-light verdict without directional shading:
+  elevation_max_clip_frac: 0.05       #   3DSK (flat, clipped high-key) contrast median 0.9 stops, skin clip median 10 %;
+                                      #   London fronts contrast p5 1.48; harness key-light renders >= 1.7
   under_eye_shadow_stops: -1.2 # [heuristic] (did not respond to overhead light on the closed-eye harness head)
   direction_min_directional_fraction: 0.6   # [calibrated] soft/fill-light renders: dir. fraction 0.47-0.72, error 32-35 deg
   direction_min_r2: 0.5        # [heuristic]
@@ -165,6 +170,11 @@ occlusion:
   tight_margin_rel: 0.03       # [heuristic]
   self_occ_angle_deg: 80       # [heuristic] vertex normal more than 80 deg from the view direction = grazing/hidden
   self_occ_minor: 0.2          # [heuristic] (harness yaw sweep: far cheek hidden 0.07 at 15 deg, 0.29 at 30, 0.57 at 45)
+  self_occ_gate: 0.3           # [calibrated on London 3/4 views] regions this hidden get no hair/object-occlusion issue
+
+plausibility:
+  min_face_skin_coverage: 0.5  # [calibrated on London, in-sample] front 0.74-0.99, 3/4 0.65-0.83 (n=50); ear/profile
+                               #   detections 0.05-0.48 (n=25)
 
 view:                          # [spec]/contract view classes (docs/ARCHITECTURE.md §3), thresholds TBC there
   frontal_deg: 10
@@ -181,8 +191,8 @@ integrity:
   smoothing_max_blur_excess: 1.0     # [heuristic]
   smoothing_skin_nonskin_ratio: 0.6  # [calibrated] retouch sweep: 1.5-1.8 unfiltered -> 0.36-0.52 at strength >= 0.7
   smoothing_min_nonskin_sd: 0.8      # [heuristic]
-  smoothing_skin_brow_ratio: 0.15    # [calibrated] retouch sweep: 0.34-0.36 unfiltered, 0.13-0.15 at strength 0.7, 0.09-0.10 at 1.0;
-                                     #   real studio photos (London/3DSK): see README for the measured false-positive rate
+  smoothing_skin_brow_ratio: 0.12    # [calibrated] retouch sweep: 0.34-0.36 unfiltered, 0.13-0.15 at strength 0.7, 0.09-0.10 at
+                                     #   1.0; real studio photos: London min > 0.12 (0/152 flagged), 3DSK 2/100 <= 0.12 (9/100 at 0.15)
   skin_chroma_high: 40         # [heuristic] CIELAB C*ab of skin
   skin_chroma_low: 6           # [heuristic]
   # warp_* : used only by calibration/warp_experimental.py (warp detection is NOT implemented in production)

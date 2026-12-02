@@ -1,0 +1,130 @@
+{
+ "d_siglip_loose_pooled:studio_in_domain": {
+  "female": {
+   "sd_total": 0.7356459898119312,
+   "interval80_width": 1.885607801085942,
+   "display_kind_share": {
+    "single": 0.01020408163265306,
+    "boundary": 0.5204081632653061,
+    "most_likely_with_range": 0.46938775510204084
+   },
+   "most_likely_tier_correct": 0.4897959183673469,
+   "true_tier_in_plausible_range": 0.9489795918367347,
+   "coverage80": 0.8469387755102041,
+   "brier": 0.6194889124359623,
+   "mean_tiers_in_plausible_range": 2.9183673469387754,
+   "baseline_most_likely_correct_if_always_average": 0.35714285714285715
+  },
+  "male": {
+   "sd_total": 0.8857372213779947,
+   "interval80_width": 2.270321645836076,
+   "display_kind_share": {
+    "single": 0.0,
+    "boundary": 0.0196078431372549,
+    "most_likely_with_range": 0.9803921568627451
+   },
+   "most_likely_tier_correct": 0.4117647058823529,
+   "true_tier_in_plausible_range": 0.9313725490196079,
+   "coverage80": 0.8333333333333334,
+   "brier": 0.6918650698329045,
+   "mean_tiers_in_plausible_range": 3.3333333333333335,
+   "baseline_most_likely_correct_if_always_average": 0.3333333333333333
+  }
+ },
+ "d_siglip_loose_pooled:shipped_with_domain_term": {
+  "female": {
+   "sd_total": 1.0763452694500115,
+   "interval80_width": 2.75888819465427,
+   "display_kind_share": {
+    "single": 0.01020408163265306,
+    "boundary": 0.0,
+    "most_likely_with_range": 0.9897959183673469
+   },
+   "most_likely_tier_correct": 0.47959183673469385,
+   "true_tier_in_plausible_range": 0.9795918367346939,
+   "coverage80": 0.9591836734693877,
+   "brier": 0.6536863079954855,
+   "mean_tiers_in_plausible_range": 3.836734693877551,
+   "baseline_most_likely_correct_if_always_average": 0.35714285714285715
+  },
+  "male": {
+   "sd_total": 1.184007830242458,
+   "interval80_width": 3.0348488704774685,
+   "display_kind_share": {
+    "single": 0.0,
+    "boundary": 0.0,
+    "most_likely_with_range": 1.0
+   },
+   "most_likely_tier_correct": 0.4019607843137255,
+   "true_tier_in_plausible_range": 0.9803921568627451,
+   "coverage80": 0.9607843137254902,
+   "brier": 0.7071091446277125,
+   "mean_tiers_in_plausible_range": 4.137254901960785,
+   "baseline_most_likely_correct_if_always_average": 0.3333333333333333
+  }
+ },
+ "c_elig_geometry_3d:studio_in_domain": {
+  "female": {
+   "sd_total": 0.9016833814502548,
+   "interval80_width": 2.3111948433332934,
+   "display_kind_share": {
+    "single": 0.02040816326530612,
+    "boundary": 0.0,
+    "most_likely_with_range": 0.9795918367346939
+   },
+   "most_likely_tier_correct": 0.35714285714285715,
+   "true_tier_in_plausible_range": 0.9285714285714286,
+   "coverage80": 0.8367346938775511,
+   "brier": 0.7195176055863948,
+   "mean_tiers_in_plausible_range": 3.183673469387755,
+   "baseline_most_likely_correct_if_always_average": 0.35714285714285715
+  },
+  "male": {
+   "sd_total": 0.959498129972497,
+   "interval80_width": 2.459385606745504,
+   "display_kind_share": {
+    "single": 0.0,
+    "boundary": 0.0,
+    "most_likely_with_range": 1.0
+   },
+   "most_likely_tier_correct": 0.35294117647058826,
+   "true_tier_in_plausible_range": 0.8823529411764706,
+   "coverage80": 0.803921568627451,
+   "brier": 0.7345300636658132,
+   "mean_tiers_in_plausible_range": 3.2058823529411766,
+   "baseline_most_likely_correct_if_always_average": 0.3333333333333333
+  }
+ },
+ "c_elig_geometry_3d:shipped_with_domain_term": {
+  "female": {
+   "sd_total": 0.9365263507361244,
+   "interval80_width": 2.400504342206834,
+   "display_kind_share": {
+    "single": 0.02040816326530612,
+    "boundary": 0.0,
+    "most_likely_with_range": 0.9795918367346939
+   },
+   "most_likely_tier_correct": 0.35714285714285715,
+   "true_tier_in_plausible_range": 0.9285714285714286,
+   "coverage80": 0.8469387755102041,
+   "brier": 0.7175598146815466,
+   "mean_tiers_in_plausible_range": 3.2755102040816326,
+   "baseline_most_likely_correct_if_always_average": 0.35714285714285715
+  },
+  "male": {
+   "sd_total": 0.9923131293398648,
+   "interval80_width": 2.543497013123942,
+   "display_kind_share": {
+    "single": 0.0,
+    "boundary": 0.0,
+    "most_likely_with_range": 1.0
+   },
+   "most_likely_tier_correct": 0.35294117647058826,
+   "true_tier_in_plausible_range": 0.8823529411764706,
+   "coverage80": 0.8137254901960784,
+   "brier": 0.7338531729907491,
+   "mean_tiers_in_plausible_range": 3.372549019607843,
+   "baseline_most_likely_correct_if_always_average": 0.3333333333333333
+  }
+ }
+}

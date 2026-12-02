@@ -146,6 +146,15 @@ def locate(P: np.ndarray, unit: float, smooth_mm: float = 0.35, step_mm: float =
     hit("prn", ip, "max_x_protrusion", _flat(x, ip, tol, 0, len(x), s))
     R.extras["prn_protrusion_mm"] = float(best_score / mm)
 
+    # provisional nasion (frame invariant) for the chin-tangent fallback below
+    jF0 = int(np.searchsorted(s, s[ip] - 60.0 * mm))
+    if s[ip] - s[max(jF0, 0)] >= 35 * mm:
+        segp = np.arange(max(jF0, 0) + 1, ip)
+        segp = segp[s[ip] - s[segp] >= 8.0 * mm]
+        if len(segp) >= 3:
+            dp = C.point_line_signed(Q[segp], Q[max(jF0, 0)], Q[ip])
+            R.extras["_n_provisional"] = int(segp[int(np.argmax(dp))])
+
     # ---------------------------------------------------------------- below the nose: alternating extrema of x
     i0, i1 = _win(s, s[ip], 1.0 * mm, 140.0 * mm)
     seq = []
@@ -175,6 +184,43 @@ def locate(P: np.ndarray, unit: float, smooth_mm: float = 0.35, step_mm: float =
                 hit(nm, j, f"local_{kind}_x", _flat(x, j, tol, i0, i1, s))
             else:
                 R.missing[nm] = "expected alternating lip/chin extremum not found on the contour"
+        # fallback for a flat labiomental region or a retruded chin (no separate fold/chin extremum in this frame):
+        # pogonion = tangent point of the line from the soft-tissue nasion to the chin outline below the (shallow)
+        # labiomental concavity, <= 50 mm (arc) below li (the "facial line" drawn tangent to the chin; frame
+        # invariant); sl = deepest point behind li -> pg
+        if "li" in R.hits and "pg" not in R.hits:
+            il = R.hits["li"].index
+            a, b = _win(s, s[il], 4.0 * mm, 50.0 * mm)
+            # start the chin window at the (shallow) labiomental concavity if there is one
+            e = min(len(Q) - 1, int(np.searchsorted(s, s[il] + 45.0 * mm)))
+            segc = np.arange(il + 1, e)
+            if len(segc) >= 3:
+                dc = C.point_line_signed(Q[segc], Q[il], Q[e])
+                kc = int(np.argmax(dc))
+                if dc[kc] > 0.3 * mm and s[segc[kc]] - s[il] < 30 * mm:
+                    a = max(a, int(segc[kc]) + int(2.0 * mm / step))
+            j = None
+            if b - a > 5:
+                if "_n_provisional" in R.extras:
+                    jn = R.extras["_n_provisional"]
+                    jt = C.tangent_point(Q, Q[jn], np.arange(a, b), "min")
+                    if a + 2 < jt < b - 3:
+                        j, meth = jt, "tangent_from_n(fallback)"
+                if j is None:
+                    jm = a + int(np.argmax(x[a:b]))
+                    if a + 2 < jm < b - 3:
+                        j, meth = jm, "max_x_below_li(fallback)"
+            if j is not None:
+                hit("pg", j, meth, _flat(x, j, tol, a, b, s), note="no separate labiomental/chin extremum")
+                R.missing.pop("pg", None)
+                il = R.hits["li"].index
+                seg = np.arange(il + 1, j)
+                if len(seg) >= 3:
+                    d = C.point_line_signed(Q[seg], Q[il], Q[j])
+                    k = int(np.argmax(d))
+                    hit("sl", int(seg[k]), "max_depth_behind_chord(li,pg)(fallback)",
+                        _flat(d, k, tol, 0, len(d), s[seg]), note="flat labiomental fold")
+                    R.missing.pop("sl", None)
         ia1 = found["_a1"]
         # subnasale: farthest point behind the chord prn -> ls (or prn -> a1 + 10 mm if ls missing)
         if "ls" in R.hits:

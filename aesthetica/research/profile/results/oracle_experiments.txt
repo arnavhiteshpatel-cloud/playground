@@ -1,0 +1,41 @@
+PITCH ORACLE (pitch + yaw_pitch groups, n=32): estimated pitch vs true FH pitch
+  median frame-dependent landmark err mm: est 0.51  oracle 0.51
+  pitch MAE of estimate 0.41 deg
+  facial_convexity_angle_deg     MAE est 0.791 oracle 0.777 (n=32)
+  nasofrontal_angle_deg          MAE est 3.122 oracle 2.992 (n=32)
+  nasolabial_angle_deg           MAE est 0.939 oracle 0.868 (n=32)
+  mentolabial_angle_deg          MAE est 1.001 oracle 0.981 (n=32)
+  nasomental_angle_deg           MAE est 0.479 oracle 0.471 (n=32)
+  cervicomental_angle            MAE est 2.742 oracle 6.331 (n=32)
+  e_line_lower_lip_ratio         MAE est 0.383 oracle 0.367 (n=32)
+  e_line_upper_lip_ratio         MAE est 0.203 oracle 0.174 (n=32)
+  lower_face_proportion          MAE est 0.018 oracle 0.017 (n=32)
+  chin_height_proportion         MAE est 0.062 oracle 0.057 (n=32)
+  thirds_mid_to_lower_ratio      MAE est 0.071 oracle 0.084 (n=32)
+YAW ORACLE (AP de-foreshortening with the true yaw), yaw group |dyaw|<=10 n=20
+  facial_convexity_angle_deg     MAE est 1.190 corrected 1.192
+  nasofrontal_angle_deg          MAE est 4.752 corrected 5.008
+  nasolabial_angle_deg           MAE est 0.925 corrected 1.031
+  mentolabial_angle_deg          MAE est 1.792 corrected 1.633
+  nasomental_angle_deg           MAE est 0.737 corrected 0.781
+  cervicomental_angle            MAE est 2.566 corrected 2.560
+  e_line_lower_lip_ratio         MAE est 0.577 corrected 0.537
+  e_line_upper_lip_ratio         MAE est 0.361 corrected 0.370
+YAW ORACLE (AP de-foreshortening with the true yaw), yaw group |dyaw| 15 n=8
+  facial_convexity_angle_deg     MAE est 2.925 corrected 2.842
+  nasofrontal_angle_deg          MAE est 6.921 corrected 8.416
+  nasolabial_angle_deg           MAE est 2.149 corrected 2.905
+  mentolabial_angle_deg          MAE est 5.592 corrected 4.600
+  nasomental_angle_deg           MAE est 1.514 corrected 1.249
+  cervicomental_angle            MAE est 6.650 corrected 6.600
+  e_line_lower_lip_ratio         MAE est 1.410 corrected 1.201
+  e_line_upper_lip_ratio         MAE est 0.384 corrected 0.505
+YAW ORACLE (AP de-foreshortening with the true yaw), yaw group |dyaw|>=20 n=16
+  facial_convexity_angle_deg     MAE est 5.650 corrected 5.667
+  nasofrontal_angle_deg          MAE est 4.419 corrected 7.925
+  nasolabial_angle_deg           MAE est 2.706 corrected 4.200
+  mentolabial_angle_deg          MAE est 10.822 corrected 8.312
+  nasomental_angle_deg           MAE est 3.220 corrected 0.954
+  cervicomental_angle            MAE est 22.917 corrected 24.297
+  e_line_lower_lip_ratio         MAE est 1.817 corrected 1.315
+  e_line_upper_lip_ratio         MAE est 0.623 corrected 0.798

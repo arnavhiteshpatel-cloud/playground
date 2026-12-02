@@ -1,10 +1,11 @@
 {
+ "model": "siglip_b16_vision",
  "n_faces": 60,
  "n_variants": 360,
- "appearance_pred_sd": 0.20861623069563429,
- "appearance_pred_sd_median": 0.17582759083171212,
- "appearance_pred_sd_p90": 0.3143569674778987,
- "appearance_mean_shift_vs_original": -0.013307170135109958,
+ "appearance_pred_sd": 0.13253665865071318,
+ "appearance_pred_sd_median": 0.13037231064226362,
+ "appearance_pred_sd_p90": 0.18369438345198988,
+ "appearance_mean_shift_vs_original": -0.19601811898606666,
  "component_sd_over_between_face_sd": {
   "typ": 0.0634075741655033,
   "dimorph": 0.024989662229733783,
@@ -13,5 +14,19 @@
   "adi:par": 0.07095421237179053,
   "adi:lfw": 0.04108007974377898
  },
- "note": "perturbations: gamma 0.8-1.25, gain 0.85-1.15, white balance +-7%, downscale 0.45-1, rotation +-4 deg, shift +-4%, blur 0-1.5 px, JPEG 55-95; landmarks re-detected (TTA 4). Units: z (= score10 points)."
+ "note": "perturbations: gamma 0.8-1.25, gain 0.85-1.15, white balance +-7%, downscale 0.45-1, rotation +-4 deg, shift +-4%, blur 0-1.5 px, JPEG 55-95; landmarks re-detected (TTA 4). Units: z (= score10 points).",
+ "appearance_pred_rmse_vs_original": 0.30453908447221095,
+ "shift_by_perturbation_std_coef": {
+  "gamma": -0.005968632461190597,
+  "gain": 0.0034611886342872738,
+  "scale": 0.019630648220401604,
+  "|rot|": 0.015121173784665997,
+  "blur": -0.039847943588622,
+  "jpeg_q": -0.005691670021105021,
+  "wb_sd": -0.01862004314197498
+ },
+ "shift_blur_vs_sharp": [
+  -0.23624218814374093,
+  -0.15396568304849814
+ ]
 }

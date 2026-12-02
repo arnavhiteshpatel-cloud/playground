@@ -73,7 +73,8 @@ def _all_available(spec):
 
 
 GEOMETRIC = [s for s in measurement_specs()
-             if s["compute"] not in ("from_quality_metric", "not_available", "shape_distance_from_reference") and _all_available(s)]
+             if s["compute"] not in ("from_quality_metric", "not_available", "shape_distance_from_reference", "profile_silhouette_only")
+             and _all_available(s)]
 
 
 # ----------------------------------------------------------------------------------------------- symmetry

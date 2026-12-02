@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .colour import (guided_filter_color, linear_to_oklab, linear_to_srgb, oklab_to_linear, srgb_to_linear,
+from .colour import (guided_filter_color, linear_to_oklab, linear_to_srgb, srgb_to_linear,
                      to_u8, smoothstep, hex_to_oklab)
 from .params import Param, parse_hex
 
@@ -81,12 +81,13 @@ def facial_hair_zone(ctx, box) -> np.ndarray:
     return cv2.GaussianBlur(m, (0, 0), 0.01 * S + 0.5)
 
 
-def _skin_stats(ctx, box, lab: np.ndarray) -> tuple[np.ndarray, np.ndarray] | None:
-    """Robust OKLab median / spread of the subject's facial skin (cheeks + forehead polygons x face-skin class)."""
+def _skin_stats(ctx, box, lab: np.ndarray, regions=("cheek_r", "cheek_l", "forehead")) \
+        -> tuple[np.ndarray, np.ndarray] | None:
+    """Robust OKLab median / spread of the subject's facial skin (mesh polygons x face-skin class)."""
     from ..segment.regions import REGION_POLYGONS
     x0, y0, x1, y1 = box
     P = ctx.P - np.array([x0, y0])
-    m = _poly_mask(lab.shape[:2], [P[REGION_POLYGONS[k]] for k in ("cheek_r", "cheek_l", "forehead")])
+    m = _poly_mask(lab.shape[:2], [P[REGION_POLYGONS[k]] for k in regions])
     m = (m > 0.5) & (ctx.mask("face_skin", box) > 0.5)
     if m.sum() < 50:
         return None
@@ -189,12 +190,20 @@ def hair_matte(ctx, box, include_facial_hair=False, include_brows=False) -> tupl
     st = _skin_stats(ctx, box, lab)
     if st is not None and (a > 0.8).sum() > 100:
         med, mad = st
-        hm = np.median(lab[a > 0.8], 0)
+        hv = lab[a > 0.8]
+        hm = np.median(hv, 0)
+        hmad = np.median(np.abs(hv - hm), 0) * 1.4826 + np.array([0.04, 0.01, 0.01])
         sep = float(np.linalg.norm(hm - med))          # OKLab distance hair vs skin
         diag["hair_skin_separation"] = sep
-        if sep > 0.15:
-            d = np.sqrt((((lab - med) / mad) ** 2).sum(-1))
-            skin_like = 1.0 - smoothstep(2.0, 4.0, d)
+        if sep > 0.12:
+            # a pixel that is closer (in robust units) to the subject's skin - cheeks or forehead - than to the
+            # hair colour is skin showing through (sparse hairline, scalp, gaps between curls)
+            d_skin = np.sqrt((((lab - med) / mad) ** 2).sum(-1))
+            st_f = _skin_stats(ctx, box, lab, ("forehead",))
+            if st_f is not None:
+                d_skin = np.minimum(d_skin, np.sqrt((((lab - st_f[0]) / st_f[1]) ** 2).sum(-1)))
+            d_hair = np.sqrt((((lab - hm) / hmad) ** 2).sum(-1))
+            skin_like = smoothstep(0.0, 2.5, d_hair - d_skin) * (1.0 - smoothstep(3.0, 6.0, d_skin))
             a *= (1.0 - 0.9 * skin_like)
     a = np.clip(a, 0.0, 1.0).astype(np.float32)
     a[a < 0.01] = 0.0
@@ -296,7 +305,9 @@ def recolour(rgb_u8: np.ndarray, alpha: np.ndarray, target_rgb: tuple | None, st
     sa = max(0.012, float(np.median(np.abs(A[sel] - a_m))) * 1.48)
     sb = max(0.012, float(np.median(np.abs(B[sel] - b_m))) * 1.48)
     dn = np.sqrt(((L - L_med) / sL) ** 2 + ((A - a_m) / sa) ** 2 + ((B - b_m) / sb) ** 2)
-    keep = 1.0 - smoothstep(4.0, 7.0, dn)
+    # only the uncertain matte band is pruned: confidently segmented hair keeps every strand (e.g. red highlights
+    # in brown hair must be recoloured too)
+    keep = 1.0 - smoothstep(5.0, 8.0, dn) * (alpha < 0.95)
     alpha = alpha * keep
     alpha[alpha < 0.01] = 0.0
     out_frac = float(((alpha == 0) & sel).sum() / max(1, sel.sum()))
@@ -425,3 +436,7 @@ def run(ctx, p: dict) -> dict:
                   "hair textures (e.g. tightly coiled hair) and where hair meets a background of similar colour.")
     return {"image": out, "edit_mask": full_alpha, "notes": notes, "warnings": warnings,
             "diagnostics": {**diag, **{k: v for k, v in info.items() if k != "empty"}, "target": name}}
+
+
+def availability() -> dict:
+    return {"presets": list(PRESETS), "fashion": sorted(FASHION), "greys": sorted(GREY_PRESETS)}

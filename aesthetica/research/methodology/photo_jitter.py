@@ -42,6 +42,7 @@ def main():
     ap.add_argument("mode", nargs="?", default="run")
     ap.add_argument("--n", type=int, default=60)
     ap.add_argument("--k", type=int, default=6)
+    ap.add_argument("--model", default="siglip_b16_vision")
     a = ap.parse_args()
     from aesthetica.aesthetics import appearance as A
     from aesthetica.detect import detect_faces
@@ -52,7 +53,7 @@ def main():
     import pandas as pd
     pick = pd.concat([ft[(ft.dataset == d) & (ft.sex == s)].sample(a.n // 4, random_state=3)
                       for d in ("london", "3dsk") for s in ("female", "male")])
-    sess = A._session(threads=2)
+    sess = A._session(threads=2, model_id=a.model)
     keys, var, lms, embs, params = [], [], [], [], []
     for _, r in pick.iterrows():
         key = feature_key(r["dataset"], r["face_id"])
@@ -71,10 +72,10 @@ def main():
             keys.append(key)
             var.append(k)
             lms.append(lm.astype(np.float32))
-            embs.append(A.embed_face(rgb, lm, sess).astype(np.float32))
+            embs.append(A.embed_face(rgb, lm, sess, model_id=a.model).astype(np.float32))
             params.append(p)
         print(key, flush=True)
-    np.savez_compressed(DERIVED / "jitter.npz", keys=np.array(keys), var=np.array(var), lms=np.stack(lms),
+    np.savez_compressed(DERIVED / f"jitter_{a.model}.npz", keys=np.array(keys), var=np.array(var), lms=np.stack(lms),
                         embs=np.stack(embs), params=np.array([str(p) for p in params]))
 
 
@@ -91,9 +92,12 @@ def analyse():
     import features as Fe
     from common import save_json
     from features import S
-    z = np.load(DERIVED / "jitter.npz", allow_pickle=False)
+    model = sys.argv[2] if len(sys.argv) > 2 else "siglip_b16_vision"
+    emb_name = {"siglip_b16_vision": "siglipb16_loose", "dinov2_small": "dinov2s_loose"}[model]
+    jf = DERIVED / f"jitter_{model}.npz"
+    z = np.load(jf if jf.exists() else DERIVED / "jitter.npz", allow_pickle=False)
     df = Fe.build("nf")
-    Xe = E._emb_X(df, "dinov2s_loose")
+    Xe = E._emb_X(df, emb_name)
     mu, sd = Xe.mean(0), Xe.std(0) + 1e-6
     sx = (df.sex == "male").to_numpy()[:, None] * 10.0
     A = np.hstack([(Xe - mu) / sd, sx])
@@ -119,7 +123,7 @@ def analyse():
     sds = t.groupby("key")["pred_app"].std()
     d2 = pd.concat([df, sm.transform(df)], axis=1)
     comp_sd_rel = {c: float(t.groupby("key")[c].std().median() / d2[c].std()) for c in ("typ", "dimorph", "adi:whr", "adi:cjwr", "adi:par", "adi:lfw")}
-    out = {"n_faces": int(t.key.nunique()), "n_variants": int(len(t)),
+    out = {"model": model, "n_faces": int(t.key.nunique()), "n_variants": int(len(t)),
            "appearance_pred_sd": float(np.sqrt(np.mean(sds ** 2))),
            "appearance_pred_sd_median": float(sds.median()), "appearance_pred_sd_p90": float(sds.quantile(0.9)),
            "appearance_mean_shift_vs_original": float(np.mean(t.pred_app - t.base_app)),
@@ -127,7 +131,7 @@ def analyse():
            "note": "perturbations: gamma 0.8-1.25, gain 0.85-1.15, white balance +-7%, downscale 0.45-1, rotation +-4 deg, "
                    "shift +-4%, blur 0-1.5 px, JPEG 55-95; landmarks re-detected (TTA 4). Units: z (= score10 points)."}
     print(out)
-    save_json("jitter.json", out)
+    save_json("jitter.json" if model == "siglip_b16_vision" else f"jitter_{model}.json", out)
 
 
 if __name__ == "__main__":

@@ -23,8 +23,10 @@ from common import RESULTS, ROOT, face_table
 from features import S
 
 PARAMS = ROOT / "registry" / "aesthetic_model_params.json"
-GEOM_MODE_CANDIDATE = "c_elig_geometry"
-HYBRID_CANDIDATE = "e_hybrid_elig_dinov2"
+GEOM_MODE_CANDIDATE = "c_elig_geometry_3d"
+APPEARANCE_CANDIDATE = "d_siglip_loose_pooled"   # selected (hybrid e_hybrid_elig_siglip: same r, less pose-stable)
+APP_EMB = "siglipb16_loose"
+APP_MODEL_ID = "siglip_b16_vision"
 # Scored families after D-015 (adiposity, symmetry, canthal tilt and feature-proportion proxies: descriptive only).
 FAMILIES = {
     "typicality": ["typ"],
@@ -49,11 +51,11 @@ REDUNDANCY_MAP = {
 }
 
 
-def _ridge_by_sex(X: pd.DataFrame, df: pd.DataFrame, alphas=(0.3, 1, 3, 10, 30, 100, 300, 1000)):
+def _ridge_by_sex(X: pd.DataFrame, df: pd.DataFrame, cfg: dict, alphas=(0.3, 1, 3, 10, 30, 100, 300, 1000)):
     out = {}
     for s in ("female", "male"):
         m = (df.sex == s).to_numpy()
-        cols = [c for c in X.columns if (c in SEX_COLS[s] or c.startswith("skin:"))]
+        cols = [c for c in X.columns if (c in SEX_COLS[s] or (c.startswith("skin:") and s in cfg["skin_sexes"]))]
         Xs = X.loc[m, cols]
         a = C.ridge_cv_alpha(Xs.to_numpy(), df.z.to_numpy()[m], df.uid.to_numpy()[m], alphas)
         r = Ridge(alpha=a).fit(Xs.to_numpy(), df.z.to_numpy()[m])
@@ -71,23 +73,23 @@ def oof_resid_sd(cands: dict, name: str):
     return out
 
 
-GEOM_CFG = {"shape_mode": "2d", "skin": False}     # must match GEOM_MODE_CANDIDATE
-INTERP_CFG = {"shape_mode": "2d", "skin": True}    # interpretable part of HYBRID_CANDIDATE
+GEOM_CFG = {"shape_mode": "3d", "skin_sexes": []}            # must match GEOM_MODE_CANDIDATE (scores in geometry mode)
+EXPL_CFG = {"shape_mode": "3d", "skin_sexes": ["female"]}    # explanatory model in appearance mode (not part of the score)
 
 
 def fit_interp(df: pd.DataFrame, cfg: dict) -> dict:
     """Fit the eligible interpretable within-sex ridge exactly as evaluate.cand_elig does."""
     sm = C.ShapeModel(cfg["shape_mode"], n_pc=12).fit(df)
     d2 = pd.concat([df, sm.transform(df)], axis=1)
-    base = ["typ", "dimorph"] + (E.SKIN_COLS if cfg["skin"] else [])
+    base = ["typ", "dimorph"] + (E.SKIN_COLS if cfg["skin_sexes"] else [])
     st = C.zfit(d2, base)
     Z = C.impute_zero(C.zapply(d2, base, st))
     Z["dimorph^2"] = Z["dimorph"] ** 2 - 1
-    cols = ["typ", "dimorph", "dimorph^2"] + (E.SKIN_COLS if cfg["skin"] else [])
+    cols = ["typ", "dimorph", "dimorph^2"] + (E.SKIN_COLS if cfg["skin_sexes"] else [])
     shape = {"mode": cfg["shape_mode"], "mean_all": sm.mean_all.tolist(), "mean_female": sm.means["female"].tolist(),
              "mean_male": sm.means["male"].tolist(), "dimorph_axis": sm.axis.tolist(),
              "ref3d": None if sm.ref3d is None else sm.ref3d.tolist()}
-    return {"shape_mode": cfg["shape_mode"], "config": cfg, "columns": cols, "by_sex": _ridge_by_sex(Z[cols], d2),
+    return {"shape_mode": cfg["shape_mode"], "config": cfg, "columns": cols, "by_sex": _ridge_by_sex(Z[cols], d2, cfg),
             "component_stats": {s: {c: list(map(float, st[(c, s)])) for c in base} for s in ("female", "male")},
             "_shape": shape, "_d2": d2}
 
@@ -96,12 +98,13 @@ def main():
     cands = json.loads((RESULTS / "candidates.json").read_text())
     df = F.build("nf")
     geom_m = fit_interp(df, GEOM_CFG)
-    interp_m = fit_interp(df, INTERP_CFG)
-    shape_models = {m["shape_mode"]: m.pop("_shape") for m in (geom_m, interp_m)}
-    d2 = interp_m.pop("_d2")
+    expl_m = fit_interp(df, EXPL_CFG)
+    shape_models = {"3d": geom_m.pop("_shape")}
+    expl_m.pop("_shape")
+    d2 = expl_m.pop("_d2")
     geom_m.pop("_d2")
     # appearance model (pooled sexes + sex indicator, as evaluated)
-    Xe = E._emb_X(d2, "dinov2s_loose")
+    Xe = E._emb_X(d2, APP_EMB)
     mu, sd = Xe.mean(0), Xe.std(0) + 1e-6
     Xs = (Xe - mu) / sd
     sx = (d2.sex == "male").to_numpy()[:, None] * 10.0
@@ -111,20 +114,8 @@ def main():
     rm = Ridge(alpha=a).fit(A, d2.z.to_numpy())
     app = {"alpha": a, "intercept": float(rm.intercept_), "coef": rm.coef_[:-1].tolist(),
            "male_indicator_coef": float(rm.coef_[-1] * 10.0), "emb_mean": mu.tolist(), "emb_sd": sd.tolist(),
-           "embedding": "dinov2_small CLS+mean-patch, loose aligned crop, flip-averaged (aesthetics.appearance)"}
-    # stacking weights from 10-fold OOF predictions on all faces
-    f = C.grouped_folds(d2.uid.to_numpy(), 10, 77, (d2.dataset + d2.sex).to_numpy())
-    oe, oi = np.zeros(len(df)), np.zeros(len(df))
-    for k in range(10):
-        tr, te = f != k, f == k
-        oe[te] = E.cand_embed(df[tr], df[te], emb="dinov2s_loose", pooled=True)[0]
-        oi[te] = E.cand_elig(df[tr], df[te], skin=True)[0]
-    w = np.linalg.lstsq(np.c_[oe, oi, np.ones(len(df))], df.z.to_numpy(), rcond=None)[0]
-    hyb_pred = w[0] * oe + w[1] * oi + w[2]
-    hybrid = {"w_appearance": float(w[0]), "w_interpretable": float(w[1]), "intercept": float(w[2]),
-              "resid_sd_insample_stack": {s: float(np.sqrt(np.mean((hyb_pred - df.z.to_numpy())[(df.sex == s).to_numpy()] ** 2)))
-                                          for s in ("female", "male")}}
-
+           "model_id": APP_MODEL_ID,
+           "embedding": "SigLIP-B/16 vision pooled output, loose aligned crop, flip-averaged (aesthetics.appearance)"}
     def heldout(name):
         c = cands[name]
         return {"pooled": {k: c["pooled"][k] for k in ("r", "r_ci", "spearman", "mae", "mae_ci", "calib_slope")},
@@ -134,7 +125,7 @@ def main():
                 "coverage80": c["pooled"].get("coverage80_mean_over_repeats")}
 
     geom_sd = oof_resid_sd(cands, GEOM_MODE_CANDIDATE)
-    hyb_sd = oof_resid_sd(cands, HYBRID_CANDIDATE)
+    app_sd = oof_resid_sd(cands, APPEARANCE_CANDIDATE)
     shape = {"landmark_index": S.SHAPE_IDX.tolist(), "models": shape_models,
              "note": "unit-size centred reference configurations; 2d = image x,y similarity Procrustes; 3d = MediaPipe "
                      "x,y,z similarity Procrustes onto ref3d, then frontal x,y"}
@@ -192,7 +183,23 @@ def main():
             else:
                 support[s][fam] = "none"
     fams_ext = {k: list(v) for k, v in FAMILIES.items()}
+    stab = extra.get("stability", {}).get("models", {})
+    def _dom(name):
+        b = [cands[name]["transfer"][k]["mean_bias"] for k in ("london->3dsk", "3dsk->london")]
+        return {"sd": float(np.sqrt(np.mean(np.square(b)))), "biases": b}
+    dom_app, dom_geo = _dom(APPEARANCE_CANDIDATE), _dom(GEOM_MODE_CANDIDATE)
+    conditions = {"photo_domain_sd": {"appearance": dom_app["sd"], "geometry": dom_geo["sd"]},
+                  "photo_domain_evidence": {"appearance_transfer_mean_bias": dom_app["biases"],
+                                            "geometry_transfer_mean_bias": dom_geo["biases"],
+                                            "note": "single-panel models score the other panel's photos lower in BOTH "
+                                                    "directions -> photo-domain shift, not a face difference; user photos "
+                                                    "are out of domain; RMS of the two biases used as an SD term"},
+                  "smiling_sd": {
+        "appearance": stab.get(APPEARANCE_CANDIDATE, {}).get("sf", {}).get("rms_shift"),
+        "geometry": stab.get(GEOM_MODE_CANDIDATE, {}).get("sf", {}).get("rms_shift")},
+        "source": "results/stability.json: RMS same-person shift neutral-front -> smiling-front (London, held-out persons)"}
     out = {
+        "conditions": conditions,
         "family_support": support, "redundancy_map": REDUNDANCY_MAP,
         "descriptive_only": {"adiposity": "D-015", "symmetry": "D-015 / review_science F8", "canthal_tilt": "D-015 / F6",
                              "feature_proportions": "proxies of sex-typicality (review_science F10)"},
@@ -203,9 +210,13 @@ def main():
         "families": fams_ext, "shape": shape,
         "geometry_model": {**geom_m, "resid_sd": geom_sd, "heldout": heldout(GEOM_MODE_CANDIDATE),
                            "candidate": GEOM_MODE_CANDIDATE},
-        "interpretable_model": interp_m,
-        "appearance_model": app,
-        "hybrid": {**hybrid, "resid_sd": hyb_sd, "heldout": heldout(HYBRID_CANDIDATE), "candidate": HYBRID_CANDIDATE},
+        "explanatory_model": {**expl_m, "note": "used only to explain (component contributions) in appearance mode; "
+                                                 "not part of the score"},
+        "appearance_model": {**app, "resid_sd": app_sd, "heldout": heldout(APPEARANCE_CANDIDATE),
+                             "candidate": APPEARANCE_CANDIDATE},
+        "rejected_hybrid": {"candidate": "e_hybrid_elig_siglip", "heldout": heldout("e_hybrid_elig_siglip"),
+                            "reason": "no held-out gain over the appearance model alone and lower same-person stability "
+                                      "across head pose (results/stability.json)"},
         "reference_z": ref,
         "rater_band": rater["individual_rater_band_by_sex"],
         "rater_stats": {k: {kk: v[kk] for kk in ("share_face", "share_rater", "share_resid", "icc31")} | {
@@ -215,8 +226,8 @@ def main():
     }
     PARAMS.write_text(json.dumps(out, indent=None, separators=(",", ":")))
     print("wrote", PARAMS, PARAMS.stat().st_size, "bytes")
-    print("geometry heldout", out["geometry_model"]["heldout"]["pooled"]["r"], "hybrid", out["hybrid"]["heldout"]["pooled"]["r"])
-    print("stack weights", w)
+    print("geometry heldout", out["geometry_model"]["heldout"]["female"], out["geometry_model"]["heldout"]["male"])
+    print("appearance heldout", out["appearance_model"]["heldout"]["pooled"]["r"], app_sd, geom_sd)
 
 
 if __name__ == "__main__":

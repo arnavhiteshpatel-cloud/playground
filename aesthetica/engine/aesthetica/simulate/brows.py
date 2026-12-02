@@ -71,7 +71,6 @@ def run(ctx, p: dict) -> dict:
     pad = 14 * mm + p["tail_extension_mm"] * mm
     x0 = int(max(0, allb[:, 0].min() - pad)); x1 = int(min(ctx.W, allb[:, 0].max() + pad))
     y0 = int(max(0, allb[:, 1].min() - pad)); y1 = int(min(ctx.H, allb[:, 1].max() + 0.5 * pad))
-    box = (x0, y0, x1, y1)
     off = np.array([x0, y0])
     rgb = np.asarray(ctx.rgb[y0:y1, x0:x1]).copy()
     h, w = rgb.shape[:2]
@@ -189,8 +188,6 @@ def run(ctx, p: dict) -> dict:
             ang += rng.normal(0, np.radians(7), len(pts))
             # rotate the lateral direction towards 'up' by ang
             dirs = np.cos(ang)[:, None] * lateral + np.sin(ang)[:, None] * up[None]
-            if s == "left":
-                pass
             Lh = rng.uniform(3.0, 5.2, len(pts)) * mm * np.where(sfrac > 0.8, 0.7, 1.0)
             perp = np.column_stack([-dirs[:, 1], dirs[:, 0]])
             bend = rng.normal(0, 0.08, len(pts)) * Lh

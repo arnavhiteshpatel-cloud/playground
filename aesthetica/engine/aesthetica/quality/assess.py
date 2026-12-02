@@ -19,8 +19,18 @@ from .expression import assess_expression
 from .occlusion import assess_occlusion
 from .view import assess_view
 from .integrity import assess_integrity
+from .plausibility import assess_plausibility
 
 CORE_REGIONS = ("eyes", "brows", "nose", "lips", "chin", "jaw", "cheekbones", "forehead")
+
+
+def _yaw(ctx):
+    if ctx.pose is not None:
+        return float(ctx.pose.yaw)
+    if ctx.face is not None and ctx.face.mp_transform is not None:
+        from .view import mp_euler
+        return mp_euler(ctx.face.mp_transform)[0]
+    return None
 
 
 def _as_image(img) -> ImageInput:
@@ -78,9 +88,20 @@ def assess(img, face: Optional[FaceObservation] = None, pose: Optional[CameraPos
     run("compression", assess_compression, ctx)
     run("exposure", assess_exposure, ctx)
     if face is not None:
-        run("lighting", assess_lighting, ctx)
-        run("expression", assess_expression, ctx)
-        run("occlusion", assess_occlusion, ctx)
+        yaw = _yaw(ctx)
+        pl = run("plausibility", assess_plausibility, ctx)
+        implausible = pl is not None and bool(pl.issues)
+        if implausible or (yaw is not None and abs(yaw) > ctx.cfg["view"]["oblique_deg"]):
+            # profile: outside the landmark model's scope for these detectors (London profile views produced
+            # spurious light/hair/expression issues) -> reported as not assessable, no issues
+            for name in ("lighting", "expression", "occlusion"):
+                metrics[name] = {"detection": "not_assessable", "values": {"head_yaw_deg": yaw},
+                                 "notes": ("landmark mesh implausible (does not cover the visible face)" if implausible
+                                           else "profile view: mesh-region detectors are not reliable beyond 60 deg yaw")}
+        else:
+            run("lighting", assess_lighting, ctx)
+            run("expression", assess_expression, ctx)
+            run("occlusion", assess_occlusion, ctx)
         run("view", assess_view, ctx)
     run("integrity", assess_integrity, ctx, sh.values if sh is not None else None, nz.values if nz is not None else None)
 

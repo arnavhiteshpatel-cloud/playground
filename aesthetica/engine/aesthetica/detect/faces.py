@@ -14,8 +14,10 @@ Pipeline per image
    (0.88..1.12) and horizontal flip on every second pass (indices permuted with the left/right symmetry
    permutation, blendshape Left/Right names swapped). Passes that disagree with the consensus by more than
    ``OUTLIER_IOD`` of the outer-canthal distance are discarded.
-   ``landmarks`` = mean of retained passes, ``landmark_sd`` = per-axis SD (ddof=1), ``landmark_samples`` =
-   retained passes (K,478,3). NOTE: TTA scatter measures the detector's *sensitivity* to nuisance changes; it is
+   ``landmarks`` = mean of retained passes. ``landmark_sd`` / ``landmark_samples`` are CALIBRATED: the raw TTA SD and
+   the spread of the retained passes are multiplied per region by the VAL-v1 k95 factors x 4.50/3.61 (see
+   geometry/calibration.py); raw values in ``meta['landmark_sd_tta']`` / ``meta['landmark_samples_tta']`` and
+   ``meta['landmark_sd_inflation'] = {'applied_to_samples': True, 'factors': {...}}``. NOTE: TTA scatter measures the detector's *sensitivity* to nuisance changes; it is
    a lower bound on true localisation error (it does not include systematic model bias).
 5. **Visibility** from self-occlusion: mesh normals (canonical triangulation) vs viewing direction, and a
    painter's-algorithm z-buffer over the 898 mesh triangles. Segmentation-based occlusion (hair, hands,

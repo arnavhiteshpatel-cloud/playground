@@ -13,6 +13,24 @@ schema_version: 1
 models:
 
   # ------------------------------------------------------------------ core runtime (downloaded) ----
+  - id: siglip_b16_vision_onnx
+    purpose: "Holistic appearance embedding (768-d pooled output) of a landmark-aligned face crop; input to the selected aesthetic model (ridge on embeddings, fitted on London + 3DSK panel ratings; docs/METHODOLOGY.md)"
+    source_url: https://huggingface.co/Xenova/siglip-base-patch16-224/resolve/main/onnx/vision_model.onnx
+    docs_url: https://huggingface.co/google/siglip-base-patch16-224
+    license_code: Apache-2.0 (onnxruntime MIT)
+    license_weights: "Apache-2.0 (google/siglip-base-patch16-224 model card; ONNX export by Xenova of the same weights)"
+    version: "SigLIP base patch16 224, vision tower, fp32 ONNX (Xenova export)"
+    file_name: models/aesthetics/siglip_b16_vision.onnx
+    file_size: 371819850
+    sha256: f89d41bac7f4d4b87e010a467d93f98689d708916ed22f5a07f96fdfa26f475f
+    integrity_check: "SHA-256 pinned in engine/aesthetica/aesthetics/appearance.py; fitted coefficients in registry/aesthetic_model_params.json are only valid for this exact file"
+    hardware: CPU via onnxruntime (macOS arm64 wheels); ~0.2-0.5 s per face on Apple Silicon expected (not measured on M4)
+    runtime: [python-onnxruntime]
+    known_limitations: "Generic image embedding; encodes photographic style as well as face appearance (cross-dataset level shift 0.57-0.96 points added to intervals); trained on web data with unknown demographic balance"
+    demographic_evaluation: "Project fairness audit (research/methodology): no detectable residual bias by dataset/sex/age band/ethnicity label/skin colour; inconclusive for small groups (9-13 faces)"
+    recommended: true
+    notes: "Without this file (or onnxruntime) the engine falls back to the geometry-only model, which withholds male scores (r=0.25 < validity rule)."
+
   - id: mediapipe_face_landmarker
     purpose: "Face detection + 478 3D landmarks (incl. 10 iris) + 52 ARKit-style blendshapes + facial transformation matrix (head pose)"
     source_url: https://huggingface.co/litert-community/MediaPipe-FaceLandmarker/resolve/main/face_landmarker.task

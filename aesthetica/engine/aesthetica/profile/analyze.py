@@ -30,7 +30,8 @@ DEFAULTS = {
     "mm_per_px": None,                # absolute scale if known (e.g. from a calibrated multi-view fusion)
     "scale_source": None,
     "assume_nhp": False,              # True: image vertical is the true vertical (natural head position photo)
-    "min_face_height_px": 90.0,       # n'-me' below this -> refuse (too small)
+    "min_face_height_px": 90.0,       # n'-me' below this -> refuse (too small; renders: n'-me' ~105 px still OK)
+    "max_abs_pitch_deg": 30.0,        # |estimated head pitch| above this -> refuse (implausible frame)
     "lateral_min_mp_yaw_deg": 35.0,   # MediaPipe |yaw| below this counts as (weak) evidence against a lateral view
     "min_nasal_protrusion_mm": 9.5,   # prn protrusion from the outline within +-25 mm arc; London 3/4 views 3.6-8.2,
     "strong_nasal_protrusion_mm": 12.0,  # profiles 12.3-22 (24 dev images); renders 60-110 deg yaw: 10.9-16.5
@@ -57,9 +58,10 @@ TTA_JITTER = [None, {"scale": 0.92, "dx": 0.03, "dy": -0.02}, {"scale": 1.08, "d
 SD_INFLATION_DEFAULT = {"_default": 1.0}
 
 LANDMARK_FIDELITY = {
-    # basis: development renders (median error vs GT) + definition flatness; see README "Landmark accuracy"
-    "g": "approximate", "n": "approximate", "prn": "good", "c": "approximate", "sn": "good", "ls": "good",
-    "sto": "good", "li": "good", "sl": "approximate", "pg": "approximate", "gn": "approximate", "me": "approximate",
+    # basis: development renders at 85-95 deg yaw (median / p90 error vs GT, mm; README section 4.2) and the London
+    # left-right agreement: good = median <= 0.7 mm and p90 <= 1.2 mm; approximate = median <= 2 mm; poor = worse
+    "g": "approximate", "n": "good", "prn": "good", "c": "approximate", "sn": "good", "ls": "good",
+    "sto": "good", "li": "good", "sl": "approximate", "pg": "good", "gn": "approximate", "me": "poor",
     "cer": "approximate", "nk": "poor",
 }
 
@@ -238,12 +240,21 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
         return _refuse(img, "not_lateral", [why], view=dict(view, lateral=False), facing=facing,
                        conf=sil0.facing_confidence)
     face_h = None
+    size_px = None
     if "n" in lm0.hits and "me" in lm0.hits:
         face_h = abs(lm0.hits["me"].xy[1] - lm0.hits["n"].xy[1])
-        if face_h < opts["min_face_height_px"]:
-            return _refuse(img, "failed", [f"face too small in the image for profile analysis (n'-me' {face_h:.0f} px "
-                                           f"< {opts['min_face_height_px']:.0f} px)"], view=view, facing=facing,
-                           conf=sil0.facing_confidence)
+        size_px = face_h
+    elif "n" in lm0.hits and "sn" in lm0.hits:
+        size_px = abs(lm0.hits["sn"].xy[1] - lm0.hits["n"].xy[1]) / 0.45     # n'-sn ~ 0.45 of n'-me'
+    if size_px is not None and size_px < opts["min_face_height_px"]:
+        return _refuse(img, "failed", [f"face too small in the image for profile analysis (n'-me' ~{size_px:.0f} px "
+                                       f"< {opts['min_face_height_px']:.0f} px)"], view=view, facing=facing,
+                       conf=sil0.facing_confidence)
+    if abs(p0["pitch"]) > opts["max_abs_pitch_deg"]:
+        return _refuse(img, "failed", [f"implausible head-pitch estimate ({p0['pitch']:.0f} deg): landmark chain not "
+                                       "reliable (often a mis-assigned lip/chin extremum)"]
+                       + [f"{k}: {v}" for k, v in lm0.missing.items()], view=view, facing=facing,
+                       conf=sil0.facing_confidence)
 
     # ------------------------------------------------------------------ landmarks: aggregate passes
     names = list(PL.LANDMARK_ORDER) + list(PL.PSEUDO)

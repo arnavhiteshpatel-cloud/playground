@@ -101,13 +101,8 @@ python -m pytest engine/tests/test_{io,detect,geometry,pipeline,server}.py
   quantiles, combined with a floor (2°, 2°, 1°) for systematic model error. `f35_source` = exif | fit (posterior
   log-SD < 0.7 × prior) | prior. Shape models: MediaPipe canonical (default) or person-specific (detected x,y,z aligned
   to the canonical by weighted Umeyama).
-* **Distance** (`distance_m`, metres, camera centre → pronasale/landmark 4): scale k relative to the average-size
-  canonical model, combined in log space from (a) face-size prior k = 1 ± 6 % (IPD population SD) and (b) iris:
-  Z = f_px·HVID/d, HVID = 11.7 ± 0.5 mm (research/photography: Rufer 2005, Hashemi 2015, Wei 2021, MediaPipe Iris),
-  d = horizontal iris diameter (469–471 / 474–476), per-eye TTA SD, + gaze-foreshortening term (1−cos yaw)/2 and a
-  6 % landmark-definition term (see Known issues). Iris gate: eyeBlink < 0.4, yaw-corrected palpebral aperture > 0.18,
-  iris ≥ 12 px, eye visibility ≥ 0.5, |yaw| ≤ 45°. Both scales are ∝ f, so the focal log-SD is added on top.
-  `method` = iris+exif | iris+fit | fit. lo/hi = 95 % interval.
+* **Distance** (`distance_m`, metres, camera centre → pronasale/landmark 4): **see "Validation v1 fixes" below**
+  (numeric only with trusted EXIF; face-size prior 0.948 × canonical; iris ÷ 1.06 with a strengthened gate).
 * **Perspective strength**: `depth_to_distance` = (Z_face-plane − Z_nose)/Z_nose with the face plane = mean depth of
   oval points 234/454; `nose_magnification_pct` = 100·(Z_face/Z_alar − 1), the predicted enlargement of nasal width
   (alar 129/358) relative to bizygomatic width vs an orthographic view (20 % at 0.3 m, 6.6 % at 1 m, 3.4 % at 2 m for
@@ -190,22 +185,81 @@ Own camera grid rendered with the validation team's renderer, **dev identities o
   a systematic over-expansion of oval widths (≈ −3 % on face_h/face_w even at 2 m / 135 mm, −5…−7 % at 0.3 m).
   The 2.4 % residual is dominated by person-vs-canonical depth mismatch at close range (δZ/D ≈ 3 % for 10 mm at 0.3 m).
 
+## Validation v1 fixes (engine_validation_v1.md; core fix pass 2026-12-02)
+All constants + provenance: `geometry/calibration.py`. DEV numbers below are core-team measurements on the validation
+DEV split (952 non-mirrored detected items, ids base/id01-id03), the London **smiling** subset with subject ids <= 040
+(70 front/3-4 + 70 profile images) and the 11 GAN dev faces; held-out numbers are the validation team's to re-measure.
+
+1. **Iris scale**: MediaPipe diameter ÷ 1.06 (VAL-v1 §7d, 204 real eyes), HVID 11.7 ± 0.5 mm kept; relative SD =
+   √(meas² + 4.3 %² + 2 % calibration² + gaze²) with per-eye measurement SD = max(TTA SD × 3.53, 4.4 %).
+   Face-size prior for distance = 0.948 × canonical (canonical fissure spacing 63 mm ≙ IPD 66.5 mm; VAL-v1 ratio
+   0.948, population IPD 63 mm), SD 6 %. `iris_scale.validated = False`.
+2. **Eye-open gate** (`geometry/iris.py`): BOTH eyes must pass eyeBlink < 0.4, yaw-corrected aperture > 0.18, iris
+   ≥ 12 px, eye polygon inside the image, iris centre inside the fissure, and sclera–iris contrast ≥ 8 L*
+   (p75 sclera − median iris). DEV: closed-eye renders passing 41/972 (old gate) → **0/972** (incl. glasses,
+   sunglasses, hard side/top light, low light, crops); open-eye faces passing **116/116** (London smiling front/3-4,
+   GAN). The pipeline also disables the iris scale when the quality module reports `occlusion.glasses/sunglasses` or
+   moderate+ `light.harsh_side / light.harsh / light.backlit / exposure.under*` (pose and normalisation recomputed).
+3. **Distance policy**: `distance_m.est` is numeric **only with a trusted EXIF focal** (`numeric: true`,
+   method `iris+exif` / `face_size+exif`). Otherwise `est = null`, 95 % bounds, `class` (close < 0.5 m /
+   conversational 0.5–1.2 m / far > 1.2 m, assigned only at posterior probability ≥ 0.9, else "undetermined"),
+   `interval_ratio_hi_lo`, method `*+focal_prior`. DEV with EXIF (923 trusted items): median **+2.8 %**, |err| p90
+   5.0 %, 95 % coverage 1.000 (was +7 % on dev, +9.3 % held-out in VAL-v1). Without EXIF: no numeric value, bounds
+   coverage 0.995 (median hi/lo 8.7); class at p ≥ 0.6 was right for only 216/357 → threshold 0.9 (16/16 right).
+4. **Stale EXIF** (`geometry/intrinsics.py`): EXIF focal untrusted when the image is smaller/larger than EXIF
+   PixelX/YDimension, the aspect ratio differs from them, no EXIF dims and a non-camera-native aspect (native:
+   4:3, 3:2, 16:9, 1:1), screen-resolution dimensions, editing/beauty software or XMP edit history, or digital zoom.
+   Then f35 is treated as a lower bound (crops only lengthen it): log-uniform [f35·r_min, f35·r_max] when the EXIF
+   dims give r_max, else the device prior truncated below f35·r_min; `camera.flags` gets a QualityIssue-style
+   `camera.exif_focal_untrusted` (also appended to `inputs[].quality.issues`, source `geometry.intrinsics`).
+   DEV: 29 cropped items (crop_chin/forehead/tight) flagged by aspect ratio. Not detectable from metadata: a crop that
+   keeps the aspect ratio when the EXIF has no pixel dimensions and no software tag (VAL-v1 crop_equivalence).
+5. **Pose SD by view band** (estimated |view yaw|; factors = max(VAL-v1, DEV) z95/1.96): < 20°: ×1; 20–35°:
+   yaw/pitch/roll ×1.10/1.40/1.23; 35–45°: ×2.57/1.00/2.45; ≥ 45°: ×3.33/1.00/2.45. ≥ 35°: `yaw_is_lower_bound`,
+   `frontal_measurements_allowed = false` (pipeline calls `measure.compute_all` without normalised landmarks, so the
+   measure module's view gate excludes frontal measures). DEV coverage (95 %) with EXIF: yaw/pitch/roll 0.995/0.958/
+   0.997 overall; at true 45–55°: 1.00/1.00/0.88; at true 55–65°: 0.62/1.00/1.00 (n = 8, beyond the VAL-v1 bands).
+6. **Lateral-view / mis-fit check** (`detect/lateral.py`, decision in `geometry/pose.py`): profile if (a) TTA
+   re-detection < 75 % of passes, or (b) pass deviation > 0.06 IOD at |yaw| < 40°, or (c) |yaw| < 25° with image
+   mirror symmetry (patch NCC about the mesh midline) < 0.20 (< 0.12 at 20–25°), or (d) estimated |view yaw| ≥ 53°.
+   DEV: London smiling profiles 19/19 detections → `profile` (51 not detected at all); front/3-4 0/105 → profile;
+   DEV renders (incl. hard side light, occlusions, yaw ±60) 0/952 → profile; GAN 0/11. `view_class = "profile"`,
+   frontal measurements not computed, `pose.meta.lateral` lists the reasons. The profile module
+   (`aesthetica.profile.analyze_profile(img, face, pose, {"tta": 3})`) is called for **every** input (profile team's
+   integration note); its measurements/issues are used only when the core says lateral (or no frontal face was
+   found); in the 35–53° oblique band neither frontal nor profile measurements are used (recorded with a reason).
+7. **Landmark SD**: TTA SD and sample spread × per-region factor = VAL-v1 k95 (iris 2.83, eyes 3.22, brows 2.39,
+   lips 2.47, nose 2.57, face_oval 3.75, other 3.84) × 4.50/3.61 (real faces vs renders). Raw values kept in
+   `meta.landmark_sd_tta` / `landmark_samples_tta`; `meta.landmark_sd_inflation = {applied_to_samples: true,
+   factors}` so the measure module does not inflate twice. Pose fitting and pose MC use the raw TTA values (pose SD is
+   calibrated separately). DEV per-axis ±1.96 SD coverage: TTA 0.530 → inflated **0.973** (needed k95 on DEV 3.64).
+8. **Normalisation envelope**: `NormalizedFace.meta.validated_envelope = {inside, reasons, exif_trusted,
+   abs_yaw_deg, distance_m, interior_ratios_ok (d ≥ 0.4 m), lateral_contour_ok / width_measures_ok (d < 0.7 m), ...}`;
+   `inside` requires trusted EXIF, |yaw| ≤ 35°, not lateral. `validated` stays False; `samples_inflated`,
+   `scale_validated = false` exported.
+9. **Simulated images** are refused by `io.load_image` (`InputError` code `simulated_image`, via
+   `aesthetica.simulate.is_simulation`).
+
 ## Known issues / limitations
 * Single synthetic head (closed eyes) + 3 dev deformations: pose/normalisation numbers are not population estimates.
-* **Iris scale discrepancy**: on 71 open-eye faces (60 real, data/face_research_lab_london neutral_front; 11 GAN) the
-  horizontal iris diameter relative to the canonical fissure-centre spacing (63.0 mm) implies HVID 13.1–13.2 mm
-  (SD 0.5–0.6), i.e. ≈ 12 % above 11.7 mm; the +x/−x iris points sit on or slightly outside the limbus. Either the
-  iris points or the canonical eye spacing is biased; without metric ground truth no correction is applied and a 6 %
-  systematic term is added to the iris scale. Iris-based distances may be biased low by up to ≈ 12 %.
+* **Iris scale** (resolved in part by VAL-v1 §7d): MediaPipe's iris is 6.2 % larger than manual annotation (÷ 1.06
+  applied) and the canonical fissure spacing (63 mm) corresponds to IPD ≈ 66.5 mm (face-size prior 0.948 applied).
+  The iris metric scale is still unvalidated (`iris_scale.validated = False`; absolute-mm measures stay
+  not_measurable per D-013) - no open-eye metric ground truth exists in this container.
 * Focal length is not identifiable without EXIF; distance and perspective correction then carry wide intervals.
 * Face-oval landmarks are silhouette points; their normalised positions are approximate (`silhouette_ids`).
 * Visibility ignores segmentation occlusion (hair/hands/glasses).
 * Lens distortion and principal-point offsets are not modelled (crops → `principal_point_uncertain`).
 * Device focal prior weights are subjective.
-* The eye-open gate thresholds come from small dev samples (22 open eyes, 248 closed-eye renders).
+* The eye-open gate thresholds come from DEV samples (116 open-eye faces, 972 closed-eye renders); spectacle and
+  lighting blocking depends on the quality module's detections.
+* Lateral-view thresholds come from 19 London dev profile detections (smiling, ids <= 040) and the DEV renders; they
+  must be re-checked by the validation team on the remaining London profiles.
+* The profile module is called for every input (≈ 2.5–3 s each, profile team's measurement) - analysis time grows.
 
 ## Files
-`aesthetica/io/{__init__,image,exif,video}.py`, `aesthetica/detect/{__init__,landmarker,faces,topology,overlay,
-_canonical_mesh,_selftest_image}.py`, `aesthetica/geometry/{__init__,intrinsics,shape,pose,iris,normalize}.py`,
+`aesthetica/io/{__init__,image,exif,video}.py`, `aesthetica/detect/{__init__,landmarker,faces,topology,overlay,lateral,
+_canonical_mesh,_selftest_image}.py`, `aesthetica/geometry/{__init__,intrinsics,shape,pose,iris,normalize,
+calibration}.py`,
 `aesthetica/{pipeline,cli,server,__main__,errors,jsonutil}.py`, `tests/test_{io,detect,geometry,pipeline,server}.py`,
 `tools/core_geometry_eval.py`, `REQUIREMENTS_core.txt`. Dev images: `data/dev_faces/` (synthetic, see SOURCES.md).

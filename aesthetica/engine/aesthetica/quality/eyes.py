@@ -137,5 +137,18 @@ def sclera_luminance(ctx: Context, min_px: int = 30) -> float | None:
             vals.append(Y[Y >= np.percentile(Y, 60)])
     if not vals:
         return None
-    allv = np.concatenate(vals)
-    return float(np.median(allv)) if allv.size >= min_px // 2 else None
+    # brighter eye: in turned or side-lit faces the far eye's sclera is shadowed/foreshortened (London 3/4 views gave
+    # spurious 'backlit' with pooled medians)
+    meds = [float(np.median(v)) for v in vals if v.size >= 5]
+    return max(meds) if meds else None
+
+
+def eye_state_for(img, face) -> dict:
+    """Convenience wrapper for other modules (e.g. core iris gating): eye_state from an ImageInput (or RGB array)
+    and a FaceObservation. Returns {"r": {...}, "l": {...}} with state open|closed|uncertain, detection, votes,
+    blink, eye_aspect and the appearance features."""
+    from aesthetica.types import ImageInput
+    from .common import config
+    if not isinstance(img, ImageInput):
+        img = ImageInput("eyes", "image", "", np.asarray(img))
+    return eye_state(Context(img, face, None, None, config()))

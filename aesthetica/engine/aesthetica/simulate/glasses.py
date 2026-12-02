@@ -305,7 +305,7 @@ class FrameModel:
         self._add(np.vstack([top, bot]), tri, attr, f"arm{side}")
 
     def _bridge(self):
-        st, A, B, D = self.st, self.A, self.B, self.DBL
+        st, A, B = self.st, self.A, self.B
         b = B / 2
         kind = st["bridge"] if not getattr(self, "metal_colour", False) or st["bridge"] == "double" else "metal"
         x_in = self.lens_cx - (A / 2) * self.u                 # local |x| of the lens nasal boxing edge
@@ -440,7 +440,8 @@ def run(ctx, p: dict) -> dict:
     x1 = int(min(ctx.W, np.ceil(max(uv_all[:, 0].max(), fb[2]) + pad)))
     y1 = int(min(ctx.H, np.ceil(uv_all[:, 1].max() + pad)))
     box = (x0, y0, x1, y1)
-    ss = 3 if (x1 - x0) * (y1 - y0) < 900_000 else 2
+    area = (x1 - x0) * (y1 - y0)                         # keep the supersampled rasters below ~6-8 M samples
+    ss = 3 if area * 9 <= 6_000_000 else (2 if area * 4 <= 8_000_000 else 1)
     # face depth buffer (person mesh)
     uvF, zF = cam.project(H[:468])
     face = Raster(box, ss)
@@ -491,67 +492,93 @@ def run(ctx, p: dict) -> dict:
     y_face = (l_r + l_l) / 2
     illum = float(np.clip((y_face / 0.30) ** 0.7, 0.3, 1.35))
     side_bal = float(np.clip((l_l - l_r) / max(l_l + l_r, 1e-6), -0.5, 0.5))
-    # 'xpos' attr is in local x/(2 lens_cx): subject-right negative; subject's left lens appears at image right
-    # when frontal; use the projected image x instead for the light gradient
+    # shading is evaluated only on covered raster samples (keeps memory ~linear in the frame area)
     cov_f = frame.coverage()
-    att = frame.attr
-    across, ny, xpos, acet, tx, ty, vis = [att[..., i] for i in range(7)]
-    bevel = np.sin(np.pi * np.clip(across, 0, 1)) ** 0.6
+    fi = np.flatnonzero(cov_f)
+    att = frame.attr.reshape(-1, frame.attr.shape[-1])[fi]
+    frame.attr = None                                      # release the attribute raster early
+    across, ny, xpos, acet, tx, ty, vis = [att[:, i] for i in range(7)]
+    bevel = np.clip(np.sin(np.pi * np.clip(across, 0, 1)), 0, 1) ** 0.6
     upward = np.clip(-ny, 0, 1)
     shade = 0.84 + 0.04 * bevel + 0.14 * upward
-    xs_img = (np.arange(frame.w) + 0.5) / ss + fx0
+    xs_img = ((fi % frame.w) + 0.5) / ss + fx0
     cxf = (fb[0] + fb[2]) / 2
-    grad = 1.0 + 0.8 * side_bal * np.clip((xs_img - cxf) / (fb[2] - fb[0] + 1e-6) * 2, -1, 1)[None, :]
+    grad = 1.0 + 0.8 * side_bal * np.clip((xs_img - cxf) / (fb[2] - fb[0] + 1e-6) * 2, -1, 1)
     if col is None:
-        tex = _tortoise(ctx.rng("tortoise", p.get("seed", 0)))
-        mapx = ((tx + 120.0) / 0.5).astype(np.float32)
-        mapy = ((ty + 60.0) / 0.5).astype(np.float32)
-        alb = cv2.remap(tex.astype(np.float32), mapx, mapy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        tex = _tortoise(ctx.rng("tortoise", p.get("seed", 0))).astype(np.float32)
+        n = len(fi)
+        cols = 1024
+        rows = max(1, -(-n // cols))
+        mapx = np.zeros(rows * cols, np.float32)
+        mapy = np.zeros(rows * cols, np.float32)
+        mapx[:n] = (tx + 120.0) / 0.5
+        mapy[:n] = (ty + 60.0) / 0.5
+        alb = cv2.remap(tex, mapx.reshape(rows, cols), mapy.reshape(rows, cols), cv2.INTER_LINEAR,
+                        borderMode=cv2.BORDER_REFLECT).reshape(-1, 3)[:n]
     else:
-        alb = np.broadcast_to(srgb_to_linear(np.array(col, np.uint8)).reshape(1, 1, 3), (frame.h, frame.w, 3))
+        alb = np.broadcast_to(srgb_to_linear(np.array(col, np.uint8)).reshape(1, 3), (len(fi), 3))
     is_metal_px = metal | (acet < 0.5)
     if p["style"] == "browline" and col is not None:
         # browline: lower rim / bridge in metal (silver) unless a metal colour was chosen
         metal_col = srgb_to_linear(np.array(parse_hex(FRAME_COLOURS["silver"] if col_name not in METALS
-                                                        else FRAME_COLOURS[col_name]), np.uint8)).reshape(1, 1, 3)
-        alb = np.where((acet < 0.5)[..., None], metal_col, alb)
+                                                        else FRAME_COLOURS[col_name]), np.uint8)).reshape(1, 3)
+        alb = np.where((acet < 0.5)[:, None], metal_col, alb)
     gloss = 0.0 if p["finish"] == "matte" else 1.0
     spec_band = np.exp(-((across - 0.8) / 0.12) ** 2) * (0.25 + 0.75 * upward)
-    colr = alb * (shade * illum * grad)[..., None]
-    if True:
-        mspec = np.where(is_metal_px, 0.45 + 0.35 * gloss, 0.04 + 0.10 * gloss)
-        mscale = np.where(is_metal_px, 1.0, 0.0)
-        # metals: environment stripes (bright top, dark middle) modulate the albedo strongly
-        env = 0.35 + 0.95 * np.clip(0.5 - 0.6 * ny + 0.4 * np.cos(across * np.pi), 0, 1.4)
-        colr = np.where(is_metal_px[..., None], alb * (env * illum * grad)[..., None], colr)
-        colr = colr + (mspec * spec_band * illum)[..., None] * np.where(mscale[..., None] > 0, alb ** 0.3, 1.0)
-    fa = cov_f.astype(np.float32) * np.clip(vis, 0, 1)
+    colr = alb * (shade * illum * grad)[:, None]
+    mspec = np.where(is_metal_px, 0.45 + 0.35 * gloss, 0.04 + 0.10 * gloss)
+    # metals: environment stripes (bright top, dark middle) modulate the albedo strongly
+    env = 0.35 + 0.95 * np.clip(0.5 - 0.6 * ny + 0.4 * np.cos(across * np.pi), 0, 1.4)
+    colr = np.where(is_metal_px[:, None], alb * (env * illum * grad)[:, None], colr)
+    colr = colr + (mspec * spec_band * illum)[:, None] * np.where(is_metal_px[:, None], alb ** 0.3, 1.0)
+    fa_v = np.clip(vis, 0, 1).astype(np.float32)
     # arms beyond the face are hidden under hair
-    hair = cv2.resize(ctx.mask("hair", box), (frame.w, frame.h), interpolation=cv2.INTER_LINEAR)
-    is_arm = np.isin(frame.id, [i for i, t in enumerate(model.tris) if t["part"].startswith("arm")])
-    fa = np.where(is_arm, fa * (1.0 - 0.9 * np.clip((hair - 0.35) / 0.4, 0, 1)), fa)
+    arm_ids = [i for i, t in enumerate(model.tris) if t["part"].startswith("arm")]
+    is_arm = np.isin(frame.id.reshape(-1)[fi], arm_ids)
+    if is_arm.any():
+        hair_box = ctx.mask("hair", box)
+        hy = np.minimum((fi[is_arm] // frame.w) // ss, hair_box.shape[0] - 1)
+        hx = np.minimum((fi[is_arm] % frame.w) // ss, hair_box.shape[1] - 1)
+        fa_v[is_arm] *= 1.0 - 0.9 * np.clip((hair_box[hy, hx] - 0.35) / 0.4, 0, 1)
     if col_name == "crystal":
-        fa = fa * 0.55
+        fa_v = fa_v * 0.55
+    fa = np.zeros(frame.h * frame.w, np.float32)
+    fa[fi] = fa_v
+    fa = fa.reshape(frame.h, frame.w)
+    colr_full = np.zeros((frame.h * frame.w, 3), np.float32)
+    colr_full[fi] = colr * fa_v[:, None]
+    colr_full = colr_full.reshape(frame.h, frame.w, 3)
+    del att, alb, colr
 
-    # ---- lenses
-    cov_l = lens.coverage().astype(np.float32)
-    lu, lv = lens.attr[..., 0], lens.attr[..., 1]
+    # ---- lenses (also evaluated on covered samples only)
+    cov_lb = lens.coverage()
+    cov_l = cov_lb.astype(np.float32)
+    li = np.flatnonzero(cov_lb)
+    la = lens.attr.reshape(-1, lens.attr.shape[-1])[li]
+    lens.attr = None
+    lu, lv = la[:, 0], la[:, 1]
     T_full = np.array(TINTS[tint], np.float32)
     Tm = 1.0 - ts * (1.0 - T_full)
-    T = np.broadcast_to(Tm.reshape(1, 1, 3), (lens.h, lens.w, 3)).copy()
+    Tv = np.broadcast_to(Tm.reshape(1, 3), (len(li), 3)).copy()
     if tint.startswith("gradient"):
-        g = np.clip((lv + 1) / 2, 0, 1)[..., None]           # 0 top .. 1 bottom
-        T = T * (1 - g * 0.85) + np.ones(3, np.float32) * (g * 0.85) * (1 - 0.1 * ts)
+        g = np.clip((lv + 1) / 2, 0, 1)[:, None]            # 0 top .. 1 bottom
+        Tv = Tv * (1 - g * 0.85) + np.ones(3, np.float32) * (g * 0.85) * (1 - 0.1 * ts)
     # reflection: sky gradient + soft diagonal streak, stronger for tinted (mirror-ish) lenses
     refl_amt = 0.02 + 0.03 * ts
     streak = np.exp(-((lu * 0.7 + lv * 0.7 - 0.25) / 0.22) ** 2) * 0.5
     sky = np.clip(0.6 - 0.5 * lv, 0.1, 1.0)
-    Rf = (refl_amt * (sky + streak) * illum)[..., None] * np.array([0.92, 0.96, 1.0], np.float32)
+    Rv = (refl_amt * (sky + streak) * illum)[:, None] * np.array([0.92, 0.96, 1.0], np.float32)
+    T = np.zeros((lens.h * lens.w, 3), np.float32)
+    T[li] = Tv
+    T = T.reshape(lens.h, lens.w, 3)
+    Rf = np.zeros((lens.h * lens.w, 3), np.float32)
+    Rf[li] = Rv
+    Rf = Rf.reshape(lens.h, lens.w, 3)
 
     # ---- shadow (frame + arms near the face) on face skin, shifted down-and-away from the light
     px_mm = cam.px_per_mm_at(model.O)
-    shadow_src = cv2.resize(frame.downsample(fa), (x1 - x0, y1 - y0)) if False else frame.downsample(fa)
-    lens_sh = frame.downsample(cov_l) * (0.35 * ts)
+    shadow_src = frame.downsample(fa)
+    lens_sh = lens.downsample(cov_l) * (0.35 * ts)
     sh = np.clip(shadow_src + lens_sh, 0, 1)
     dy = 3.5 * px_mm
     dx = -side_bal * 4.0 * px_mm
@@ -562,10 +589,10 @@ def run(ctx, p: dict) -> dict:
 
     # ---- composite at 1x
     fcov = frame.downsample(fa)
-    fcol = frame.downsample(colr * fa[..., None])
-    lcov = frame.downsample(cov_l) if False else lens.downsample(cov_l)
-    Tavg = lens.downsample(T * cov_l[..., None])
-    Ravg = lens.downsample(Rf * cov_l[..., None])
+    fcol = frame.downsample(colr_full)
+    lcov = lens.downsample(cov_l)
+    Tavg = lens.downsample(T)                              # T, Rf are zero outside the lens coverage
+    Ravg = lens.downsample(Rf)
     out = lin_box * (1.0 - sh[..., None])
     with np.errstate(invalid="ignore", divide="ignore"):
         Tn = np.where(lcov[..., None] > 1e-4, Tavg / np.maximum(lcov[..., None], 1e-4), 1.0)
@@ -643,7 +670,7 @@ def _fit_image(img: np.ndarray, ctx, model: FrameModel, fit: dict) -> np.ndarray
     half = 0.45 * abs(H[127][0] - H[356][0])
     zline = model.O[2] + 5
     a, _ = cam.project(np.array([[c[0] - half, y_eye - 22, zline], [c[0] + half, y_eye - 22, zline]]))
-    hl = model.frame_w_phys / 2 / (ctx.metric_scale or 1.0)
+    hl = model.frame_w_phys / 2 * model.u
     bpts, _ = cam.project(model.to_head(np.array([-hl, hl]), np.array([model.B / 2 * model.u + 6, model.B / 2 * model.u + 6])))
     for (p0, p1), colr in (((a[0], a[1]), (0, 200, 255)), ((bpts[0], bpts[1]), (255, 150, 0))):
         p0, p1 = tuple(int(round(v)) for v in p0), tuple(int(round(v)) for v in p1)

@@ -16,7 +16,7 @@ from scipy import stats
 import features as F
 from common import DERIVED, save_json
 
-MODELS = sys.argv[1].split(",") if len(sys.argv) > 1 else ["e_hybrid_elig_dinov2", "c_elig_geometry", "d_dinov2_loose_pooled", "c_elig_with_skin"]
+MODELS = sys.argv[1].split(",") if len(sys.argv) > 1 else ["e_hybrid_elig_siglip", "c_elig_geometry_3d", "d_siglip_loose_pooled", "d_dinov2_loose_pooled", "c_elig_with_skin"]
 
 
 def boot_mean_ci(x, B=2000, seed=0):

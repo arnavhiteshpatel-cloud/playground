@@ -1,0 +1,260 @@
+{
+ "calibration": {
+  "inflation": {
+   "_default": 1.0,
+   "cervicomental_angle": 1.859,
+   "chin_height_proportion": 2.246,
+   "e_line_lower_lip_ratio": 1.374,
+   "e_line_upper_lip_ratio": 1.0,
+   "facial_convexity_angle_deg": 4.192,
+   "forehead_inclination_deg": 1.0,
+   "lower_face_proportion": 1.327,
+   "lower_face_throat_angle_deg": 2.542,
+   "lower_third_lip_chin_ratio": 1.585,
+   "lower_vertical_height_depth_ratio": 3.413,
+   "mentolabial_angle_deg": 1.0,
+   "nasal_dorsum_convexity_ratio": 2.698,
+   "nasal_height_proportion": 1.256,
+   "nasal_tip_projection_sn_ratio": 1.0,
+   "nasofacial_angle_deg": 1.0,
+   "nasofrontal_angle_deg": 3.241,
+   "nasolabial_angle_deg": 1.162,
+   "nasomental_angle_deg": 1.385,
+   "s_line_lower_lip_ratio": 1.58,
+   "s_line_upper_lip_ratio": 1.228,
+   "thirds_mid_to_lower_ratio": 1.395,
+   "total_facial_convexity_angle_deg": 4.614
+  },
+  "inflation_note": "RMS(err/sd) on nominal-like development renders of ('base', 'id01') (eval tag 'sdcal'), clipped to [1, 6]; coverage reported on id02, id03",
+  "ear_yaw": {
+   "ratio_ref": 2.3608,
+   "ratio_ref_sd": 0.2885,
+   "n": 98,
+   "source": "London neutral profiles (assumed ~lateral); median and 1.4826*MAD",
+   "p05": 1.9036042548521426,
+   "p95": 2.970611140366539
+  }
+ },
+ "per_measure": {
+  "cervicomental_angle": {
+   "n_cal": 22,
+   "rms_z_cal": 1.858997721350165,
+   "factor": 1.858997721350165,
+   "n_test": 10,
+   "coverage95_test_raw": 0.9,
+   "coverage95_test_calibrated": 1.0,
+   "mae_test": 2.6597542622679895,
+   "mean_sd_test_calibrated": 2.973481341956683
+  },
+  "chin_height_proportion": {
+   "n_cal": 22,
+   "rms_z_cal": 2.2463800398442095,
+   "factor": 2.2463800398442095,
+   "n_test": 10,
+   "coverage95_test_raw": 0.6,
+   "coverage95_test_calibrated": 1.0,
+   "mae_test": 0.06775904710071227,
+   "mean_sd_test_calibrated": 0.07105825516403903
+  },
+  "e_line_lower_lip_ratio": {
+   "n_cal": 22,
+   "rms_z_cal": 1.3737412693819588,
+   "factor": 1.3737412693819588,
+   "n_test": 10,
+   "coverage95_test_raw": 0.8,
+   "coverage95_test_calibrated": 0.8,
+   "mae_test": 0.5943457631799489,
+   "mean_sd_test_calibrated": 0.5152968279786789
+  },
+  "e_line_upper_lip_ratio": {
+   "n_cal": 22,
+   "rms_z_cal": 0.6270966558848834,
+   "factor": 1.0,
+   "n_test": 10,
+   "coverage95_test_raw": 1.0,
+   "coverage95_test_calibrated": 1.0,
+   "mae_test": 0.2534578651602507,
+   "mean_sd_test_calibrated": 0.3507560069007388
+  },
+  "facial_convexity_angle_deg": {
+   "n_cal": 22,
+   "rms_z_cal": 4.191999776039278,
+   "factor": 4.191999776039278,
+   "n_test": 10,
+   "coverage95_test_raw": 0.5,
+   "coverage95_test_calibrated": 1.0,
+   "mae_test": 1.0912654937132658,
+   "mean_sd_test_calibrated": 1.3528088754581287
+  },
+  "forehead_inclination_deg": {
+   "n_cal": 22,
+   "rms_z_cal": 0.3216687150227435,
+   "factor": 1.0,
+   "n_test": 10,
+   "coverage95_test_raw": 1.0,
+   "coverage95_test_calibrated": 1.0,
+   "mae_test": 1.0521955804013152,
+   "mean_sd_test_calibrated": 4.884188443557333
+  },
+  "lower_face_proportion": {
+   "n_cal": 22,
+   "rms_z_cal": 1.327424882580987,
+   "factor": 1.327424882580987,
+   "n_test": 10,
+   "coverage95_test_raw": 1.0,
+   "coverage95_test_calibrated": 1.0,
+   "mae_test": 0.014560816298362023,
+   "mean_sd_test_calibrated": 0.017851208828045244
+  },
+  "lower_face_throat_angle_deg": {
+   "n_cal": 22,
+   "rms_z_cal": 2.541790076661764,
+   "factor": 2.541790076661764,
+   "n_test": 10,
+   "coverage95_test_raw": 0.5,
+   "coverage95_test_calibrated": 0.7,
+   "mae_test": 1.1659616376435593,
+   "mean_sd_test_calibrated": 0.861833325795275
+  },
+  "lower_third_lip_chin_ratio": {
+   "n_cal": 22,
+   "rms_z_cal": 1.5854971067747095,
+   "factor": 1.5854971067747095,
+   "n_test": 10,
+   "coverage95_test_raw": 0.8,
+   "coverage95_test_calibrated": 1.0,
+   "mae_test": 0.07150377322069351,
+   "mean_sd_test_calibrated": 0.07378938718409071
+  },
+  "lower_vertical_height_depth_ratio": {
+   "n_cal": 22,
+   "rms_z_cal": 3.412919720101253,
+   "factor": 3.412919720101253,
+   "n_test": 10,
+   "coverage95_test_raw": 0.3,
+   "coverage95_test_calibrated": 0.8,
+   "mae_test": 0.04278320944754731,
+   "mean_sd_test_calibrated": 0.03682041286167495
+  },
+  "mentolabial_angle_deg": {
+   "n_cal": 22,
+   "rms_z_cal": 0.9365210490369152,
+   "factor": 1.0,
+   "n_test": 10,
+   "coverage95_test_raw": 1.0,
+   "coverage95_test_calibrated": 1.0,
+   "mae_test": 0.850237649987443,
+   "mean_sd_test_calibrated": 1.7955063133993476
+  },
+  "nasal_dorsum_convexity_ratio": {
+   "n_cal": 22,
+   "rms_z_cal": 2.697930529165643,
+   "factor": 2.697930529165643,
+   "n_test": 10,
+   "coverage95_test_raw": 0.6,
+   "coverage95_test_calibrated": 0.8,
+   "mae_test": 0.2915107222202512,
+   "mean_sd_test_calibrated": 0.44490498320507166
+  },
+  "nasal_height_proportion": {
+   "n_cal": 22,
+   "rms_z_cal": 1.2560672917845215,
+   "factor": 1.2560672917845215,
+   "n_test": 10,
+   "coverage95_test_raw": 1.0,
+   "coverage95_test_calibrated": 1.0,
+   "mae_test": 0.013414680035801707,
+   "mean_sd_test_calibrated": 0.015896231973876136
+  },
+  "nasal_tip_projection_sn_ratio": {
+   "n_cal": 22,
+   "rms_z_cal": 0.39652226487021075,
+   "factor": 1.0,
+   "n_test": 10,
+   "coverage95_test_raw": 1.0,
+   "coverage95_test_calibrated": 1.0,
+   "mae_test": 0.010084465853605196,
+   "mean_sd_test_calibrated": 0.022914465909937475
+  },
+  "nasofacial_angle_deg": {
+   "n_cal": 22,
+   "rms_z_cal": 0.9374821722611854,
+   "factor": 1.0,
+   "n_test": 10,
+   "coverage95_test_raw": 1.0,
+   "coverage95_test_calibrated": 1.0,
+   "mae_test": 0.4256083725338652,
+   "mean_sd_test_calibrated": 0.4712190207976679
+  },
+  "nasofrontal_angle_deg": {
+   "n_cal": 22,
+   "rms_z_cal": 3.241005741531007,
+   "factor": 3.241005741531007,
+   "n_test": 10,
+   "coverage95_test_raw": 0.2,
+   "coverage95_test_calibrated": 0.9,
+   "mae_test": 4.264363427925917,
+   "mean_sd_test_calibrated": 4.197180672104026
+  },
+  "nasolabial_angle_deg": {
+   "n_cal": 22,
+   "rms_z_cal": 1.1624932896554347,
+   "factor": 1.1624932896554347,
+   "n_test": 10,
+   "coverage95_test_raw": 0.6,
+   "coverage95_test_calibrated": 0.7,
+   "mae_test": 1.070079254689773,
+   "mean_sd_test_calibrated": 0.7494466535977706
+  },
+  "nasomental_angle_deg": {
+   "n_cal": 22,
+   "rms_z_cal": 1.3853082638382286,
+   "factor": 1.3853082638382286,
+   "n_test": 10,
+   "coverage95_test_raw": 0.7,
+   "coverage95_test_calibrated": 0.8,
+   "mae_test": 0.7087577858212739,
+   "mean_sd_test_calibrated": 0.6626496593479002
+  },
+  "s_line_lower_lip_ratio": {
+   "n_cal": 22,
+   "rms_z_cal": 1.579839048223591,
+   "factor": 1.579839048223591,
+   "n_test": 10,
+   "coverage95_test_raw": 0.5,
+   "coverage95_test_calibrated": 0.9,
+   "mae_test": 0.9266632503565713,
+   "mean_sd_test_calibrated": 0.7105609225735612
+  },
+  "s_line_upper_lip_ratio": {
+   "n_cal": 22,
+   "rms_z_cal": 1.228491045355883,
+   "factor": 1.228491045355883,
+   "n_test": 10,
+   "coverage95_test_raw": 0.8,
+   "coverage95_test_calibrated": 0.8,
+   "mae_test": 1.022574110014186,
+   "mean_sd_test_calibrated": 0.7776381729383807
+  },
+  "thirds_mid_to_lower_ratio": {
+   "n_cal": 22,
+   "rms_z_cal": 1.3948781758739304,
+   "factor": 1.3948781758739304,
+   "n_test": 10,
+   "coverage95_test_raw": 1.0,
+   "coverage95_test_calibrated": 1.0,
+   "mae_test": 0.07747354372808668,
+   "mean_sd_test_calibrated": 0.08209298375608923
+  },
+  "total_facial_convexity_angle_deg": {
+   "n_cal": 22,
+   "rms_z_cal": 4.613643054277688,
+   "factor": 4.613643054277688,
+   "n_test": 10,
+   "coverage95_test_raw": 0.1,
+   "coverage95_test_calibrated": 0.8,
+   "mae_test": 2.339872742101446,
+   "mean_sd_test_calibrated": 2.039810852151068
+  }
+ }
+}

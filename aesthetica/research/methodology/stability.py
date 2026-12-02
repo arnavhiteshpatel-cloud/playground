@@ -10,9 +10,9 @@ import evaluate as E
 import features as F
 from common import save_json
 
-MODELS = {"geometry (c_elig_geometry)": ("c_elig_geometry", "geometry"),
-          "appearance (d_dinov2_loose_pooled)": ("d_dinov2_loose_pooled", None),
-          "hybrid (e_hybrid_elig_dinov2)": ("e_hybrid_elig_dinov2", "hybrid")}
+MODELS = {"geometry (c_elig_geometry_3d)": ("c_elig_geometry_3d", "geometry"),
+          "appearance (d_siglip_loose_pooled)": ("d_siglip_loose_pooled", None),
+          "hybrid (e_hybrid_elig_siglip)": ("e_hybrid_elig_siglip", "hybrid")}
 
 
 def main():
@@ -22,7 +22,7 @@ def main():
                    "the gate exists.", "models": {}}
     for label, (name, mode) in MODELS.items():
         fn, kw = E.CANDIDATES[name]
-        res = E.run_stability(df, fn, name, **kw)
+        res = E.run_stability(df, fn, name, poses=("sf", "nl3", "nr3"), **kw)
         out["models"][name] = res
         print(label, {p: (round(v["r_same_person_vs_neutral_front"], 2), round(v["mean_shift"], 2),
                           round(v["mean_abs_shift"], 2), round(v["r_vs_panel_z"], 2)) for p, v in res.items()}, flush=True)

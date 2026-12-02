@@ -160,6 +160,20 @@ class Templates:
             beard = _fill(self.shape, [region])
             # soft edges (~4 mm transition) along the cheek line and the neckline
             beard = cv2.GaussianBlur(beard, (0, 0), 2.2 * self.mm)
+            yaw = ctx.yaw_deg()
+            if abs(yaw) > 12:
+                # far side turned away: its upper cheek / sideburn junction is hidden behind the cheek, but the 2D
+                # landmark polygon would put it next to the eye -> drop the far side above the nose-tip level
+                yy, xx = np.mgrid[0:self.shape[0], 0:self.shape[1]].astype(np.float32)
+                rel = np.stack([xx - P[1][0], yy - P[1][1]], -1)
+                lat = rel @ self.right
+                hgt = rel @ (-self.down)
+                far = (lat > 0) if yaw > 0 else (lat < 0)
+                img_right_is_subject_left = np.dot(self.right, P[454] - P[234]) > 0
+                if not img_right_is_subject_left:
+                    far = ~far
+                cut = far & (hgt > -0.02 * face_h)
+                beard = beard * (1 - cv2.GaussianBlur(cut.astype(np.float32), (0, 0), 2.0 * self.mm))
             m = np.maximum(m, beard)
             self.neck_soft = _fill(self.shape, [np.vstack([jr, jl[::-1]])])
         if "sideburns" in parts or ("cheeks" in parts and p["include_sideburns"]):
@@ -519,3 +533,11 @@ def _destubble(rgb: np.ndarray, m: np.ndarray, mm: float, clean: np.ndarray) -> 
     res = to_u8(linear_to_srgb(np.clip(fixed, 0, 1)))
     alpha = np.clip(cv2.GaussianBlur(np.clip(m * 1.5, 0, 1), (0, 0), 2.0 * mm), 0, 1)
     return res, alpha
+
+
+def availability() -> dict:
+    from .inpaint import availability as lama
+    return {"styles_available": [s for s in STYLES if s != "full_beard"] + ["clean_shaven (stubble only)"],
+            "not_available": {"full_beard": "fails the realism benchmark (beard volume/silhouette)",
+                              "clean_shaven for beards": "fails the realism benchmark (LaMa re-synthesises beard)"},
+            "max_length_mm": MAX_LENGTH_MM, **lama()}

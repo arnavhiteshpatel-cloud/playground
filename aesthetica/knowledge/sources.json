@@ -1514,6 +1514,20 @@
    "accessed": "2026-12-02",
    "fulltext_read": null
   },
+  "anatomy:arnett_bergman_1993": {
+   "id": "arnett_bergman_1993",
+   "area": "anatomy",
+   "citation": "(1993). Facial keys to orthodontic diagnosis and treatment planning. Part I. https://scilit.com/publications/912f49ca0bdf6ef0b332f691e251633c",
+   "authors": null,
+   "year": 1993,
+   "title": "Facial keys to orthodontic diagnosis and treatment planning. Part I",
+   "venue": null,
+   "doi": null,
+   "url": "https://scilit.com/publications/912f49ca0bdf6ef0b332f691e251633c",
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null
+  },
   "anatomy:bas_smith_2019": {
    "id": "bas_smith_2019",
    "area": "anatomy",
@@ -1556,6 +1570,20 @@
    "accessed": null,
    "fulltext_read": null
   },
+  "anatomy:debruine_jones_2017_london": {
+   "id": "debruine_jones_2017_london",
+   "area": "anatomy",
+   "citation": "(2017). Face Research Lab London Set. doi:10.6084/m9.figshare.5047666",
+   "authors": null,
+   "year": 2017,
+   "title": "Face Research Lab London Set",
+   "venue": null,
+   "doi": "10.6084/m9.figshare.5047666",
+   "url": null,
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null
+  },
   "anatomy:dodgson_2004_ipd": {
    "id": "dodgson_2004_ipd",
    "area": "anatomy",
@@ -1570,6 +1598,20 @@
    "accessed": "2026-12-02",
    "fulltext_read": false
   },
+  "anatomy:ellenbogen_karlin_1980": {
+   "id": "ellenbogen_karlin_1980",
+   "area": "anatomy",
+   "citation": "(1980). Visual criteria for success in restoring the youthful neck. https://pubmed.ncbi.nlm.nih.gov/7443846/",
+   "authors": null,
+   "year": 1980,
+   "title": "Visual criteria for success in restoring the youthful neck",
+   "venue": null,
+   "doi": null,
+   "url": "https://pubmed.ncbi.nlm.nih.gov/7443846/",
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null
+  },
   "anatomy:farkas1985": {
    "id": "farkas1985",
    "area": "anatomy",
@@ -1580,6 +1622,20 @@
    "venue": null,
    "doi": "10.1097/00006534-198503000-00005",
    "url": "https://doi.org/10.1097/00006534-198503000-00005",
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "anatomy:farkas_1994": {
+   "id": "farkas_1994",
+   "area": "anatomy",
+   "citation": "(1994). Anthropometry of the Head and Face, 2nd ed.",
+   "authors": null,
+   "year": 1994,
+   "title": "Anthropometry of the Head and Face, 2nd ed.",
+   "venue": null,
+   "doi": null,
+   "url": null,
    "type": "cross-reference",
    "accessed": null,
    "fulltext_read": null
@@ -1612,6 +1668,34 @@
    "accessed": "2026-12-02",
    "fulltext_read": false
   },
+  "anatomy:fernandez_riveiro_2003": {
+   "id": "fernandez_riveiro_2003",
+   "area": "anatomy",
+   "citation": "(2003). Angular photogrammetric analysis of the soft tissue facial profile.",
+   "authors": null,
+   "year": 2003,
+   "title": "Angular photogrammetric analysis of the soft tissue facial profile",
+   "venue": null,
+   "doi": null,
+   "url": null,
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "anatomy:fink2025": {
+   "id": "fink2025",
+   "area": "anatomy",
+   "citation": "(2025). Fink B, Campiche R, Shackelford TK, Voegeli R. Effects of under-eye skin and crow's feet on perceived facial appearance in women of five ethnic groups. Int J Cosmet Sci 2025;47(3):510-522. doi:10.1111/ics.13045",
+   "authors": null,
+   "year": 2025,
+   "title": "Fink B, Campiche R, Shackelford TK, Voegeli R. Effects of under-eye skin and crow's feet on perceived facial appearance in women of five ethnic groups. Int J Cosmet Sci 2025;47(3):510-522",
+   "venue": null,
+   "doi": "10.1111/ics.13045",
+   "url": null,
+   "type": "journal article",
+   "accessed": "2026-12-02",
+   "fulltext_read": false
+  },
   "anatomy:geniole2015": {
    "id": "geniole2015",
    "area": "anatomy",
@@ -1622,6 +1706,20 @@
    "venue": null,
    "doi": "10.1371/journal.pone.0132726",
    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4504483/",
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "anatomy:gonzalez_ulloa_stevens_1968": {
+   "id": "gonzalez_ulloa_stevens_1968",
+   "area": "anatomy",
+   "citation": "(1968). The role of chin correction in profileplasty. https://www.thieme-connect.de/products/ejournals/html/10.1055/s-0041-1735307",
+   "authors": null,
+   "year": 1968,
+   "title": "The role of chin correction in profileplasty",
+   "venue": null,
+   "doi": null,
+   "url": "https://www.thieme-connect.de/products/ejournals/html/10.1055/s-0041-1735307",
    "type": "cross-reference",
    "accessed": null,
    "fulltext_read": null
@@ -1639,6 +1737,34 @@
    "type": "cross-reference",
    "accessed": null,
    "fulltext_read": null
+  },
+  "anatomy:holdaway_1983": {
+   "id": "holdaway_1983",
+   "area": "anatomy",
+   "citation": "(1983). A soft-tissue cephalometric analysis and its use in orthodontic treatment planning. Part I. doi:10.1016/0002-9416(83)90144-6",
+   "authors": null,
+   "year": 1983,
+   "title": "A soft-tissue cephalometric analysis and its use in orthodontic treatment planning. Part I",
+   "venue": null,
+   "doi": "10.1016/0002-9416(83)90144-6",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/6575614/",
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "anatomy:jones2016_periorbital": {
+   "id": "jones2016_periorbital",
+   "area": "anatomy",
+   "citation": "(2016). Jones AL, Porcheron A, Sweda JR, Morizot F, Russell R. Coloration in different areas of facial skin is a cue to health: the role of cheek redness and periorbital luminance in health perception. Body Image 2016;17:57-66. doi:10.1016/j.bodyim.2016.02.001",
+   "authors": null,
+   "year": 2016,
+   "title": "Jones AL, Porcheron A, Sweda JR, Morizot F, Russell R. Coloration in different areas of facial skin is a cue to health: the role of cheek redness and periorbital luminance in health perception. Body Image 2016;17:57-66",
+   "venue": null,
+   "doi": "10.1016/j.bodyim.2016.02.001",
+   "url": null,
+   "type": "journal article",
+   "accessed": "2026-12-02",
+   "fulltext_read": false
   },
   "anatomy:jones_jaeger2019": {
    "id": "jones_jaeger2019",
@@ -1724,6 +1850,20 @@
    "accessed": null,
    "fulltext_read": null
   },
+  "anatomy:lee_perry_smith_scan": {
+   "id": "lee_perry_smith_scan",
+   "area": "anatomy",
+   "citation": "Infinite, 3D Head Scan.",
+   "authors": null,
+   "year": null,
+   "title": "Infinite, 3D Head Scan",
+   "venue": null,
+   "doi": null,
+   "url": null,
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null
+  },
   "anatomy:legan_burstone_1980": {
    "id": "legan_burstone_1980",
    "area": "anatomy",
@@ -1737,6 +1877,20 @@
    "type": "journal article",
    "accessed": "2026-12-02",
    "fulltext_read": false
+  },
+  "anatomy:lundstrom_1995": {
+   "id": "lundstrom_1995",
+   "area": "anatomy",
+   "citation": "(1995). Natural head position and natural head orientation: basic considerations in cephalometric analysis and research.",
+   "authors": null,
+   "year": 1995,
+   "title": "Natural head position and natural head orientation: basic considerations in cephalometric analysis and research",
+   "venue": null,
+   "doi": null,
+   "url": null,
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null
   },
   "anatomy:mediapipe_blendshape_v2_card": {
    "id": "mediapipe_blendshape_v2_card",
@@ -1794,6 +1948,20 @@
    "accessed": null,
    "fulltext_read": null
   },
+  "anatomy:mediapipe_selfie_multiclass": {
+   "id": "mediapipe_selfie_multiclass",
+   "area": "anatomy",
+   "citation": "(2023). MediaPipe Selfie Multiclass Segmentation (selfie_multiclass_256x256) model card. https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite",
+   "authors": null,
+   "year": 2023,
+   "title": "MediaPipe Selfie Multiclass Segmentation (selfie_multiclass_256x256) model card",
+   "venue": null,
+   "doi": null,
+   "url": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite",
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null
+  },
   "anatomy:menendez_2019_spain": {
    "id": "menendez_2019_spain",
    "area": "anatomy",
@@ -1807,6 +1975,48 @@
    "type": "journal article",
    "accessed": "2026-12-02",
    "fulltext_read": true
+  },
+  "anatomy:mommaerts2023": {
+   "id": "mommaerts2023",
+   "area": "anatomy",
+   "citation": "(2023). Mommaerts MY, Cleymaet R. The ideal shape of the female jaw angle: an online survey. J Craniomaxillofac Surg 2023;51(10):597-602. doi:10.1016/j.jcms.2023.08.009",
+   "authors": null,
+   "year": 2023,
+   "title": "Mommaerts MY, Cleymaet R. The ideal shape of the female jaw angle: an online survey. J Craniomaxillofac Surg 2023;51(10):597-602",
+   "venue": null,
+   "doi": "10.1016/j.jcms.2023.08.009",
+   "url": null,
+   "type": "journal article",
+   "accessed": "2026-12-02",
+   "fulltext_read": false
+  },
+  "anatomy:naini2015_uli": {
+   "id": "naini2015_uli",
+   "area": "anatomy",
+   "citation": "(2015). Naini FB, Cobourne MT, McDonald F, Wertheim D. The aesthetic impact of upper lip inclination in orthodontics and orthognathic surgery. Eur J Orthod 2015;37(1):81-86. doi:10.1093/ejo/cju015",
+   "authors": null,
+   "year": 2015,
+   "title": "Naini FB, Cobourne MT, McDonald F, Wertheim D. The aesthetic impact of upper lip inclination in orthodontics and orthognathic surgery. Eur J Orthod 2015;37(1):81-86",
+   "venue": null,
+   "doi": "10.1093/ejo/cju015",
+   "url": null,
+   "type": "journal article",
+   "accessed": "2026-12-02",
+   "fulltext_read": false
+  },
+  "anatomy:naini2016_cervical": {
+   "id": "naini2016_cervical",
+   "area": "anatomy",
+   "citation": "(2016). Naini FB, Cobourne MT, McDonald F, Wertheim D. Submental-cervical angle: perceived attractiveness and threshold values of desire for surgery. J Maxillofac Oral Surg 2016;15(4):469-477. doi:10.1007/s12663-015-0872-4",
+   "authors": null,
+   "year": 2016,
+   "title": "Naini FB, Cobourne MT, McDonald F, Wertheim D. Submental-cervical angle: perceived attractiveness and threshold values of desire for surgery. J Maxillofac Oral Surg 2016;15(4):469-477",
+   "venue": null,
+   "doi": "10.1007/s12663-015-0872-4",
+   "url": null,
+   "type": "journal article",
+   "accessed": "2026-12-02",
+   "fulltext_read": false
   },
   "anatomy:othman_2016_malay": {
    "id": "othman_2016_malay",
@@ -1836,6 +2046,34 @@
    "accessed": null,
    "fulltext_read": null
   },
+  "anatomy:parra_2019": {
+   "id": "parra_2019",
+   "area": "anatomy",
+   "citation": "(2019). Three-dimensional analysis of nasolabial soft tissues while smiling using stereophotogrammetry (3dMD).",
+   "authors": null,
+   "year": 2019,
+   "title": "Three-dimensional analysis of nasolabial soft tissues while smiling using stereophotogrammetry (3dMD)",
+   "venue": null,
+   "doi": null,
+   "url": null,
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "anatomy:pausch2020": {
+   "id": "pausch2020",
+   "area": "anatomy",
+   "citation": "(2020). Pausch NC, et al. The ideal auricular protrusion - an interactive perceptual pilot study. J Craniomaxillofac Surg 2020;48(9):853-858. doi:10.1016/j.jcms.2020.06.002",
+   "authors": null,
+   "year": 2020,
+   "title": "Pausch NC, et al. The ideal auricular protrusion - an interactive perceptual pilot study. J Craniomaxillofac Surg 2020;48(9):853-858",
+   "venue": null,
+   "doi": "10.1016/j.jcms.2020.06.002",
+   "url": null,
+   "type": "journal article",
+   "accessed": "2026-12-02",
+   "fulltext_read": false
+  },
   "anatomy:popenko_2017": {
    "id": "popenko_2017",
    "area": "anatomy",
@@ -1849,6 +2087,20 @@
    "type": "journal article",
    "accessed": "2026-12-02",
    "fulltext_read": false
+  },
+  "anatomy:powell_humphreys_1984": {
+   "id": "powell_humphreys_1984",
+   "area": "anatomy",
+   "citation": "(1984). Proportions of the Aesthetic Face.",
+   "authors": null,
+   "year": 1984,
+   "title": "Proportions of the Aesthetic Face",
+   "venue": null,
+   "doi": null,
+   "url": null,
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null
   },
   "anatomy:rhee_2012_eyes": {
    "id": "rhee_2012_eyes",
@@ -1892,6 +2144,20 @@
    "accessed": "2026-12-02",
    "fulltext_read": false
   },
+  "anatomy:rother_2004_grabcut": {
+   "id": "rother_2004_grabcut",
+   "area": "anatomy",
+   "citation": "(2004). \"GrabCut\": interactive foreground extraction using iterated graph cuts. doi:10.1145/1015706.1015720",
+   "authors": null,
+   "year": 2004,
+   "title": "\"GrabCut\": interactive foreground extraction using iterated graph cuts",
+   "venue": null,
+   "doi": "10.1145/1015706.1015720",
+   "url": null,
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null
+  },
   "anatomy:rufer_2005": {
    "id": "rufer_2005",
    "area": "anatomy",
@@ -1906,6 +2172,34 @@
    "accessed": null,
    "fulltext_read": null
   },
+  "anatomy:sforza2009": {
+   "id": "sforza2009",
+   "area": "anatomy",
+   "citation": "(2009). Sforza C, et al. Soft-tissue facial characteristics of attractive Italian women as compared to normal women. Angle Orthod 2009;79(1):17-23. doi:10.2319/122707-605.1",
+   "authors": null,
+   "year": 2009,
+   "title": "Sforza C, et al. Soft-tissue facial characteristics of attractive Italian women as compared to normal women. Angle Orthod 2009;79(1):17-23",
+   "venue": null,
+   "doi": "10.2319/122707-605.1",
+   "url": null,
+   "type": "journal article",
+   "accessed": "2026-12-02",
+   "fulltext_read": false
+  },
+  "anatomy:sforza2015": {
+   "id": "sforza2015",
+   "area": "anatomy",
+   "citation": "(2015). Sforza C, Dolci C, Grandi G, Tartaglia GM, Laino A, Ferrario VF. Comparison of soft-tissue orbital morphometry in attractive and normal Italian subjects. Angle Orthod 2015;85:127-133. doi:10.2319/012814-75.1",
+   "authors": null,
+   "year": 2015,
+   "title": "Sforza C, Dolci C, Grandi G, Tartaglia GM, Laino A, Ferrario VF. Comparison of soft-tissue orbital morphometry in attractive and normal Italian subjects. Angle Orthod 2015;85:127-133",
+   "venue": null,
+   "doi": "10.2319/012814-75.1",
+   "url": null,
+   "type": "journal article",
+   "accessed": "2026-12-02",
+   "fulltext_read": false
+  },
   "anatomy:staka_2017_kosovo": {
    "id": "staka_2017_kosovo",
    "area": "anatomy",
@@ -1919,6 +2213,34 @@
    "type": "journal article",
    "accessed": "2026-12-02",
    "fulltext_read": true
+  },
+  "anatomy:steiner_1953": {
+   "id": "steiner_1953",
+   "area": "anatomy",
+   "citation": "(1953). Cephalometrics for you and me. doi:10.1016/0002-9416(53)90082-7",
+   "authors": null,
+   "year": 1953,
+   "title": "Cephalometrics for you and me",
+   "venue": null,
+   "doi": "10.1016/0002-9416(53)90082-7",
+   "url": "https://doi.org/10.1016/0002-9416(53)90082-7",
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "anatomy:steiner_1959": {
+   "id": "steiner_1959",
+   "area": "anatomy",
+   "citation": "(1959). Cephalometrics in clinical practice. doi:10.1043/0003-3219(1959)029<0008:CICP>2.0.CO;2",
+   "authors": null,
+   "year": 1959,
+   "title": "Cephalometrics in clinical practice",
+   "venue": null,
+   "doi": "10.1043/0003-3219(1959)029<0008:CICP>2.0.CO;2",
+   "url": "https://angle-orthodontist.kglmeridian.com/view/journals/angl/29/1/article-p8.xml",
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null
   },
   "anatomy:vaca_2022": {
    "id": "vaca_2022",
@@ -2101,6 +2423,23 @@
    "type": "journal-article",
    "accessed": "2026-12-02",
    "fulltext_read": null
+  },
+  "arnett_bergman_1993": {
+   "id": "arnett_bergman_1993",
+   "area": "anatomy",
+   "citation": "(1993). Facial keys to orthodontic diagnosis and treatment planning. Part I. https://scilit.com/publications/912f49ca0bdf6ef0b332f691e251633c",
+   "authors": null,
+   "year": 1993,
+   "title": "Facial keys to orthodontic diagnosis and treatment planning. Part I",
+   "venue": null,
+   "doi": null,
+   "url": "https://scilit.com/publications/912f49ca0bdf6ef0b332f691e251633c",
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null,
+   "also_in": [
+    "profile"
+   ]
   },
   "asps_cost_botulinum": {
    "id": "asps_cost_botulinum",
@@ -2461,12 +2800,12 @@
   "burke_sulikowski2010": {
    "id": "burke_sulikowski2010",
    "area": "science",
-   "citation": "Burke D, Sulikowski D (2010). A new viewpoint on the evolution of sexually dimorphic human faces. Evolutionary Psychology. https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10426831/",
+   "citation": "Burke D, Sulikowski D (2010). A new viewpoint on the evolution of sexually dimorphic human faces. Evolutionary Psychology. doi:10.1177/147470491000800404",
    "authors": "Burke D, Sulikowski D",
    "year": 2010,
    "title": "A new viewpoint on the evolution of sexually dimorphic human faces",
    "venue": "Evolutionary Psychology",
-   "doi": null,
+   "doi": "10.1177/147470491000800404",
    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10426831/",
    "type": "experiment",
    "accessed": "2026-12-02",
@@ -6804,6 +7143,23 @@
    "accessed": "2026-12-02",
    "fulltext_read": false
   },
+  "debruine_jones_2017_london": {
+   "id": "debruine_jones_2017_london",
+   "area": "anatomy",
+   "citation": "(2017). Face Research Lab London Set. doi:10.6084/m9.figshare.5047666",
+   "authors": null,
+   "year": 2017,
+   "title": "Face Research Lab London Set",
+   "venue": null,
+   "doi": "10.6084/m9.figshare.5047666",
+   "url": null,
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null,
+   "also_in": [
+    "profile"
+   ]
+  },
   "dejager2018": {
    "id": "dejager2018",
    "area": "science",
@@ -7042,6 +7398,23 @@
    "accessed": "2026-12-02",
    "fulltext_read": null
   },
+  "ellenbogen_karlin_1980": {
+   "id": "ellenbogen_karlin_1980",
+   "area": "anatomy",
+   "citation": "(1980). Visual criteria for success in restoring the youthful neck. https://pubmed.ncbi.nlm.nih.gov/7443846/",
+   "authors": null,
+   "year": 1980,
+   "title": "Visual criteria for success in restoring the youthful neck",
+   "venue": null,
+   "doi": null,
+   "url": "https://pubmed.ncbi.nlm.nih.gov/7443846/",
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null,
+   "also_in": [
+    "profile"
+   ]
+  },
   "elliot_2010": {
    "id": "elliot_2010",
    "area": "improvement",
@@ -7185,6 +7558,23 @@
     "anatomy"
    ]
   },
+  "farkas_1994": {
+   "id": "farkas_1994",
+   "area": "anatomy",
+   "citation": "(1994). Anthropometry of the Head and Face, 2nd ed.",
+   "authors": null,
+   "year": 1994,
+   "title": "Anthropometry of the Head and Face, 2nd ed.",
+   "venue": null,
+   "doi": null,
+   "url": null,
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null,
+   "also_in": [
+    "profile"
+   ]
+  },
   "farkas_1994_book": {
    "id": "farkas_1994_book",
    "area": "anatomy",
@@ -7325,6 +7715,23 @@
    "accessed": "2026-12-02",
    "fulltext_read": null
   },
+  "fernandez_riveiro_2003": {
+   "id": "fernandez_riveiro_2003",
+   "area": "anatomy",
+   "citation": "(2003). Angular photogrammetric analysis of the soft tissue facial profile.",
+   "authors": null,
+   "year": 2003,
+   "title": "Angular photogrammetric analysis of the soft tissue facial profile",
+   "venue": null,
+   "doi": null,
+   "url": null,
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null,
+   "also_in": [
+    "profile"
+   ]
+  },
   "feser2007": {
    "id": "feser2007",
    "area": "science",
@@ -7392,6 +7799,20 @@
    "doi": "10.1111/j.1468-2494.2012.00724.x",
    "url": "https://doi.org/10.1111/j.1468-2494.2012.00724.x",
    "type": "cross-sectional",
+   "accessed": "2026-12-02",
+   "fulltext_read": false
+  },
+  "fink2025": {
+   "id": "fink2025",
+   "area": "anatomy",
+   "citation": "(2025). Fink B, Campiche R, Shackelford TK, Voegeli R. Effects of under-eye skin and crow's feet on perceived facial appearance in women of five ethnic groups. Int J Cosmet Sci 2025;47(3):510-522. doi:10.1111/ics.13045",
+   "authors": null,
+   "year": 2025,
+   "title": "Fink B, Campiche R, Shackelford TK, Voegeli R. Effects of under-eye skin and crow's feet on perceived facial appearance in women of five ethnic groups. Int J Cosmet Sci 2025;47(3):510-522",
+   "venue": null,
+   "doi": "10.1111/ics.13045",
+   "url": null,
+   "type": "journal article",
    "accessed": "2026-12-02",
    "fulltext_read": false
   },
@@ -7568,6 +7989,23 @@
    "type": "journal_article",
    "accessed": "2026-12-02",
    "fulltext_read": null
+  },
+  "gonzalez_ulloa_stevens_1968": {
+   "id": "gonzalez_ulloa_stevens_1968",
+   "area": "anatomy",
+   "citation": "(1968). The role of chin correction in profileplasty. https://www.thieme-connect.de/products/ejournals/html/10.1055/s-0041-1735307",
+   "authors": null,
+   "year": 1968,
+   "title": "The role of chin correction in profileplasty",
+   "venue": null,
+   "doi": null,
+   "url": "https://www.thieme-connect.de/products/ejournals/html/10.1055/s-0041-1735307",
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null,
+   "also_in": [
+    "profile"
+   ]
   },
   "google_2020_retouching": {
    "id": "google_2020_retouching",
@@ -7881,6 +8319,23 @@
    "fulltext_read": null,
    "also_in": [
     "improvement"
+   ]
+  },
+  "holdaway_1983": {
+   "id": "holdaway_1983",
+   "area": "anatomy",
+   "citation": "(1983). A soft-tissue cephalometric analysis and its use in orthodontic treatment planning. Part I. doi:10.1016/0002-9416(83)90144-6",
+   "authors": null,
+   "year": 1983,
+   "title": "A soft-tissue cephalometric analysis and its use in orthodontic treatment planning. Part I",
+   "venue": null,
+   "doi": "10.1016/0002-9416(83)90144-6",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/6575614/",
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null,
+   "also_in": [
+    "profile"
    ]
   },
   "holland2008": {
@@ -10641,6 +11096,20 @@
    "accessed": "2026-12-02",
    "fulltext_read": false
   },
+  "jones2016_periorbital": {
+   "id": "jones2016_periorbital",
+   "area": "anatomy",
+   "citation": "(2016). Jones AL, Porcheron A, Sweda JR, Morizot F, Russell R. Coloration in different areas of facial skin is a cue to health: the role of cheek redness and periorbital luminance in health perception. Body Image 2016;17:57-66. doi:10.1016/j.bodyim.2016.02.001",
+   "authors": null,
+   "year": 2016,
+   "title": "Jones AL, Porcheron A, Sweda JR, Morizot F, Russell R. Coloration in different areas of facial skin is a cue to health: the role of cheek redness and periorbital luminance in health perception. Body Image 2016;17:57-66",
+   "venue": null,
+   "doi": "10.1016/j.bodyim.2016.02.001",
+   "url": null,
+   "type": "journal article",
+   "accessed": "2026-12-02",
+   "fulltext_read": false
+  },
   "jones2018ps": {
    "id": "jones2018ps",
    "area": "science",
@@ -10899,11 +11368,11 @@
   "kleisner2023": {
    "id": "kleisner2023",
    "area": "science",
-   "citation": "Kleisner K, Tureček P, Saribay SA, Pavlovič O, Leongómez JD, Roberts SC, Havlíček J, Varella Valentová J, Apostol S, Akoko RM, Varella MAC (2023). Distinctiveness and femininity, rather than symmetry and masculinity, affect facial attractiveness across the world. Evolution and Human Behavior (online 2023). doi:10.1016/j.evolhumbehav.2023.10.001",
+   "citation": "Kleisner K, Tureček P, Saribay SA, Pavlovič O, Leongómez JD, Roberts SC, Havlíček J, Varella Valentová J, Apostol S, Akoko RM, Varella MAC (2023). Distinctiveness and femininity, rather than symmetry and masculinity, affect facial attractiveness across the world. Evolution and Human Behavior 45(1):82-90 (issue 2024; online 2023). doi:10.1016/j.evolhumbehav.2023.10.001",
    "authors": "Kleisner K, Tureček P, Saribay SA, Pavlovič O, Leongómez JD, Roberts SC, Havlíček J, Varella Valentová J, Apostol S, Akoko RM, Varella MAC",
    "year": 2023,
    "title": "Distinctiveness and femininity, rather than symmetry and masculinity, affect facial attractiveness across the world",
-   "venue": "Evolution and Human Behavior (online 2023)",
+   "venue": "Evolution and Human Behavior 45(1):82-90 (issue 2024; online 2023)",
    "doi": "10.1016/j.evolhumbehav.2023.10.001",
    "url": "https://dspace.stir.ac.uk/bitstream/1893/35636/1/Kleisner%20et%20al%20EvolHumBehav_final%20accepted%20version.pdf",
    "type": "cross-sectional",
@@ -11230,6 +11699,23 @@
    "accessed": "2026-12-02",
    "fulltext_read": null
   },
+  "lee_perry_smith_scan": {
+   "id": "lee_perry_smith_scan",
+   "area": "anatomy",
+   "citation": "Infinite, 3D Head Scan.",
+   "authors": null,
+   "year": null,
+   "title": "Infinite, 3D Head Scan",
+   "venue": null,
+   "doi": null,
+   "url": null,
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null,
+   "also_in": [
+    "profile"
+   ]
+  },
   "lefevre2015": {
    "id": "lefevre2015",
    "area": "science",
@@ -11256,7 +11742,10 @@
    "url": "https://pubmed.ncbi.nlm.nih.gov/6932485/",
    "type": "journal article",
    "accessed": "2026-12-02",
-   "fulltext_read": false
+   "fulltext_read": false,
+   "also_in": [
+    "profile"
+   ]
   },
   "lehmann_2018": {
    "id": "lehmann_2018",
@@ -11275,12 +11764,12 @@
   "liang2018": {
    "id": "liang2018",
    "area": "science",
-   "citation": "Liang L, Lin L, Jin L, Xie D, Li M (2018). SCUT-FBP5500: a diverse benchmark dataset for multi-paradigm facial beauty prediction. ICPR 2018 (arXiv:1801.06345). https://arxiv.org/abs/1801.06345",
+   "citation": "Liang L, Lin L, Jin L, Xie D, Li M (2018). SCUT-FBP5500: a diverse benchmark dataset for multi-paradigm facial beauty prediction. ICPR 2018 (arXiv:1801.06345). doi:10.1109/ICPR.2018.8546038",
    "authors": "Liang L, Lin L, Jin L, Xie D, Li M",
    "year": 2018,
    "title": "SCUT-FBP5500: a diverse benchmark dataset for multi-paradigm facial beauty prediction",
    "venue": "ICPR 2018 (arXiv:1801.06345)",
-   "doi": null,
+   "doi": "10.1109/ICPR.2018.8546038",
    "url": "https://arxiv.org/abs/1801.06345",
    "type": "cross-sectional",
    "accessed": "2026-12-02",
@@ -12950,7 +13439,11 @@
    "url": "https://doi.org/10.1093/ejo/17.2.111",
    "type": "journal-article",
    "accessed": "2026-12-02",
-   "fulltext_read": null
+   "fulltext_read": null,
+   "also_in": [
+    "anatomy",
+    "profile"
+   ]
   },
   "ma2015": {
    "id": "ma2015",
@@ -13230,6 +13723,23 @@
     "anatomy"
    ]
   },
+  "mediapipe_selfie_multiclass": {
+   "id": "mediapipe_selfie_multiclass",
+   "area": "anatomy",
+   "citation": "(2023). MediaPipe Selfie Multiclass Segmentation (selfie_multiclass_256x256) model card. https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite",
+   "authors": null,
+   "year": 2023,
+   "title": "MediaPipe Selfie Multiclass Segmentation (selfie_multiclass_256x256) model card",
+   "venue": null,
+   "doi": null,
+   "url": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite",
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null,
+   "also_in": [
+    "profile"
+   ]
+  },
   "mekhail_2026": {
    "id": "mekhail_2026",
    "area": "improvement",
@@ -13384,6 +13894,20 @@
    "accessed": "2026-12-02",
    "fulltext_read": null
   },
+  "mommaerts2023": {
+   "id": "mommaerts2023",
+   "area": "anatomy",
+   "citation": "(2023). Mommaerts MY, Cleymaet R. The ideal shape of the female jaw angle: an online survey. J Craniomaxillofac Surg 2023;51(10):597-602. doi:10.1016/j.jcms.2023.08.009",
+   "authors": null,
+   "year": 2023,
+   "title": "Mommaerts MY, Cleymaet R. The ideal shape of the female jaw angle: an online survey. J Craniomaxillofac Surg 2023;51(10):597-602",
+   "venue": null,
+   "doi": "10.1016/j.jcms.2023.08.009",
+   "url": null,
+   "type": "journal article",
+   "accessed": "2026-12-02",
+   "fulltext_read": false
+  },
   "moraga_2026": {
    "id": "moraga_2026",
    "area": "improvement",
@@ -13465,6 +13989,34 @@
    "doi": "10.1016/j.ijom.2012.01.012",
    "url": "https://doi.org/10.1016/j.ijom.2012.01.012",
    "type": "experiment",
+   "accessed": "2026-12-02",
+   "fulltext_read": false
+  },
+  "naini2015_uli": {
+   "id": "naini2015_uli",
+   "area": "anatomy",
+   "citation": "(2015). Naini FB, Cobourne MT, McDonald F, Wertheim D. The aesthetic impact of upper lip inclination in orthodontics and orthognathic surgery. Eur J Orthod 2015;37(1):81-86. doi:10.1093/ejo/cju015",
+   "authors": null,
+   "year": 2015,
+   "title": "Naini FB, Cobourne MT, McDonald F, Wertheim D. The aesthetic impact of upper lip inclination in orthodontics and orthognathic surgery. Eur J Orthod 2015;37(1):81-86",
+   "venue": null,
+   "doi": "10.1093/ejo/cju015",
+   "url": null,
+   "type": "journal article",
+   "accessed": "2026-12-02",
+   "fulltext_read": false
+  },
+  "naini2016_cervical": {
+   "id": "naini2016_cervical",
+   "area": "anatomy",
+   "citation": "(2016). Naini FB, Cobourne MT, McDonald F, Wertheim D. Submental-cervical angle: perceived attractiveness and threshold values of desire for surgery. J Maxillofac Oral Surg 2016;15(4):469-477. doi:10.1007/s12663-015-0872-4",
+   "authors": null,
+   "year": 2016,
+   "title": "Naini FB, Cobourne MT, McDonald F, Wertheim D. Submental-cervical angle: perceived attractiveness and threshold values of desire for surgery. J Maxillofac Oral Surg 2016;15(4):469-477",
+   "venue": null,
+   "doi": "10.1007/s12663-015-0872-4",
+   "url": null,
+   "type": "journal article",
    "accessed": "2026-12-02",
    "fulltext_read": false
   },
@@ -13707,7 +14259,25 @@
    "url": "https://doi.org/10.4067/s0717-95022019000100232",
    "type": "journal-article",
    "accessed": "2026-12-02",
-   "fulltext_read": null
+   "fulltext_read": null,
+   "also_in": [
+    "anatomy",
+    "profile"
+   ]
+  },
+  "pausch2020": {
+   "id": "pausch2020",
+   "area": "anatomy",
+   "citation": "(2020). Pausch NC, et al. The ideal auricular protrusion - an interactive perceptual pilot study. J Craniomaxillofac Surg 2020;48(9):853-858. doi:10.1016/j.jcms.2020.06.002",
+   "authors": null,
+   "year": 2020,
+   "title": "Pausch NC, et al. The ideal auricular protrusion - an interactive perceptual pilot study. J Craniomaxillofac Surg 2020;48(9):853-858",
+   "venue": null,
+   "doi": "10.1016/j.jcms.2020.06.002",
+   "url": null,
+   "type": "journal article",
+   "accessed": "2026-12-02",
+   "fulltext_read": false
   },
   "pech_pacheco_2000": {
    "id": "pech_pacheco_2000",
@@ -15081,6 +15651,23 @@
    "accessed": "2026-12-02",
    "fulltext_read": null
   },
+  "powell_humphreys_1984": {
+   "id": "powell_humphreys_1984",
+   "area": "anatomy",
+   "citation": "(1984). Proportions of the Aesthetic Face.",
+   "authors": null,
+   "year": 1984,
+   "title": "Proportions of the Aesthetic Face",
+   "venue": null,
+   "doi": null,
+   "url": null,
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null,
+   "also_in": [
+    "profile"
+   ]
+  },
   "prantl_2017": {
    "id": "prantl_2017",
    "area": "photography",
@@ -15093,6 +15680,258 @@
    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5585426/",
    "type": "journal-article",
    "accessed": "2026-12-02",
+   "fulltext_read": null
+  },
+  "profile:arnett_bergman_1993": {
+   "id": "arnett_bergman_1993",
+   "area": "profile",
+   "citation": "Arnett GW, Bergman RT (1993). Facial keys to orthodontic diagnosis and treatment planning. Part I. Am J Orthod Dentofacial Orthop 103(4):299-312. https://scilit.com/publications/912f49ca0bdf6ef0b332f691e251633c",
+   "authors": "Arnett GW, Bergman RT",
+   "year": 1993,
+   "title": "Facial keys to orthodontic diagnosis and treatment planning. Part I",
+   "venue": "Am J Orthod Dentofacial Orthop 103(4):299-312",
+   "doi": null,
+   "url": "https://scilit.com/publications/912f49ca0bdf6ef0b332f691e251633c",
+   "type": null,
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "profile:debruine_jones_2017_london": {
+   "id": "debruine_jones_2017_london",
+   "area": "profile",
+   "citation": "DeBruine LM, Jones BC (2017). Face Research Lab London Set. figshare. doi:10.6084/m9.figshare.5047666",
+   "authors": "DeBruine LM, Jones BC",
+   "year": 2017,
+   "title": "Face Research Lab London Set",
+   "venue": "figshare",
+   "doi": "10.6084/m9.figshare.5047666",
+   "url": null,
+   "type": null,
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "profile:ellenbogen_karlin_1980": {
+   "id": "ellenbogen_karlin_1980",
+   "area": "profile",
+   "citation": "Ellenbogen R, Karlin JV (1980). Visual criteria for success in restoring the youthful neck. Plast Reconstr Surg 66(6):826-837. https://pubmed.ncbi.nlm.nih.gov/7443846/",
+   "authors": "Ellenbogen R, Karlin JV",
+   "year": 1980,
+   "title": "Visual criteria for success in restoring the youthful neck",
+   "venue": "Plast Reconstr Surg 66(6):826-837",
+   "doi": null,
+   "url": "https://pubmed.ncbi.nlm.nih.gov/7443846/",
+   "type": null,
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "profile:farkas_1994": {
+   "id": "farkas_1994",
+   "area": "profile",
+   "citation": "Farkas LG (ed.) (1994). Anthropometry of the Head and Face, 2nd ed. Raven Press, New York (book).",
+   "authors": "Farkas LG (ed.)",
+   "year": 1994,
+   "title": "Anthropometry of the Head and Face, 2nd ed.",
+   "venue": "Raven Press, New York (book)",
+   "doi": null,
+   "url": null,
+   "type": null,
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "profile:fernandez_riveiro_2003": {
+   "id": "fernandez_riveiro_2003",
+   "area": "profile",
+   "citation": "Fernandez-Riveiro P, Smyth-Chamosa E, Suarez-Quintanilla D, Suarez-Cunqueiro M (2003). Angular photogrammetric analysis of the soft tissue facial profile. Eur J Orthod 25(4):393-399.",
+   "authors": "Fernandez-Riveiro P, Smyth-Chamosa E, Suarez-Quintanilla D, Suarez-Cunqueiro M",
+   "year": 2003,
+   "title": "Angular photogrammetric analysis of the soft tissue facial profile",
+   "venue": "Eur J Orthod 25(4):393-399",
+   "doi": null,
+   "url": null,
+   "type": null,
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "profile:gonzalez_ulloa_stevens_1968": {
+   "id": "gonzalez_ulloa_stevens_1968",
+   "area": "profile",
+   "citation": "Gonzalez-Ulloa M, Stevens E (1968). The role of chin correction in profileplasty. Plast Reconstr Surg 41(5):477-486. https://www.thieme-connect.de/products/ejournals/html/10.1055/s-0041-1735307",
+   "authors": "Gonzalez-Ulloa M, Stevens E",
+   "year": 1968,
+   "title": "The role of chin correction in profileplasty",
+   "venue": "Plast Reconstr Surg 41(5):477-486",
+   "doi": null,
+   "url": "https://www.thieme-connect.de/products/ejournals/html/10.1055/s-0041-1735307",
+   "type": null,
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "profile:holdaway_1983": {
+   "id": "holdaway_1983",
+   "area": "profile",
+   "citation": "Holdaway RA (1983). A soft-tissue cephalometric analysis and its use in orthodontic treatment planning. Part I. Am J Orthod 84(1):1-28. doi:10.1016/0002-9416(83)90144-6",
+   "authors": "Holdaway RA",
+   "year": 1983,
+   "title": "A soft-tissue cephalometric analysis and its use in orthodontic treatment planning. Part I",
+   "venue": "Am J Orthod 84(1):1-28",
+   "doi": "10.1016/0002-9416(83)90144-6",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/6575614/",
+   "type": null,
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "profile:lee_perry_smith_scan": {
+   "id": "lee_perry_smith_scan",
+   "area": "profile",
+   "citation": "Lee Perry-Smith / Infinite-Realities. Infinite, 3D Head Scan. CC BY 3.0 (via three.js examples).",
+   "authors": "Lee Perry-Smith / Infinite-Realities",
+   "year": null,
+   "title": "Infinite, 3D Head Scan",
+   "venue": "CC BY 3.0 (via three.js examples)",
+   "doi": null,
+   "url": null,
+   "type": null,
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "profile:legan_burstone_1980": {
+   "id": "legan_burstone_1980",
+   "area": "profile",
+   "citation": "Legan HL, Burstone CJ (1980). Soft tissue cephalometric analysis for orthognathic surgery. J Oral Surg 38(10):744-751. https://pubmed.ncbi.nlm.nih.gov/6932485/",
+   "authors": "Legan HL, Burstone CJ",
+   "year": 1980,
+   "title": "Soft tissue cephalometric analysis for orthognathic surgery",
+   "venue": "J Oral Surg 38(10):744-751",
+   "doi": null,
+   "url": "https://pubmed.ncbi.nlm.nih.gov/6932485/",
+   "type": null,
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "profile:lundstrom_1995": {
+   "id": "lundstrom_1995",
+   "area": "profile",
+   "citation": "Lundstrom A, Lundstrom F, Lebret LML, Moorrees CFA (1995). Natural head position and natural head orientation: basic considerations in cephalometric analysis and research. Eur J Orthod 17(2):111-120.",
+   "authors": "Lundstrom A, Lundstrom F, Lebret LML, Moorrees CFA",
+   "year": 1995,
+   "title": "Natural head position and natural head orientation: basic considerations in cephalometric analysis and research",
+   "venue": "Eur J Orthod 17(2):111-120",
+   "doi": null,
+   "url": null,
+   "type": null,
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "profile:mediapipe_selfie_multiclass": {
+   "id": "mediapipe_selfie_multiclass",
+   "area": "profile",
+   "citation": "Google (2023). MediaPipe Selfie Multiclass Segmentation (selfie_multiclass_256x256) model card. models/mediapipe/model_cards (local copy). https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite",
+   "authors": "Google",
+   "year": 2023,
+   "title": "MediaPipe Selfie Multiclass Segmentation (selfie_multiclass_256x256) model card",
+   "venue": "models/mediapipe/model_cards (local copy)",
+   "doi": null,
+   "url": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite",
+   "type": null,
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "profile:parra_2019": {
+   "id": "parra_2019",
+   "area": "profile",
+   "citation": "Parra M, Pardo R, Haidar ZS, Alister JP, Uribe F, Olate SM (2019). Three-dimensional analysis of nasolabial soft tissues while smiling using stereophotogrammetry (3dMD). Int J Morphol.",
+   "authors": "Parra M, Pardo R, Haidar ZS, Alister JP, Uribe F, Olate SM",
+   "year": 2019,
+   "title": "Three-dimensional analysis of nasolabial soft tissues while smiling using stereophotogrammetry (3dMD)",
+   "venue": "Int J Morphol",
+   "doi": null,
+   "url": null,
+   "type": null,
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "profile:powell_humphreys_1984": {
+   "id": "powell_humphreys_1984",
+   "area": "profile",
+   "citation": "Powell N, Humphreys B (1984). Proportions of the Aesthetic Face. Thieme-Stratton, New York (book).",
+   "authors": "Powell N, Humphreys B",
+   "year": 1984,
+   "title": "Proportions of the Aesthetic Face",
+   "venue": "Thieme-Stratton, New York (book)",
+   "doi": null,
+   "url": null,
+   "type": null,
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "profile:ricketts_1968": {
+   "id": "ricketts_1968",
+   "area": "profile",
+   "citation": "Ricketts RM (1968). Esthetics, environment, and the law of lip relation. Am J Orthod 54(4):272-289. https://pubmed.ncbi.nlm.nih.gov/5238879/",
+   "authors": "Ricketts RM",
+   "year": 1968,
+   "title": "Esthetics, environment, and the law of lip relation",
+   "venue": "Am J Orthod 54(4):272-289",
+   "doi": null,
+   "url": "https://pubmed.ncbi.nlm.nih.gov/5238879/",
+   "type": null,
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "profile:rother_2004_grabcut": {
+   "id": "rother_2004_grabcut",
+   "area": "profile",
+   "citation": "Rother C, Kolmogorov V, Blake A (2004). \"GrabCut\": interactive foreground extraction using iterated graph cuts. ACM Trans Graph 23(3):309-314. doi:10.1145/1015706.1015720",
+   "authors": "Rother C, Kolmogorov V, Blake A",
+   "year": 2004,
+   "title": "\"GrabCut\": interactive foreground extraction using iterated graph cuts",
+   "venue": "ACM Trans Graph 23(3):309-314",
+   "doi": "10.1145/1015706.1015720",
+   "url": null,
+   "type": null,
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "profile:steiner_1953": {
+   "id": "steiner_1953",
+   "area": "profile",
+   "citation": "Steiner CC (1953). Cephalometrics for you and me. Am J Orthod 39(10):729-755. doi:10.1016/0002-9416(53)90082-7",
+   "authors": "Steiner CC",
+   "year": 1953,
+   "title": "Cephalometrics for you and me",
+   "venue": "Am J Orthod 39(10):729-755",
+   "doi": "10.1016/0002-9416(53)90082-7",
+   "url": "https://doi.org/10.1016/0002-9416(53)90082-7",
+   "type": null,
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "profile:steiner_1959": {
+   "id": "steiner_1959",
+   "area": "profile",
+   "citation": "Steiner CC (1959). Cephalometrics in clinical practice. Angle Orthod 29(1):8-29. doi:10.1043/0003-3219(1959)029<0008:CICP>2.0.CO;2",
+   "authors": "Steiner CC",
+   "year": 1959,
+   "title": "Cephalometrics in clinical practice",
+   "venue": "Angle Orthod 29(1):8-29",
+   "doi": "10.1043/0003-3219(1959)029<0008:CICP>2.0.CO;2",
+   "url": "https://angle-orthodontist.kglmeridian.com/view/journals/angl/29/1/article-p8.xml",
+   "type": null,
+   "accessed": null,
+   "fulltext_read": null
+  },
+  "profile:wilson_2023_black_sa": {
+   "id": "wilson_2023_black_sa",
+   "area": "profile",
+   "citation": "Wilson SP, Medapati V, Segwapa K (2023). Facial Anthropometric Norms of the Young Black South African Woman. Plast Reconstr Surg Glob Open 11:e4942. doi:10.1097/GOX.0000000000004942",
+   "authors": "Wilson SP, Medapati V, Segwapa K",
+   "year": 2023,
+   "title": "Facial Anthropometric Norms of the Young Black South African Woman",
+   "venue": "Plast Reconstr Surg Glob Open 11:e4942",
+   "doi": "10.1097/GOX.0000000000004942",
+   "url": null,
+   "type": null,
+   "accessed": null,
    "fulltext_read": null
   },
   "prokopakis2013": {
@@ -15824,7 +16663,10 @@
    "url": "https://pubmed.ncbi.nlm.nih.gov/5238879/",
    "type": "journal article",
    "accessed": "2026-12-02",
-   "fulltext_read": false
+   "fulltext_read": false,
+   "also_in": [
+    "profile"
+   ]
   },
   "ritvo2011": {
    "id": "ritvo2011",
@@ -15853,6 +16695,23 @@
    "type": "cross-sectional",
    "accessed": "2026-12-02",
    "fulltext_read": false
+  },
+  "rother_2004_grabcut": {
+   "id": "rother_2004_grabcut",
+   "area": "anatomy",
+   "citation": "(2004). \"GrabCut\": interactive foreground extraction using iterated graph cuts. doi:10.1145/1015706.1015720",
+   "authors": null,
+   "year": 2004,
+   "title": "\"GrabCut\": interactive foreground extraction using iterated graph cuts",
+   "venue": null,
+   "doi": "10.1145/1015706.1015720",
+   "url": null,
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null,
+   "also_in": [
+    "profile"
+   ]
   },
   "rufer_2005": {
    "id": "rufer_2005",
@@ -16196,12 +17055,12 @@
   "science:burke_sulikowski2010": {
    "id": "burke_sulikowski2010",
    "area": "science",
-   "citation": "Burke D, Sulikowski D (2010). A new viewpoint on the evolution of sexually dimorphic human faces. Evolutionary Psychology. https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10426831/",
+   "citation": "Burke D, Sulikowski D (2010). A new viewpoint on the evolution of sexually dimorphic human faces. Evolutionary Psychology. doi:10.1177/147470491000800404",
    "authors": "Burke D, Sulikowski D",
    "year": 2010,
    "title": "A new viewpoint on the evolution of sexually dimorphic human faces",
    "venue": "Evolutionary Psychology",
-   "doi": null,
+   "doi": "10.1177/147470491000800404",
    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10426831/",
    "type": "experiment",
    "accessed": "2026-12-02",
@@ -16910,11 +17769,11 @@
   "science:kleisner2023": {
    "id": "kleisner2023",
    "area": "science",
-   "citation": "Kleisner K, Tureček P, Saribay SA, Pavlovič O, Leongómez JD, Roberts SC, Havlíček J, Varella Valentová J, Apostol S, Akoko RM, Varella MAC (2023). Distinctiveness and femininity, rather than symmetry and masculinity, affect facial attractiveness across the world. Evolution and Human Behavior (online 2023). doi:10.1016/j.evolhumbehav.2023.10.001",
+   "citation": "Kleisner K, Tureček P, Saribay SA, Pavlovič O, Leongómez JD, Roberts SC, Havlíček J, Varella Valentová J, Apostol S, Akoko RM, Varella MAC (2023). Distinctiveness and femininity, rather than symmetry and masculinity, affect facial attractiveness across the world. Evolution and Human Behavior 45(1):82-90 (issue 2024; online 2023). doi:10.1016/j.evolhumbehav.2023.10.001",
    "authors": "Kleisner K, Tureček P, Saribay SA, Pavlovič O, Leongómez JD, Roberts SC, Havlíček J, Varella Valentová J, Apostol S, Akoko RM, Varella MAC",
    "year": 2023,
    "title": "Distinctiveness and femininity, rather than symmetry and masculinity, affect facial attractiveness across the world",
-   "venue": "Evolution and Human Behavior (online 2023)",
+   "venue": "Evolution and Human Behavior 45(1):82-90 (issue 2024; online 2023)",
    "doi": "10.1016/j.evolhumbehav.2023.10.001",
    "url": "https://dspace.stir.ac.uk/bitstream/1893/35636/1/Kleisner%20et%20al%20EvolHumBehav_final%20accepted%20version.pdf",
    "type": "cross-sectional",
@@ -17106,12 +17965,12 @@
   "science:liang2018": {
    "id": "liang2018",
    "area": "science",
-   "citation": "Liang L, Lin L, Jin L, Xie D, Li M (2018). SCUT-FBP5500: a diverse benchmark dataset for multi-paradigm facial beauty prediction. ICPR 2018 (arXiv:1801.06345). https://arxiv.org/abs/1801.06345",
+   "citation": "Liang L, Lin L, Jin L, Xie D, Li M (2018). SCUT-FBP5500: a diverse benchmark dataset for multi-paradigm facial beauty prediction. ICPR 2018 (arXiv:1801.06345). doi:10.1109/ICPR.2018.8546038",
    "authors": "Liang L, Lin L, Jin L, Xie D, Li M",
    "year": 2018,
    "title": "SCUT-FBP5500: a diverse benchmark dataset for multi-paradigm facial beauty prediction",
    "venue": "ICPR 2018 (arXiv:1801.06345)",
-   "doi": null,
+   "doi": "10.1109/ICPR.2018.8546038",
    "url": "https://arxiv.org/abs/1801.06345",
    "type": "cross-sectional",
    "accessed": "2026-12-02",
@@ -18153,6 +19012,34 @@
    "accessed": "2026-12-02",
    "fulltext_read": false
   },
+  "sforza2009": {
+   "id": "sforza2009",
+   "area": "anatomy",
+   "citation": "(2009). Sforza C, et al. Soft-tissue facial characteristics of attractive Italian women as compared to normal women. Angle Orthod 2009;79(1):17-23. doi:10.2319/122707-605.1",
+   "authors": null,
+   "year": 2009,
+   "title": "Sforza C, et al. Soft-tissue facial characteristics of attractive Italian women as compared to normal women. Angle Orthod 2009;79(1):17-23",
+   "venue": null,
+   "doi": "10.2319/122707-605.1",
+   "url": null,
+   "type": "journal article",
+   "accessed": "2026-12-02",
+   "fulltext_read": false
+  },
+  "sforza2015": {
+   "id": "sforza2015",
+   "area": "anatomy",
+   "citation": "(2015). Sforza C, Dolci C, Grandi G, Tartaglia GM, Laino A, Ferrario VF. Comparison of soft-tissue orbital morphometry in attractive and normal Italian subjects. Angle Orthod 2015;85:127-133. doi:10.2319/012814-75.1",
+   "authors": null,
+   "year": 2015,
+   "title": "Sforza C, Dolci C, Grandi G, Tartaglia GM, Laino A, Ferrario VF. Comparison of soft-tissue orbital morphometry in attractive and normal Italian subjects. Angle Orthod 2015;85:127-133",
+   "venue": null,
+   "doi": "10.2319/012814-75.1",
+   "url": null,
+   "type": "journal article",
+   "accessed": "2026-12-02",
+   "fulltext_read": false
+  },
   "shih_2019": {
    "id": "shih_2019",
    "area": "photography",
@@ -18236,6 +19123,40 @@
    "type": "journal article",
    "accessed": "2026-12-02",
    "fulltext_read": true
+  },
+  "steiner_1953": {
+   "id": "steiner_1953",
+   "area": "anatomy",
+   "citation": "(1953). Cephalometrics for you and me. doi:10.1016/0002-9416(53)90082-7",
+   "authors": null,
+   "year": 1953,
+   "title": "Cephalometrics for you and me",
+   "venue": null,
+   "doi": "10.1016/0002-9416(53)90082-7",
+   "url": "https://doi.org/10.1016/0002-9416(53)90082-7",
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null,
+   "also_in": [
+    "profile"
+   ]
+  },
+  "steiner_1959": {
+   "id": "steiner_1959",
+   "area": "anatomy",
+   "citation": "(1959). Cephalometrics in clinical practice. doi:10.1043/0003-3219(1959)029<0008:CICP>2.0.CO;2",
+   "authors": null,
+   "year": 1959,
+   "title": "Cephalometrics in clinical practice",
+   "venue": null,
+   "doi": "10.1043/0003-3219(1959)029<0008:CICP>2.0.CO;2",
+   "url": "https://angle-orthodontist.kglmeridian.com/view/journals/angl/29/1/article-p8.xml",
+   "type": "cross-reference",
+   "accessed": null,
+   "fulltext_read": null,
+   "also_in": [
+    "profile"
+   ]
   },
   "stephen2009ijp": {
    "id": "stephen2009ijp",
@@ -18905,7 +19826,10 @@
    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10146544/",
    "type": "journal article",
    "accessed": "2026-12-02",
-   "fulltext_read": true
+   "fulltext_read": true,
+   "also_in": [
+    "profile"
+   ]
   },
   "witkower2022": {
    "id": "witkower2022",
@@ -19544,6 +20468,54 @@
    "doi": null,
    "url": null
   },
+  "registry/measurements.yaml#cervicomental_angle": {
+   "id": "registry/measurements.yaml#cervicomental_angle",
+   "area": "project",
+   "type": "internal",
+   "citation": "Aesthetica project registry: registry/measurements.yaml#cervicomental_angle",
+   "doi": null,
+   "url": null
+  },
+  "registry/measurements.yaml#e_line_lower_lip_mm": {
+   "id": "registry/measurements.yaml#e_line_lower_lip_mm",
+   "area": "project",
+   "type": "internal",
+   "citation": "Aesthetica project registry: registry/measurements.yaml#e_line_lower_lip_mm",
+   "doi": null,
+   "url": null
+  },
+  "registry/measurements.yaml#e_line_upper_lip_mm": {
+   "id": "registry/measurements.yaml#e_line_upper_lip_mm",
+   "area": "project",
+   "type": "internal",
+   "citation": "Aesthetica project registry: registry/measurements.yaml#e_line_upper_lip_mm",
+   "doi": null,
+   "url": null
+  },
+  "registry/measurements.yaml#facial_convexity_angle_deg": {
+   "id": "registry/measurements.yaml#facial_convexity_angle_deg",
+   "area": "project",
+   "type": "internal",
+   "citation": "Aesthetica project registry: registry/measurements.yaml#facial_convexity_angle_deg",
+   "doi": null,
+   "url": null
+  },
+  "registry/measurements.yaml#nasal_tip_projection_ratio": {
+   "id": "registry/measurements.yaml#nasal_tip_projection_ratio",
+   "area": "project",
+   "type": "internal",
+   "citation": "Aesthetica project registry: registry/measurements.yaml#nasal_tip_projection_ratio",
+   "doi": null,
+   "url": null
+  },
+  "registry/measurements.yaml#nasomental_angle_deg": {
+   "id": "registry/measurements.yaml#nasomental_angle_deg",
+   "area": "project",
+   "type": "internal",
+   "citation": "Aesthetica project registry: registry/measurements.yaml#nasomental_angle_deg",
+   "doi": null,
+   "url": null
+  },
   "research/community/notes/01_truerateme_guides.md": {
    "id": "research/community/notes/01_truerateme_guides.md",
    "area": "project",
@@ -19560,11 +20532,59 @@
    "doi": null,
    "url": null
   },
+  "research/reviews/proposed_measurement_evidence_grades.yaml": {
+   "id": "research/reviews/proposed_measurement_evidence_grades.yaml",
+   "area": "project",
+   "type": "internal",
+   "citation": "Aesthetica project document: research/reviews/proposed_measurement_evidence_grades.yaml",
+   "doi": null,
+   "url": null
+  },
   "research/science/_notes.md": {
    "id": "research/science/_notes.md",
    "area": "project",
    "type": "internal",
    "citation": "Aesthetica project document: research/science/_notes.md",
+   "doi": null,
+   "url": null
+  },
+  "research/science/evidence.yaml#ADI-01": {
+   "id": "research/science/evidence.yaml#ADI-01",
+   "area": "project",
+   "type": "internal",
+   "citation": "Aesthetica project document: research/science/evidence.yaml#ADI-01",
+   "doi": null,
+   "url": null
+  },
+  "research/science/evidence.yaml#CHIN-01": {
+   "id": "research/science/evidence.yaml#CHIN-01",
+   "area": "project",
+   "type": "internal",
+   "citation": "Aesthetica project document: research/science/evidence.yaml#CHIN-01",
+   "doi": null,
+   "url": null
+  },
+  "research/science/evidence.yaml#NOSE-01": {
+   "id": "research/science/evidence.yaml#NOSE-01",
+   "area": "project",
+   "type": "internal",
+   "citation": "Aesthetica project document: research/science/evidence.yaml#NOSE-01",
+   "doi": null,
+   "url": null
+  },
+  "research/science/evidence.yaml#PROF-01": {
+   "id": "research/science/evidence.yaml#PROF-01",
+   "area": "project",
+   "type": "internal",
+   "citation": "Aesthetica project document: research/science/evidence.yaml#PROF-01",
+   "doi": null,
+   "url": null
+  },
+  "research/science/evidence.yaml#PROF-02": {
+   "id": "research/science/evidence.yaml#PROF-02",
+   "area": "project",
+   "type": "internal",
+   "citation": "Aesthetica project document: research/science/evidence.yaml#PROF-02",
    "doi": null,
    "url": null
   }

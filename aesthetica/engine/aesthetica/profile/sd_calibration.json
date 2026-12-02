@@ -1,0 +1,36 @@
+{
+ "inflation": {
+  "_default": 1.0,
+  "cervicomental_angle": 1.859,
+  "chin_height_proportion": 2.246,
+  "e_line_lower_lip_ratio": 1.374,
+  "e_line_upper_lip_ratio": 1.0,
+  "facial_convexity_angle_deg": 4.192,
+  "forehead_inclination_deg": 1.0,
+  "lower_face_proportion": 1.327,
+  "lower_face_throat_angle_deg": 2.542,
+  "lower_third_lip_chin_ratio": 1.585,
+  "lower_vertical_height_depth_ratio": 3.413,
+  "mentolabial_angle_deg": 1.0,
+  "nasal_dorsum_convexity_ratio": 2.698,
+  "nasal_height_proportion": 1.256,
+  "nasal_tip_projection_sn_ratio": 1.0,
+  "nasofacial_angle_deg": 1.0,
+  "nasofrontal_angle_deg": 3.241,
+  "nasolabial_angle_deg": 1.162,
+  "nasomental_angle_deg": 1.385,
+  "s_line_lower_lip_ratio": 1.58,
+  "s_line_upper_lip_ratio": 1.228,
+  "thirds_mid_to_lower_ratio": 1.395,
+  "total_facial_convexity_angle_deg": 4.614
+ },
+ "inflation_note": "RMS(err/sd) on nominal-like development renders of ('base', 'id01') (eval tag 'sdcal'), clipped to [1, 6]; coverage reported on id02, id03",
+ "ear_yaw": {
+  "ratio_ref": 2.3608,
+  "ratio_ref_sd": 0.2885,
+  "n": 98,
+  "source": "London neutral profiles (assumed ~lateral); median and 1.4826*MAD",
+  "p05": 1.9036042548521426,
+  "p95": 2.970611140366539
+ }
+}

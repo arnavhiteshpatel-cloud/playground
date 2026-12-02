@@ -110,12 +110,20 @@ def _crop_pass(rgb: np.ndarray, box, work_scale: float, with_hair: bool = True) 
 
 
 def locate_head(rgb: np.ndarray, face=None) -> dict:
-    H, W = rgb.shape[:2]
-    if face is not None and getattr(face, "bbox", None) is not None:
-        x0, y0, x1, y1 = [float(v) for v in face.bbox]
-        fh = max(y1 - y0, x1 - x0)
-        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-        return {"cx": cx, "cy": cy, "face_h": fh * 1.15, "source": "face_observation", "global": None}
+    """Head ROI from the global segmentation; a MediaPipe face box is only a fallback (MediaPipe fits on profile
+    photos are often spurious)."""
+    try:
+        return _locate_head_seg(rgb)
+    except SilhouetteError:
+        if face is not None and getattr(face, "bbox", None) is not None:
+            x0, y0, x1, y1 = [float(v) for v in face.bbox]
+            fh = max(y1 - y0, x1 - x0)
+            return {"cx": (x0 + x1) / 2, "cy": (y0 + y1) / 2, "face_h": fh * 1.15, "source": "face_observation",
+                    "global": None}
+        raise
+
+
+def _locate_head_seg(rgb: np.ndarray) -> dict:
     g = global_pass(rgb)
     P = g["P"]; sc = g["scale"]
     face = P[..., 3]
@@ -248,6 +256,21 @@ def extract(rgb: np.ndarray, face=None, tta_jitter: Optional[dict] = None, refin
     ws = min(1.0, SEG_MAX_SIDE / long_side)
     cp = _crop_pass(rgb, (x0, y0, x1, y1), ws, with_hair=with_hair)
     P = cp["P"]
+    g = head.get("global")
+    if g is not None:
+        # fuse with the global pass: per pixel keep the pass that is more confident it sees a person. The crop pass
+        # alone occasionally drops thin protrusions (a whole nasal tip at 0.2-0.5 P(person) on a down-scaled render
+        # where the crop was clipped by the image border); spurious background blobs of the global pass are removed
+        # by the connected-component selection below.
+        gh_, gw_ = P.shape[:2]
+        uu, vv = np.meshgrid(np.arange(gw_, dtype=np.float32), np.arange(gh_, dtype=np.float32))
+        sc_g = g["scale"]
+        mx = ((x0 + (uu + 0.5) / ws) * sc_g - 0.5).astype(np.float32)
+        my = ((y0 + (vv + 0.5) / ws) * sc_g - 0.5).astype(np.float32)
+        Pg = np.stack([cv2.remap(np.ascontiguousarray(g["P"][..., c]), mx, my, cv2.INTER_LINEAR,
+                                 borderMode=cv2.BORDER_REPLICATE) for c in range(P.shape[2])], axis=-1)
+        use_g = (1.0 - Pg[..., 0]) > (1.0 - P[..., 0]) + 0.15
+        P = np.where(use_g[..., None], Pg, P)
     person = 1.0 - P[..., 0]
     hair = np.maximum(P[..., 1], cp.get("hair_model", P[..., 1]))
     face_p = P[..., 3]; body = P[..., 2]; clothes = P[..., 4]; other = P[..., 5]

@@ -24,10 +24,20 @@ in git-ignored `data/`; only aggregate statistics and fitted parameters are comm
 * **Predictability ceiling.** A single new rater agrees with the panel average at r = 0.52–0.61 (leave-one-rater-
   out, four panels). The panel averages themselves are reliable (split-half 0.99+), so a model *could* in principle
   match the panel average far better than it can match any one person.
-* **Selected method** (see §6): see §5–§6 for the candidate table and the selection rule.
-* **Uncertainty** is reported as separate components — model (held-out residual), measurement (Monte Carlo over
-  landmark noise + embedding jitter), photo conditions, missing components — plus, never mixed in, the spread of
-  individual raters' opinions.
+* **Selected method (§6).** With image features: a SigLIP-B/16 image-embedding ridge (held-out r = 0.65 [0.56, 0.72]
+  with the panel mean; female 0.74, male 0.55; MAE 0.60 points; cross-panel transfer r = 0.55 / 0.63; 80 % interval
+  coverage 0.80), with interpretable families (typicality, female sex-typicality, female skin evenness) reported as
+  explanatory components. Without image features: a 3-term (female) / 1-term (male) landmark model (r = 0.41 female;
+  0.25 male → male scores withheld). Community-ideal ratio scoring (r = 0.19) and literature-weighted priors
+  (0.26–0.33) were rejected; adiposity, symmetry and canthal tilt are descriptive only (D-015).
+* **Honest size of the signal.** Against individual raters the selected model reaches r ≈ 0.27–0.44, i.e. 53–78 % of
+  what a perfect panel-mean predictor achieves; the most likely tier is right for ~45 % of held-out faces, and the
+  displayed plausible range contains the panel's tier for ~95 %.
+* **Uncertainty** is reported as separate components — model (held-out residual), photo domain (measured cross-panel
+  level shift: studio reference vs other photos), measurement (photo-processing jitter / landmark Monte Carlo), photo
+  conditions, missing components — plus, never mixed in, the spread of individual raters' opinions.
+* **Fairness.** No detectable residual bias of the selected model by panel, sex, age band, ethnicity label or skin
+  colour; inconclusive for groups with ≤ 13 faces. The geometry-only model over-estimates faces aged 35+.
 * **Tiers.** Aesthetica's own convention (D-012): integer-rounding bins of the 5 + z scale with neutral labels and
   community labels alongside; displayed range capped at ±2 SD (top/bottom ~2 %) because ~100 faces per sex cannot
   resolve more; tier probabilities always shown, with the most likely tier and the plausible range (D-011).
@@ -71,9 +81,9 @@ comparing ratings across differently-rated face sexes. The app may let the user 
 
 ## 2. Data and feature extraction (Task 1)
 
-* Images: London neutral-front (102), smiling-front (102), four 3/4 views (408) and 3DSK neutral-front (100) —
-  712 images; profiles (204) were not processed (no frontal-equivalent information; the score is defined only for
-  frontal-equivalent photos).
+* Images: London neutral-front (102), smiling-front (102), neutral 3/4 left/right (204) and 3DSK neutral-front
+  (100) — 508 images used (plus 93 smiling 3/4 views extracted but unused, §5.0); profiles were not processed (the
+  score is defined only for frontal-equivalent photos).
 * Extraction (`research/methodology/extract_features.py`): the engine's own per-input stages, exactly as
   `pipeline._analyze_input` runs them (load → detect with TTA 8 → camera pose + normalisation → segmentation →
   quality → registry measurements), plus skin statistics (`aesthetics/skin.py`). Cached per image in
@@ -134,7 +144,7 @@ individual raters typically place it between ≈ 4.1 and ≈ 5.9. This band does
 | (c) `c_interp_*` | Within-sex ridge over ALL interpretable components (typicality, sex-typicality, 4 adiposity proxies, 4 skin terms, asymmetry, 7 feature-proportion ratios; linear; + squared terms; without skin; + 12 face-space PCs); `c_facespace_pcs`: ridge on 12 Procrustes shape PCs only. Run before D-015; kept as evidence of how much the now-excluded families add | ridge, α by leave-one-out GCV inside each training fold |
 | (c′) `c_elig_*` | D-015-eligible interpretable model: female — typicality, sex-typicality + its square (saturation); male — typicality only; optional skin-evenness family (4 terms, both sexes); 2D or 3D alignment | ridge per sex, α by LOO GCV |
 | (d) `d_*` | Image-embedding ceiling models: ridge on DINOv2-small or SigLIP-B/16 embeddings (loose/tight crop), within sex or pooled across sexes with a sex indicator (target always within-sex z) | ridge, α by LOO GCV |
-| (e) `e_hybrid_elig_dinov2` | Stacking of (d) DINOv2 pooled loose and (c′) with skin, weights fitted on inner-fold (3-fold) out-of-fold predictions | ridges + 3 stacking weights |
+| (e) `e_hybrid_elig_siglip` | Stacking of (d) SigLIP pooled loose and (c′) with skin, weights fitted on inner-fold (3-fold) out-of-fold predictions | ridges + 3 stacking weights |
 
 ### 4.2 Protocol
 * Unit = face; one neutral-front photo per face; 200 faces (98 F, 102 M). Subject-grouped, stratified
@@ -152,7 +162,169 @@ individual raters typically place it between ≈ 4.1 and ≈ 5.9. This band does
   choose the simplest model whose pooled held-out r is within the CI of the best model **and** whose cross-panel
   transfer does not collapse; interactions require a Bonferroni-adjusted CI.
 
-<!-- RESULTS_PLACEHOLDER -->
+## 5. Results
+
+### 5.0 Extraction
+All 609 processed images were analysable (no detection failure; `data/derived/features/failures.jsonl` empty):
+London neutral-front 102, smiling-front 102, neutral 3/4-left 102, neutral 3/4-right 102, 3DSK 100 (+ 93 London
+smiling 3/4 views extracted before the run was stopped to free CPU; unused). Reference neutral photos were classified
+neutral by the quality module in 93–94 % (the rest mild brow-raise / frown / lips-pursed / smile), which is why those
+mild states remain scoreable (§7.1). The quality module flags `camera.close_distance` on most reference photos (its
+iris-based distance is biased low, engine README); this adds a small condition term even on studio photos.
+
+### 5.1 Candidate comparison (held-out; target = within-panel z; MAE in score10 points)
+Repeated subject-grouped 10-fold CV (5 repeats; hybrids 2), N = 200 faces. 80 % coverage uses the out-of-fold
+residual SD of the other folds (model term only). Transfer = trained on one panel, tested on the other.
+
+| Candidate | pooled r [95 % CI] | ρ | MAE | calib. slope | 80 % cov. | female r [CI] | male r [CI] | London→3DSK r | 3DSK→London r |
+|---|---|---|---|---|---|---|---|---|---|
+| `a_community_ideals` | 0.19 [0.07, 0.31] | 0.16 | 0.79 | 0.73 | 0.80 | -0.03 [-0.18, 0.14] | 0.31 [0.13, 0.46] | 0.32 | 0.19 |
+| `b_prior_geometry_only` | 0.26 [0.13, 0.38] | 0.21 | 0.78 | 0.85 | 0.80 | 0.29 [0.09, 0.46] | 0.23 [0.07, 0.38] | 0.06 | 0.34 |
+| `b_prior_with_skin` | 0.30 [0.17, 0.42] | 0.25 | 0.78 | 0.88 | 0.80 | 0.40 [0.21, 0.54] | 0.18 [0.02, 0.33] | 0.10 | 0.36 |
+| `b_prior_3d_alignment` | 0.33 [0.19, 0.45] | 0.24 | 0.77 | 0.89 | 0.80 | 0.40 [0.20, 0.55] | 0.23 [0.05, 0.40] | 0.25 | 0.37 |
+| `c_interp_linear` | 0.29 [0.16, 0.41] | 0.24 | 0.78 | 0.84 | 0.81 | 0.43 [0.27, 0.57] | 0.05 [-0.11, 0.22] | 0.17 | 0.31 |
+| `c_interp_quadratic` | 0.36 [0.24, 0.47] | 0.29 | 0.76 | 0.93 | 0.79 | 0.43 [0.25, 0.57] | 0.28 [0.10, 0.43] | 0.22 | 0.28 |
+| `c_interp_no_skin` | 0.26 [0.12, 0.40] | 0.24 | 0.77 | 0.78 | 0.79 | 0.35 [0.15, 0.51] | 0.15 [-0.03, 0.32] | 0.18 | 0.33 |
+| `c_facespace_pcs` | 0.22 [0.08, 0.35] | 0.18 | 0.78 | 0.72 | 0.77 | 0.34 [0.16, 0.51] | -0.09 [-0.27, 0.11] | 0.07 | 0.02 |
+| `c_elig_geometry` | 0.28 [0.13, 0.41] | 0.25 | 0.77 | 0.95 | 0.81 | 0.36 [0.16, 0.53] | 0.18 [0.01, 0.34] | 0.17 | 0.30 |
+| `c_elig_geometry_3d` | 0.34 [0.19, 0.46] | 0.25 | 0.76 | 0.93 | 0.82 | 0.41 [0.20, 0.56] | 0.25 [0.06, 0.42] | 0.26 | 0.32 |
+| `c_elig_with_skin` | 0.33 [0.20, 0.44] | 0.20 | 0.77 | 0.90 | 0.81 | 0.49 [0.35, 0.61] | -0.13 [-0.31, 0.06] | 0.26 | 0.31 |
+| `d_dinov2_loose_within_sex` | 0.50 [0.38, 0.60] | 0.49 | 0.68 | 1.00 | 0.80 | 0.60 [0.47, 0.71] | 0.37 [0.18, 0.54] | 0.29 | 0.17 |
+| `d_dinov2_loose_pooled` | 0.56 [0.46, 0.64] | 0.55 | 0.65 | 0.98 | 0.81 | 0.63 [0.51, 0.73] | 0.47 [0.32, 0.61] | 0.50 | 0.34 |
+| `d_dinov2_tight_pooled` | 0.50 [0.38, 0.60] | 0.47 | 0.69 | 0.97 | 0.81 | 0.63 [0.50, 0.73] | 0.34 [0.16, 0.51] | 0.41 | 0.26 |
+| `d_siglip_loose_pooled` | 0.65 [0.56, 0.72] | 0.64 | 0.60 | 0.98 | 0.80 | 0.74 [0.65, 0.81] | 0.55 [0.40, 0.67] | 0.55 | 0.63 |
+| `d_siglip_tight_pooled` | 0.63 [0.54, 0.71] | 0.61 | 0.61 | 1.08 | 0.82 | 0.75 [0.66, 0.82] | 0.51 [0.36, 0.64] | 0.57 | 0.57 |
+| `e_hybrid_elig_siglip` | 0.64 [0.56, 0.71] | 0.63 | 0.60 | 0.95 | 0.79 | 0.74 [0.65, 0.81] | 0.54 [0.39, 0.67] | 0.57 | 0.62 |
+
+Reading the table:
+* **Geometry is weak.** The best landmark-only models reach r ≈ 0.33–0.36 pooled (female ≈ 0.4, male ≈ 0.25), and
+  transfer across panels is 0.06–0.37. The D-015-eligible geometry model (`c_elig_geometry_3d`, 3 terms for women, 1
+  for men) is as good as the 19-term models: the excluded families (adiposity, symmetry, feature proportions) add no
+  reliable held-out accuracy. The community-ideal score (a) is the worst (pooled 0.19; female −0.03).
+* **Literature-weighted priors (b)** work about as well as fitted geometry (0.26–0.33) — the direction of the
+  literature is right, but D-015 forbids using its effect sizes as weights.
+* **3D alignment** (MediaPipe x,y,z Procrustes) beats 2D image alignment in every geometry pair (CV and transfer),
+  presumably by removing residual head rotation.
+* **Image embeddings** are far stronger: SigLIP-B/16 loose crop r = 0.65 [0.56, 0.72] (female 0.74, male 0.55),
+  calibration slope 0.98, and — decisive — it transfers across panels (0.55 / 0.63) where DINOv2 does not (0.50 /
+  0.34). The loose crop (with hair) beats the tight crop for DINOv2 and equals it for SigLIP.
+* **The hybrid** (SigLIP + eligible interpretable components incl. skin) is indistinguishable from SigLIP alone
+  (0.64 vs 0.65).
+
+Per panel (SigLIP, pooled CV): London r = 0.63 [0.50, 0.73], 3DSK 0.68 [0.56, 0.78]. **Cross-panel level shift:**
+a single-panel model scores the *other* panel's photos lower in both directions (SigLIP mean bias −0.57 London→3DSK
+and −0.96 3DSK→London; geometry −0.08 / −0.35; slopes 0.98 / 0.73). Real face differences would have opposite signs,
+so this is a photo-domain effect; ranking transfers, level does not. Because every user photo is outside the studio
+domain, the RMS of these biases enters the interval as `photo_domain` (0.79 appearance, 0.25 geometry).
+
+**Against individual raters** (`results/individual_agreement.json`): SigLIP out-of-fold predictions correlate with
+single raters at mean r = 0.44 / 0.42 (London / 3DSK female) and 0.27 / 0.31 (male), i.e. 72–78 % (female) and
+53–58 % (male) of the ceiling set by a perfect panel-mean predictor (0.61 / 0.54 / 0.52 / 0.53); geometry reaches
+25–50 % of that ceiling.
+
+### 5.2 Literature priors checked on our data (`univariate.py`)
+Pearson r with the panel z, features centred within panel, leave-one-out reference shapes; bootstrap CI; Holm
+correction over 33 features within sex. Negative r for typicality / sex-typicality = closer to the average /
+more feminine is rated higher.
+
+| Feature (centred within panel) | female r [95 % CI] (Holm p) | male r [95 % CI] (Holm p) |
+|---|---|---|
+| typ | -0.33 [-0.50, -0.13] (0.024) | -0.24 [-0.39, -0.06] (0.488) |
+| dimorph | -0.42 [-0.59, -0.20] (0.001) | -0.02 [-0.21, 0.16] (1.000) |
+| adi:whr | -0.28 [-0.46, -0.06] (0.112) | -0.17 [-0.34, 0.01] (1.000) |
+| adi:cjwr | 0.37 [0.17, 0.55] (0.005) | -0.13 [-0.31, 0.07] (1.000) |
+| adi:lfw | -0.37 [-0.56, -0.12] (0.005) | 0.05 [-0.13, 0.24] (1.000) |
+| m:fwhr | -0.26 [-0.48, -0.00] (0.441) | -0.28 [-0.45, -0.06] (0.438) |
+| m:facial_asymmetry_index | 0.01 [-0.21, 0.25] (1.000) | -0.20 [-0.41, 0.04] (1.000) |
+| skin:L_mid_sd | -0.38 [-0.52, -0.21] (0.004) | -0.01 [-0.20, 0.18] (1.000) |
+| skin:a_mid_sd | -0.45 [-0.58, -0.32] (0.000) | -0.20 [-0.35, 0.02] (1.000) |
+| skin:a_coarse_sd | -0.32 [-0.47, -0.16] (0.036) | -0.03 [-0.23, 0.16] (1.000) |
+| skin:L_fine_sd | -0.31 [-0.47, -0.16] (0.039) | -0.06 [-0.22, 0.12] (1.000) |
+| m:canthal_tilt_deg | 0.34 [0.16, 0.50] (0.016) | -0.05 [-0.25, 0.16] (1.000) |
+| m:eye_to_face_width_ratio | 0.25 [0.02, 0.43] (0.476) | 0.33 [0.13, 0.52] (0.104) |
+| m:lip_fullness_ratio | 0.10 [-0.09, 0.31] (1.000) | 0.07 [-0.14, 0.27] (1.000) |
+| m:facial_index | -0.04 [-0.27, 0.18] (1.000) | 0.31 [0.10, 0.48] (0.181) |
+| age | -0.31 [-0.46, -0.12] (0.044) | -0.26 [-0.41, -0.07] (0.287) |
+
+The literature's direction replicates for typicality (both sexes), female femininity, female skin evenness, and
+the female adiposity proxies; male sex-typicality and symmetry are null (as Team 2 and review_science expect).
+Only female typicality, sex-typicality and skin terms survive Holm correction; male typicality is "weak" (CI excludes
+0, Holm does not) — these labels are stored as `family_support` and gate strengths/weaker points. Effect sizes are
+modest (|r| ≈ 0.25–0.45) and consistent with review_science F3 (measured traits give smaller effects than rated ones).
+
+### 5.3 Interactions (`interactions.py`)
+Eight pre-specified products (typicality × sex-typicality, × lower-face width, × skin, × asymmetry; sex-typicality ×
+lower-face width, × skin; lower-face width × skin; lip fullness × lower-face proportion as a lower-lip × chin proxy)
+were added one at a time to the full interpretable ridge; paired repeated CV, Bonferroni-adjusted (16 tests)
+bootstrap CI of the MSE gain. One passed: sex-typicality × lower-face width for male faces (3 % MSE gain, adjusted CI
+0.0008–0.059; more male-typical shape went with lower ratings only when the lower face was fuller, r = −0.34 vs
+0.08). It involves an adiposity proxy, so D-015 excludes it. **No interaction is in the shipped model**, and
+`assessment.interactions` is empty by design; literature interactions are not asserted for individual users.
+
+### 5.4 Cross-panel validity check (panel linking, review F-02)
+See the transfer columns of §5.1: the selected appearance model ranks the other panel's faces at r = 0.55 [0.40,
+0.69] (London→3DSK) and 0.63 [0.50, 0.73] (3DSK→London), supporting that the two within-panel scales measure a
+shared construct; their levels do not transfer (above), which is why percentiles are reported per panel and a
+photo-domain term is added. This is a validity check, not a linking study.
+
+### 5.5 Same-person stability (London; models trained on neutral-front photos of other people)
+| Model | photo | r(same person, vs neutral-front prediction) | mean shift | RMS shift | r with panel z |
+|---|---|---|---|---|---|
+| `c_elig_geometry_3d` | sf | 0.78 | -0.44 | 0.58 | 0.30 (neutral front: 0.31) |
+| `c_elig_geometry_3d` | nl3 | 0.72 | -0.76 | 0.81 | 0.27 (neutral front: 0.31) |
+| `c_elig_geometry_3d` | nr3 | 0.75 | -0.80 | 0.85 | 0.20 (neutral front: 0.31) |
+| `d_siglip_loose_pooled` | sf | 0.88 | +0.10 | 0.39 | 0.59 (neutral front: 0.60) |
+| `d_siglip_loose_pooled` | nl3 | 0.75 | +0.19 | 0.59 | 0.57 (neutral front: 0.60) |
+| `d_siglip_loose_pooled` | nr3 | 0.72 | +0.15 | 0.62 | 0.55 (neutral front: 0.60) |
+| `e_hybrid_elig_siglip` | sf | 0.89 | +0.07 | 0.37 | 0.60 (neutral front: 0.60) |
+| `e_hybrid_elig_siglip` | nl3 | 0.65 | -0.22 | 0.73 | 0.51 (neutral front: 0.60) |
+| `e_hybrid_elig_siglip` | nr3 | 0.59 | -0.40 | 0.88 | 0.47 (neutral front: 0.60) |
+
+Smiling photos move the SigLIP estimate little (r = 0.88 with the neutral-photo estimate, mean +0.10, RMS 0.39) and
+the geometry estimate more (RMS 0.58, mean −0.44); these RMS values are the `smiling` condition terms. At ~36–45°
+yaw the geometry estimate collapses toward a constant shift (−0.8) and the hybrid degrades (RMS 0.73–0.88) while
+SigLIP alone stays closer (RMS 0.59–0.62) — the reason for the frontal-equivalent gate (≤ 20°) and one reason for
+choosing SigLIP alone over the hybrid.
+
+### 5.6 Measurement / photo-processing uncertainty (`photo_jitter.py`)
+60 reference photos × 6 perturbed copies (gamma, gain, white balance, 0.45–1× downscale, ±4° rotation, ±4 % shift,
+blur 0–1.5 px, JPEG 55–95; landmarks re-detected). SigLIP prediction: within-photo SD 0.13 (p90 0.18), **mean shift
+−0.20** versus the original (blurred copies −0.24, unblurred −0.15) — degraded copies are scored lower; RMS deviation
+0.30 is used as the appearance-mode measurement SD. Geometry components moved by 2–8 % of their between-face SD.
+
+### 5.7 Tier behaviour on held-out faces (`tier_eval.py`)
+SigLIP, studio photos (model + measurement terms only): the most likely tier equals the panel's actual tier for 49 %
+of female and 41 % of male faces (always answering "Average" would give 36 % / 33 %); the actual tier lies in the
+displayed plausible range for 95 % / 93 %; 80 % intervals cover 85 % / 83 %; displays are "boundary" for 52 % of
+female faces and "most likely + range" otherwise. With the shipped photo-domain term (for phone photos) intervals widen
+to 2.8 (F) / 3.0 (M) points, coverage on studio photos becomes 96 % (conservative by construction) and almost every
+display is "most likely + range" spanning ~4 tiers. Geometry mode: most-likely-tier accuracy 36 % / 35 %, no better
+than always answering "Average".
+
+## 6. Selection and rejected alternatives
+
+Pre-declared rule (§4.2): simplest model whose pooled held-out r lies within the CI of the best and whose
+cross-panel transfer does not collapse; post-hoc tie-breaker (documented as such): same-person stability.
+
+**Selected:**
+* **Appearance mode — SigLIP-B/16 ridge** (`d_siglip_loose_pooled`): best r (0.65 [0.56, 0.72]), best transfer
+  (0.55 / 0.63), calibration slope 0.98, held-out MAE 0.60 [0.54, 0.67] points, no detectable group bias (§8);
+  residual SD 0.67 (F) / 0.83 (M). Interpretable families are computed as explanatory components only.
+* **Geometry mode — D-015-eligible 3D-aligned ridge** (`c_elig_geometry_3d`) for when no image features are
+  available: female r = 0.41 [0.20, 0.56] (passes the validity gate at its boundary), male r = 0.25 [0.06, 0.42]
+  (fails → male geometry-only scores are withheld); residual SD 0.90 / 0.96.
+
+**Rejected:**
+| Alternative | Why |
+|---|---|
+| (a) Additive community-ideal ratios | Worst accuracy (r 0.19; female −0.03); ideals are conventions (class 4) with inconsistent definitions; the "crude average of ratios" the brief warns against. |
+| (b) Literature-weighted priors | Correct direction, weak (0.26–0.33); D-015: literature effect sizes are upper bounds from rated/manipulated traits and may not be used as weights. |
+| (c) Full interpretable ridge (19 terms incl. adiposity, symmetry, feature ratios), face-space PCs | No better than the 3-term eligible model, weaker transfer; adiposity/symmetry scoring forbidden (D-015); proxies double-count sex-typicality (review_science F10); face-space PCs transfer at ≈ 0. |
+| (d) DINOv2-small | r 0.56 and poor transfer (0.50 / 0.34) vs SigLIP 0.65 and 0.55 / 0.63. |
+| (e) SigLIP + interpretable hybrid | Same accuracy as SigLIP alone, less stable across head pose; extra parts without held-out benefit. |
+| Within-sex embedding models | Pooled-sex embedding ridge with a sex indicator is better (DINOv2 0.50 → 0.56) because it shares appearance information across 200 faces. |
+| Interaction terms | None survived the multiplicity-adjusted rule except one excluded by D-015. |
+
 
 ---
 
@@ -177,8 +349,8 @@ faces with held-out validation — never transcribed from the literature, D-015)
 |---|---|---|---|
 | `typicality` | F, M | landmarks (78 stable mesh points incl. the jaw contour; 2D image x,y) | full Procrustes distance × 100 to the same-sex reference mean shape (GPA of the reference faces) |
 | `sex_typicality` | F only | landmarks | projection of the Procrustes tangent coordinates on the reference male-minus-female mean axis (+ = more male-typical), linear + centred square (saturation). Male faces: descriptive only (masculinity effects are method/culture dependent; null in our data, r = −0.02) |
-| `skin_evenness` | F, M (hybrid mode only) | `aesthetic_features.skin` | band-pass SD of L*, a*, b* on cheek / forehead / chin patches after illumination removal (`aesthetics/skin.py`); mean skin colour (tone) is stripped before it reaches the model |
-| `holistic_appearance` | F, M (hybrid mode only) | `aesthetic_features.embedding` | DINOv2-small embedding of the aligned loose crop → ridge |
+| `skin_evenness` | F only (explanatory, appearance mode only; no support for male faces, r ≈ 0) | `aesthetic_features.skin` | band-pass SD of L*, a*, b* on cheek / forehead / chin patches after illumination removal (`aesthetics/skin.py`); mean skin colour (tone) is stripped before it reaches the model |
+| `holistic_appearance` | F, M (appearance mode; carries the whole score there) | `aesthetic_features.embedding` | SigLIP-B/16 vision embedding (pooled output, 768-d) of the aligned loose crop, flip-averaged → ridge (one model for both sexes with a sex indicator; target within-sex z) |
 
 **Descriptive only** (reported in `regions` as positions among the reference faces, never scored, never a weakness
 driver or recommendation trigger): facial adiposity proxies (fWHR, facial index, bigonial/bizygomatic, the
@@ -194,22 +366,30 @@ No absolute (mm) measurement is used anywhere (D-013). Each component is standar
 faces' within-sex mean and SD (params file).
 
 ### 7.3 Model modes
-* **hybrid** (when `inputs_summary[i].aesthetic_features.embedding` is present): `z = w_app · appearance_ridge +
-  w_int · interpretable_ridge + c` with stacking weights fitted on out-of-fold predictions;
-* **geometry** (no image features available): the within-sex interpretable ridge without skin terms.
-Each mode carries its own held-out residual SD and its own validity gate per sex (§7.5).
-Multiple eligible photos: mean of the per-photo estimates; their spread is added to the measurement term.
+* **appearance** (when `inputs_summary[i].aesthetic_features.embedding` from the matching image model is present):
+  `ẑ = appearance ridge(SigLIP embedding)`. The interpretable families are computed alongside from a separately
+  fitted within-sex explanatory ridge (3D-aligned typicality; female sex-typicality + square; female skin
+  evenness) and reported as *explanatory* components (weight 0 in the score). A stacked hybrid that let them
+  enter the score gave no held-out gain and was less stable across head pose (§5.1, §5.5), so they explain rather
+  than compute the score.
+* **geometry** (no image features available): the within-sex D-015-eligible geometry ridge with 3D (MediaPipe
+  x,y,z) Procrustes alignment — female: typicality, sex-typicality, its square; male: typicality only. Here the
+  components *are* the score.
+Each mode carries its own held-out residual SD and its own validity gate per sex (§7.5). Multiple eligible photos:
+mean of the per-photo estimates; their spread is added to the measurement term.
 
 ### 7.4 Uncertainty (all in score10 points = z units)
 | Component | How it is obtained | Reported as |
 |---|---|---|
 | model | RMS of out-of-fold residuals of the selected model, per sex and mode (§5) | `uncertainty.components_sd.model` |
-| measurement | Monte Carlo (48 draws) over landmark SDs (TTA SD floored at 1 % of the inter-ocular distance because TTA scatter under-states real landmark error) and measurement SDs, propagated through the components; plus the appearance-model jitter SD (§5.6) × `w_app`; plus between-photo spread | `components_sd.measurement` |
-| photo conditions | inflation terms for smiling (from the London same-person neutral→smiling shift, §5.5), near-frontal 10–20°, close camera distance, suspected editing, occlusion, low resolution (`registry … uncertainty.inflation`) | `components_sd.photo_conditions` |
+| photo domain | every user photo is outside the studio reference domain: RMS of the cross-panel level shift of single-panel models (appearance 0.79, geometry 0.25; §5.1) — not reducible by retaking photos | `components_sd.photo_domain` |
+| measurement | appearance mode: RMS deviation of the appearance prediction across photo-processing perturbations of the same photo, 0.30 (§5.6); geometry mode: Monte Carlo (48 draws) over landmark SDs (TTA SD floored at 1 % of the inter-ocular distance because TTA scatter under-states real landmark error), propagated through the components; plus between-photo spread when several photos are used | `components_sd.measurement` |
+| photo conditions | smiling: measured RMS same-person shift neutral→smiling (appearance 0.39, geometry 0.58, §5.5); judgement terms (not validated): other non-neutral expression 0.15, near-frontal 10–20° 0.15, close camera distance 0.10, suspected editing 0.30, occlusion 0.15, low resolution 0.15 (`registry … uncertainty.inflation`) | `components_sd.photo_conditions` |
 | missing components | a missing component contributes the reference mean (z = 0, never unfavourable) and its prior variance coef² | `components_sd.missing_components` |
 | *rater subjectivity* | individual-rater band (§3), **not** added | `overall.individual_rater_range` |
 
-Total SD = √(sum of the first four variances). The 80 % interval is ±1.2816 SD. `uncertainty.dominant` and
+Total SD = √(sum of the first five variances) — e.g. appearance mode on a good frontal photo ≈ 1.1 (F) / 1.2 (M),
+geometry mode ≈ 0.95 (F). The 80 % interval is ±1.2816 SD. `uncertainty.dominant` and
 `retake_photos_would_help` (true only if measurement + conditions + missing > 50 % of the variance) drive the
 message: "retake photos" is shown only when the photo/measurement terms dominate; otherwise the text says the
 estimate cannot be narrower than ±(1.28 × model SD) even with perfect photos (D-011, review F-01).
@@ -219,7 +399,7 @@ estimate cannot be narrower than ±(1.28 × model SD) even with perfect photos (
 2. No eligible frontal-equivalent photo (§7.1).
 3. **Validity gate:** the model mode in use must have a held-out (cross-validated) correlation whose 95 % CI lower
    bound is ≥ 0.20 for the selected sex; otherwise a number would be close to noise.
-4. **Extreme uncertainty:** 80 % interval wider than 3.2 points (it would cover most of the displayable range).
+4. **Extreme uncertainty:** 80 % interval wider than 3.2 points (it would cover most of the displayable 3–7 range); in practice this withholds e.g. male appearance-mode estimates from smiling photos taken at close range.
 5. Methodology parameters missing.
 In every withheld case the output still contains components (with contributions where computable), photography
 points, descriptive measurement positions (`regions`) and limitations.
@@ -254,15 +434,21 @@ boundary label if two neighbours together ≥ 0.8; otherwise "Most likely <tier>
 to <tier>" (the tiers touched by the 80 % interval). There is no blanket "indeterminate" label.
 
 ### 7.8 Strengths, weaker points, interactions, sensitivity, regions
-* Strengths / weaker points come from the scored component contributions (score points vs a reference-average face)
-  with |contribution| ≥ 0.12, only for families with support in our reference data for that sex (§5.2;
-  `family_support` in the params file); sex-typicality is never listed for male faces; adiposity, symmetry and
-  canthal tilt never appear (D-015). Categories: `anatomy`
-  (shape families), `grooming` (skin evenness), `expression` (smiling photo), `photography` (quality issues of
-  severity ≥ moderate: camera distance, lighting, pose, occlusion, filters, resolution, blur, exposure, noise,
-  compression). Each item carries the evidence class, basis ids and a confidence label (moderate only if the
-  family is supported and |contribution| ≥ 0.24). Wording never gives weight advice and never calls distinctive
-  features defects.
+* **Strengths are always reported** as the person's *relatively strongest* evidence-supported components (holistic
+  appearance, typicality, female sex-typicality, female skin evenness), ranked by estimated contribution (score points
+  vs a reference-average face), up to 3, each framed by its position: "above / near / below the reference median"
+  (titles "Relatively strongest: …" when not above the median; if every component is below the median only the
+  least unfavourable one is listed). Never invented praise; evidence class, confidence, rank and basis ids attached.
+  A component appears in at most one list. Families without support in our data for that sex are excluded;
+  sex-typicality is never listed for male faces; adiposity, symmetry and canthal tilt never appear (D-015).
+* **Weaker points**: remaining components with contribution ≤ −0.12 (`anatomy`; skin evenness → `grooming`),
+  `expression` (smiling photo), `photography` (quality issues of severity ≥ moderate: camera distance, lighting,
+  pose, occlusion, filters, resolution, blur, exposure, noise, compression). **Skin evenness is attributed to the
+  person only under photo conditions comparable with the studio references** (skin region reliability "high" and
+  no moderate+ lighting / exposure / noise / compression / sharpness / resolution / editing issue); otherwise it is
+  reported as a `photography` item ("not comparable with the studio reference photos") and never as a strength.
+  Confidence is moderate only if the family is supported and |contribution| ≥ 0.24. Wording never gives weight
+  advice and never calls distinctive features defects.
 * `interactions`: only interactions retained by the held-out test of §5.3.
 * `sensitivity`: per-component contributions, dominant component, uncertainty SDs and variance shares, condition
   terms, missing-data policy.
@@ -271,14 +457,39 @@ to <tier>" (the tiers touched by the 80 % interval). There is no blanket "indete
   compared with "ideals".
 
 ### 7.9 Proposed contract addition (needs the core pipeline team)
-The hybrid mode needs the image. `aesthetics.input_features(img, face, masks)` returns
-`{"embedding": [768 floats] | null, "skin": {...} | null, "appearance_model", "errors"}` (never raises; skin tone is
-stripped before returning). Proposed wiring: in `pipeline._analyze_input` after segmentation,
+The appearance mode needs the image. `aesthetics.input_features(img, face, masks)` returns
+`{"embedding": [768 floats] | null, "skin": {...} | null, "appearance_model": "siglip_b16_vision", "errors"}`
+(never raises; skin tone is stripped before returning; ≈1–2.5 s per photo on this container's loaded CPU).
+Proposed wiring: in `pipeline._analyze_input` after segmentation,
 `rec["aesthetic_features"] = ctx.run("aesthetics", iid, "aesthetics", "input_features", img, face, rec["masks"])`,
 and in `_input_json`: `entry["aesthetic_features"] = rec.get("aesthetic_features")`. Model file:
-`models/aesthetics/dinov2_small.onnx` (Xenova/dinov2-small `onnx/model.onnx`, Apache-2.0, SHA-256
-`83141175ec78b4ff9a2bb58a4c7c264ba0054d1c2e122e5a8114b79a8d4179ea`, 88.5 MB) + `onnxruntime` (macOS arm64
-wheels exist). Until wired, every analysis runs in geometry mode.
+`models/aesthetics/siglip_b16_vision.onnx` (Xenova/siglip-base-patch16-224 `onnx/vision_model.onnx`, an ONNX
+export of google/siglip-base-patch16-224, Apache-2.0; SHA-256
+`f89d41bac7f4d4b87e010a467d93f98689d708916ed22f5a07f96fdfa26f475f`, 372 MB fp32) + `onnxruntime` (macOS arm64
+wheels exist). `assess` ignores an embedding whose `appearance_model` differs from the fitted one. Until the hook is
+wired, every analysis runs in geometry mode, which is withheld for male faces (§7.5).
+
+## 8. Fairness audit (`audit.py` → `results/audit.json`, full table in `results/tables.md`)
+
+Group labels are used **only** here, never as inputs (no ethnicity, no skin tone, no inferred sex or age). Residual =
+out-of-fold prediction − panel z (positive = over-estimate); bootstrap 95 % CIs; Kruskal–Wallis across groups.
+
+| Grouping | SigLIP (selected) mean residual [95 % CI] | Geometry-3D (selected) mean residual [95 % CI] |
+|---|---|---|
+| Panel: London (100) / 3DSK (100) | +0.01 [−0.15, 0.16] / +0.01 [−0.14, 0.15]; p = 0.96 | −0.06 [−0.24, 0.12] / +0.04 [−0.15, 0.21]; p = 0.43 |
+| Sex: female (98) / male (102) | +0.01 [−0.12, 0.15] / +0.00 [−0.17, 0.16]; p = 0.75 | −0.01 / −0.01; p = 0.99 |
+| Age 18–24 (98) / 25–34 (85) / 35+ (17) | −0.05 [−0.21, 0.10] / +0.09 [−0.07, 0.25] / −0.05 [−0.44, 0.33]; p = 0.29 | **−0.17 [−0.34, −0.01] / +0.09 [−0.11, 0.29] / +0.46 [+0.04, +0.88]; p = 0.008** |
+| London white (68) / non-white (32) / 3DSK (100, no labels) | −0.04 [−0.23, 0.15] / +0.10 [−0.15, 0.37] / +0.01; p = 0.84 | −0.15 [−0.37, 0.07] / +0.14 [−0.16, 0.43] / +0.04; p = 0.33 |
+| London labels: black 13, east-Asian 9, west-Asian 9 | +0.16 [−0.28, 0.56], −0.07 [−0.52, 0.43], +0.24 [−0.18, 0.66]; p = 0.70 | −0.11, +0.38, +0.41 (all CIs include 0); p = 0.22 |
+| Residual vs audit-only mean skin L*, a*, b* (within sex) | Spearman |ρ| ≤ 0.11, all p ≥ 0.28 | |ρ| ≤ 0.11, all p ≥ 0.30 |
+
+Conclusions: (1) the selected appearance model shows no detectable residual bias by panel, sex, age band, ethnicity
+label or skin colour; (2) with 9–13 faces per non-white group the audit is **inconclusive** for those groups — CIs
+span about ±0.45 points — so absence of evidence is not evidence of fairness (review F-02); (3) the geometry-only
+model over-estimates older faces (+0.46 for 35+) and under-estimates the youngest, because landmark shape carries no
+age information while raters penalise age; this is stated in the geometry-mode limitations; (4) the reference
+population itself is young and mostly white, so "no residual bias within the reference" does not make the estimate
+culturally neutral.
 
 ---
 
@@ -295,11 +506,13 @@ wheels exist). Until wired, every analysis runs in geometry mode.
 5. **Photo dependence.** Reference photos are standardised studio images; phone photos differ in distance, lens,
    lighting, processing and expression. Condition terms widen the interval but are partly heuristic (only the
    smiling term and the jitter term are measured here).
-6. **Image model opacity.** The holistic component also responds to hair, grooming, expression and photographic
-   style; it cannot be decomposed into named features and is reported as one component.
-7. **Measurement noise floors.** TTA landmark SDs under-state real landmark error; the Monte Carlo uses a 1 % IOD
+6. **Image model opacity.** The holistic component also responds to hair, grooming, expression, facial fullness and
+   photographic style; it cannot be decomposed into named features and is reported as one component. It scored
+   degraded copies of the same photo 0.20 points lower on average (§5.6): photo quality leaks into the estimate.
+7. **Geometry mode and age.** The geometry-only model over-estimates faces aged 35+ (§8); it has no age signal.
+8. **Measurement noise floors.** TTA landmark SDs under-state real landmark error; the Monte Carlo uses a 1 % IOD
    floor that is a judgement, not a validated value.
-8. **Not a health, worth or dating-outcome measure.** Attractiveness ratings are not health indicators (Team 2
+9. **Not a health, worth or dating-outcome measure.** Attractiveness ratings are not health indicators (Team 2
    §15); none of the outputs should be read that way.
 
 ## 10. Reproduction
@@ -311,18 +524,24 @@ wheels exist). Until wired, every analysis runs in geometry mode.
 .venv/bin/python research/methodology/evaluate.py                          # candidates -> results/candidates.json
 .venv/bin/python research/methodology/interactions.py                      # -> results/interactions.json
 .venv/bin/python research/methodology/stability.py                         # -> results/stability.json
-.venv/bin/python research/methodology/photo_jitter.py && … photo_jitter.py analyse   # -> results/jitter.json
+.venv/bin/python research/methodology/photo_jitter.py run --model siglip_b16_vision
+.venv/bin/python research/methodology/photo_jitter.py analyse siglip_b16_vision          # -> results/jitter.json
 .venv/bin/python research/methodology/audit.py                             # -> results/audit.json
+.venv/bin/python research/methodology/individual_agreement.py              # -> results/individual_agreement.json
 .venv/bin/python research/methodology/fit_final.py                         # -> registry/aesthetic_model_params.json
+.venv/bin/python research/methodology/tier_eval.py                         # -> results/tier_eval.json
+.venv/bin/python research/methodology/report_tables.py                     # -> results/tables.md
 .venv/bin/python -m pytest engine/tests/test_aesthetics.py
 ```
-Dev models (git-ignored): `data/derived/models/{dinov2_small.onnx, siglip_b16_vision.onnx}`.
+Dev models (git-ignored): `data/derived/models/{siglip_b16_vision.onnx, dinov2_small.onnx}` (the runtime
+module also finds them there).
 
 ## 11. Open items
 1. A linking study (one panel rates a mixed subset of London and 3DSK faces), and older / more diverse rated
    reference faces before any claim beyond young adults.
-2. Wire `input_features` into the pipeline (§7.9) and ship the DINOv2 ONNX file; otherwise only geometry mode
-   runs, and male faces are withheld in geometry mode (§5).
+2. Wire `input_features` into the pipeline (§7.9) and ship the SigLIP ONNX file (validate an fp16 / int8 export
+   against the fp32 coefficients before using a smaller file); otherwise only geometry mode runs, and male faces are
+   withheld in geometry mode (§5).
 3. Validate the condition terms (camera distance, lighting, filters) on rated phone photos; until then they are
    documented heuristics.
 4. Re-fit when the measurement team changes landmark definitions or gating (the component statistics depend on

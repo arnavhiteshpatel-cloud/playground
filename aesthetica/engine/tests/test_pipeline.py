@@ -283,13 +283,52 @@ def test_profile_routing(tmp_path, monkeypatch):
             return {"status": self.status}
 
     def fake(img, face=None, pose=None, options=None):
-        calls.append((face is None, pose is None))
+        calls.append((face is None, pose is None, options))
         return _Res()
     monkeypatch.setattr(prof, "analyze_profile", fake, raising=False)
     p = tmp_path / "blank.png"
     Image.fromarray(np.full((480, 640, 3), 120, np.uint8)).save(p)   # no frontal face -> lateral module is asked
     res = analyze([str(p)], {"reconstruct": False, "output_dir": str(tmp_path / "o"), "tta": 2})
-    assert calls == [(True, True)]
+    assert calls == [(True, True, {"tta": 3})]
     assert res["status"] == "qualitative_only" and res["assessment"]["overall"]["score"] is None
     assert res["inputs"][0]["profile"]["status"] == "analyzed"
     assert [m["id"] for m in res["measurements"]] == ["nasolabial_angle_deg"]
+
+
+def test_profile_results_gated_by_view_class(tmp_path, face_jpg, monkeypatch):
+    """For a frontal face the profile module is skipped by default (D-016) and never used; with
+    options.profile_always it runs but its results are still not used."""
+    import aesthetica.profile as prof
+
+    class _Res:
+        status = "analyzed"
+        measurements = []
+        quality_issues = []
+        reasons = []
+
+        def to_dict(self):
+            return {"status": self.status}
+    monkeypatch.setattr(prof, "analyze_profile", lambda img, face=None, pose=None, options=None: _Res(), raising=False)
+    res = analyze([str(face_jpg)], {"reconstruct": False, "output_dir": str(tmp_path / "o"), "tta": 2})
+    e = res["inputs"][0]
+    assert e["profile"]["used"] is False and "frontal" in e["profile"]["note"]
+    assert e["pose"]["view_class"] != "profile"
+
+
+def test_simulated_image_refused(tmp_path, face_jpg):
+    from PIL import PngImagePlugin
+    from aesthetica.errors import InputError
+    from aesthetica.io import load_image
+    info = PngImagePlugin.PngInfo()
+    info.add_text("Aesthetica-Simulation", "true")
+    p = tmp_path / "sim.png"
+    _face().save(p, pnginfo=info)
+    with pytest.raises(InputError) as ei:
+        load_image(str(p))
+    assert ei.value.code == "simulated_image"
+    sim_dir = tmp_path / "analysis" / "simulations"
+    sim_dir.mkdir(parents=True)
+    q = sim_dir / "x.jpg"
+    _face().save(q)
+    res = analyze([str(q)], {"reconstruct": False, "output_dir": str(tmp_path / "o")})
+    assert res["status"] == "insufficient" and res["inputs"][0]["error"]["code"] == "simulated_image"

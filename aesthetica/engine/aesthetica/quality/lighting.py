@@ -100,6 +100,15 @@ def angles(l: np.ndarray) -> tuple[float, float]:
     return float(np.degrees(np.arctan2(l[0], l[2]))), float(np.degrees(np.arcsin(np.clip(l[1], -1, 1))))
 
 
+def _yaw(ctx: Context):
+    if ctx.pose is not None:
+        return float(ctx.pose.yaw)
+    if ctx.face is not None and ctx.face.mp_transform is not None:
+        from .view import mp_euler
+        return mp_euler(ctx.face.mp_transform)[0]
+    return None
+
+
 def _half_masks(v, w):
     """Subject-right (image-left) and subject-left halves of a weight map, split at the facial midline."""
     P = v.landmarks[:, :2]
@@ -203,25 +212,49 @@ def assess_lighting(ctx: Context) -> DetectorResult:
     lr = vals.get("lr_asymmetry_stops", 0.0)
     contrast = vals["shading_contrast_stops"]
     harsh = contrast >= cfg["harsh_contrast_stops"] and df >= cfg["harsh_directional_fraction"]
-    if abs(lr) >= cfg["side_asym_stops"] or harsh:
-        t = float(np.clip((max(abs(lr) - cfg["side_asym_stops"], 0) / 1.5) + (0.5 if harsh else 0), 0, 1))
-        side = "subject's left" if lr > 0 else "subject's right"
+    # With a turned head the far cheek faces away from a frontal light, so 2-D left/right halves differ without any
+    # side light (London 3/4 studio views: 24 % flagged before this rule). Beyond the yaw limit the decision uses the
+    # fitted light azimuth instead (mesh normals account for the head turn).
+    yaw = _yaw(ctx)
+    vals["head_yaw_deg"] = yaw
+    turned = yaw is not None and abs(yaw) > cfg["side_asym_max_yaw_deg"]
+    if turned:
+        side_lit = abs(az) >= cfg["side_azimuth_deg"]
+        t_side = float(np.clip((abs(az) - cfg["side_azimuth_deg"]) / 45.0, 0, 1)) if side_lit else 0.0
+        side_txt = (f"light from the {'subject' + chr(39) + 's left' if az > 0 else 'subject' + chr(39) + 's right'} side "
+                    f"(fitted azimuth {az:.0f} deg, head turned {yaw:.0f} deg); ") if side_lit else ""
+    else:
+        side_lit = abs(lr) >= cfg["side_asym_stops"]
+        t_side = max(abs(lr) - cfg["side_asym_stops"], 0) / 1.5
+        side_txt = (f"brighter on the {'subject' + chr(39) + 's left' if lr > 0 else 'subject' + chr(39) + 's right'} by "
+                    f"{abs(lr):.1f} stops; ") if side_lit else ""
+    if side_lit or harsh:
+        t = float(np.clip(t_side + (0.5 if harsh else 0), 0, 1))
         pen = {"skin": 0.2 + 0.5 * t, "cheekbones": 0.15 + 0.35 * t, "jaw": 0.1 + 0.35 * t, "profile": 0.1 + 0.3 * t,
                "nose": 0.05 + 0.1 * t, "periorbital": 0.1 + 0.2 * t, "midface": 0.1 + 0.2 * t,
                "eyes": 0.05 * t, "lips": 0.05 * t}
-        kind = "light.harsh_side" if abs(lr) >= cfg["side_asym_stops"] else "light.harsh"
+        kind = "light.harsh_side" if side_lit else "light.harsh"
         res.add_issue(id=kind, type=kind, detection="measured", penalty_by_region=pen,
                       evidence={"lr_asymmetry_stops": lr, "shading_contrast_stops": contrast,
-                                "directional_fraction": df, "azimuth_deg": az, "elevation_deg": el},
+                                "directional_fraction": df, "azimuth_deg": az, "elevation_deg": el,
+                                "head_yaw_deg": yaw, "rule": "fitted_azimuth" if turned else "lr_halves"},
                       affected_measurements=[TAG_COLOUR, TAG_TEXTURE, TAG_CONTOUR, TAG_PROFILE],
-                      impact=(f"Strong directional light ({'brighter on the ' + side + ' by ' + format(abs(lr), '.1f') + ' stops; ' if abs(lr) >= cfg['side_asym_stops'] else ''}"
+                      impact=(f"Strong directional light ({side_txt}"
                               f"shading contrast {contrast:.1f} stops): shadows can be mistaken for contours or "
                               "asymmetry, so skin evaluation and shading-based contour cues (cheekbones, jaw) are "
                               "unreliable; landmark-based eye/nose/lip geometry is largely unaffected."))
     ue_s = vals.get("under_eye_vs_cheek_stops")
     # The elevation estimate is compressed towards the horizon (harness sweep: slope 0.64; true 60 deg -> median
     # estimate 47 deg, true -30 deg -> -12 deg), so the thresholds below are on the ESTIMATED elevation.
-    if el >= cfg["overhead_elevation_deg"]:
+    # elevation is only meaningful when there is directional shading to fit and the bright side is not clipped
+    # (3DSK high-key studio photos: shading contrast median 0.9 stops, 10 % of skin clipped -> spurious 'from below')
+    clip_frac = float((v.skin_weight * (rgb.max(2) >= 250)).sum() / max(v.skin_weight.sum(), 1e-6))
+    vals["skin_clip_frac_for_fit"] = clip_frac
+    el_ok = contrast >= cfg["elevation_min_contrast_stops"] and clip_frac < cfg["elevation_max_clip_frac"]
+    vals["elevation_assessable"] = bool(el_ok)
+    if not el_ok:
+        pass
+    elif el >= cfg["overhead_elevation_deg"]:
         pen = {"periorbital": 0.35, "skin": 0.2, "eyes": 0.1, "philtrum": 0.1, "cheekbones": 0.15, "nose": 0.05}
         res.add_issue(id="light.overhead", type="light.overhead", detection="measured", penalty_by_region=pen,
                       evidence={"elevation_deg": el, "under_eye_vs_cheek_stops": ue_s,

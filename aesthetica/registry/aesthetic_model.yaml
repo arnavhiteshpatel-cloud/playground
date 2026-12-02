@@ -58,6 +58,8 @@ uncertainty:
     model: held-out (cross-validated) residual SD of the calibrated model, per sex and model mode
     measurement: Monte-Carlo propagation of landmark SDs through the geometry components + empirical
       photo-processing jitter of the appearance embedding (research/methodology/photo_jitter.py)
+    photo_domain: every user photo is outside the studio reference domain; SD = RMS of the cross-panel level shift
+      of single-panel models (both directions negative -> photo-domain effect), per model mode (params conditions)
     photo_conditions: added variance for conditions outside the training distribution (expression, pose,
       camera distance, filters, occlusion) - see inflation table below
     missing_components: a missing component contributes its reference mean (z = 0; never unfavourable) and its
@@ -80,7 +82,6 @@ withholding:
   max_abs_pitch_deg: 20
   max_interval80_width: 3.2       # score10 points; wider -> numeric score withheld
   min_heldout_r_lower95: 0.20     # model mode must have demonstrated held-out validity for this sex
-  min_key_components: 2           # in geometry-only mode: of typicality, sex-typicality, adiposity (2+ measurable)
   expressions_scored: [neutral, smile, broad_smile, open_mouth, squint, brow_raise, frown, lips_pursed, gaze_off, asymmetric, unknown]
   # quality-module states (aesthetica.quality.expression). Not scored: eyes_closed. smile / broad_smile / open_mouth
   # add the measured 'smiling' condition term; the other non-neutral states add 'other_expression'. The reference
@@ -126,7 +127,7 @@ components:
       name: Holistic appearance (image model)
       evidence_class: 2
       inputs: [aesthetic_features.embedding]
-      note: DINOv2-small embedding + ridge; not decomposable; implicitly responds to hair, grooming, expression and facial fullness
+      note: SigLIP-B/16 vision embedding + ridge; not decomposable; implicitly responds to hair, grooming, expression and facial fullness
     typicality:
       name: Shape typicality (closeness to the same-sex reference average shape)
       evidence_class: 2

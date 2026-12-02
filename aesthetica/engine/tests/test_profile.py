@@ -74,7 +74,8 @@ def _synthetic_profile(unit=1.0):
     neck_y = np.linspace(sub[-1, 1], sub[-1, 1] + 70, 200)
     neck = np.c_[15 - 0.15 * (neck_y - sub[-1, 1]), neck_y]
     P = np.r_[face, sub[1:], neck[1:]]
-    return P * unit, {"prn": 22.0, "n": -12.0, "ls": 48.0, "li": 62.0, "sl": 75.0, "g": -30.0}
+    # n: deepest point behind the chord g -> prn (frame-invariant definition) lies ~4 mm below the x-minimum
+    return P * unit, {"prn": 22.0, "n": -8.5, "ls": 48.0, "li": 62.0, "sl": 75.0, "g": -30.0}
 
 
 @pytest.mark.parametrize("unit", [1.0, 3.7])

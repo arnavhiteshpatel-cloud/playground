@@ -65,11 +65,23 @@ def assess_occlusion(ctx: Context) -> DetectorResult:
     hair_mc = v.seg("hair")
     hair_hs = v.seg("hair_segmenter")
     vals["hair_cov_multiclass"] = {n: _cov(hair_mc, reg[n]) for n in names}
+    # regions turned away from the camera project onto hair/background beyond the silhouette; coverage there is not
+    # occlusion (London 3/4 views: far-side brow 'hair-covered' in 91 % before this gate) -> report self-occlusion only
+    so = _self_occlusion(ctx)
+    hidden = {n for n, f in so["hidden_frac"].items() if f >= cfg["self_occ_gate"]}
+    # far side of a turned head: if its cheek or under-eye is turning away, gate all of that side's regions (London
+    # 3/4 views: far-eye 'hair' came from the hair segmenter at the silhouette, eye itself only 0.12 hidden)
+    for sd in ("r", "l"):
+        if max(so["hidden_frac"].get(f"cheek_{sd}", 0), so["hidden_frac"].get(f"under_eye_{sd}", 0)) >= cfg["self_occ_gate"]:
+            hidden |= {f"{n}_{sd}" for n in ("eye", "brow", "temple", "cheek", "under_eye")}
+    vals["regions_gated_by_self_occlusion"] = sorted(hidden)
     vals["hair_cov_hairseg"] = {n: _cov(hair_hs, reg[n]) for n in names}
 
     # ---------------- scalp hair over upper face ----------------
     upper = ["hairline_band", "forehead", "temple_r", "temple_l", "brow_r", "brow_l", "eye_r", "eye_l", "cheek_r", "cheek_l"]
     for n in upper:
+        if n in hidden:
+            continue
         a = vals["hair_cov_multiclass"][n]
         b = vals["hair_cov_hairseg"][n]
         if not (np.isfinite(a) or np.isfinite(b)):
@@ -148,7 +160,7 @@ def assess_occlusion(ctx: Context) -> DetectorResult:
     occ = _foreign_occlusion(ctx, v, reg, g)
     vals["foreign_occlusion"] = occ
     for n, info in occ["regions"].items():
-        if info["coverage"] < cfg["object_cov_minor"]:
+        if info["coverage"] < cfg["object_cov_minor"] or n in hidden:
             continue
         canon = _CANON.get(n, [])
         t = float(np.clip((info["coverage"] - cfg["object_cov_minor"]) / (cfg["object_cov_full"] - cfg["object_cov_minor"]), 0, 1))
@@ -179,7 +191,6 @@ def assess_occlusion(ctx: Context) -> DetectorResult:
                       impact="The face nearly touches the image border: hair, ears and neck context may be cut off.")
 
     # ---------------- self-occlusion (pose) ----------------
-    so = _self_occlusion(ctx)
     vals["self_occlusion"] = so
     for n, frac in so["hidden_frac"].items():
         if frac < cfg["self_occ_minor"]:

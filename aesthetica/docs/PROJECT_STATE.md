@@ -24,12 +24,12 @@ Started: 2026-12-02. Deadline for Claude-assisted work: 2026-12-05.
 | T12/T13 App & UX | SwiftUI app, AestheticaCore, build/install scripts, macOS CI workflow | app/, scripts/, .github/workflows/macos.yml | running |
 
 | T9 Aesthetic methodology | candidate methods, calibration on London/3DSK, scoring, tiers | engine/aesthetica/aesthetics, docs/METHODOLOGY.md, research/methodology | running |
-| Multi-view (T8 + video/fusion) | video selection, fusion, 3D mesh + multiview refinement | engine/aesthetica/{video,fusion,reconstruct} | running |
-| Profile analysis | lateral silhouette landmarks + profile measurements | engine/aesthetica/profile, research/profile | running |
-| T11 Simulation | hair colour, glasses, facial hair, brows, educational warps | engine/aesthetica/simulate, research/simulation | running |
+| Multi-view (T8 + video/fusion) | video selection, fusion, 3D mesh + multiview refinement | engine/aesthetica/{video,fusion,reconstruct} | done (64 tests) |
+| Profile analysis | lateral silhouette landmarks + profile measurements | engine/aesthetica/profile, research/profile | done (0.2–0.7 mm key landmarks on renders; 13 tests) |
+| T11 Simulation | hair colour, glasses, facial hair, brows, educational warps | engine/aesthetica/simulate, research/simulation | done (7 features shipped; full beard/beard removal/haircuts not shipped) |
 | Report & knowledge | PDF/HTML/JSON export, offline knowledge base | engine/aesthetica/report, knowledge/ | done (153 articles, 473 sources, 25 tests) |
 | Reviewer wave 1 | independent challenge of T1/T4/T6/T10/T15 | research/reviews/ | running |
-| T10b Guidance & recommendation engine | retake guidance, observation mapping, rule engine, audit | engine/aesthetica/{guidance,recommend}, registry/observation_mapping.yaml | running |
+| T10b Guidance & recommendation engine | retake guidance, observation mapping, rule engine, audit | engine/aesthetica/{guidance,recommend}, registry/observation_mapping.yaml | done (real-face calibration running) |
 
 ## Pending workstreams (start when dependencies land)
 - T9 Aesthetic methodology (needs T1, T2, T3, T15 datasets) → engine/aesthetica/aesthetics, docs/METHODOLOGY.md
@@ -51,4 +51,12 @@ Started: 2026-12-02. Deadline for Claude-assisted work: 2026-12-05.
 - [ ] Wire profile.analyze_profile() for lateral inputs (core team routing profile-classified inputs).
 - [ ] Re-run independent validation after core/measure fixes (iris ÷1.06, SD inflation, envelope) — incl. absolute scale re-check (D-013).
 - [ ] Quality: warp detector redesign-or-disable; smoothing FP on real photos (in progress).
-- [ ] App: verify first green macOS build; Vision pitch sign on a real Mac (user check).
+- [x] App: first green macOS build (run 46808255588). Remaining: Vision pitch sign on a real Mac (user check).
+- [x] pyproject package-data (thresholds/policies/calibration shipped in wheels) — verified via `uv build --wheel`.
+- [ ] End-to-end test of a NON-editable install (fresh venv, AESTHETICA_ROOT=install dir): selftest, analyze image + video, export PDF; add to CI (CI currently uses --dev editable install).
+- [ ] Merge profile team's 14 proposed registry ids (research/profile/proposed_registry_entries.yaml) — measurement team.
+- [ ] Profile gate for 60–75° views (not refused today).
+- [ ] VALIDATION v2: landmark "gain" calibration — MediaPipe compresses individual shape differences (sim team: +8% nose-width warp detected as +1–7%; chin height ~0; validation v1: jaw differences 35–84% captured). Measure per-measurement gain with known warps on real London faces + harness identities; report, and either correct (if stable) or widen uncertainty / downgrade affected measurements.
+- [ ] App Style Lab: read `simulate` capabilities (bounds, unavailable kinds like full_beard) instead of hard-coded ±10% sliders.
+- [ ] Core: load_image should refuse/flag images produced by the simulator (`aesthetica.simulate.is_simulation()`), so simulations never get analysed as real photos.
+- [ ] Consolidate REQUIREMENTS_*.txt into pyproject (done for dev/embeddings extras; matplotlib is dev-only).

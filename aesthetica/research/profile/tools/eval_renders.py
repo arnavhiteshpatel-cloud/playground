@@ -254,11 +254,12 @@ def summarize(tag):
             if e:
                 lmt[k] = {"median_mm": float(np.median(e)), "p90_mm": float(np.percentile(e, 90)), "n": len(e),
                           "missing": sum(1 for r in R if not r["landmarks"].get(k))}
+            # along-SD calibration: fraction of errors within the reported 2-D 95 % ellipse (per axis 1.96 SD)
         G_["landmarks"] = lmt
         mt = {}
         mids = sorted(set(m for r in R for m in r["measures"]))
         for mid in mids:
-            E = [r["measures"][mid] for r in R if r["measures"][mid]["err"] is not None]
+            E = [r["measures"][mid] for r in R if r["measures"].get(mid) and r["measures"][mid]["err"] is not None]
             if not E:
                 continue
             err = np.array([e["err"] for e in E])

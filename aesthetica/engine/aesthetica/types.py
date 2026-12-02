@@ -92,6 +92,7 @@ class QualityIssue:
     affected_measurements: list
     correction: dict = field(default_factory=lambda: {"performed": False, "method": None, "validated": False, "residual_note": ""})
     impact: str = ""
+    region_penalties: dict = field(default_factory=dict)   # {region: 0..1}; region score = prod(1 - penalty)
 
     def to_dict(self) -> dict[str, Any]:
         return dict(self.__dict__)

@@ -16,8 +16,10 @@ or a short video of an adult face. On your Mac it then:
 * includes an offline encyclopedia of the research behind it.
 
 Everything runs locally. The app starts a Python analysis engine as a child process and talks to it over
-stdin/stdout. Neither the app nor the engine contains code that opens a network connection during analysis. The only
-network step is the one-time installer, which downloads Python packages and verifies model files by SHA-256.
+stdin/stdout. On macOS the engine runs in a deny-network sandbox, and its web traffic is also routed to a closed
+local port, because one third-party library (MediaPipe) otherwise sends usage logs to Google (decision D-019,
+[docs/PRIVACY.md](docs/PRIVACY.md)). The only network step is the one-time installer, which downloads Python
+packages and verifies model files by SHA-256.
 
 ## What Aesthetica is not
 
@@ -26,10 +28,10 @@ network step is the one-time installer, which downloads Python packages and veri
 * **Not a judgement of worth.** The "score" estimates how *one specific group of mostly young online raters* rated
   *studio photos of about 100 young adults per sex*. It is not a property of the person, it does not predict any
   individual's opinion, and individual raters disagree with the panel average a great deal
-  (see [docs/USER_MANUAL.md](docs/USER_MANUAL.md#what-the-numbers-mean-and-dont-mean)).
-* **Not identity recognition.** It does no face recognition, re-identification or face search, and it does not use
-  or store identity embeddings. The "same person?" check in multi-photo analysis compares measurements only and
-  says so.
+  (see [docs/USER_MANUAL.md](docs/USER_MANUAL.md#7-what-the-numbers-mean-and-dont-mean)).
+* **Not identity recognition.** It does no face recognition, re-identification or face search, and it stores no
+  identity embeddings. The "same person?" check in multi-photo analysis compares an in-memory appearance embedding
+  of each input only with the other inputs of the same analysis, never with anything else (decision D-020).
 * **No sensitive inference.** Sex presentation is *chosen by you* and is never inferred from the image. Ethnicity,
   age, health and weight are never estimated, and skin tone is never an input to the score.
 * **Not for minors or for analysing people without consent.** Each session asks you to confirm that the person
@@ -62,6 +64,7 @@ mean and don't mean".
 
 | Document | For |
 |---|---|
+| [docs/EXECUTIVE_SUMMARY.md](docs/EXECUTIVE_SUMMARY.md) | Two-page overview: what was built, what was validated, what is limited |
 | [docs/INSTALL.md](docs/INSTALL.md) | Requirements, installation, updating, uninstalling, troubleshooting |
 | [docs/USER_MANUAL.md](docs/USER_MANUAL.md) | Every feature, how to read the report, how to take good photos |
 | [docs/PRIVACY.md](docs/PRIVACY.md) | What is stored where, what never leaves the Mac, deletion, exports |
@@ -72,11 +75,15 @@ mean and don't mean".
 | [docs/RESEARCH_DATABASE.md](docs/RESEARCH_DATABASE.md) | Index of all research outputs, source databases and reviews |
 | [docs/METHODOLOGY.md](docs/METHODOLOGY.md) | The scoring methodology and every number behind it |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Data contracts between app and engine |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Decision log (D-001 …) |
+| [docs/AUDIT.md](docs/AUDIT.md) | Independent audit: every review, validation and adversarial finding, what was fixed, what is open, realistic confidence per subsystem |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Decision log (D-001 … D-021) |
+| [docs/TESTING_LOG.md](docs/TESTING_LOG.md) | CI and validation milestones |
+| [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | Timings and resource use |
 
 `scripts/build_app.sh` also copies the `docs/*.md` files into the app bundle
-(`Aesthetica.app/Contents/Resources/Knowledge/docs/`), so an offline copy is always on your Mac. The in-app
-Encyclopedia shows the prebuilt knowledge base (`knowledge/`), which does not currently include these documents
+(`Aesthetica.app/Contents/Resources/KnowledgeMarkdown/docs/`), so an offline copy is always on your Mac. The in-app
+Encyclopedia (prebuilt knowledge base in `knowledge/`) includes the User Manual, this executive summary, the
+methodology summary, the privacy page and the photographic-robustness page as articles
 (see [USER_MANUAL.md §12](docs/USER_MANUAL.md#12-encyclopedia)).
 
 ## Repository map
@@ -103,20 +110,27 @@ aesthetica/
 
 ## Status (2026-12-02)
 
-* Engine 0.1.0, methodology `aesthetica-methodology-0.1.0`, result schema 1.0. The engine test suite has 460 tests
-  (`pytest --collect-only`). The engine self-test passes on the development container. The last recorded macOS CI
-  run (TESTING_LOG) built the app and passed the Swift↔engine integration tests.
-* The SwiftUI app has been **compiled** on GitHub's macOS runners, but its interactive behaviour (UI, camera,
-  Vision, SceneKit) had not been exercised on a real Mac when this was written (`app/BUILD_STATUS.md`). The pitch
-  sign of the capture assistant is unverified; Capture has an "Invert up/down guidance" switch for this.
-* Some engine corrections are switched on only where independent validation showed that they reduce error, and
-  are limited or disabled elsewhere (`validation/results/engine_validation_v1.md`; summary in
-  [docs/PHOTOGRAPHIC_ROBUSTNESS.md](docs/PHOTOGRAPHIC_ROBUSTNESS.md)). A second validation round (v2, with fresh
-  held-out data) published a first report on 2026-12-02 (`validation/results/engine_validation_v2.md`).
-  TODO(final numbers): update this line when v2 is final.
-* Known gaps are listed in [docs/MAINTENANCE.md](docs/MAINTENANCE.md#12-known-limitations-and-open-items) (for
-  example: manual landmark correction is saved but cannot yet be recomputed by the engine, and absolute millimetre
-  measurements are withheld).
+* **Feature-complete for its personal scope.** Engine 0.1.0, methodology `aesthetica-methodology-0.1.0`, result
+  schema 1.0. JSON-RPC methods: `ping`, `analyze`, `cancel`, `quick_check`, `photo_lab`, `simulate`, `export`,
+  `recompute` (manual landmark correction) and `shutdown`.
+* **Tests.** The engine suite collects 686 tests (`pytest --collect-only`). The last recorded macOS CI engine run
+  (run 46831115085, `docs/TESTING_LOG.md`) passed pytest (622 tests at that time), the self-test, a real analysis and
+  a landmark recompute **inside the app's deny-network sandbox**, and the Swift↔engine integration tests. The Swift
+  app itself was built, tested and bundled in earlier CI runs; in that run its job was not picked up by a runner.
+* **Independent validation is final** (v3, `validation/results/engine_validation_v3.md`): 11 functions ENABLED,
+  10 LIMITED, 2 DISABLED (absolute millimetre values, and grading of measurements the landmark model strongly
+  compresses). Two adversarial audits and three research reviews are consolidated, with what was fixed and what is
+  open, in **[docs/AUDIT.md](docs/AUDIT.md)**.
+* **What is validated:** geometry and its uncertainty on synthetic renders with exact ground truth, and correct
+  refusal behaviour. **Partly validated:** landmark accuracy on real faces (no metric ground truth). **Not validated
+  externally:** the overall estimate on real phone photos; its accuracy rests on held-out tests on the two rater
+  panels themselves (r = 0.66 with the panel average).
+* **Not yet used by a person on a Mac.** The SwiftUI app compiles and its engine connection is tested on GitHub's
+  macOS machines, but its screens, the camera, Vision and SceneKit have not been exercised interactively
+  (`app/BUILD_STATUS.md`). The pitch sign of the capture assistant is unverified; Capture has an "Invert up/down
+  guidance" switch for this.
+* Open items: [docs/AUDIT.md §5.3 and §6.2](docs/AUDIT.md#53-still-open) and
+  [docs/MAINTENANCE.md](docs/MAINTENANCE.md#12-known-limitations-and-open-items).
 
 ## Scope and licensing
 

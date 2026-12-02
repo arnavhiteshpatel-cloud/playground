@@ -731,8 +731,7 @@ final class AppModel {
                 let path = try await client.export(analysisDirectory: doc.directory, format: format, privacy: privacy, photos: photos)
                 produced = library.resolve(path, in: doc.id)
                 if format == .json, let data = try? Data(contentsOf: produced) {
-                    // Double-check what leaves the app: the engine keeps measurement geometry (drawn from
-                    // landmark coordinates) even when landmarks are excluded.
+                    // Second check of what leaves the app (geometry is drawn from landmark coordinates).
                     try PrivacyFilter.filteredResultJSON(data, privacy: privacy).write(to: produced, options: .atomic)
                 }
             } catch let e as EngineError where e.isFeatureUnavailable && format == .json {

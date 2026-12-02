@@ -48,8 +48,13 @@ pipeline, CLI, server), `engine/aesthetica/{quality,fusion,video,reconstruct,rep
 ```
 
 * **Two processes.** The app starts `python -m aesthetica serve` lazily, with a minimal offline environment
-  (`EngineLocator.swift`). The engine redirects file descriptor 1 to stderr at start-up, so stray prints from
-  native libraries cannot corrupt the protocol stream. Heavy methods run one at a time, queued in order;
+  (`EngineLocator.swift`). On macOS it wraps the engine in `/usr/bin/sandbox-exec -p '(version 1)(allow
+  default)(deny network*)'` and probes inside the same sandbox that an outbound connection is refused before
+  Settings claims isolation (`EngineSandbox`, `EngineNetworkStatusRow`). Independently, `python -m aesthetica`
+  points every proxy variable at `http://127.0.0.1:9` before any model loads (`engine/aesthetica/offline.py`),
+  because MediaPipe's native library sends usage logs otherwise (adversarial audit A-11, D-019). The engine
+  redirects file descriptor 1 to stderr at start-up, so stray prints from native libraries cannot corrupt the
+  protocol stream. Heavy methods run one at a time, queued in order;
   `ping`/`cancel` are answered immediately.
 * **Graceful degradation.** Each stage call is wrapped (`pipeline._Ctx.run`). A missing module is recorded once as
   "<stage>: module unavailable", an exception as "<stage> failed for <input> (Type: msg)", and the analysis
@@ -66,17 +71,18 @@ pipeline, CLI, server), `engine/aesthetica/{quality,fusion,video,reconstruct,rep
 | `geometry/` | Focal prior and EXIF trust, PnP pose with focal search, pose SD bands, iris gate, distance policy, perspective strength, normalisation and envelope; constants with provenance in `calibration.py` |
 | `segment/` | MediaPipe multiclass + hair segmentation, mesh-defined region polygons, lazy `MaskSet` |
 | `quality/` | Detectors, region reliability, expression, eye state, overall label; `thresholds.yaml`; `calibration/` (dev-only sweeps) |
-| `measure/` | Registry loader and validator, landmark constructions, formula functions (`defs.py`), frame choice, gating, uncertainty, profile merge |
-| `profile/` | Silhouette-based lateral analysis |
-| `video/` | Screening, tracking, per-frame metrics, informative frame selection |
-| `fusion/` | Correlation-aware measurement-level fusion and consistency report |
+| `measure/` | Registry loader and validator, landmark constructions, formula functions (`defs.py`), frame choice, gating, uncertainty, construction geometry for the app, attenuation flags (`attenuation.py`), manual-landmark `recompute` (`recompute.py`), profile merge |
+| `profile/` | Silhouette-based lateral analysis with a plausibility gate (`not_a_profile` without positive evidence of an upright lateral head) |
+| `video/` | Screening, tracking, per-frame metrics, informative frame selection, within-video identity tracking (`video_identity`) |
+| `fusion/` | Correlation-aware measurement-level fusion and consistency report; same-subject check across inputs (`identity.py`, D-020; thresholds in `identity_calibration.json`) |
 | `reconstruct/` | Mesh export and multi-view bundle adjustment |
-| `aesthetics/` | Appearance embedding (`appearance.py`), shape components (`shape.py`), skin statistics (`skin.py`), tiers (`tiers.py`), `assess()` |
+| `aesthetics/` | Appearance embedding on an exposure-normalised crop (`appearance.py`, `expnorm_v1`), input-quality term (`quality_term.py`), shape components (`shape.py`), skin statistics (`skin.py`), tiers (`tiers.py`), `assess()` |
 | `guidance/` | Retake and capture guidance ranking |
 | `recommend/` | Observations → rules → policy gates → ranking; `policy.yaml`; `audit.py` |
 | `report/` | Privacy filter, PDF (ReportLab), HTML, JSON exports, source resolution |
-| `simulate/` | Labelled simulations, capabilities, labelling and refusal of simulated inputs |
+| `simulate/` | Labelled simulations, capabilities, labelling and refusal of simulated inputs (metadata, visible-badge detection and perceptual-hash registry, `fingerprint.py`) |
 | `pipeline.py`, `server.py`, `cli.py`, `errors.py`, `paths.py`, `types.py`, `jsonutil.py` | Orchestration, JSON-RPC, CLI, typed errors, path resolution, dataclasses, strict JSON |
+| `offline.py`, `perf.py` | Runtime network kill switch (A-11); thread plan and optional Core ML acceleration ([PERFORMANCE.md](PERFORMANCE.md)) |
 
 ### 2.2 App targets
 
@@ -102,41 +108,53 @@ pipeline, CLI, server), `engine/aesthetica/{quality,fusion,video,reconstruct,rep
 | `photo_lab` | `{paths}` | `{inputs: [...], limitations}`; no scoring, nothing written |
 | `simulate` | `{analysis_dir, input_id, kind, params}` (`kind: "capabilities"` for the list) | `{path, relative_path, label, notes, …}` |
 | `export` | `{analysis_dir, format: pdf/html/json, privacy, [output_path, page_size, photos]}` | Absolute path of the export |
-| `recompute` | `{analysis_dir, landmark_overrides}` | **Not implemented**: `aesthetica.measure.recompute` does not exist → −32004 |
+| `recompute` | `{analysis_dir, landmark_overrides: {input_id: {"<index>": [x, y]}}}` | The updated result; also writes `result_manual.json` and `overrides.json` (`result.json` is never changed). Each call is relative to the original analysis, so send the complete set of overrides. Invalid or implausible overrides → −32001 with `data.code: invalid_landmark_override` listing every problem (`measure/recompute.py`) |
 | `shutdown` | — | `{ok: true}` |
 
 Analyze `options`: `output_dir`, `sex_presentation` (male/female/unspecified; never inferred), `frameworks`
 (currently ignored by `aesthetics.assess`), `user_prefs` (budget, maintenance and any observation-vocabulary key or
 alias, e.g. `goal`, `makeup_interest`, `facial_hair_openness`, `interest_in_procedures`, `appearance_distress`,
-`weight_goal_opt_in`, `cultural_grooming_constraints`, `show_all_styling_options`), `tta` (default 8),
+`weight_goal_opt_in`, `cultural_grooming_constraints`, `show_all_styling_options`; the app sends the answers of its
+Preferences questionnaire, `app/Sources/AestheticaCore/Analysis/UserPreferences.swift`), `tta` (default 8; the app
+sends 8 for Standard and 4 for Faster),
 `max_video_frames` (8), `max_faces` (5), `shape_model`, `write_artifacts`, `skip_scoring`, `reconstruct` (true),
 `profile_always`. Unknown keys are ignored. The app also sends `performance_mode` and `library_id`.
 
 Error codes: −32700 parse, −32600 invalid request, −32601 unknown method, −32602 invalid params, −32603 internal,
 −32800 cancelled, −32001 input error (`data.code`: `not_found`, `unreadable`, `no_image_data`,
 `unsupported_format`, `corrupted`, `too_small`, `too_large`, `video_decode_failed`, `simulated_image`), −32002 model
-error, −32004 not implemented. The app maps −32601/−32004 to "feature unavailable".
+error, −32004 not implemented (only when a module lacks the method). The app maps −32601/−32004 to "feature
+unavailable".
 
 ### 3.2 Result JSON (`result.json`, schema 1.0)
 
 Top-level keys: `schema_version, engine_version, methodology_version, created_at, analysis_id, options, status,
-inputs, measurements, regions, assessment, guidance, recommendations, reconstruction, fusion, videos, artifacts,
-limitations, provenance, diagnostics`. Shapes are in ARCHITECTURE §4 and §9; field-level behaviour is in the module
+inputs, measurements, regions, assessment, guidance, recommendations, reconstruction, fusion, videos,
+same_subject_check, separate_analyses, artifacts, limitations, provenance, diagnostics`. Shapes are in ARCHITECTURE §4 and §9; field-level behaviour is in the module
 READMEs. Rules that consumers rely on:
 
 * no numeric `assessment.overall.score` or `interval` when `withheld_reason` is set (the pipeline strips them);
 * missing values are `not_measurable`, never imputed;
 * every interpretation, observation and recommendation carries an evidence class (1–5);
 * `options.sex_presentation` is the user's choice only;
-* the appearance embedding is never written (`aesthetic_features` is passed in memory only).
+* the appearance embedding is never written (`aesthetic_features` is passed in memory only); `same_subject_check`
+  holds only rounded pairwise similarities among the analysis's own inputs and the decision;
+* `separate_analyses` is non-empty only when the inputs appear to show different people with no majority; then
+  there are no combined measurements and no score;
+* measurements flagged by `measure.annotate_attenuation` carry `attenuated: true` and `attenuation.policy`
+  (`not_graded` or `widen`); `not_graded` ids never appear in region positions, strengths, weaker points,
+  components or recommendations.
 
 ### 3.3 Analysis folder (written by the engine and the app)
 
 `library/<id>/`: `inputs/` (app-copied originals + engine `<input>_geometry.npz`), `result.json` (engine, atomic
 write), `artifacts/<input>_{landmarks,normalized}.png`, `reconstruction/face_mesh.{json,obj}` (format
-`aesthetica.face_mesh/1`), `overrides.json` (`{input_id: {"<index>": [x, y]}}`), `result_recomputed.json` or
-`recompute_response.json`, `exports/aesthetica_report_<id8>.<ext>` (mode 0600), `simulations/`, `thumbnail.jpg`.
-Root: `index.json` (cache), `settings.json`, `captures/`. The app decodes everything tolerantly: unknown keys are
+`aesthetica.face_mesh/1`), `overrides.json` (`{input_id: {"<index>": [x, y]}}`), `result_manual.json` (engine
+`recompute`; older engines: app-written `result_recomputed.json` or `recompute_response.json`),
+`exports/aesthetica_report_<id8>.<ext>` (mode 0600), `simulations/` (+ `registry.json` of perceptual hashes),
+`thumbnail.jpg`. Root: `index.json` (cache), `settings.json`, `captures/`, `simulation_index.json`. The app marks
+`library/` and `captures/` as excluded from backups (setting, default on) and removes GPS from photo copies
+(`LibraryImport.copyStrippingLocation`). The app decodes everything tolerantly: unknown keys are
 ignored, unknown enum values are kept, and invalid array elements are skipped. An integration test asserts that
 nothing the real engine emits is dropped.
 
@@ -155,6 +173,9 @@ nothing the real engine emits is dropped.
 | `AESTHETICA_DEV_ROOT` | app | Use the repository's `.venv` and sources |
 | `AESTHETICA_TEST_IMAGE`, `AESTHETICA_REGISTRY_DIR` | Swift tests | Opt-in integration tests |
 | `AESTHETICA_VALIDATION_TEAM=1` | validation harness | Unlocks the held-out split (validation team only) |
+| `AESTHETICA_ALLOW_NETWORK=1` | engine CLI | Development only: skip the proxy kill switch (`offline.py`). The app removes it |
+| `AESTHETICA_APP_SUPPORT`, `AESTHETICA_SIM_REGISTRY_DIRS` | engine (simulate) | Where the simulation hash index and extra registries are looked up |
+| `AESTHETICA_CACHE_DIR`, `AESTHETICA_THREADS`, `AESTHETICA_ONNX_ACCEL`, … | engine (`perf.py`) | Thread plan and Core ML calibration record; see [PERFORMANCE.md](PERFORMANCE.md) |
 
 ---
 
@@ -162,8 +183,8 @@ nothing the real engine emits is dropped.
 
 | What | Command | Notes |
 |---|---|---|
-| Engine unit tests | `cd engine && ../.venv/bin/python -m pytest -q` | 460 tests collected (2026-12-02). Model-dependent tests skip when models are absent. Needs the `dev` extras (pytest, jsonschema, pypdf, matplotlib) |
-| One area | `.venv/bin/python -m pytest engine/tests/test_measure_registry.py -q` | Test files: `test_{io,detect,geometry,pipeline,server,segment,quality,measure_*,profile,fusion,fusion_pipeline,video,reconstruct,aesthetics,guidance,recommend,report,report_knowledge,simulate}.py` |
+| Engine unit tests | `cd engine && ../.venv/bin/python -m pytest -q` | 686 tests collected (2026-12-02); the adversarial audit v2 recorded 681 passed, 3 skipped. Model-dependent tests skip when models are absent. Needs the `dev` extras (pytest, jsonschema, pypdf, matplotlib) |
+| One area | `.venv/bin/python -m pytest engine/tests/test_measure_registry.py -q` | Test files: `test_{io,detect,geometry,pipeline,server,segment,quality,measure_*,profile,fusion,fusion_pipeline,video,reconstruct,aesthetics,guidance,recommend,report,report_knowledge,simulate,perf,adversarial}.py`; `measure_*` includes `measure_attenuation` and `measure_recompute`. `test_adversarial.py` (51 tests) holds the regression tests of both adversarial audits |
 | Engine self-test | `.venv/bin/python -m aesthetica selftest` (from `engine/` or with `PYTHONPATH=engine`) | Libraries, HEIC, model hashes, symmetry tables, detection, pose and pipeline on the bundled face. Prints `OK` or `FAILED` |
 | End-to-end CLI | `PYTHONPATH=engine .venv/bin/python -m aesthetica analyze data/dev_faces/tpdne_1.jpg --out /tmp/a1 --sex female` | Prints a one-line JSON summary; writes `result.json` and artefacts |
 | Swift core tests | `cd app && swift test` | 93 tests on Linux (90 passed, 3 env-gated skips; `app/BUILD_STATUS.md`) |
@@ -171,7 +192,7 @@ nothing the real engine emits is dropped.
 | Full registry in Swift | `AESTHETICA_REGISTRY_DIR=<installed registry> swift test --filter FullRegistryTests` | Needs the installer's `registry/json/` export |
 | Type-check AppModel on Linux | `app/Tools/linux_typecheck_appmodel.sh` | Linux aid only |
 | Knowledge base up to date | `.venv/bin/python scripts/build_knowledge.py --check` | Exit 1 if stale |
-| CI (macOS) | `.github/workflows/macos.yml` (in the public repo: `.github/workflows/aesthetica-macos.yml`, generated with `working-directory: aesthetica`) | Job "app": release build, core tests, `build_app.sh`, bundle checks (plist lint, camera usage string, minimum system version, `codesign --verify --deep --strict`), artefact `Aesthetica-app`. Job "engine": `install_engine.sh --dev`, pytest, self-test, Swift↔engine integration |
+| CI (macOS) | `.github/workflows/macos.yml` (in the public repo: `.github/workflows/aesthetica-macos.yml`, generated with `working-directory: aesthetica`) | Job "app": release build, core tests, `build_app.sh`, bundle checks (plist lint, camera usage string, minimum system version, `codesign --verify --deep --strict`, bundled installer, engine sources and `knowledge/index.json`), artefact `Aesthetica-app`. Job "engine": `install_engine.sh --dev`, pytest, self-test, then the engine **under the app's deny-network sandbox** (probe, self-test, a real analysis, a recompute), a performance benchmark that never fails the build (artefact `engine-benchmark`), and the Swift↔engine integration tests |
 
 When you change the in-project workflow, update the generated root-level copy in the playground repository too
 (the project lives in a subfolder there, so the root copy adds `working-directory: aesthetica` and path filters).
@@ -231,11 +252,21 @@ Then run the sequence from METHODOLOGY §10:
 .venv/bin/python research/methodology/photo_jitter.py analyse siglip_b16_vision
 .venv/bin/python research/methodology/audit.py
 .venv/bin/python research/methodology/individual_agreement.py
+.venv/bin/python research/methodology/exposure_test.py embed --sets london_nf,3dsk,london_sf,london_nl3,london_nr3
+.venv/bin/python research/methodology/exposure_test.py sweep
+.venv/bin/python research/methodology/degrade_calib.py run    # degraded copies of reference photos
+.venv/bin/python research/methodology/degrade_renorm.py
+.venv/bin/python research/methodology/quality_fit.py        # input-quality term -> results/quality_calibration.json
 .venv/bin/python research/methodology/fit_final.py          # writes registry/aesthetic_model_params.json
+.venv/bin/python research/methodology/coverage_check.py
 .venv/bin/python research/methodology/tier_eval.py
 .venv/bin/python research/methodology/report_tables.py
 .venv/bin/python -m pytest engine/tests/test_aesthetics.py
 ```
+
+If the appearance pre-processing or the SigLIP file changes, also re-calibrate the same-subject thresholds
+(`python -m aesthetica.fusion._dev_identity_calib`, see `engine/aesthetica/fusion/README.md`) so that
+`fusion/identity_calibration.json` matches the embedding pipeline in use.
 
 Before accepting the new fit: apply the **pre-declared selection rule** (the simplest model whose pooled held-out r
 lies within the CI of the best, with cross-panel transfer that does not collapse); keep the **validity gate**
@@ -292,8 +323,8 @@ MODELS.md.
    refuse other files.
 5. **Install and verify:** `scripts/install_engine.sh --models-from <dir> --selftest`. Check
    `engine/models/models_status.json` and the self-test line for the model.
-6. **Provenance.** Add the model to `pipeline.provenance()` so that results record its hash (today only the face
-   landmarker is listed).
+6. **Provenance.** Add the model to `pipeline.provenance()` so that results record its hash (today: the face
+   landmarker, SigLIP and both segmenters).
 7. **Re-validate.** A new landmark or segmentation model changes everything downstream: re-run the validation
    (§10), the quality calibration sweeps and the methodology fit (§6). **Replacing the SigLIP file invalidates
    `aesthetic_model_params.json`**: re-fit and re-evaluate before shipping.
@@ -310,11 +341,19 @@ MODELS.md.
 
 Inputs: `research/improvement/encyclopedia/*.md`, `research/encyclopedia_extra/*.md`, `registry/measurements.yaml`
 (+ `landmark_map.yaml`, `community_measurements.yaml`), `research/science/evidence.yaml`,
-`registry/terminology.yaml`, `research/*/sources.json`. The build fails if any cited id does not resolve or any
-related measurement id is unknown. Output is byte-deterministic. Articles need YAML front matter (`title`,
-`category`, `evidence_classes`, `sources`, optional `related_measurements`, `last_reviewed`). `build_app.sh`
-bundles `knowledge/*.json` into the app, and the installer copies them to `engine/knowledge/`. Note: `docs/*.md`
-are **not** inputs, so these documents do not appear in the prebuilt Encyclopedia.
+`registry/terminology.yaml`, `research/*/sources.json`, and the user documents listed in `DOC_ARTICLES` in the
+builder: `docs/USER_MANUAL.md`, `docs/EXECUTIVE_SUMMARY.md`, the "0. Summary" section of `docs/METHODOLOGY.md`,
+`docs/PRIVACY.md` and `docs/PHOTOGRAPHIC_ROBUSTNESS.md` (ids `docs/<slug>`; the title is the document's first `#`
+heading; relative links are reduced to their text). The build fails if any cited id does not resolve, any related
+measurement id is unknown, or the METHODOLOGY summary section cannot be found. Output is byte-deterministic.
+Research articles need YAML front matter (`title`, `category`, `evidence_classes`, `sources`, optional
+`related_measurements`, `last_reviewed`); user documents do not.
+
+**Because the user documents are inputs, every edit to one of those five files makes `knowledge/` stale**: rebuild
+and commit `knowledge/*.json` with the document (`test_committed_knowledge_is_up_to_date` fails otherwise). Avoid
+bracketed single words such as `[heuristic]` in them: the builder treats `[word]` as a citation id and fails if it
+does not resolve. `build_app.sh` bundles `knowledge/*.json` into the app, and the installer copies them to
+`engine/knowledge/`.
 
 ---
 
@@ -324,7 +363,8 @@ Validation is the independent team's job; keep its rules if you take it over:
 
 * Never tune engine parameters on the held-out split. The read API refuses it unless
   `AESTHETICA_VALIDATION_TEAM=1`. Once calibrated against a held-out result, that split is no longer independent:
-  generate fresh held-out conditions (as v2 does with `experiments/fresh_v2.yaml`).
+  generate fresh held-out conditions (as v2 and v3 did with `experiments/fresh_v2.yaml` and `fresh_v3.yaml`). The
+  v3 views are now spent too: the next round needs a `fresh_v4`.
 * Define experiments in YAML **before** running the engine on them; report numbers as computed, including failures.
 
 Prerequisites: the dev venv plus `validation/REQUIREMENTS.txt` (trimesh, pygltflib, matplotlib); Node ≥ 22 with
@@ -341,8 +381,17 @@ python validation/scripts/engine_run_heldout.py                                 
 python validation/scripts/london_eval.py                                         # real faces (London set)
 python validation/scripts/engine_analyze.py && python validation/scripts/engine_report.py
                                                                                  # -> validation/results/engine_validation_v1.{json,md}
-python validation/scripts/v2_component_run.py                                    # v2 component re-run (in progress)
+python validation/scripts/v2_component_run.py                                    # v2 component re-run
+# v3 (final round, 2026-12-02): jobs -> batch runs -> task scripts -> JSON -> Markdown
+python validation/scripts/v3_make_jobs.py london heldout                         # validation/out/v3/jobs_*.jsonl
+python -m validation.scripts.v2_pipeline_batch validation/out/v3/jobs_<name>.jsonl <OUT>.jsonl --shard i --nshards n
+python validation/scripts/v3_same_subject.py; python validation/scripts/v3_guidance.py
+python validation/scripts/v3_recompute_flags.py
+python validation/scripts/v3_analyze.py && python validation/scripts/v3_report.py # -> validation/results/engine_validation_v3.{json,md}
 ```
+
+Check each script's docstring for its exact inputs and output names before re-running (`v3_analyze.py` reads
+`validation/out/v3/res_<prefix>_*.jsonl`).
 
 (Run from the project root with the dev venv active; `aesthetica` must be importable, e.g. `pip install -e "engine[dev]"`.) Raw outputs go to git-ignored `validation/out/`. Real-face
 images and overlays must never go into `validation/results/`, because the repository is public.
@@ -355,7 +404,9 @@ What to re-run after which change:
 | Geometry constants, pose, distance, normalisation | Held-out run (pose, focal/distance, normalisation tables), London consistency, iris table |
 | Measurement definitions, `normalization_policy` | Registry-measurement table of the held-out run, London same-person consistency |
 | Quality thresholds | Quality sweeps and the real-photo false-positive run; detector metrics in VALIDATION_PLAN §3 |
-| Guidance | The guidance loop (VALIDATION_PLAN §5.6) and the recommendation audit |
+| Guidance | The guidance loop (VALIDATION_PLAN §5.6; `v3_guidance.py`) and the recommendation audit |
+| Same-subject thresholds, appearance pre-processing | `fusion/_dev_identity_calib.py` (re-writes `identity_calibration.json`, then `test_identity_calibration_matches_embedding_pipeline_in_use` must pass) and an independent FAR/FRR check on pairs not used for calibration (`v3_same_subject.py`) |
+| Anything an adversarial audit fixed | `pytest engine/tests/test_adversarial.py` |
 | Fusion, video, reconstruction | The multi-view dev evaluations (`python -m aesthetica.fusion._dev_eval`, `python -m aesthetica.video._dev_bench`, `python -m aesthetica.reconstruct._dev_eval eval`) and VALIDATION_PLAN §5.7 |
 | Methodology | §6 |
 
@@ -374,66 +425,72 @@ What to re-run after which change:
 6. `cd app && swift build -c release && swift test`.
 7. Non-editable install test: a fresh `AESTHETICA_HOME`, `scripts/install_engine.sh --selftest`, then analyse a
    photo and a video and export a PDF through the app or the CLI with `AESTHETICA_ROOT` set to the install dir.
-   This is still an open TODO in PROJECT_STATE: CI uses an editable `--dev` install.
+   CI uses an editable `--dev` install, so this step is manual.
 8. `scripts/build_app.sh`; `codesign --verify --deep --strict dist/Aesthetica.app`; launch it, run an analysis,
    open every report tab, export PDF/HTML/JSON with privacy off and on, try Capture (camera permission, pitch
    direction), Photo Lab and Style Lab.
 9. Push and confirm the macOS CI run is green; download the `Aesthetica-app` artefact if you want the CI build.
-10. Add a dated entry to `docs/TESTING_LOG.md`, and to `docs/DECISIONS.md` if a decision changed.
+10. Add a dated entry to `docs/TESTING_LOG.md`, and to `docs/DECISIONS.md` if a decision changed. Update
+    [AUDIT.md](AUDIT.md) when an open finding is fixed or a new one is found.
 
 ---
 
 ## 12. Known limitations and open items
 
+The consolidated, evidence-linked list is [AUDIT.md](AUDIT.md) (§4.3 LIMIT verdicts, §5.3 open adversarial
+findings, §6.2 documentation drift). In short:
+
 Engine and methodology:
 
-* **Manual landmark correction cannot be recomputed**: `measure.recompute` is not implemented, so the RPC returns
-  −32004. The app saves the overrides and says so.
-* **Absolute (mm) measurements are withheld** until the iris scale is re-validated (D-013).
-* **Geometric warp (liquify) detection is not implemented.** Portrait-mode, mirror, HDR, makeup and posture
+* **Absolute (mm) measurements are withheld** until the iris scale is re-validated (D-013); mesh files and
+  `reconstruction` still use "mm" from the unvalidated iris prior (B-09).
+* **Geometric warp (liquify) detection is not implemented** (V2-15). Portrait-mode, mirror, HDR, makeup and posture
   detection are missing too.
-* **MediaPipe "shape compression"**: it captures only part of real between-person shape differences (35–84 % for jaw
-  width on renders). Validation v2 §3 measured a "gain" per measurement and recommends flagging 14 strongly
-  attenuated measures (gain < 0.45) as "attenuated" and not interpreting small differences in them. The engine
-  does not implement this flag yet ([PHOTOGRAPHIC_ROBUSTNESS.md §10](PHOTOGRAPHIC_ROBUSTNESS.md#10-validation-status-and-known-failures)).
-* Quality thresholds are mostly synthetic-calibrated; several are `[heuristic]`. Expression thresholds were set on
+* **MediaPipe "shape compression"**: it captures only part of real between-person shape differences. Implemented
+  (D-018, `measure/attenuation.py`): 11 measurements `not_graded`, 12 `widen`; the region-position leak found by
+  v3 is fixed.
+* **Same-subject check**: profiles are never checked (V2-09, mitigated by a warning); front-vs-¾ pairs often stay
+  "unconfirmed"; the exclusion message quotes the highest similarity, which can read as contradictory
+  (`fusion/identity.py`); the re-calibration after V2-10 has not been independently re-validated.
+* **Simulation refusal**: real photos with a dark corner caption can be refused (V2-11); a crop that removes the
+  badge defeats detection of subtle edits (V2-12); the hash registry is trusted from up to 3 parent folders
+  (V2-13); the check costs 0.4–2 s per input (V2-14).
+* **Validation LIMITs (v3):** coverage 0.855–0.866 under a shared close-range bias; pose SD coverage below 0.90 from
+  30° (roll 0.72 at 35–53°); frontal exclusion at 35–53° catches 37/43; a hard side shadow can be reported first
+  as an occluding "object"; strong blue casts are always withheld but warm casts never; reliability labels can fall
+  after following guidance although the error falls.
+* Quality thresholds are mostly synthetic-calibrated; several are heuristic. Expression thresholds were set on
   a young, narrow 3DSK sample.
 * The reference panels are small, young and mostly white; the fairness audit is inconclusive for small groups; the
-  two panels are not linked (METHODOLOGY §9, §11).
-* Condition terms in the score uncertainty other than smiling and photo jitter are judgement values.
-* `pipeline.provenance()` records only the face landmarker's hash, not SigLIP or the segmenters.
+  two panels are not linked (METHODOLOGY §9, §11). The overall estimate has no external validation on rated phone
+  photos.
 * The `frameworks` option is accepted but ignored; only `aesthetica_tiers_v1` is produced.
 * Distance and focal length are not identifiable without trustworthy EXIF; aspect-preserving crops without EXIF
   dimensions cannot be detected.
-* `aesthetica/paths.py`'s missing-model message mentions `scripts/fetch_models.py`, which does not exist (use
-  `scripts/install_engine.sh`).
-* The profile module runs only for lateral inputs (D-016); the 60–75° band is not refused (PROJECT_STATE TODO).
+* The profile module runs only for lateral inputs (D-016); the 60–75° band is not refused.
+* A cartoon gets a "lateral/profile" reason instead of "not a photographic face" (B-06; no score is given). Very
+  large photos (> ~50 MP) can exhaust memory (B-13). Limitations stored locally can contain absolute paths (B-14).
 
-App (found while writing these docs, 2026-12-02; check whether the app team has fixed them):
+App:
 
-* **Export privacy:** the "Include photos and landmark positions" switch sends only `include_photos`; engine JSON
-  exports keep landmark coordinates unless `include_landmarks: false` is also sent ([PRIVACY.md §6](PRIVACY.md#6-exports)).
-* The Analyze screen says "Unspecified" uses pooled reference ranges; the engine gives no reference positions and no
-  score for "unspecified" (`aesthetics/assess.py`). METHODOLOGY §1.3 also says descriptive positions are still
-  returned for "unspecified", which the code does not do.
-* Only budget and maintenance are sent as `user_prefs`; the engine's opt-ins (goal, makeup, facial hair, procedures,
-  weight, distress, cultural constraints) cannot be set from the app.
-* The app's default performance mode is Balanced (TTA 4); the engine default and all validation use 8.
-* The Capture head-turn video lasts 18 s when it follows an engine capture plan, but only 7 s ("about 6 seconds")
-  in the standard sequence; the spec and the engine guidance ask for 12–18 s. The standard sequence's ¾ target is
-  35°; the spec's is 45°.
-* The interactive UI had not been exercised on a real Mac (BUILD_STATUS); the Vision pitch sign is unverified.
+* The interactive UI has never been exercised on a real Mac (`app/BUILD_STATUS.md`); the Vision pitch sign is
+  unverified.
+* Two precisions of the score are shown together (B-12). The fallback JSON export filter is weaker than the
+  engine's (B-10).
+* The standard Capture sequence aims ¾ views at 30°; the engine's personalised capture plan
+  (`guidance/plan.py`) asks for 45°. Both are deliberate in their own code comments, but they differ.
 
-Privacy and governance gaps (policy not yet implemented): no sandbox (offline not OS-enforced), no encryption at
-rest, no backup exclusion, stored input copies keep their original metadata (including GPS), no "don't keep
-originals" option ([PRIVACY.md §9](PRIVACY.md#9-policy-versus-implementation-honest-gaps)).
+Privacy and governance gaps: the app itself is not App-Sandboxed (the engine is); no encryption at rest; serials and
+maker notes stay in photo copies and videos are copied unchanged; no "don't keep originals" option (B-11)
+([PRIVACY.md §9](PRIVACY.md#9-policy-versus-implementation-honest-gaps)).
 
-Documentation drift to tidy: `knowledge/README.md` quotes 153 articles/473 sources (now 167/500);
-`app/BUILD_STATUS.md` says `recompute/simulate/export` answer −32004 (only `recompute` does now); `docs/PROJECT_STATE.md`
-lists 94 measurements and an unmerged profile proposal (now 108, merged); ARCHITECTURE §4 refers to
-`docs/schemas/analysis_result.md`, which does not exist; METHODOLOGY §7.1 lists fewer scoreable expressions than
-`registry/aesthetic_model.yaml` (the registry, which the code follows, excludes only `eyes_closed`); the
-`registry/models.yaml` `lama_big` entry still says "PERMISSIVE … recommended" ([MODELS.md §4](MODELS.md#4-optional-models-not-installed-by-the-installer)).
+Documentation drift in other teams' files (2026-12-02; details in [AUDIT.md §6.2](AUDIT.md#62-remaining-drift-found-in-the-final-consistency-pass-files-owned-by-other-teams)):
+METHODOLOGY §7.5 says descriptive positions are returned in every withheld case (not for "unspecified") and §7.1
+lists fewer scoreable expressions than `registry/aesthetic_model.yaml`; METHODOLOGY §5.1 quotes a photo-domain SD of 0.79, while §7 and the shipped
+parameters use 0.57; `app/README.md` still requests the geometry drop the engine already does and describes the
+Encyclopedia's Markdown fallback as the main path; `docs/PROJECT_STATE.md` integration TODOs are partly stale;
+ARCHITECTURE §4 refers to `docs/schemas/analysis_result.md`, which does not exist; `fusion/README.md` "Known
+weaknesses" still quotes the pre-V2-10 rates.
 
 ---
 
@@ -448,7 +505,10 @@ uncertainty · D-006 public repo, data git-ignored · D-007 London + 3DSK only, 
 licences · D-009 validation-driven correction gating · D-010 personal non-commercial scope · D-011 score framing
 with tier probabilities · D-012 own tier convention, no offensive labels · D-013 no mm until re-validated · D-014
 per-session adult/consent attestation, no age estimation · D-015 adiposity/symmetry/canthal tilt descriptive, no
-literature weights · D-016 profile analysis only when usable · D-017 SigLIP ridge selected, embeddings never stored.
+literature weights · D-016 profile analysis only when usable · D-017 SigLIP ridge selected, embeddings never stored ·
+D-018 validation v2 outcomes adopted (mm off, landmark-SD calibration, attenuation policy) · D-019 two-layer runtime
+network isolation · D-020 same-subject check within one analysis (not recognition) · D-021 community tier terms
+kept as hideable secondary labels.
 
 ---
 
@@ -457,15 +517,19 @@ literature weights · D-016 profile analysis only when usable · D-017 SigLIP ri
 **Invariants. Do not break these without a new, justified decision entry:**
 
 1. **No network at runtime.** Only the installer downloads, and every model file is SHA-256-verified against the
-   registry. Do not add analytics, crash upload, cloud APIs or "check for updates".
+   registry. Do not add analytics, crash upload, cloud APIs or "check for updates". Keep both isolation layers
+   (D-019): the engine's proxy kill switch and the app's deny-network sandbox with its start-up probe. Any new
+   native library must be checked for its own telemetry (strace / a firewall tool), as MediaPipe was.
 2. **Never infer sex presentation**, ethnicity, age, health or weight from the image. Sex presentation is the
    user's choice and only selects reference data. "Unspecified" withholds the score.
-3. **No identity capability.** No face recognition, re-identification or identity embeddings; no model that ships a
-   recognition head.
+3. **No identity capability.** No face recognition, re-identification or stored identity embeddings; no model that
+   ships a recognition head. The same-subject check (D-020) compares in-memory embeddings among one analysis's own
+   inputs only; never store them, never compare them with anything else.
 4. **Never persist the appearance embedding**; never use skin tone as an input.
 5. **Withheld means withheld.** No numeric score or interval when `withheld_reason` is set; the app has no code
-   path that prints one. Keep the withholding rules (sex unspecified, no eligible frontal photo, validity gate
-   lower bound ≥ 0.20, 80 % interval ≤ 3.2 points, params present).
+   path that prints one. Keep the withholding rules (sex unspecified, no eligible frontal photo, eyes hidden or a
+   second similar-sized face, input degradation ≥ 0.35 SD, validity gate lower bound ≥ 0.20, 80 % interval ≤ 3.2
+   points, different people without a majority, ambiguous video subject, params present).
 6. **Adiposity, symmetry and canthal tilt are descriptive only**: never scored, never a weakness, never a
    recommendation trigger. No literature effect sizes as weights (D-015).
 7. **Missing is "not measurable"**, never imputed and never treated as unfavourable.

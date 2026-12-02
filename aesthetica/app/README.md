@@ -156,12 +156,18 @@ corrections.
   app-side export with the same rules if the engine lacks `export`.
 * **Library privacy**: photos are copied into the library with GPS metadata removed losslessly
   (`CGImageDestinationCopyImageSource` + `kCGImageMetadataShouldExcludeGPS`; camera/focal EXIF kept for the
-  engine); if a format cannot be rewritten losslessly the original is copied and a warning is shown. The library
-  and captures folders are excluded from Time Machine by default (Settings toggle).
+  engine). Videos are copied with an `AVAssetExportSession` passthrough export (no re-encoding) whose metadata
+  goes through `AVMetadataItemFilter.forSharing()` plus an explicit location filter, verified afterwards
+  (`VideoLocationStripper`; this also drops other identifying video metadata such as the camera make, which
+  video analysis does not use). If either cannot be done losslessly the original is copied and a warning is
+  shown. The library and captures folders are excluded from Time Machine by default (Settings toggle).
 * **Photo Lab / Style Lab**: RPC `photo_lab` / `simulate`; "not available" is shown gracefully; every
   simulated image is watermarked and labelled "Simulation — not a prediction" and never re-analysed.
-* **Encyclopedia**: Markdown from `Resources/Knowledge` (bundle) or the installed knowledge folder; block-level
-  parser + inline `AttributedString`; evidence badges from front matter; search.
+* **Encyclopedia**: the prebuilt knowledge base `knowledge/index.json` (+ `search_index.json` for BM25 search,
+  `sources.json` for citations) from `Resources/knowledge` in the bundle, the installed
+  `~/Library/Application Support/Aesthetica/engine/knowledge`, or `<AESTHETICA_DEV_ROOT>/knowledge`. Only if no
+  `index.json` is found does it fall back to raw Markdown (`Resources/KnowledgeMarkdown`), with a block-level
+  parser + inline `AttributedString`, evidence badges from front matter and search.
 * Accessibility: semantic fonts, SF Symbols, labels/hints on badges, charts, canvas and controls; light/dark
   via system colours. Keyboard: ⌘N new analysis, ⌘O open, ⌘E export, ⌘⌫ delete, ⌘. cancel, ⇧⌘L library,
   ⇧⌘K capture, Space capture (in Capture).
@@ -207,9 +213,9 @@ ranges/choices/availability; bundled snapshot as fallback); `export` with a `pho
 Also used since the audit pass: `measurements[].geometry`, `attenuated`/`attenuation`, `recompute`
 (`result_manual.json`, `manual_overrides`, `original`), terminology `app_usage`/`offensive`.
 
-Still requested: `inputs[].source_path`/frame images for video inputs (annotated frames are used instead);
-`report/privacy.py` should drop `measurements[].geometry` when `include_landmarks` is false (the app re-filters
-JSON exports meanwhile).
+Still requested: `inputs[].source_path`/frame images for video inputs (annotated frames are used instead).
+(The app's own re-filtering of JSON exports — geometry, `original.geometry`, manual overrides — stays as a
+second check; the engine itself scrubs all coordinates when `include_landmarks` is false.)
 
 ## Regenerating the topology file
 

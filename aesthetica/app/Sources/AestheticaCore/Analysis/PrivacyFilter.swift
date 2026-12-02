@@ -10,8 +10,7 @@ import Foundation
 /// * `includeLandmarks == false` removes landmark coordinates (`landmarks`, `landmark_sd`, `visibility`,
 ///   profile silhouettes and points, the exact measurement `geometry` drawn from them, and the manual
 ///   landmark overrides) — together a biometric face template.
-/// The engine's own JSON export (wrapped under `analysis`) is passed through the same filter, because the
-/// engine keeps `measurements[].geometry` when landmarks are excluded.
+/// The engine's own JSON export (wrapped under `analysis`) is passed through the same filter as a second check.
 /// * `includeSourceNames == false` replaces original file names by input ids.
 /// Measurements, uncertainty and the assessment are always kept.
 public enum PrivacyFilter {

@@ -82,6 +82,14 @@ enum ImageLoader {
 /// keeping camera and focal-length EXIF, which the engine needs for perspective correction.
 enum LibraryImport {
     static let copyStrippingLocation: LibraryStore.FileCopier = { source, destination in
+        if MediaTypes.isVideo(source) {
+            // Passthrough export (no re-encoding) without location metadata; verified, else plain copy + warning.
+            if case .stripped = VideoLocationStripper.copyRemovingLocation(from: source, to: destination) { return nil }
+            try? FileManager.default.removeItem(at: destination)
+            try FileManager.default.copyItem(at: source, to: destination)
+            if VideoLocationStripper.hasLocationMetadata(source) == false { return nil }
+            return "Location data could not be removed from the video \(source.lastPathComponent); the library copy may keep it. It stays on this Mac."
+        }
         guard MediaTypes.isImage(source) else {
             try FileManager.default.copyItem(at: source, to: destination)
             return nil

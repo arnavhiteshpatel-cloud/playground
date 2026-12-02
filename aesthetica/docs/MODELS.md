@@ -26,9 +26,13 @@ EOF
 * **SigLIP pin in code.** `engine/aesthetica/aesthetics/appearance.py` contains the SigLIP hash and refuses to load a
   file that differs. The fitted coefficients in `registry/aesthetic_model_params.json` are valid **only** for that
   exact file.
-* **Result provenance.** Each `result.json` records the SHA-256 of the face-landmarker file used
-  (`provenance.models`). The SigLIP and segmentation models are not listed there yet (see
-  [MAINTENANCE.md](MAINTENANCE.md#12-known-limitations-and-open-items)).
+* **Result provenance.** Each `result.json` records, under `provenance.models`, the SHA-256 of the face landmarker,
+  the SigLIP model (when installed) and both segmentation models actually used (`pipeline.provenance()`).
+* **No network at runtime.** The MediaPipe Tasks library sends usage logs to `play.googleapis.com` whenever a
+  landmarker or segmenter is created (found by the adversarial audit, A-11). The engine routes all such traffic to a
+  closed local port, and on macOS the app runs the engine in a deny-network sandbox (D-019,
+  [PRIVACY.md](PRIVACY.md#2-what-never-leaves-the-mac-and-how-that-is-ensured)). Check any new native library for
+  the same behaviour.
 
 ---
 
@@ -52,24 +56,30 @@ The registry has one more runtime entry, `mediapipe_canonical_face_geometry`
 ### 1.1 SigLIP B/16 vision tower (`siglip_b16_vision_onnx`)
 
 * **Purpose.** Computes a 768-number image embedding of a landmark-aligned face crop: 224 px, "loose" crop
-  including hair, averaged with its mirror image. A ridge regression fitted on the London and 3DSK panel means
-  turns it into the overall estimate (`docs/METHODOLOGY.md` §6, decision D-017). The embedding is **never written
-  to disk**.
+  including hair, averaged with its mirror image. Before embedding, the crop is **exposure-normalised**
+  (`expnorm_v1`: one gain in linear light so that the median skin luminance is 0.40), so brightness does not move
+  the score. A ridge regression fitted on the London and 3DSK panel means turns it into the overall estimate
+  (`docs/METHODOLOGY.md` §5.8, §6, decision D-017). The same in-memory embedding drives the same-subject check
+  among one analysis's inputs (D-020). The embedding is **never written to disk**.
 * **Source.** `https://huggingface.co/Xenova/siglip-base-patch16-224/resolve/main/onnx/vision_model.onnx`
   (docs: `https://huggingface.co/google/siglip-base-patch16-224`). Version: SigLIP base patch16 224, vision tower,
   fp32 ONNX (Xenova export).
-* **Hardware.** CPU through onnxruntime (macOS arm64 wheels exist). The registry *expects* ~0.2–0.5 s per face on
-  Apple Silicon; this has **not been measured** on an M-series Mac. On the shared 4-core Linux development
-  container the whole feature step took ≈1–2.5 s per photo (METHODOLOGY §7.9), and 2.1 s in a check on
-  2026-12-02.
-* **Project benchmark** (held-out cross-validation on 200 reference faces, METHODOLOGY §5.1): r = 0.65 [0.56, 0.72]
-  with the panel mean (female 0.74, male 0.55), MAE 0.60 points, calibration slope 0.98, 80 % interval coverage
-  0.80. Cross-panel transfer r = 0.55 (London→3DSK) and 0.63 (3DSK→London). Same-person stability: r = 0.88
-  between neutral and smiling photos; degraded copies scored 0.20 points lower on average.
+* **Hardware.** CPU through onnxruntime (macOS arm64 wheels exist). On macOS the engine can use Core ML instead,
+  but only after a calibration on that Mac shows identical results and a speed gain (`engine/aesthetica/perf.py`).
+  Timings: [PERFORMANCE.md](PERFORMANCE.md) (**TODO(final numbers): performance**).
+* **Project benchmark** (held-out cross-validation on 200 reference faces, METHODOLOGY §0, §5.8, §6), for the
+  shipped exposure-normalised model: r = 0.66 [0.58, 0.73] with the panel mean (female 0.74, male 0.57), MAE 0.59
+  points, 80 % interval coverage 0.80. Cross-panel transfer r = 0.59 / 0.60. Same-person stability: r = 0.91
+  between neutral and smiling photos (RMS shift 0.28). Darkening a photo to 0.15× exposure shifts the score by
+  +0.02 (plain crop: +0.38).
 * **Limitations.** A generic web-trained embedding. It encodes photographic style as well as the face, which is
-  why a 0.57–0.96-point level shift between photo domains is added to the intervals (`photo_domain` SD 0.79). The
-  demographic balance of its training data is unknown. Project fairness audit: no detectable residual bias by
-  panel, sex, age band, ethnicity label or skin colour; inconclusive for groups of 9–13 faces.
+  why a level shift between photo domains (−0.46 / −0.66 points between the two panels) is added to the intervals
+  (`photo_domain` SD 0.57). The demographic balance of its training data is unknown. Project fairness audit: no
+  detectable residual bias by panel, sex, age band, ethnicity label, skin colour or skin-luminance tertile;
+  inconclusive for groups of at most 13 faces.
+* **Replacing it** invalidates `registry/aesthetic_model_params.json` *and* the same-subject thresholds in
+  `engine/aesthetica/fusion/identity_calibration.json` (which record the model hash and pre-processing; a test fails
+  on mismatch).
 * **If missing.** If the file or onnxruntime is missing, or the hash differs, the engine falls back to the
   geometry-only model (female r = 0.41; male r = 0.25, so **male scores are withheld**).
 
@@ -114,7 +124,7 @@ The registry has one more runtime entry, `mediapipe_canonical_face_geometry`
   tone 6. **The darkest skin tones are measurably worse.**
 * **Project observations** (development checks, not a validation): it labels beards as face skin, shows a faint
   "face skin" ghost on uniform grey backgrounds, and gives coarse boundaries at the hairline and beard edges.
-  Runtime ≈ 0.6–0.8 s per `segment` call on a 1024 px image (development container).
+  Timings: [PERFORMANCE.md](PERFORMANCE.md).
 
 ### 1.4 MediaPipe Hair Segmenter (`mediapipe_hair_segmenter`)
 
@@ -156,10 +166,10 @@ inside the landmarker bundle.
 | Stable Diffusion 1.5 inpainting via Core ML (`engine/aesthetica/simulate/sd_coreml.py`) | Designed only, **untested**, disabled | Needs macOS on Apple Silicon, the Core ML resources and `AESTHETICA_ENABLE_SD=1` | CreativeML OpenRAIL-M use restrictions apply (no medical advice, no non-consensual depiction of real people). The engine's capability report carries this notice. Not part of any shipped feature. |
 | DINOv2-small ONNX (`dinov2_small.onnx`, SHA-256 `83141175ec78b4ff9a2bb58a4c7c264ba0054d1c2e122e5a8114b79a8d4179ea`) | Research only | Development cache `data/derived/models/` | Evaluated alternative embedding (r = 0.56, poor cross-panel transfer). Not used at runtime. |
 
-> **Registry inconsistency to fix:** the `lama_big` entry in `registry/models.yaml` still says "PERMISSIVE …
-> recommended: true" and has no `file_name` or `sha256`. The simulation team's proposed replacement
-> (`research/simulation/MODELS.md`) and review_wave1 F-13 classify it as an optional download with research-oriented
-> weight terms. The installer skips it because it has no file name.
+The `lama_big` entry in `registry/models.yaml` agrees with this: `recommended: false`, `required: false`, and its
+notes call it an optional download, off by default, with Places2-trained weights whose terms are research-oriented
+(review_wave1 F-13). It has no `file_name` or `sha256`, so the installer never downloads it; the engine checks the
+hash above before using a file you supply.
 
 ## 5. Evaluated and not used
 

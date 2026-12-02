@@ -12,6 +12,8 @@ Inputs (all inside the repository):
                                              - one generated article per measurement
   * research/science/evidence.yaml           - one generated article per evidence feature family
   * registry/terminology.yaml                - generated community-vocabulary glossary (display terms only)
+  * docs/*.md listed in DOC_ARTICLES         - user-facing documents (user manual, executive summary, methodology
+                                               summary, privacy, photographic robustness) as plain articles
   * research/*/sources.json                  - citation table
 
 Every citation id used by an article (front-matter ``sources``, inline ``[id]`` / ``[id1, id2]`` references and
@@ -98,6 +100,18 @@ BM25_K1, BM25_B = 1.2, 0.75
 
 ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_\-]*(?::[A-Za-z0-9_\-]+)?$|^(?:registry|research)/[A-Za-z0-9_./\-]+(?:#[A-Za-z0-9_\-]+)?$")
 BRACKET_RE = re.compile(r"\[([^\[\]\n]{1,300})\](?!\()")
+# User-facing documents shown in the Encyclopedia: (path, slug -> id "docs/<slug>", category, section, title).
+# section: the "## <section>" heading to extract (None = whole file); title None = the file's first "# " heading.
+DOC_ARTICLES = (
+    ("docs/USER_MANUAL.md", "user-manual", "guide", None, None),
+    ("docs/EXECUTIVE_SUMMARY.md", "executive-summary", "guide", None, None),
+    ("docs/METHODOLOGY.md", "methodology-summary", "methodology", "0. Summary",
+     "Methodology summary: what the overall estimate is and how good it is"),
+    ("docs/PRIVACY.md", "privacy", "privacy", None, None),
+    ("docs/PHOTOGRAPHIC_ROBUSTNESS.md", "photographic-robustness", "photography", None, None),
+)
+# relative Markdown links (other repository files, in-page anchors) cannot be opened in the app: keep their text
+REL_LINK_RE = re.compile(r"\[([^\]\n]+)\]\((?!https?://|mailto:)[^)\s]*\)")
 
 
 class BuildError(Exception):
@@ -286,6 +300,40 @@ def load_markdown_articles(src: Sources, errors: dict, measurement_ids: set) -> 
                 "sources": sources, "related_measurements": related, "keywords": [],
                 "source_file": rel(f), "generated": False, "last_reviewed": str(fm.get("last_reviewed") or "") or None,
             })
+    return arts
+
+
+def doc_articles(src: Sources, errors: dict) -> list[dict]:
+    """User documents from docs/ (DOC_ARTICLES). No front matter; inline [id] citations must still resolve.
+    A missing file is skipped (minimal source trees in tests); a missing section is a build error."""
+    arts = []
+    for path, slug, category, section, title in DOC_ARTICLES:
+        f = ROOT / path
+        if not f.is_file():
+            continue
+        aid = f"docs/{slug}"
+        text = f.read_text(encoding="utf-8")
+        h1 = re.search(r"^# (.+)$", text, flags=re.M)
+        if section:
+            m = re.search(rf"^## {re.escape(section)}[ \t]*\n(.*?)(?=^## |\Z)", text, flags=re.M | re.S)
+            if not m:
+                errors.setdefault(aid, []).append(f"section '## {section}' not found in {path}")
+                continue
+            part = re.sub(r"\n-{3,}\s*$", "", m.group(1).strip()).strip()
+            body = (f"# {title}\n\nThe summary section of the methodology document ({path}). The full document, with "
+                    "every number behind the overall estimate, is in the project folder and in the app bundle.\n\n"
+                    + part + "\n")
+        else:
+            body = text
+            title = title or (h1.group(1).strip() if h1 else slug.replace("-", " ").capitalize())
+        body = REL_LINK_RE.sub(r"\1", body)
+        body = re.sub(r'<a id="[^"]*"></a>\n*', "", body).strip() + "\n"
+        sources = src.resolve_all(inline_citations(body), aid, errors)
+        arts.append({
+            "id": aid, "slug": slug, "title": title, "category": category, "evidence_classes": [],
+            "summary": summary_of(body), "body_markdown": body, "sources": sources, "related_measurements": [],
+            "keywords": [], "source_file": rel(f), "generated": False, "last_reviewed": None,
+        })
     return arts
 
 
@@ -601,6 +649,7 @@ def build() -> dict[str, bytes]:
     articles += measurement_articles(src, errors, specs, lmap, cmetrics)
     articles += evidence_articles(src, errors, specs)
     articles += glossary_article(src, errors)
+    articles += doc_articles(src, errors)
     if errors:
         lines = ["unresolved citation ids / invalid references:"]
         for aid in sorted(errors):

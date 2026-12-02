@@ -171,12 +171,15 @@ knowledge base (`knowledge/sources.json`) indexes them, by plain id and by `area
 
 * Scripts (all reproducible, listed in METHODOLOGY §10): feature extraction, embeddings, rater model, univariate
   checks, candidate evaluation, interactions, stability, photo jitter, fairness audit, individual agreement, final
-  fit, tier evaluation, report tables.
+  fit, tier evaluation, report tables; added after validation v2 and adversarial audit v1: `exposure_test.py`
+  (exposure sweep), `degrade_calib.py` / `degrade_renorm.py` and `quality_fit.py` (input-quality term),
+  `coverage_check.py` (same-person interval coverage) (METHODOLOGY §5.8).
 * **results/**: `rater_model.json`, `univariate.json`, `candidates.json`, `interactions.json`, `stability.json`,
-  `jitter.json`, `audit.json`, `individual_agreement.json`, `tier_eval.json`, `tables.md`. These hold aggregate
+  `jitter.json`, `audit.json`, `individual_agreement.json`, `tier_eval.json`, `exposure_test.json`,
+  `quality_calibration.json`, `coverage_check.json`, `tables.md`. These hold aggregate
   statistics only.
 * Output: `registry/aesthetic_model_params.json` (fitted parameters) and the full write-up in
-  [METHODOLOGY.md](METHODOLOGY.md). Headline: SigLIP ridge, held-out r = 0.65; geometry-only r = 0.33–0.36;
+  [METHODOLOGY.md](METHODOLOGY.md). Headline: SigLIP ridge on the exposure-normalised crop, held-out r = 0.66; geometry-only r = 0.33–0.36;
   community-ideal scoring r = 0.19 (rejected).
 
 ### 2.9 Profile analysis (`research/profile/`)
@@ -187,8 +190,9 @@ since merged into the registry), and `sources.json` (18 records, each with a ver
 
 ### 2.10 Simulation (`research/simulation/`, Team 11)
 
-`BENCHMARK.md` (what ships, preservation tests: 0 changed pixels outside the edit mask in all 326 runs, and the
-limitations), `MODELS.md` (provenance of optional models, and the proposed registry update for LaMa and SD 1.5),
+`BENCHMARK.md` (what ships, preservation tests: 0 changed pixels outside the edit mask in all 326 runs, the
+limitations, and §13 on recognising re-encoded, resized, screenshotted or cropped simulations: 151/151 JPEG, resized
+and screenshot-like copies refused, 0 false positives on 1,359 real photos), `MODELS.md` (provenance of optional models, and the proposed registry update for LaMa and SD 1.5),
 `bench_simulate.py`, `summarize_bench.py`, `make_showcase.py`, `results/bench.json`, and `showcase/` (images made
 only from synthetic faces and renders).
 
@@ -205,14 +209,15 @@ classes, attractiveness research overview, facial anatomy and landmarks.
 
 | File | What | Key outcomes |
 |---|---|---|
-| `review_wave1.md` | Independent adversarial review of community, photography, improvement, datasets/models and competitor work | Citation audit: 197 DOIs resolve; 106 load-bearing citations checked (85 verified, 16 verified with caveat, 1 partly supported, 1 misquoted, fixed). Findings F-01–F-14 (4 critical). 9 objective edits applied. Led to D-010, D-011, D-012 |
+| `review_wave1.md` | Independent adversarial review of community, photography, improvement, datasets/models and competitor work | Citation audit: 197 DOIs resolve; 106 load-bearing citations checked (85 verified, 16 verified with caveat, 1 partly supported, 1 misquoted, fixed). Findings F-01–F-29 (4 critical, 14 major, 11 minor). 9 objective edits applied. Led to D-010, D-011, D-012; F-23 partly accepted in D-021 |
 | `citation_audit_wave1.csv` | One row per audited citation | — |
 | `review_science.md` | Independent review of the science evidence base | 150 claims: 86.7 % verified; corrections applied; proposed grades; led to D-015 |
 | `citation_audit_science.csv` | One row per audited science claim | — |
 | `proposed_measurement_evidence_grades.yaml` | Proposed evidence grades for 57 registry entries | Applied to `registry/measurements.yaml` |
 | `recommendation_audit_v1.md` | Guidance and recommendation engine audit on development data | See 2.4 |
 | `proposals_guidance_recommend.md` | Change requests from the guidance/recommendation team to other owners | For example, pass input summaries to `recommend.generate` explicitly |
-| `adversarial_audit_v1.md` | Adversarial audit of the whole system | **Pending.** TODO(final numbers): summarise when the file appears (outputs so far only in git-ignored `validation/out/adversarial_audit/`) |
+| `adversarial_audit_v1.md` | Adversarial audit of the whole system: 71 adversarial stills, 9 videos, 8 multi-input sets, JSON-RPC fuzzing, privacy and network tracing | 27 findings (2 critical, 10 major, 15 minor). Critical: photos/video of different people fused and scored (B-01); MediaPipe usage logging to `play.googleapis.com` (A-11, mitigated during the audit, then enforced by D-019). 12 fixed during the audit with regression tests in `engine/tests/test_adversarial.py` |
+| `adversarial_audit_v2.md` | Re-verification of every open v1 item and attacks on the new code (recompute, same-subject check, simulation fingerprints, export scrubbing, quality-driven withholding) | B-01–B-05 and B-07 verified fixed; 15 new findings: 8 fixed with tests, V2-09 (profiles merged without a same-person check) mitigated by a warning, V2-10 open at the time (fixed afterwards by re-calibrating the same-subject thresholds), V2-11–V2-15 minor and open. Engine suite 681 passed, 3 skipped |
 
 ## 4. Validation (`validation/`, Team 16, independent)
 
@@ -220,20 +225,23 @@ classes, attractiveness research overview, facial anatomy and landmarks.
 |---|---|
 | `VALIDATION_PLAN.md` | Purpose, independence rules, dev/held-out splits, ground-truth sources, metrics, experiments, acceptance criteria, raw baseline, adversarial suite, ground-truth limits |
 | `harness/` (+ `README.md`) | Renderer (three.js in headless Chromium), ground-truth landmark definition by back-projection, synthetic identities, degradations, dataset generation, evaluation |
-| `experiments/*.yaml` | Experiment definitions (pose, distance/focal, lighting, degradations, scenarios, identities, `fresh_v2`) |
-| `scripts/` | Baseline, ground-truth definition, visibility cross-check, engine runs on held-out data and London, analysis and report, v2 component run |
+| `experiments/*.yaml` | Experiment definitions (pose, distance/focal, lighting, degradations, scenarios, identities, `fresh_v2`, `fresh_v3`) |
+| `scripts/` | Baseline, ground-truth definition, visibility cross-check, engine runs on held-out data and London, analysis and report; `v2_*` (component run, gain, iris scale, guidance and fusion, batch runner) and `v3_*` (jobs, same-subject pairs, guidance, attenuation and recompute, analysis, report) |
 | `results/baseline_mediapipe.{md,json}` | Raw MediaPipe vs ground truth |
 | `results/engine_validation_v1.{md,json}` | ENABLE / LIMIT / DISABLE verdicts (summary in [PHOTOGRAPHIC_ROBUSTNESS.md](PHOTOGRAPHIC_ROBUSTNESS.md)) |
 | `results/render_selftest.json`, `evaluate_selftest.json`, `gt_definition_summary.json`, `visibility_crosscheck.json`, `identities_preview.jpg` | Harness self-checks |
-| `results/engine_validation_v2.{md,json}` | First report 2026-12-02 06:02: re-checks on the current engine plus a fresh held-out set, landmark "gain", mm scale, score consistency on London, guidance loop, fusion. Headlines in [PHOTOGRAPHIC_ROBUSTNESS.md §10](PHOTOGRAPHIC_ROBUSTNESS.md#10-validation-status-and-known-failures). TODO(final numbers) |
+| `results/engine_validation_v2.{md,json}` | Re-checks on the current engine plus a fresh held-out set, landmark "gain", mm scale, score consistency on London, guidance loop, fusion. Outcomes adopted as D-018. Headlines in [PHOTOGRAPHIC_ROBUSTNESS.md §10](PHOTOGRAPHIC_ROBUSTNESS.md#10-validation-status-and-known-failures) |
+| `results/engine_validation_v3.{md,json}` | **Final round** (2026-12-02 08:37): fresh held-out views (`heldout_v3`) and London subjects outside every calibration. Final table: 11 ENABLE, 10 LIMIT, 2 DISABLE, plus the validators' "realistic confidence" statement. Summarised in [AUDIT.md §4](AUDIT.md#4-validation-v1--v3) |
+| `results/plots/` | Degradation and pose plots of the harness |
 | `out/`, `renders/` | Git-ignored raw outputs (real-face material stays here only) |
 
 ## 5. The built knowledge base (`knowledge/`)
 
 Generated by `scripts/build_knowledge.py` (`--check` verifies it is up to date; it was up to date on 2026-12-02):
-167 articles (108 generated measurement articles, 27 evidence-by-topic articles from `evidence.yaml`, 18 improvement
-articles, 13 extra articles, 1 community-vocabulary glossary), 22 categories, 500 cited sources, plus a BM25 search
-index. Format: `knowledge/README.md`. (That README still quotes the earlier counts, 153 articles and 473 sources.)
+172 articles (108 generated measurement articles, 27 evidence-by-topic articles from `evidence.yaml`, 18 improvement
+articles, 13 extra articles, 1 community-vocabulary glossary, and 5 user documents from `docs/`: user manual,
+executive summary, methodology summary, privacy, photographic robustness), 22 categories, 500 cited sources, plus a
+BM25 search index. Format: `knowledge/README.md` (its JSON example still shows older counts).
 
 ## 6. How to find the source of a claim
 

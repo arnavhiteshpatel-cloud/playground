@@ -1,9 +1,10 @@
 # Aesthetica User Manual
 
-This manual describes what the app does as implemented in engine 0.1.0 / methodology
-`aesthetica-methodology-0.1.0`. Where the current app screen is still being finished, this is marked
-**TODO(final UI)**. Where a number depends on the second validation round, it is marked **TODO(final numbers)**.
-Installation is covered in [INSTALL.md](INSTALL.md) and privacy in [PRIVACY.md](PRIVACY.md).
+This manual describes the app and engine as implemented on 2026-12-02 (engine 0.1.0, methodology
+`aesthetica-methodology-0.1.0`). The app has been compiled and its engine connection tested on macOS build
+machines, but its screens have not yet been used by a person on a real Mac (`app/BUILD_STATUS.md`). If a screen
+differs from this description, trust the screen. Installation is covered in [INSTALL.md](INSTALL.md), privacy in
+[PRIVACY.md](PRIVACY.md), and the independent checks behind the numbers in [AUDIT.md](AUDIT.md).
 
 ---
 
@@ -16,7 +17,7 @@ Installation is covered in [INSTALL.md](INSTALL.md) and privacy in [PRIVACY.md](
 4. [Capture: the guided camera](#4-capture-the-guided-camera)
 5. [Several photos, profile photos and video](#5-several-photos-profile-photos-and-video)
 6. [Reading the report](#6-reading-the-report)
-7. [What the numbers mean and don't mean](#what-the-numbers-mean-and-dont-mean)
+7. [What the numbers mean and don't mean](#7-what-the-numbers-mean-and-dont-mean)
 8. [Photo Lab](#8-photo-lab)
 9. [Style Lab (simulations)](#9-style-lab-simulations)
 10. [Library: browse, compare, delete](#10-library-browse-compare-delete)
@@ -78,16 +79,17 @@ Drop files onto the dashed area, use **Choose Files…** (⌘O), or go to **Use 
 * photos: JPEG, PNG, HEIC/HEIF, WebP, TIFF;
 * videos: MOV, MP4, M4V.
 
-Other files are skipped with a message. All files should show **the same person**; the engine does not check
-identity (section 5.3). Click a thumbnail to select it, then use **Remove Selected**, the × on a thumbnail, or
+Other files are skipped with a message. All files should show **the same person**. The engine checks that the
+inputs appear to show one person and leaves out any that do not, but the check is a safeguard, not a guarantee, and
+it cannot check side-profile photos (section 5.3). Click a thumbnail to select it, then use **Remove Selected**, the × on a thumbnail, or
 **Clear All**.
 
 One good frontal photo is enough for an analysis. Adding ¾ and profile photos, or a slow head-turn video, gives
 more measurements (profile angles, jaw/chin projection) and a 3D reconstruction.
 
-### 2.2 Reference norms (sex presentation)
+### 2.2 Reference panel (sex presentation)
 
-Choose **Female**, **Male** or **Unspecified**. **You choose this; Aesthetica never infers it from the photo.** It
+Under **Reference panel**, choose **Female**, **Male** or **Unspecified**. **You choose this; Aesthetica never infers it from the photo.** It
 does only two things:
 
 1. It picks which reference faces and which fitted model the overall estimate uses. The model was fitted
@@ -98,17 +100,26 @@ does only two things:
 With **Unspecified**, the engine **withholds the overall score** and also **leaves out the reference
 positions**. You still get every measurement with its uncertainty, the photo-quality report, the retake guidance
 and the general recommendations. The estimate is defined only against a same-sex-presentation reference, and
-guessing your sex from the photo is ruled out by design. If you want both views, run the analysis twice, once with
-each reference.
+guessing your sex from the photo is ruled out by design. A report made with Unspecified has the buttons **View
+with Female Reference** and **View with Male Reference**. Each runs the analysis again on the same photos with that
+reference, as a new Library entry.
 
-> The current Analyze screen says "Unspecified" uses pooled reference ranges where available. The engine does
-> not do that: it gives no reference positions for Unspecified. **TODO(final UI)**
+### 2.3 Budget, Maintenance and Preferences
 
-### 2.3 Budget and Maintenance
+**Budget** and **Maintenance** are your budget tolerance (No preference / Low / Medium / High) and the upkeep time
+you are willing to spend. They change how recommendations are ranked: costly or high-maintenance items move down.
+They also set the filters in the **Advice** tab. "No preference" counts as medium for ranking.
 
-Your budget tolerance (No preference / Low / Medium / High) and the upkeep time you are willing to spend. They
-change how recommendations are ranked: costly or high-maintenance items move down. They also set the filters in
-the **Advice** tab. "No preference" counts as medium for ranking. They do not affect measurements or the score.
+**Edit Preferences…** opens an optional questionnaire (the count of answered questions is shown next to it). It has
+four groups: *Goals & context* (what you want help with, what the photos are for, a self-reported age band),
+*Style openness* (makeup, facial hair, hair length and texture, jaw styling, hair colour, tanning, colour analysis,
+eyelid shape for makeup technique, glasses), *Habits & self-reported concerns* (sun, sleep, smoking, skin, hair and
+dental concerns, and an opt-in for general weight information) and *Sensitive topics (opt-in)* (educational
+procedure material, practices you do or are considering, how much your appearance worries you, cultural or
+religious grooming practices). A switch, **Show styling ideas meant for other sex presentations too**, widens the
+styling suggestions. **Save as My Defaults** stores the answers in Settings. Nothing in the questionnaire is
+estimated from your photo, and none of it affects measurements or the score: it only chooses and ranks suggestions
+(section 6.6).
 
 ### 2.4 Performance
 
@@ -118,12 +129,11 @@ landmark uncertainty.
 
 | Setting | Passes | Use |
 |---|---|---|
-| Fast | 1 | Quick look. There is no landmark-scatter information, so measurement uncertainty is less complete. |
-| Balanced (app default) | 4 | Everyday use. |
-| Thorough | 8 | Best uncertainty estimates. The engine's own default, and the setting used in validation and calibration. |
+| **Standard (8 passes, validated)** (default) | 8 | The setting used in validation and calibration. Use it for any analysis you care about. |
+| Faster (4 passes) | 4 | Quicker. The landmark uncertainty is estimated from fewer copies. |
 
-For an analysis you care about, use **Thorough**. The validation and the uncertainty-inflation factors were
-measured at 8 passes. Going above 8 gave little extra accuracy at twice the cost.
+The validation and the uncertainty-inflation factors were measured at 8 passes. Going above 8 gave little extra
+accuracy at twice the cost.
 
 ### 2.5 The consent check
 
@@ -144,14 +154,16 @@ first.
 the error message. If the engine does not stop within about 10 seconds, the app restarts it so that the next
 analysis is not stuck.
 
-When it finishes, the analysis opens in the **Library**. On the 4-core Linux development machine, one photo took
-about 19 seconds at 8 passes. Times on Apple Silicon have not been measured.
+When it finishes, the analysis opens in the **Library**. How long an analysis takes depends on the Mac, the photo
+size, the number of inputs and the Performance setting; measured timings are in [PERFORMANCE.md](PERFORMANCE.md).
+**TODO(final numbers): performance.**
 
 ### 2.7 What happens to your files
 
 Your photos and videos are **copied** into a new folder of the library
-(`~/Library/Application Support/Aesthetica/library/<id>/inputs/`) and the engine analyses the copies. Your
-originals are never changed. Details: [PRIVACY.md](PRIVACY.md).
+(`~/Library/Application Support/Aesthetica/library/<id>/inputs/`) and the engine analyses the copies. Location (GPS)
+data is removed from photo copies; camera and lens data are kept because the analysis needs them. The library is
+excluded from Time Machine backups by default. Your originals are never changed. Details: [PRIVACY.md](PRIVACY.md).
 
 ---
 
@@ -182,13 +194,13 @@ report will then say that perspective-sensitive measurements are biased, and by 
 
 ### 3.2 Which views to take
 
-Rotate your **whole body or chair**, not just your head. Tape marks on the floor at 45° and 90° help. Keep the
+Rotate your **whole body or chair**, not just your head. Tape marks on the floor at about 30° and 90° help. Keep the
 camera fixed.
 
 | View | Target | What it adds |
 |---|---|---|
 | Frontal (take a few) | facing the lens, 0° | Most measurements; the only view used for the overall estimate (head turned ≤ 20°) |
-| ¾ left and ¾ right | about 45° | Helps the 3D reconstruction (facial convexity, nasofacial and nasomental angles) and the consistency checks. Frontal measurements are not taken from views turned 35° or more. |
+| ¾ left and ¾ right | about 30° (Capture's standard sequence); a personalised plan may ask for 45° | Helps the 3D reconstruction (facial convexity, nasofacial and nasomental angles) and the consistency checks. Frontal measurements are not taken from views turned 35° or more. |
 | Profile left and right | 90° (85–95°), head level | Profile measurements: nasolabial, nasofrontal and mentolabial angles, facial convexity, E-line and S-line lip positions, chin projection, cervicomental and lower-face/throat angles, forehead inclination |
 | Optional: frontal smile | 0° | Smile-related measurements only |
 
@@ -196,11 +208,8 @@ camera fixed.
 
 With the camera fixed at eye level about 1.5 m away: start in left profile and turn slowly to right profile over
 about **12–18 seconds** with a neutral face, then do a slow small nod. Slow turning (about 10–15° per second)
-keeps motion blur low. The engine screens the clip and picks up to 8 informative frames (section 5.4).
-
-> The **Capture** screen records 18 seconds when it follows a personalised plan from a previous analysis, but
-> only about 7 seconds in its standard sequence. For the standard sequence, turn slowly anyway or record the video
-> with your phone. **TODO(final UI)**
+keeps motion blur low. The engine screens the clip and picks up to 8 informative frames (section 5.4). The
+**Capture** screen records for 15 seconds (or until you press **Stop**).
 
 ### 3.4 What each photo problem does (summary)
 
@@ -227,9 +236,10 @@ your head slightly to your left (about 6°)", "Lower your chin slightly (or rais
 "Level your head", "Move back … at least 0.9 m reduces close-range distortion", "Your face is too dark. Face a
 window …", "Lighting is uneven …", "More than one face is visible …", "Hold still — looks good."
 
-**Standard sequence.** With no earlier analysis, the screen offers five photos: **Frontal**, **¾ view left
-side**, **¾ view right side**, **Profile left side** and **Profile right side**. The targets are 0° (tolerance 5°),
-±35° (tolerance 10°) and ±80° (tolerance 15°).
+**Standard sequence.** With no earlier analysis, the screen offers five photos: **Frontal**, **¾ view — left
+side**, **¾ view — right side**, **Profile — left side** and **Profile — right side**. The targets are 0° (tolerance
+5°), ±30° (tolerance 4°) and ±85° (tolerance 5°). The ¾ target stays below 35°, where frontal measurements stop
+being taken.
 
 **Personalised plan.** After an analysis, the engine's retake guidance includes a capture plan. When one exists,
 the Capture screen shows "Personalised plan from your latest analysis" with a checklist. It lists the views that
@@ -241,15 +251,16 @@ Face detection is unreliable near profile, so profile views use a **3-second tim
 ready** on, a photo is taken automatically once the frame has been ready for the hold time (default about one
 second). Otherwise press **Capture** or Space. After each photo, the engine's quick check (no TTA) lists any
 quality issue it sees. An optional **head-turn video** row appears when you enabled it in Settings or the plan
-recommends it. With a plan, the recording lasts 18 seconds and follows the plan's instructions; without one, it
-lasts 7 seconds with the default text ("about 6 seconds"). That is faster than recommended in section 3.3, so turn
-slowly. When you are done, **Analyze N captures** sends them to the Analyze screen.
+recommends it. The recording stops after 15 seconds, or earlier with **Stop**. Without a plan, the instruction
+is "Camera fixed at eye level about 1.5 m away. Start at one profile and turn slowly to the other over about 15
+seconds with a neutral face."; with a plan, the plan's own instructions are shown. When you are done, **Analyze N
+captures** sends them to the Analyze screen.
 
 Good to know:
 
 * The camera-distance estimate during capture is approximate. It assumes a 63 mm pupil spacing and the camera
   field of view set in **Settings → Capture** (default 70°; Mac cameras are typically 65–80°). Without a plan the
-  capture screen aims for at least 0.9 m and suggests 1–1.5 m. A plan uses the engine's distance limits; the
+  capture screen blocks below 0.9 m and its tip text suggests about 1–1.5 m. A plan uses the engine's distance limits; the
   engine's retake guidance aims for 1.5 m (section 3.1).
 * A Mac's built-in camera at desk distance is closer than ideal. A higher-resolution camera (for example an iPhone
   via Continuity Camera) placed further away gives more precise measurements.
@@ -282,20 +293,40 @@ Measurements are then combined **per measurement**, never by averaging scores:
   report then names it and the likely reason, for example "photo 4 … deviates most …; likely due to pitch +15 deg
   (others ~−1 deg)". With only two disagreeing inputs, nothing is excluded, but the disagreement is flagged and
   the interval widened.
-* Honest result: in development tests (renders of one head), fusing several near-frontal photos was not more
-  accurate than the single frontal photo for the typical measurement. In the independent v2 validation, fused
-  values had a lower error than the typical single photo (median 1.30 vs 1.66) but a higher error than the best
-  single photo. Fusion protects you from relying on a worse photo and shows where photos disagree. It is not a
-  precision multiplier. **TODO(final numbers)**
+* Honest result: in the final independent validation (v3, fresh held-out renders), fused values had a lower
+  error than the typical single photo of the set (median 1.50 vs 1.78) but a higher error than the best single
+  photo (1.13), and the fused 95 % intervals contained the true value 94 % of the time. When every photo shares the
+  same close-range distortion, fusion cannot remove it (coverage fell to 86 %). Fusion protects you from relying on
+  a worse photo and shows where photos disagree. It is not a precision multiplier.
 
 The overall estimate uses the eligible frontal photos and averages *their predictions*; the spread between photos
 is added to the uncertainty.
 
 ### 5.3 "Same person?" check
 
-If one input's measurements disagree with the others across the board, the report suggests checking that it shows
-the same person, the same neutral expression and a comparable pose. This is **not** face recognition. Its
-thresholds are uncalibrated, and it only flags; it never excludes.
+When an analysis has several inputs, the engine checks that they appear to show the same person (decision D-020).
+It compares an appearance description of each photo (the same image embedding the score model computes) **only
+with the other inputs of this analysis**. The embeddings stay in memory during the analysis; they are never saved,
+never written to the result and never compared with anything else. This is **not** face recognition: nothing is
+identified, enrolled or searched.
+
+* Each pair of inputs is judged "same", "different" or "unconfirmed" (in between).
+* If most inputs agree, any input that appears to show a different person is **left out** of the 3D
+  reconstruction, the combined measurements and the score. The report names it and says why.
+* If there is no clear majority, nothing is combined: each input gets its own measurements under "Analysed
+  separately", and **no overall score** is given.
+* "Unconfirmed" pairs are combined, with a note asking you to include only photos of one person.
+* A video counts as one source, however many frames it contributes. Within a video, frames that appear to show a
+  different person from the main subject are rejected.
+* **Side-profile photos cannot be checked.** A profile photo merged into a multi-photo analysis always carries the
+  limitation "… merged WITHOUT a same-person check …". If it shows someone else, remove it and run the analysis
+  again.
+
+Limits: the check is reliable between frontal photos, but between a frontal and a ¾ view it often stays
+"unconfirmed", and in validation it occasionally left out a genuine photo of the same person (1 of 15 test sets).
+When it leaves an input out, the message quotes the highest similarity to the other inputs, which can look
+contradictory. Treat the check as a safeguard against accidental mix-ups, not a guarantee. An older, weaker
+measurement-based check still adds a note when one input's measurements disagree with the others across the board.
 
 ### 5.4 Video
 
@@ -308,12 +339,19 @@ rejected one a rejection reason. Only the chosen frames are decoded at full reso
 profile bin is rarely filled, because the landmark model loses the face beyond about 60–70°; take separate
 profile photos if you want profile measurements.
 
+If the clip shows more than one person, frames of anyone other than the main subject are rejected (section 5.3).
+If no person clearly dominates the clip (the most frequent one in less than 60 % of the face frames), the
+measurements come from the person visible longest, but **no overall score** is given.
+
 ### 5.5 Profile photos
 
 A true side photo is handled by a separate **profile module**. The face-landmark model does not work in true
 profile, so the profile module traces the head's silhouette (via segmentation) and finds soft-tissue points on it
-(nasion, nose tip, subnasale, lips, chin, neck). It refuses frontal and ¾ photos by itself. Views between about
-35° and 53° are used for neither frontal nor profile measurements. Absolute millimetre values from profiles need a
+(nasion, nose tip, subnasale, lips, chin, neck). It needs positive evidence of an upright side view of a head
+and otherwise refuses the photo ("not a profile"): frontal and ¾ photos, upside-down photos and implausible
+head angles are refused. Views between about 35° and 53° are used for neither frontal nor profile measurements.
+Views of about 60–75° are not reliably refused. Profile photos are not covered by the same-person check
+(section 5.3), and their landmarks cannot be corrected by hand (section 6.7). Absolute millimetre values from profiles need a
 known scale and are not reported; ratio versions are.
 
 ### 5.6 3D reconstruction
@@ -349,10 +387,12 @@ Advice · Explorer · 3D · Appendix**.
 * **"Estimated position relative to …"** with the rater panel. The number is on the scale *5 = the panel's median
   reference face; 1 point = 1 standard deviation of the panel-average ratings*. The display is limited to
   **3.0–7.0** (±2 SD). Results beyond that are reported as "above/below the reference panel's measurable range",
-  because about 100 faces per sex cannot resolve finer positions. The text form is rounded to 0.5 (for example
-  "≈ 4.0 (80% range 3.0–5.6)"), because the uncertainty is never smaller than about 0.6 points.
+  because about 100 faces per sex cannot resolve finer positions. In the text form the central value is rounded
+  to 0.5 (for example "≈ 5.0 (80% range 3.7–6.0)" for an estimate of 4.8), because the uncertainty is never
+  smaller than about 0.6 points.
 * **Likely range**: an **80 % interval**. It covers the uncertainty of the model, the difference between your photo
-  and the studio reference photos, the measurement noise and your photo conditions.
+  and the studio reference photos, the measurement noise, the measured quality of your photo (blur, compression,
+  resolution, exposure, uneven light, colour casts) and your photo conditions (expression, pose).
 * **Confidence label** (low / moderate / high) and **Basis** (which model, how many photos, which panels, and the
   model's held-out accuracy for the selected sex).
 * **Reference percentiles**, separately per panel, for example "In the London panel (48 female reference faces),
@@ -364,8 +404,9 @@ Advice · Explorer · 3D · Appendix**.
 * **Tier probabilities**: a bar for every tier. They always add up to 100 % and are always shown.
 
 **Tiers.** Aesthetica's own convention (decision D-012). The tiers are integer-rounding bands of the 5-centred
-scale with neutral names. Community labels are shown alongside where one is defined. Offensive community labels
-are never used, and no community label is attached to the two open-ended end bands.
+scale with neutral names. Where a community label is defined, it is shown next to the neutral name, smaller and
+marked "community term"; **Settings → Show community tier terms** hides them (decision D-021). Offensive community
+labels are never used, and no community label is attached to the two open-ended end bands.
 
 | Tier | Score band | Share of reference faces (by construction) | Community label shown alongside |
 |---|---|---|---|
@@ -382,7 +423,8 @@ photos the last form is the usual one, because the interval spans about four tie
 
 **Uncertainty explanation.** The report names the largest source of uncertainty. It says "retake photos" **only**
 when photo and measurement problems make up more than half of it. Otherwise it explains how narrow the estimate could
-become even with perfect photos (about ±1.3 points for the female reference in a test run).
+become even with good photos ("… cannot be narrower than about ±1.1 points even with good photos" for the female
+reference in a test run).
 
 **Reliability card.** Inputs used, measured vs not measurable counts, photo quality label, view, camera distance
 (only when known from trustworthy EXIF), and a reliability chip per facial region.
@@ -397,6 +439,10 @@ reference-average face:
   reference only) and *Skin evenness* (female reference only). In appearance mode these are **explanatory only**
   (weight 0). They help you see what is going on, but they are not added to the score. Without the appearance
   model ("geometry mode"), typicality and sex-typicality *are* the score.
+
+The score model sees an **exposure-normalised** face crop: brightness is equalised before the model looks at it,
+so darkening or brightening a photo no longer moves the estimate (it used to raise it), and skin lightness cannot
+act as a cue (METHODOLOGY §5.8).
 
 **Frameworks & tiers**, **Key findings** (one line per region), **Strengths**, **Most valuable improvements**
 (high-priority recommendations, or the weaker points) and **Limitations** (everything the engine wants you to
@@ -416,7 +462,15 @@ measurement rows. A measurement row shows:
 * **reliability**: high / moderate / low / unavailable. This is the worst of: precision, head pose, expression,
   quality issues, region reliability, landmark visibility and resolution. The reasons are listed;
 * **evidence class** badge (E1–E5, section 14);
-* badges **Corrected** (your landmark corrections changed it) and **Community** (community metric, never scored).
+* badges **Corrected** (your landmark corrections changed it), **Community** (community metric, never scored) and
+  **attenuated**.
+
+**Attenuated measurements.** The landmark model pulls every face toward its own average shape, so for some
+features it reports only part of the real difference between people (validation v2: nose width about 0.2–0.3 of
+the true change, jaw about 0.4). Such measurements carry the **attenuated** badge with one of two policies:
+*Not graded* (11 measurements: shown descriptively, never compared with the reference faces and never used for
+strengths, weaker points or recommendations) or *widened* (12 measurements: the interpretation interval is widened
+to allow for the compression). The measured value itself is unchanged.
 
 **All millimetre measurements are "not measurable" in this version.** The iris-based size scale failed validation
 (the eye-open check let closed eyes through in some lighting, and the landmark model's iris is about 6 % too
@@ -493,10 +547,10 @@ Safeguards built into the engine:
   is shortened. If you report cultural or religious grooming practices, facial-hair, brow and makeup suggestions
   are hidden.
 
-> The engine supports these opt-in answers, but the current app only lets you set **Budget** and
-> **Maintenance**. Until it gains the other questions, the opt-in topics stay off, so your list will mostly hold
-> photography and presentation suggestions. Rules written for one sex presentation appear only when you chose that
-> presentation. **TODO(final UI)**
+You set these answers with **Edit Preferences…** (section 2.3). Topics you have not opted into stay off, so
+without answers the list mostly holds photography and presentation suggestions. Styling rules written for one sex
+presentation appear only when you chose that presentation, unless you switch on **Show styling ideas meant for
+other sex presentations too**.
 
 ### 6.7 Explorer and manual landmark correction
 
@@ -504,17 +558,24 @@ The Explorer shows a photo with the face mesh, landmark **uncertainty circles** 
 landmark scatter) and the measurement construction lines, coloured by reliability. Zoom with pinch, ⌘+, ⌘− or ⌘0,
 and pan by dragging. **View** switches between the original, the pose- and perspective-normalised version, and
 both side by side. Select a measurement to see its definition, formula, sources and per-photo values (with the
-reason when a photo was excluded). Some lines are drawn from the registry definitions and are labelled
-"approximate", because the engine does not yet send exact drawing geometry.
+reason when a photo was excluded). Solid lines are the engine's exact construction geometry for every measured
+value. Dashed lines are approximations from the registry definitions; they appear only for results from older
+engines that did not send geometry.
 
-**Correct landmarks:** turn it on, drag a misplaced point, then press **Recompute**. Corrections are saved in
-`overrides.json` next to the analysis. The original result is never changed, and **Reset Corrections** removes
-them.
+**Correct landmarks:** turn editing on, drag a misplaced point, then press **Recompute**. The corrections are saved
+in `overrides.json` next to the analysis. The engine then re-measures from the stored analysis and writes
+`result_manual.json` next to the untouched `result.json`. Only measurements that depend on the moved points change,
+and the app says how many ("Recomputed — N measurement(s) depend on your corrections (marked). The original analysis
+is kept."). Corrected measurements are marked **Corrected**, the report header says "Includes your landmark
+corrections", and the toolbar switch **Original / Corrected** moves between the two versions. **Reset Corrections**
+removes the corrections and every corrected result; the original analysis is shown again.
 
-> **Current limitation:** the engine does not yet implement recomputation. Recompute shows "Landmark correction is
-> not available in the installed engine yet. Your corrections are saved and can be recomputed later." When it
-> becomes available, corrected measurements will be marked **Corrected**, and a toolbar switch will toggle
-> between the original and the corrected analysis.
+The engine checks corrections for plausibility. It rejects, with a message, points moved outside the photo,
+corrections that break the face's own left/right order or its top-to-bottom order (forehead, brows, eyes, nose,
+lips, chin), corrections that change the eye spacing to less than half or more than twice the detected value, and
+points moved further than one eye spacing from where they were detected.
+Landmarks of profile photos (traced from the silhouette) and of inputs excluded from the analysis cannot be
+corrected.
 
 ### 6.8 3D
 
@@ -532,8 +593,6 @@ provenance** (engine, methodology and registry versions, model hashes).
 
 ---
 
-<a id="what-the-numbers-mean-and-dont-mean"></a>
-
 ## 7. What the numbers mean and don't mean
 
 **What the overall number is.** An estimate of where a *named rater panel* would place the *average rating* of
@@ -549,19 +608,24 @@ range (older, other ethnic backgrounds, other cultural contexts) get an extrapol
 
 **How good the estimate is** (held-out tests on the reference faces; `docs/METHODOLOGY.md`):
 
-* The selected model (an image embedding from the SigLIP model, plus a fitted regression) correlates **r = 0.65**
-  with the panel average on faces it was not trained on (female 0.74, male 0.55). The mean absolute error is
-  **0.60 points**.
+* The selected model (an image embedding from the SigLIP model of an exposure-normalised face crop, plus a fitted
+  regression) correlates **r = 0.66** (95 % CI 0.58–0.73) with the panel average on faces it was not trained on
+  (female 0.74, male 0.57). The mean absolute error is **0.59 points**.
 * A **single person's** ratings agree with the panel average only at about **r = 0.52–0.61**. People really do
   disagree. Even a perfect model of the panel would match any one person only that well.
-* The most likely tier matched the panel's actual tier for about **45 %** of held-out faces (49 % female, 41 %
-  male). The actual tier was inside the displayed plausible range for about **95 %**.
-* On a typical good phone photo the total uncertainty (1 SD) is about **1.1 points (female)** or **1.2 (male)**,
-  so the 80 % interval is roughly ±1.4–1.5 points. Its largest single part (an SD of about 0.79 points) is the
-  systematic difference between phone photos and the studio reference photos, which better photos cannot remove.
-* The image model scored degraded copies of the same photo about 0.2 points lower on average. Photo quality leaks
-  into the estimate; this is included in the interval but not corrected.
-* No residual bias was detected by panel, sex, age band, ethnicity label or skin colour. With only 9–13 faces per
+* The most likely tier matched the panel's actual tier for **50 %** of held-out female and **39 %** of male faces.
+  The actual tier was inside the displayed plausible range for about **95 %**.
+* Even with a good photo, the total uncertainty (1 SD) stays near **0.9 points (female)** and a little more for
+  the male reference, so the 80 % interval is about ±1.1–1.3 points. Two parts dominate and better photos cannot
+  remove them: the model's own error (SD 0.67 female, 0.81 male) and the systematic difference between your photo
+  and the studio reference photos (SD 0.57). In a test run on a good frontal photo the total was 0.90, giving
+  "≈ 5.0 (80% range 3.7–6.0)".
+* Photo quality is handled explicitly. Brightness no longer moves the estimate (exposure normalisation). Measured
+  blur, compression, low resolution, over-exposure, uneven light and colour casts widen the interval, and the score
+  is withheld when the photo alone could move it by more than about ±0.45 points (section 7.1). In the final
+  validation, degraded copies of a photo always stayed inside the original photo's interval, and neutral vs smiling
+  photos of the same person differed by a median 0.20 points.
+* No residual bias was detected by panel, sex, age band, ethnicity label or skin colour. With at most 13 faces per
   non-white group, the audit is **inconclusive** for those groups. Absence of evidence is not evidence of fairness.
 
 **What the number is not:**
@@ -583,20 +647,29 @@ never used to trigger a recommendation (decision D-015).
 
 The engine shows "Score withheld" with the reason instead of a number when:
 
-1. **Reference norms are "Unspecified"** (section 2.2).
+1. **Reference panel is "Unspecified"** (section 2.2).
 2. **No photo qualifies for scoring.** A photo qualifies only if the head is turned at most 20° from the camera,
-   tilted up or down at most 20°, the eyes are not closed, the photo's quality label is not "insufficient", and
-   there is no *critical* image-integrity problem. Smiles are allowed but add uncertainty.
-3. **The model in use is not valid enough for that sex.** Its held-out correlation must have a 95 % lower bound of
+   tilted up or down at most 20°, the eyes are not closed, the photo's quality label is not "insufficient", there is
+   no *critical* image-integrity problem, the **eye region is usable** (not hidden by sunglasses, a bar or a hand)
+   and **no other face of similar size** (at least 70 % of the subject's face area) is in the photo. Smiles are
+   allowed but add uncertainty.
+3. **The photo quality is too low for a number.** When the measured degradation (blur, compression, resolution,
+   noise, exposure, uneven light, colour cast) could move the estimate by about ±0.45 points on its own, the score
+   is withheld and the reason names the problem and how to retake ("the photo is heavily compressed: use the
+   original camera file …"). A strong blue (cool) colour cast is withheld much more often than an equally strong
+   warm cast.
+4. **The model in use is not valid enough for that sex.** Its held-out correlation must have a 95 % lower bound of
    at least 0.20. This rules out the male geometry-only model, so **without the appearance model file, male scores
    are always withheld**.
-4. **The 80 % interval would be wider than 3.2 points**, which would cover most of the displayable range. This
-   happens, for example, with male estimates from smiling photos taken at close range.
-5. **The methodology parameter file is missing.**
+5. **The 80 % interval would be wider than 3.2 points**, which would cover most of the displayable range.
+6. **The inputs appear to show different people** with no clear majority (section 5.3), or **a video shows
+   several people** and none clearly dominates (section 5.4).
+7. **The methodology parameter file is missing.**
 
 Also: no score is given when no face could be analysed (status "insufficient"), when only profile views were
-usable, and in Photo Lab, which never scores. In all withheld cases, the measurements, photo report, guidance and
-recommendations are still shown.
+usable, and in Photo Lab, which never scores. In all withheld cases, the measurements (unless the inputs show
+different people), photo report, guidance and recommendations are still shown. With "Unspecified", the reference
+positions are left out as well.
 
 ---
 
@@ -621,7 +694,10 @@ of simulation, set the options, then **Simulate**. The original and the simulati
   of a real outcome" (or "Educational visualisation - not a prediction of any treatment" for geometry warps);
 * also carries the label in the PNG file's metadata and in a JSON sidecar;
 * is saved only in the analysis's `simulations/` folder. It never changes the photo, the result or anything else;
-* is **refused as input** if you ever try to analyse it;
+* is **refused as input** if you ever try to analyse it. This also works for copies: the engine looks for the
+  visible badge and keeps a perceptual fingerprint of every simulation it made, so JPEG, resized and screenshot
+  copies were refused in testing (151 of 151, with no real photo refused among 1,359). A copy cropped so that the
+  badge is gone can still get through for subtle edits (hair colour, brows, makeup, warps);
 * changes no pixel outside the edited area (verified in every benchmark run);
 * needs a photo with the head turned at most 50°;
 * is deterministic: the same settings give the same image.
@@ -642,7 +718,7 @@ The Style Lab builds its controls from the engine's own list of capabilities. On
 ranges the engine can actually render are offered. Items the engine has ruled out are listed under "Not offered"
 with the reason (for example full beards). Educational and experimental kinds carry a badge. For the educational
 warp you pick either a feature or a measured proportion of your analysis; proportions the warp cannot show give a
-message listing the supported ones. **TODO(final UI)**: re-check this paragraph against the released app.
+message listing the supported ones.
 
 A simulation is an illustration, not a forecast. Real results depend on hair texture, growth, skill and many other
 things.
@@ -661,7 +737,9 @@ things.
   uncertainty (|difference| ÷ combined SD > 1.96). **Only show differences larger than the combined uncertainty**
   hides the rest. Even a highlighted difference may come from the photos.
 * **Delete** (⌘⌫) permanently removes that analysis's folder: the copied photos, results, corrections, exports and
-  simulations. **Settings → Privacy → Delete All Data…** removes everything.
+  simulations. If the engine is still working on that analysis (an analysis, a simulation, an export or a landmark
+  recompute), the app cancels it and waits for it to stop first, and the engine never re-creates a deleted folder.
+  **Settings → Privacy → Delete All Data…** removes everything.
 
 There are no notifications, streaks or leaderboards.
 
@@ -673,8 +751,13 @@ With a report open, press **⌘E** or **Export…**. Choose:
 
 * **Format**: **PDF** (A4), **HTML** (one self-contained file that loads nothing from the internet) or **JSON**
   (the structured result, format `aesthetica.export/1`, with resolved citations);
-* **Include photos and landmark positions** (default from Settings; off unless you changed it);
-* **Include camera metadata (EXIF)** (default off).
+* **Include photos**;
+* **Include landmark coordinates** (they form a biometric face template);
+* **Include camera metadata (EXIF)**;
+* **Include original file names**.
+
+All four start from the defaults in **Settings → Privacy**, which are all **off**. Measurements and their
+uncertainty are always included.
 
 Then choose where to save. The PDF and HTML contain an overview (score with interval and tier probabilities, or
 "Score withheld"), photos with landmark overlays if included, per-photo quality, retake guidance, regional
@@ -682,13 +765,10 @@ measurement tables with evidence classes, recommendations, limitations, methodol
 SHA-256), a privacy statement and the resolved sources. Missing sections say "Not available" and why; no
 placeholder numbers are ever printed.
 
-Always applied: photos are re-encoded from pixels, so no original metadata (GPS, thumbnails) is carried along; file
-paths on your Mac are shortened to file names; the export lists its privacy settings.
-
-> **Known issue:** with "Include photos and landmark positions" **off**, PDF and HTML contain no face imagery, but
-> a **JSON** export made by the engine still contains the **landmark coordinates**. The app does not yet pass the
-> engine's separate `include_landmarks` setting. If that matters to you, do not share JSON exports until this is
-> fixed. **TODO(final UI)** — see [PRIVACY.md](PRIVACY.md#6-exports).
+Always applied: photos are re-encoded from pixels, so no original metadata (GPS, thumbnails) is carried along;
+file paths on your Mac are removed or shortened to file names; the export lists its privacy settings. With
+**Include landmark coordinates** off, no format contains landmark coordinates, measurement construction geometry,
+face boxes or manual corrections (verified by the adversarial audit). Details: [PRIVACY.md](PRIVACY.md#6-exports).
 
 A copy of each export also stays inside the analysis folder (`exports/`) until you delete the analysis.
 
@@ -702,14 +782,16 @@ history, privacy, and educational medical topics. Every article shows evidence-c
 Search uses a precomputed index.
 
 The app reads the prebuilt knowledge base (`knowledge/index.json`, `search_index.json`, `sources.json`, built by
-`scripts/build_knowledge.py`). It contains 167 articles in 22 categories, including one generated article for each
-of the 108 measurements ("Measurements explained") and 27 evidence-by-topic articles. The app looks for it in the
-app bundle, then in the installed engine folder. If neither is found, it falls back to listing the raw Markdown
+`scripts/build_knowledge.py`). It contains 172 articles in 22 categories, including one generated article for
+each of the 108 measurements ("Measurements explained") and 27 evidence-by-topic articles. The app looks for it in
+the app bundle, then in the installed engine folder. If neither is found, it falls back to listing the raw Markdown
 files bundled from `research/` and `docs/`.
 
-These user documents (`docs/*.md`) are not part of the prebuilt knowledge base. The app bundle holds a copy in
-`Aesthetica.app/Contents/Resources/Knowledge/docs/`, and the project folder has the originals. **TODO(final UI)**:
-re-check once the Encyclopedia screen is final.
+The main user documents are articles too: this **User Manual** and the **Executive summary** (under "Using
+Aesthetica"), the **Methodology summary** (the summary section of METHODOLOGY.md, under "How the analysis works"),
+**Privacy in Aesthetica** (under "Privacy") and **Photographic robustness** (under "Photography & perspective").
+Links between documents appear as plain text there. The complete `docs/*.md` files are also copied into the app
+bundle (`Aesthetica.app/Contents/Resources/KnowledgeMarkdown/docs/`), and the project folder has the originals.
 
 ---
 
@@ -718,19 +800,23 @@ re-check once the Encyclopedia screen is final.
 | Section | Setting | Effect |
 |---|---|---|
 | Analysis engine | Status, Check, Restart, Version, Methodology, Models, Registries, Location | Health of the local engine |
+| | Network status line | Green "The analysis engine runs with network access denied (macOS sandbox profile, verified when it started)." only after a check inside the sandbox confirmed it. Otherwise an orange warning (sandbox unavailable, or denial not confirmed); network requests are then still redirected to a closed local port |
 | | Python interpreter (optional override), Choose… | Use another venv that has the engine installed |
 | | Install / Repair Engine… | Runs the bundled installer (the only step that uses the network); log shown below |
 | | Show Engine Folder; Recent engine log | For troubleshooting. The log is kept in memory only and contains no image data or landmark coordinates |
-| Analysis defaults | Performance | Fast / Balanced / Thorough (section 2.4) |
-| | Reference norms | Default for new analyses; still chosen per analysis, never inferred |
+| Analysis defaults | Performance | Standard (8 passes, validated) / Faster (4 passes) (section 2.4) |
+| | Reference panel | Default for new analyses; still chosen per analysis, never inferred |
 | | Budget, Maintenance | Defaults for recommendation ranking |
-| | Frameworks | Framework ids passed to the engine. The engine currently always reports only its own tier convention, so this field has no effect |
 | | Show community frameworks (evidence class 4) | Hides frameworks marked as community conventions |
+| | Show community tier terms | Shows or hides community labels such as "LTN / LTB" next to the neutral tier name (on by default; offensive terms are never shown) |
 | | Stop waiting after N min without progress | Inactivity timeout for an analysis (default 10 min) |
+| Preferences for suggestions | Answered (N of M); Edit Preferences… | Your default answers to the questionnaire of section 2.3 |
 | Capture | Auto-capture; Offer a head-turn video; Show sensor values; Camera field of view | See section 4 |
 | Storage | Library location (Change…, Use Default, Show in Finder) | Where analyses are stored. Existing analyses are **not** moved |
 | | Analyses; Space used; Rebuild Library Index | Housekeeping |
-| Privacy | Include photos and landmark positions in exports by default; Include camera metadata (EXIF) in exports by default | Export defaults (both off) |
+| Privacy | Network status line | As in the engine section |
+| | Include photos; Include landmark coordinates; Include camera metadata (EXIF); Include original file names | Export defaults (all off; each can be changed when exporting) |
+| | Exclude the library from Time Machine backups | On by default |
 | | Delete All Data… | Removes every analysis, copied photo, correction, export and capture. Keeps settings and the engine |
 
 ---

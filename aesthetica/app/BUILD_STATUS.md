@@ -47,10 +47,14 @@ Since then (not yet re-run on CI — pushing was not permitted from this session
   not correctable, drags clamped to the image, live preview of exact geometry while edits are pending.
   `attenuated` badges ("attenuated (MediaPipe under-represents individual differences for this feature)")
   in report rows, appendix table + detail, Explorer list/inspector. `inputFiles` ignores `*_geometry.npz`.
-* **Export leak found**: the engine's JSON export keeps `measurements[].geometry` (landmark positions) when
-  `include_landmarks` is false; the app now re-filters engine JSON exports (and its own fallback) to drop
-  geometry, `original.geometry` and `manual_overrides.overrides`. Engine fix still recommended (report/privacy.py).
-* Linux: **135 Core tests, 0 failures** (4 env-gated skips); real-engine integration (incl. recompute on the
+* **Export check**: the app re-filters engine JSON exports (and its own fallback) to drop geometry,
+  `original.geometry` and `manual_overrides.overrides` when landmarks are excluded (the engine now scrubs all
+  coordinates itself; this stays as a second check).
+* **Video location**: videos imported into the library are copied by a passthrough `AVAssetExportSession`
+  (no re-encoding) with `AVMetadataItemFilter.forSharing()` + an explicit location filter, verified afterwards;
+  on failure a plain copy + visible warning (`VideoLocationStripper`, Core, `#if canImport(AVFoundation)`;
+  round-trip test with a generated H.264 movie carrying an ISO 6709 location; the AVFoundation branch compiles and runs on macOS CI only).
+* Linux: **137 Core tests, 0 failures** (4 env-gated skips); real-engine integration (incl. recompute on the
   bundled face, rejected out-of-image override, re-filtered export) passed; AppModel type-checks; all UI files
   parse; `linux_typecheck_appmodel.sh` now also fails on any app file without `import AestheticaCore`.
   UI files needing the macOS compile: MeasurementExplorerView, ReportView, ReportSections,
@@ -161,8 +165,6 @@ path of `install_engine.sh`, and the app itself (UI behaviour, camera, Vision, S
 * `sandbox-exec` is deprecated by Apple (still shipped); if it ever disappears the app falls back to the proxy
   block and shows a warning. An App Sandbox build without `com.apple.security.network.client` would be the
   long-term replacement (needs signing + a sandbox-compatible engine location).
-* Engine `report/privacy.py` should drop `measurements[].geometry` with landmarks (the app filters JSON
-  exports itself meanwhile).
 * No app icon asset exists yet (`app/Resources/AppIcon.icns|png` is picked up automatically when added).
 * Capture thresholds (`CaptureCriteria`) are provisional engineering defaults pending the photography
   team's capture protocol.

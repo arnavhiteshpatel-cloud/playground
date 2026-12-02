@@ -69,6 +69,33 @@ def test_articles_and_coverage(built):
         assert set(a["related_articles"]) <= set(ids)
 
 
+def test_user_documents_are_articles(built):
+    """docs/*.md listed in DOC_ARTICLES appear as Encyclopedia articles with their full text (methodology: summary
+    section only), without relative links the app cannot open."""
+    bk, _, idx, _ = built
+    arts = {a["id"]: a for a in idx["articles"]}
+    assert {"docs/user-manual", "docs/methodology-summary", "docs/privacy",
+            "docs/photographic-robustness"} <= set(arts)
+    for path, slug, category, section, _title in bk.DOC_ARTICLES:
+        a = arts[f"docs/{slug}"]
+        assert a["category"] == category and a["source_file"] == path and not a["generated"]
+        assert a["title"] and a["summary"] and len(a["body_markdown"]) > 1000
+        assert "<a id=" not in a["body_markdown"]
+        assert not re.search(r"\]\((?!https?://|mailto:)", a["body_markdown"]), f"relative link left in {path}"
+        if section is None:
+            first_h2 = re.search(r"^## .+$", (ROOT / path).read_text(encoding="utf-8"), flags=re.M).group(0)
+            assert first_h2 in a["body_markdown"]
+    meth = arts["docs/methodology-summary"]["body_markdown"]
+    assert "score10 = 5 + z" in meth and not re.search(r"^## 1\.", meth, flags=re.M)
+
+
+def test_missing_doc_section_fails_loudly(monkeypatch):
+    bk = _load_builder("build_knowledge_doc_section")
+    monkeypatch.setattr(bk, "DOC_ARTICLES", (("docs/METHODOLOGY.md", "x", "methodology", "99. No such section", "X"),))
+    with pytest.raises(bk.BuildError, match="No such section"):
+        bk.build()
+
+
 def test_every_citation_resolved_to_full_citation(built):
     bk, _, idx, _ = built
     for a in idx["articles"]:

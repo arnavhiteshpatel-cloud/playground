@@ -212,7 +212,7 @@ struct SettingsView: View {
             Toggle("Include camera metadata (EXIF)", isOn: $model.settings.exportIncludeEXIF)
             Toggle("Include original file names", isOn: $model.settings.exportIncludeSourceNames)
             Toggle("Exclude the library from Time Machine backups", isOn: $model.settings.excludeLibraryFromBackups)
-            Text("Location (GPS) data is removed from photos when they are copied into the library; camera and lens data are kept because the analysis needs them.")
+            Text("Location (GPS) data is removed from photos and videos when they are copied into the library, without re-encoding; photo camera and lens data are kept because the analysis needs them. If removal is not possible you are told.")
                 .font(.caption).foregroundStyle(.secondary)
             Text("Engine logs never contain image data or landmark coordinates and are kept in memory only.")
                 .font(.caption).foregroundStyle(.secondary)

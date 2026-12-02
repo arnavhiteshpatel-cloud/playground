@@ -38,7 +38,7 @@ runner and a re-run was requested. The app's interactive UI has still never been
 | Wave 1 review | 29 (4 critical, 14 major, 11 minor) | 9 objective edits applied by the reviewer; the critical items were resolved by decisions D-010, D-011, D-012 and redesigns | F-17 (score shown by default) overridden by an explicit user requirement (D-011); F-23 partly accepted (D-021) | F-14b (originals kept), F-15/F-16 (consent/provenance only acceptable under the personal scope D-010) |
 | Science review | 22 (1 critical, 11 major, 10 minor) | 28 corrections applied to `research/science/`; F1 → D-015; evidence grades applied to the registry | — | Judgement items left as recommendations (e.g. F13, F20) |
 | Validation v1 → v3 | v3 table: 11 ENABLE, 10 LIMIT, 2 DISABLE | Every v1 failure has an engine change (section 4) | — | The 10 LIMIT items (section 4.3) |
-| Adversarial v1 | 27 (2 critical, 10 major, 15 minor) | 13 fixed in v1, plus B-01, B-02, B-03, B-04, B-05, B-07 fixed and verified in v2 | A-11 network egress mitigated and then enforced (D-019); B-08 accepted by D-021 | B-06, B-09–B-14 (minor) |
+| Adversarial v1 | 27 (2 critical, 10 major, 15 minor) | 12 fixed during v1 (A-01–A-10, A-12, A-13), plus B-01, B-02, B-03, B-04, B-05, B-07 fixed and verified in v2 | A-11 network egress mitigated and then enforced (D-019); B-08 accepted by D-021 | B-06, B-09–B-14 (minor) |
 | Adversarial v2 | 15 new (1 critical, 6 major, 8 minor) | 8 fixed with regression tests in the audit; V2-10 fixed afterwards by the fusion team | V2-09 (profiles merged without a same-person check) mitigated by an explicit warning | V2-11–V2-15 (minor) |
 | Docs vs code | 10 discrepancies in the first draft | All 10 verified fixed in code (section 6) | — | Remaining drift listed in section 6.2 |
 
@@ -205,24 +205,38 @@ detection.
 | 9 | `lama_big` registry entry said "PERMISSIVE … recommended" | **Fixed** | `recommended: false`, `required: false`, notes state optional download and research-oriented weight terms |
 | 10 | v2 attenuation flags not implemented | **Fixed** | `measure.annotate_attenuation`; 23 attenuated flags in a fresh analysis (11 `not_graded` + 12 `widen` registry ids) |
 
-Also verified: manual landmark correction now works end to end (engine `recompute` → `result_manual.json`); the
-Encyclopedia reads the prebuilt knowledge base, which now includes the user documents (section 7 of MAINTENANCE).
+Also verified: manual landmark correction works end to end (engine `recompute` → `result_manual.json`, app
+Original/Corrected switch); the Encyclopedia reads the prebuilt knowledge base, which now includes the User Manual,
+the executive summary, the methodology summary, the privacy page and the photographic-robustness page
+(`DOC_ARTICLES` in `scripts/build_knowledge.py`, tested in `engine/tests/test_report_knowledge.py`).
 
-### 6.2 Remaining drift found in the final consistency pass
+Fixed in the documentation during this pass: the app-bundle path of the copied documents is
+`Resources/KnowledgeMarkdown/docs/` (README and manual said `Resources/Knowledge/docs/`); every `TODO(final …)`
+marker except the performance figures (owned by `docs/PERFORMANCE.md`) is resolved.
 
-* `docs/METHODOLOGY.md` §1.3 and §7.5 say that descriptive reference positions are still returned when sex
-  presentation is "unspecified". The code returns none (`aesthetics/assess.py`: `regions = … if sex in ("female",
-  "male") else []`), and the app text says so.
-* `docs/METHODOLOGY.md` §7.1 lists fewer scoreable expressions than `registry/aesthetic_model.yaml`, which the code
-  follows (only `eyes_closed` is excluded).
-* `app/README.md` still lists "report/privacy.py should drop `measurements[].geometry`" as a request; the engine
-  already does.
-* `app/README.md` "Encyclopedia" bullet still describes the Markdown fallback; the app prefers the prebuilt
-  knowledge base (`EncyclopediaView.swift`).
-* `docs/PROJECT_STATE.md` integration TODOs are partly stale (profile merge done, simulated-image refusal done, Style
-  Lab capabilities done, knowledge base rebuilt).
-* `registry/terminology.yaml` keeps `offensive: false` for Chad/Stacy/Becky (accepted by D-021, but the flag
-  contradicts the file's own notes).
+### 6.2 Remaining drift found in the final consistency pass (files owned by other teams)
+
+* `docs/METHODOLOGY.md` §7.5 says that "in every withheld case" the output still contains descriptive positions
+  (`regions`). With "unspecified" the code returns none (`aesthetics/assess.py`: `regions = … if sex in ("female",
+  "male") else []`), and when inputs show different people no assessment content is produced. (§1.3 was corrected.)
+* `docs/METHODOLOGY.md` §7.1 lists the scoreable expressions as {neutral, smile_closed, smile};
+  `registry/aesthetic_model.yaml → withholding.expressions_scored`, which the code follows, accepts every state
+  except `eyes_closed`.
+* `docs/METHODOLOGY.md` §5.1 gives the appearance-mode photo-domain SD as 0.79; §7.4 and the shipped parameters use
+  0.57 (the value after exposure normalisation).
+* `app/README.md` still lists "`report/privacy.py` should drop `measurements[].geometry`" as a request (the engine
+  already does), and its Encyclopedia bullet describes Markdown from `Resources/Knowledge` (the app prefers the
+  prebuilt knowledge base; the bundled Markdown is in `Resources/KnowledgeMarkdown`).
+* `engine/aesthetica/fusion/README.md` "known weaknesses" still quotes the pre-V2-10 pairwise rates (FAR 5–7 %
+  frontal, ~24 % frontal-vs-¾); its own calibration table gives the current ones.
+* `docs/PROJECT_STATE.md` "Integration TODO" is partly stale (profile routing, simulated-image refusal, Style Lab
+  capabilities, landmark gain, validation re-runs and knowledge-base rebuild are done).
+* `docs/ARCHITECTURE.md` §4 names `docs/schemas/analysis_result.md`, which does not exist.
+* `registry/terminology.yaml` keeps `offensive: false` for the Chad, Stacy and Becky entries, although the Chad
+  entry's own note links the term to incel violence rhetoric (display as a secondary label accepted by D-021).
+* Code inconsistency, not drift: Capture's standard sequence aims ¾ views at 30°
+  (`app/Sources/AestheticaCore/Capture/CaptureGuidance.swift`), the engine's personalised capture plan at 45°
+  (`engine/aesthetica/guidance/plan.py`). Both are documented in the manual.
 
 ---
 

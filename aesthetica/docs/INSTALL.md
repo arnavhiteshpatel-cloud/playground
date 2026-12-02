@@ -191,10 +191,18 @@ workflow or build locally.
 
 ## 7. After installation: fully offline
 
-Analysis, export, simulation, Photo Lab and the Encyclopedia need no network. The app starts the engine with
-`HF_HUB_OFFLINE=1` and `AESTHETICA_OFFLINE=1` and passes only a small set of environment variables. Neither program
-contains code that opens a network connection during use. This is by design and by code inspection: the app is not
-sandboxed, so macOS itself does not enforce it. See [PRIVACY.md](PRIVACY.md).
+Analysis, export, simulation, Photo Lab and the Encyclopedia need no network. The app starts the engine inside a
+macOS sandbox profile that denies all network access (`sandbox-exec`, decision D-019), with every proxy variable
+pointed at a closed local port, `HF_HUB_OFFLINE=1`, `AESTHETICA_OFFLINE=1` and only a small set of other environment
+variables. This matters because MediaPipe, one of the engine's libraries, otherwise sends usage logs to Google.
+
+Check it once after installing: **Settings → Analysis engine** should show, in green, "The analysis engine runs
+with network access denied (macOS sandbox profile, verified when it started)." An orange warning means the sandbox
+is unavailable or its effect could not be confirmed; the engine's traffic is then only redirected to the closed
+port. The app itself is not App-Sandboxed. Details: [PRIVACY.md](PRIVACY.md#2-what-never-leaves-the-mac-and-how-that-is-ensured).
+
+When you run the engine from Terminal (`python -m aesthetica …`), it applies the closed-port redirection itself;
+the sandbox applies only when the app starts it.
 
 ---
 
@@ -259,12 +267,14 @@ remove it with those tools. Note that the engine venv was created from it.
 | Camera screen: "Camera access is off" | Permission denied. | **System Settings → Privacy & Security → Camera** → enable Aesthetica. After rebuilding an ad-hoc-signed app, macOS may treat it as a new app and ask again. |
 | Camera screen: "Camera unavailable in this build" | Started with `swift run` (no bundle, no camera usage declaration). | Use `dist/Aesthetica.app`, or import photos. |
 | "Raise/lower your chin" points the wrong way | The pitch sign of Apple Vision is unverified on real hardware (`app/BUILD_STATUS.md`). | Turn on **Invert up/down guidance** in Capture. **Show sensor values** shows the raw angles. |
-| Analysis is slow | Each photo goes through landmark detection with test-time augmentation (TTA), segmentation, quality checks, measurements, the appearance model and a 3D reconstruction. Videos: the engine screens the clip and then fully analyses up to 8 selected frames. | Measured on the 4-core Linux development container (not on a Mac): one 1024 px photo took 19 s at 8 TTA passes, of which 8.4 s was the 3D reconstruction. A 12 s video took 82 s while the machine was heavily loaded. Apple Silicon timings have not been measured. Use the **Performance** setting (Fast = 1 pass, Balanced = 4, Thorough = 8) for speed, but see the User Manual on what Fast gives up. |
+| Analysis is slow | Each photo goes through landmark detection with test-time augmentation (TTA), segmentation, quality checks, the simulation check, measurements, the appearance model and a 3D reconstruction. Videos: the engine screens the clip and then fully analyses up to 8 selected frames. | Measured timings are in [PERFORMANCE.md](PERFORMANCE.md) (**TODO(final numbers): performance**). The **Performance** setting offers Standard (8 passes, validated; default) and Faster (4 passes). |
 | "The analysis engine did not respond to "analyze" within … seconds" | No progress message arrived within the inactivity timeout (default 10 min). | Increase **Settings → Analysis defaults → Stop waiting after … min without progress**, or analyse fewer or shorter inputs. |
 | "The analysis engine stopped unexpectedly …" / "crashed repeatedly and automatic restarts are paused" | The engine process exited. After more than 3 crashes within 120 s, automatic restarts pause. | **Settings → Analysis engine → Restart**. Open **Recent engine log** to see the error, then run the installer with `--selftest`. |
-| **"Score withheld"** in the report | Not an error. The engine refuses to give a number when it cannot make an honest one. | The reason is shown under the heading. Common reasons: reference norms set to "Unspecified"; no frontal photo (head turned > 20° or tilted > 20°, eyes closed, quality "insufficient"); male reference without the SigLIP model; 80 % interval wider than 3.2 points. See the User Manual, "When the score is withheld". |
+| **"Score withheld"** in the report | Not an error. The engine refuses to give a number when it cannot make an honest one. | The reason is shown under the heading. Common reasons: reference panel set to "Unspecified"; no frontal photo (head turned > 20° or tilted > 20°, eyes closed or hidden, quality "insufficient", another face of similar size); photo quality too low (compression, blur, colour cast …, with retake advice); inputs that appear to show different people; male reference without the SigLIP model; 80 % interval wider than 3.2 points. See the User Manual, section 7.1. |
 | Many measurements "Not measurable" | Each one lists its reason (pose outside limits, region occluded, profile photo needed, absolute scale disabled, …). | Follow the **Photo → Retake guidance** list. Millimetre measurements are always "not measurable" in this version (decision D-013). |
-| "Landmark correction is not available in the installed engine yet …" | The engine has no `recompute` method yet (`aesthetica.measure.recompute` does not exist). | Your corrections are saved (`overrides.json`) and are applied once a future engine supports recomputation. |
+| "Landmark correction is not available in the installed engine yet …" | The installed engine is older than the project folder and has no `recompute` method. | Update the engine (`scripts/install_engine.sh`). Your corrections are saved in `overrides.json` and can then be recomputed. |
+| "The engine rejected the correction: …" | A moved point fails the plausibility checks (outside the photo, wrong left/right or top-to-bottom order, eye spacing changed by more than 2×, moved further than one eye spacing), or the input is a profile photo or was excluded. | Move the point back onto the face, or **Reset Corrections**. Retake the photo if the detection is badly wrong. |
+| Settings shows an orange network warning | `sandbox-exec` is missing, or the start-up probe did not confirm that network access is denied. | The engine's web traffic is still redirected to a closed port. Click **Restart**; if the warning stays, see [PRIVACY.md](PRIVACY.md) section 2. |
 | "HEIC" photo rejected or self-test `heic_support` FAIL | `pillow-heif` is missing from the venv. | Re-run the installer (`--force` if needed). |
 | Video rejected (`video_decode_failed`) | OpenCV could not decode the clip. The engine falls back to the `ffmpeg` command-line tool only if it is installed. | Re-export the clip as H.264 MP4/MOV, or install `ffmpeg` (for example `brew install ffmpeg`). |
 | An image of a simulation is refused (`simulated_image`) | By design: simulations are never analysed as real photos. | Use the original photo. |

@@ -89,7 +89,7 @@ class QualityIssue:
 
 Canonical facial region ids (shared vocabulary): `overall, upper_face, forehead, hairline, temples, brows, eyes, periorbital, midface, cheekbones, nose, philtrum, lips, mouth, chin, jaw, lower_face, profile, skin, hair, facial_hair, ears, neck, smile`.
 
-## 4. Analysis result JSON (contract between engine and app) — `docs/schemas/analysis_result.md`
+## 4. Analysis result JSON (contract between engine and app) — this section; Swift mirror: app/Sources/AestheticaCore/Models/AnalysisResult.swift
 Top-level keys (all present; empty lists allowed):
 ```
 schema_version: "1.0"

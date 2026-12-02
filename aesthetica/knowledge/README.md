@@ -20,6 +20,7 @@ Output is byte-deterministic for identical inputs (no timestamps; stable orderin
 | `registry/measurements.yaml` (+ `landmark_map.yaml`, `community_measurements.yaml`) | `measurement/<measurement id>` - one generated article per measurement: definition, formula, landmarks with fidelity, photo requirements, sensitivities, expected error, published norms, community view, evidence class |
 | `research/science/evidence.yaml` | `evidence/<feature family>` - graded findings per topic (re-run the build when the science team updates the register) |
 | `registry/terminology.yaml` | `glossary/community-vocabulary` - display terms only; offensive / do-not-use terms are excluded |
+| `docs/USER_MANUAL.md`, `docs/EXECUTIVE_SUMMARY.md`, `docs/METHODOLOGY.md` (section "0. Summary" only), `docs/PRIVACY.md`, `docs/PHOTOGRAPHIC_ROBUSTNESS.md` (list: `DOC_ARTICLES` in the builder) | `docs/<slug>` - user documents as plain articles (no front matter; title = first `#` heading; relative links reduced to their text; inline `[id]` citations must resolve). Editing one of these files makes `knowledge/` stale |
 | `research/*/sources.json` | citation table |
 
 Markdown articles start with YAML front matter: `title`, `category`, `evidence_classes` (1-5), `sources` (ids),

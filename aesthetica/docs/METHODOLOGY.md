@@ -459,7 +459,7 @@ estimate cannot be narrower than ±(1.28 × model SD) even with perfect photos (
    measured problems and how to retake the photo.
 5. **Extreme uncertainty:** 80 % interval wider than 3.2 points (it would cover most of the displayable 3–7 range); in practice this withholds e.g. male appearance-mode estimates from smiling photos taken at close range.
 6. Methodology parameters missing.
-In every withheld case the output still contains components (with contributions where computable), photography
+In every withheld case except `unspecified` (where no reference panel is selected, so no reference-relative components or region positions are produced) the output still contains components (with contributions where computable), photography
 points, descriptive measurement positions (`regions`) and limitations.
 
 ### 7.6 Score, percentiles, display precision

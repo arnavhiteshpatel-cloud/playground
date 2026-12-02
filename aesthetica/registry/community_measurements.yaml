@@ -1,0 +1,1275 @@
+schema_version: 1
+registry_id: community_measurements
+version: 0.1.0
+updated: '2026-12-02'
+owner: Team 1 (Community Intelligence)
+conventions:
+  evidence_status:
+    1: directly measurable physical characteristic
+    2: statistically supported association (cited study)
+    3: subjective human preference
+    4: community-specific convention
+    5: speculative/unsupported/contradicted
+  evidence_status_fields: measurement = can the quantity itself be measured from photos; ideal_claim = status of the claimed ideal range. Both PRELIMINARY — science team (T2)
+    and anatomy team (T3) to cross-check.
+  landmark_map_ids: Ids from registry/landmark_map.yaml (Farkas abbreviations, _l/_r = subject side; both sides implied where only _l listed). Community sources never specify
+    landmarks precisely; mapping is our interpretation.
+  ranges: Quoted as written by the source (no unit conversion). "sex" = which sex the source states the range applies to. Ethnicity-specific ranges present in some sources
+    are deliberately NOT recorded.
+  source_ids: research/community/sources.json
+global_caveats:
+- All "ideal ranges" are presented by communities without data; most are copied from orthodontic/plastic-surgery norms or from measuring celebrities/models (selection bias).
+- Many ratios are highly sensitive to camera distance, lens, head pitch/roll/yaw and expression (lmo-53946, lmo-1746, a-ward-2018). Profile angles require a true profile photo.
+- Communities disagree on landmark definitions (e.g., FWHR upper point, midface-ratio direction), so cross-source numeric comparisons are unreliable.
+metrics:
+- id: canthal_tilt
+  name: Canthal tilt
+  aliases:
+  - lateral canthal tilt
+  - PCT/NCT
+  - eye tilt
+  what_it_measures: 'Inclination of the palpebral fissure: line from medial canthus to lateral canthus vs horizontal.'
+  landmarks_as_described: 'Inner eye corner (medial canthus) and outer eye corner (lateral canthus) of each eye; horizontal reference (community rarely specifies: image horizontal
+    vs interpupillary line).'
+  landmark_map_ids:
+  - en_l
+  - ex_l
+  - en_r
+  - ex_r
+  - p_l
+  - p_r
+  formula_as_described: angle = atan2(y_medial − y_lateral, |x_lateral − x_medial|) in degrees; positive when the lateral canthus is higher; usually averaged L/R.
+  claimed_ideal_ranges:
+  - range: 5–7° (>10° "too cat-like")
+    sex: male
+    source_ids:
+    - rd-trm-men-advanced
+  - range: 5–7°, "up to 8-9 degrees can still be ideal", >12° too cat-like; summary box says 7–10°
+    sex: female
+    source_ids:
+    - rd-trm-women-advanced
+  - range: 5–7°
+    sex: male (list titled for one ethnic group)
+    source_ids:
+    - lmo-552085
+  - range: ≤1–2° men, 3–4° women (attributed to a surgical paper; unverified)
+    sex: both
+    source_ids:
+    - iw-canthal
+    - a-pepper-2013
+  disagreements:
+  - Numeric ideals disagree (1–2° vs 5–7° for men; 5–7 vs 7–10° for women within one TRM document).
+  - Internal dissent that tilt matters little except at extremes and that PCT is a male-gaze/feminine cue (lmo-6216).
+  - Reference axis undefined (head roll changes the value 1:1).
+  photo_requirements:
+  - frontal (mandatory), head roll corrected to the interpupillary line
+  evidence_status:
+    measurement: 1
+    ideal_claim: 4
+    rationale: 'Directly measurable (1). Only study found: Bashour & Geist 2007 manipulated MEDIAL canthal tilt in female faces (93% preference) — does not validate lateral-tilt
+      numeric ideals or male ideals (incels.wiki misreports it). Numeric ideals are community convention (4).'
+    preliminary: true
+  notes: Very sensitive to roll (must de-rotate), expression (smiling raises lower lid), eyelid crease and lashes ("long downward lashes give me neutral or negative canthal
+    tilt", thread slug). Report with ±2° uncertainty minimum.
+  related_source_ids:
+  - a-bashour-2007
+  - lmo-6216
+- id: eye_aspect_ratio
+  name: Eye aspect ratio / palpebral shape
+  aliases:
+  - eye W:H
+  - eye shape
+  - palpebral fissure ratio
+  what_it_measures: Horizontal palpebral fissure length divided by maximal vertical opening (narrow, almond "hunter" eye vs round eye).
+  landmarks_as_described: Medial and lateral canthi; highest point of upper lid margin and lowest point of lower lid margin.
+  landmark_map_ids:
+  - en_l
+  - ex_l
+  - ps_l
+  - pi_l
+  formula_as_described: EAR = |ex − en| / |ps − pi| (community "3 times wider than ... tall").
+  claimed_ideal_ranges:
+  - range: ≈3.0
+    sex: male
+    source_ids:
+    - rd-trm-men-advanced
+  - range: 3–3.7
+    sex: male
+    source_ids:
+    - lmo-552085
+  - range: lower than men ("less vertically narrow"); round "innocent" and narrow "hunter" types both acceptable
+    sex: female
+    source_ids:
+    - rd-trm-women-advanced
+  disagreements:
+  - Some posters treat narrowness as essential to "hunter eyes"; others say lid exposure "doesn't matter ... its all about shape and color" (lmo-1410).
+  photo_requirements:
+  - frontal, neutral expression, eyes open naturally (no squint)
+  evidence_status:
+    measurement: 1
+    ideal_claim: 4
+    rationale: Measurable; ideal is convention. Squinting/"forced lid opening" changes it (lmo-610202).
+    preliminary: true
+  notes: ''
+  related_source_ids: []
+- id: upper_eyelid_exposure
+  name: Upper eyelid exposure (UEE)
+  aliases:
+  - UEE
+  - lid show
+  - hooding (inverse)
+  what_it_measures: Amount of visible upper-lid skin between lash line and crease/brow fold when eyes are open.
+  landmarks_as_described: Upper lid margin, upper eyelid crease, brow lower edge.
+  landmark_map_ids:
+  - ps_l
+  - eyelid_crease_l
+  - brow_low_at_pupil_l
+  formula_as_described: Not standardised; FaceIQ lists it as a supporting (unscored) measurement; usually rated visually (none / slight / medium / excessive).
+  claimed_ideal_ranges:
+  - range: '"little to no" UEE'
+    sex: both
+    source_ids:
+    - rd-trm-men-advanced
+    - rd-trm-women-advanced
+  - range: minimal–medium UEE WITHOUT upper-iris exposure preferred over forced zero UEE
+    sex: male
+    source_ids:
+    - lmo-610202
+  disagreements:
+  - Whether UEE matters at all is disputed (lmo-1410; lmo-6216 notes many men women find attractive have some UEE).
+  photo_requirements:
+  - frontal, eye-level camera, neutral gaze (head pitch strongly changes apparent UEE)
+  evidence_status:
+    measurement: 1
+    ideal_claim: 4
+    rationale: Measurable visually; ideal is convention, partly dimorphism-driven; strong expression/pose dependence.
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - com-faceiq
+- id: scleral_show
+  name: Scleral show (inferior) / upper-iris exposure
+  aliases:
+  - scleral show
+  - lower scleral show
+  - upper iris exposure (UIE)
+  what_it_measures: Visible white of the eye between lower lid and iris (or above iris).
+  landmarks_as_described: Iris inferior/superior limbus vs lower/upper lid margins.
+  landmark_map_ids:
+  - iris_inf_l
+  - pi_l
+  - ps_l
+  formula_as_described: Distance (or presence) of sclera between lid margin and limbus; often binary.
+  claimed_ideal_ranges:
+  - range: little to none
+    sex: both
+    source_ids:
+    - rd-trm-women-advanced
+    - rd-trm-men-stepbystep
+  disagreements:
+  - Community attributes it to "poor craniofacial development ... upper maxilla" — causal claim unsupported in our sources.
+  photo_requirements:
+  - frontal, neutral gaze at lens, eye-level camera
+  evidence_status:
+    measurement: 1
+    ideal_claim: 4
+    rationale: Measurable; attractiveness ideal is convention; causal story (maxilla) speculative (5).
+    preliminary: true
+  notes: ''
+  related_source_ids: []
+- id: ipd
+  name: Interpupillary distance (IPD)
+  aliases:
+  - pupil distance
+  what_it_measures: Distance between pupil centres (absolute mm or normalised).
+  landmarks_as_described: Pupil centres.
+  landmark_map_ids:
+  - p_l
+  - p_r
+  formula_as_described: '|p_l − p_r|; absolute mm needs scale (iris diameter ≈ 11.7 mm used by some tools).'
+  claimed_ideal_ranges:
+  - range: used only in ratios (ESR, midface ratio); "eyes should not be too close or wide set"
+    sex: both
+    source_ids:
+    - rd-trm-men-advanced
+    - rd-trm-women-advanced
+  disagreements: []
+  photo_requirements:
+  - frontal, gaze at lens
+  evidence_status:
+    measurement: 1
+    ideal_claim: 4
+    rationale: Measurable; no standalone ideal.
+    preliminary: true
+  notes: ''
+  related_source_ids: []
+- id: esr
+  name: Eye separation ratio (ESR)
+  aliases:
+  - ES ratio
+  - IPD/face width
+  - eye spacing ratio
+  what_it_measures: Interpupillary distance relative to bizygomatic (cheekbone) face width.
+  landmarks_as_described: Pupil centres; bizygomatic width = widest points of the cheekbones/face contour at zygomatic arch level.
+  landmark_map_ids:
+  - p_l
+  - p_r
+  - zy_l
+  - zy_r
+  formula_as_described: ESR = IPD / bizygomatic width (cheekbone reduction "increases esr", lmo-1226563; user reports "ipd 67mm ... 0.47 esratio").
+  claimed_ideal_ranges:
+  - range: 45–47%
+    sex: male
+    source_ids:
+    - rd-trm-men-advanced
+    - lmo-552085
+  - range: 45–47%; up to 48% acceptable
+    sex: female
+    source_ids:
+    - rd-trm-women-advanced
+  disagreements:
+  - High-effort post argues ESR/IPD/EME "borderline meaningless for harmony" because PERCEIVED spacing depends on eyebrow span and nasal-bridge definition (lmo-90416).
+  photo_requirements:
+  - frontal; distance ≥1 m (close-range perspective inflates central features relative to face width)
+  evidence_status:
+    measurement: 1
+    ideal_claim: 2
+    rationale: Measurable. Pallett, Link & Lee 2010 found attractiveness optimised when interocular distance ≈46% of face width — matching the community 45–47% and equal to
+      the AVERAGE face, supporting an averageness (not golden-ratio) interpretation. Graded 2 (statistically supported, single lab paradigm with manipulated faces); science
+      team to confirm.
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - a-pallett-2010
+  - lmo-90416
+- id: fifths_one_eye_apart
+  name: Rule of fifths / one-eye-apart test
+  aliases:
+  - fifths
+  - intercanthal = eye width
+  - one eye apart test
+  what_it_measures: 'Horizontal proportion: intercanthal distance vs palpebral fissure length; face width ≈ 5 eye widths; nasal base ≈ intercanthal distance.'
+  landmarks_as_described: Medial/lateral canthi, alar base, face contour.
+  landmark_map_ids:
+  - en_l
+  - en_r
+  - ex_l
+  - ex_r
+  - al_l
+  - al_r
+  - zy_l
+  - zy_r
+  formula_as_described: intercanthal / mean eye width ≈ 1.0; alar width / intercanthal ≈ 1.0; face width / eye width ≈ 5.
+  claimed_ideal_ranges:
+  - range: ≈1 eye width apart
+    sex: both
+    source_ids:
+    - rd-trm-men-advanced
+    - rd-trm-men-stepbystep
+    - lmo-552085
+  - range: nose base width ≈ distance between eyes; face = five eye widths
+    sex: female
+    source_ids:
+    - rd-trm-women-advanced
+  disagreements:
+  - Neoclassical canon; empirical work shows attractive faces often deviate from canons (a-zwahlen-2022).
+  photo_requirements:
+  - frontal
+  evidence_status:
+    measurement: 1
+    ideal_claim: 5
+    rationale: Measurable; canon-based ideal partly contradicted for attractiveness (Zwahlen 2022 found few canon/ratio deviations correlate with attractiveness).
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - a-zwahlen-2022
+  - com-faceiq
+- id: eme_angle
+  name: Eye–mouth–eye (EME) angle
+  aliases:
+  - EME angle
+  what_it_measures: Angle at the mouth centre subtended by the two pupils (captures eye spacing vs midface height).
+  landmarks_as_described: Pupil centres; mouth centre (stomion).
+  landmark_map_ids:
+  - p_l
+  - p_r
+  - sto
+  formula_as_described: angle(p_l, sto, p_r).
+  claimed_ideal_ranges: []
+  disagreements:
+  - No ideal range found in accessible sources; considered "borderline meaningless" by one post (lmo-90416).
+  photo_requirements:
+  - frontal
+  evidence_status:
+    measurement: 1
+    ideal_claim: 5
+    rationale: Measurable; no documented ideal; GAP.
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - lmo-90416
+- id: brow_position
+  name: Eyebrow tilt and low-setness
+  aliases:
+  - brow tilt
+  - low-set brows
+  - eyebrow low-set ratio
+  what_it_measures: Brow inclination (medial head to lateral tail) and vertical brow–eye distance.
+  landmarks_as_described: Brow head/tail; brow lower edge above pupil; upper lid / pupil.
+  landmark_map_ids:
+  - brow_med_l
+  - brow_lat_l
+  - brow_low_at_pupil_l
+  - p_l
+  - ps_l
+  formula_as_described: 'Tilt = angle of brow line; low-setness = brow-to-eye distance relative to eye height (ratio list: "Eyebrow low-set ratio <1").'
+  claimed_ideal_ranges:
+  - range: positive tilt; low-set; dark, dense
+    sex: male
+    source_ids:
+    - rd-trm-men-advanced
+    - lmo-552085
+  - range: positive tilt; lower–medium set (overly low = masculinising)
+    sex: female
+    source_ids:
+    - rd-trm-women-advanced
+  disagreements:
+  - '"As long as your brows arent negative the tilt isnt holding you back" (lmo-104956).'
+  photo_requirements:
+  - frontal, neutral expression (brow raise changes both)
+  evidence_status:
+    measurement: 1
+    ideal_claim: 4
+    rationale: Measurable; ideals convention; highly expression-dependent and groomable.
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - lmo-104956
+- id: fwhr
+  name: Facial width-to-height ratio (FWHR)
+  aliases:
+  - fWHR
+  - fWTHR
+  - face width to height
+  what_it_measures: Bizygomatic width relative to upper-face height.
+  landmarks_as_described: 'Bizygomatic width (zygions/cheekbone contour); upper-face height from upper lip (labrale superius or stomion) to a brow-level landmark — contested:
+    mid-brow vs lower brow vs upper eyelid vs nasion.'
+  landmark_map_ids:
+  - zy_l
+  - zy_r
+  - ls
+  - n
+  - brow_low_at_pupil_l
+  formula_as_described: 'FWHR = bizygomatic width / (brow-level point − upper lip) ; TRM women''s primer: "breadth between cheekbones, divided by facial height ... from the
+    middle point of the upper lip to the middle of the eyebrow ridge".'
+  claimed_ideal_ranges:
+  - range: 1.9–2.05 "common among attractive men"
+    sex: male
+    source_ids:
+    - rd-trm-men-advanced
+  - range: '>1.85'
+    sex: female
+    source_ids:
+    - rd-trm-women-advanced
+  - range: '>1.85'
+    sex: male (list titled for one ethnic group)
+    source_ids:
+    - lmo-552085
+  - range: '"ideal 1.8-2.0 is probably more like 1.53-1.7" with a web tool using a different definition'
+    sex: male
+    source_ids:
+    - lmo-6029
+  disagreements:
+  - Upper landmark undefined across sources (lmo-1152) → values not comparable.
+  - Camera distance changes measured FWHR substantially (user test 1.6–1.8 close vs ≈2.0 far; lmo-53946).
+  - '"Useless measurement outside of the extremes" (lmo-53946); "too high ... not attractive" (TRM women).'
+  photo_requirements:
+  - frontal, ≥1.5 m (or ≥6 ft per forum guide), neutral expression, head pitch ≈0 (pitch changes vertical distances)
+  evidence_status:
+    measurement: 1
+    ideal_claim: 2
+    rationale: 'Measurable but definition-dependent. Valentine et al. 2014: higher fWHR associated with perceived dominance and SHORT-TERM attractiveness at speed dating (not
+      long-term) — partial support for a relationship, none for the numeric ideals (4).'
+    preliminary: true
+  notes: Engine should fix one definition (recommend nasion-to-labrale-superius height, bizygomatic width) and state it; never compare with community numbers without noting
+    definition.
+  related_source_ids:
+  - a-valentine-2014
+  - lmo-1152
+  - lmo-53946
+  - lmo-292
+- id: total_facial_index
+  name: Total face height/width (facial index)
+  aliases:
+  - total FWHR
+  - facial index
+  - face shape ratio
+  what_it_measures: Overall face length relative to width.
+  landmarks_as_described: Trichion or nasion to menton; bizygomatic width.
+  landmark_map_ids:
+  - n
+  - me
+  - zy_l
+  - zy_r
+  - tr
+  formula_as_described: height (nasion or hairline to menton) / bizygomatic width (FaceIQ notes its "Total Facial Width to Height" label is actually height ÷ width).
+  claimed_ideal_ranges:
+  - range: 1.3–1.4
+    sex: male
+    source_ids:
+    - lmo-552085
+  disagreements:
+  - Hairline-based versions undefined for receding hairlines.
+  photo_requirements:
+  - frontal
+  evidence_status:
+    measurement: 1
+    ideal_claim: 4
+    rationale: Measurable; ideal convention.
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - com-faceiq
+- id: midface_ratio
+  name: Midface ratio / compact midface
+  aliases:
+  - MFR
+  - midfacial ratio
+  - compact midface
+  - midface compactness
+  what_it_measures: Vertical midface length relative to eye spacing — "compact" (short, wide) vs "long" midface.
+  landmarks_as_described: Pupil midpoint (interpupillary line) to upper lip (or mouth centre); IPD.
+  landmark_map_ids:
+  - p_l
+  - p_r
+  - ls
+  - sto
+  formula_as_described: 'Ambiguous direction: incels.wiki = (pupil line → mid-lips or top of lips) / IPD; TRM/ratio list state ideal "1.000" / "0.95–1.0" (men) / "1–1.05" (women)
+    without specifying numerator. Registry convention: MFR = IPD / (pupil-line to labrale superius) so that >1 = compact.'
+  claimed_ideal_ranges:
+  - range: 0.95–1.0
+    sex: male
+    source_ids:
+    - rd-trm-men-advanced
+  - range: 1.0–1.05
+    sex: female
+    source_ids:
+    - rd-trm-women-advanced
+  - range: '1.000'
+    sex: male
+    source_ids:
+    - lmo-552085
+  - range: extremes ">1:1.15" or "<1:0.90" look unnatural
+    sex: both
+    source_ids:
+    - iw-compact-midface
+  disagreements:
+  - '"compact midface is a meme" (lmo-259324); "compact midface and wide skull theory = utter bullshit" (lmo-105385); theory originated on PUAHate ~2012 and a 2014 aesthetics
+    AMA whose author "later admitted that he lied" about credentials (iw-psl).'
+  photo_requirements:
+  - frontal, gaze at lens, ≥1 m
+  evidence_status:
+    measurement: 1
+    ideal_claim: 2
+    rationale: 'Measurable. Closest academic test: Pallett et al. 2010 — optimum eye-to-mouth distance ≈36% of face length, matching the average face (a related but different
+      construction). Supports "average midface is optimal" more than "maximally compact" (graded 2 for the averageness version, 5 for "more compact is better").'
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - a-pallett-2010
+  - lmo-259324
+  - lmo-105385
+  - iw-psl
+- id: facial_thirds
+  name: Facial thirds
+  aliases:
+  - vertical thirds
+  - rule of thirds
+  what_it_measures: Upper (trichion–glabella/brow), middle (brow–subnasale), lower (subnasale–menton) face heights as proportions.
+  landmarks_as_described: Hairline, brows/glabella, subnasale, menton.
+  landmark_map_ids:
+  - tr
+  - g
+  - sn
+  - me
+  formula_as_described: 'each third / total; TRM: upper = hairline→top of brows, middle = brows→bottom of nose, lower = bottom of nose→chin.'
+  claimed_ideal_ranges:
+  - range: 33% each; slightly larger lower third preferred
+    sex: male
+    source_ids:
+    - rd-trm-men-advanced
+  - range: 33% each
+    sex: female
+    source_ids:
+    - rd-trm-women-advanced
+  - range: 33%; lower third 0.33–0.4
+    sex: male
+    source_ids:
+    - lmo-552085
+  disagreements:
+  - Hairline landmark unavailable for receding/covered hairlines (upper third unmeasurable).
+  photo_requirements:
+  - frontal, pitch ≈0
+  evidence_status:
+    measurement: 1
+    ideal_claim: 5
+    rationale: Measurable (hairline often not). Equal-thirds is a neoclassical canon; Zwahlen et al. 2022 found attractive faces frequently deviate from canons and few canon
+      deviations correlate with attractiveness → ideal graded 5 (contradicted/unsupported as a rule).
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - a-zwahlen-2022
+- id: chin_philtrum_ratio
+  name: Chin-to-philtrum ratio
+  aliases:
+  - philtrum/chin
+  - chin height ratio
+  what_it_measures: Lower-lip-to-chin height relative to philtrum length.
+  landmarks_as_described: Subnasale, labrale superius (top of upper lip), stomion/labrale inferius, menton.
+  landmark_map_ids:
+  - sn
+  - ls
+  - li
+  - me
+  - sto
+  formula_as_described: (stomion or lower-lip-to-menton) / (subnasale-to-upper-lip).
+  claimed_ideal_ranges:
+  - range: 2–2.75
+    sex: male
+    source_ids:
+    - rd-trm-men-advanced
+  - range: 2–2.5; "1:2 Philtrum to Chin Ratio is Ideal"
+    sex: female
+    source_ids:
+    - rd-trm-women-advanced
+  - range: 2–2.5:1
+    sex: male
+    source_ids:
+    - lmo-552085
+  disagreements:
+  - Exact lip landmark (top of lower lip vs stomion) varies.
+  photo_requirements:
+  - frontal, lips relaxed and closed
+  evidence_status:
+    measurement: 1
+    ideal_claim: 4
+    rationale: Measurable; ideal convention.
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - lmo-552870
+- id: gonial_angle
+  name: Gonial (jaw) angle
+  aliases:
+  - jaw angle
+  - mandibular angle
+  what_it_measures: Angle between posterior ramus border and inferior mandibular border (profile).
+  landmarks_as_described: Tangent to ramus posterior border and tangent to mandibular lower border; gonion.
+  landmark_map_ids:
+  - go_l
+  - jaw_ramus_l
+  - jaw_body_l
+  formula_as_described: angle between ramus line and mandibular-plane line (profile photo).
+  claimed_ideal_ranges:
+  - range: 112–123° (≤126 acceptable; >130 poor)
+    sex: male
+    source_ids:
+    - rd-trm-men-advanced
+  - range: 110–120°
+    sex: male
+    source_ids:
+    - lmo-552085
+  - range: ≈115–120°
+    sex: male
+    source_ids:
+    - iw-lower-third
+  - range: 118–126° (≤130 acceptable)
+    sex: female
+    source_ids:
+    - rd-trm-women-advanced
+  - range: 125.5° (profile) and 142° (frontal view) judged attractive in an online survey of white female faces
+    sex: female
+    source_ids:
+    - a-mommaerts-2023
+  disagreements:
+  - Soft-tissue jaw angle depends on masseter, body fat and head pose; bony angle not observable in photos.
+  photo_requirements:
+  - true profile (90°), Frankfort horizontal, lean neck/no beard ideally; NOT measurable from frontal
+  evidence_status:
+    measurement: 1
+    ideal_claim: 2
+    rationale: Soft-tissue proxy measurable from profile. Female ideal broadly consistent with Mommaerts & Cleymaet 2023 survey (graded 2 for women, weak); male numeric ideals
+      are convention (4).
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - a-mommaerts-2023
+- id: ramus_mandible_ratio
+  name: Ramus-to-mandible ratio / gonion height
+  aliases:
+  - ramus length
+  - gonion-to-mouth line
+  what_it_measures: Vertical ramus length relative to mandibular body length; gonion vertical position relative to mouth line.
+  landmarks_as_described: Condyle/ear region to gonion (ramus); gonion to pogonion/menton (body); stomion line.
+  landmark_map_ids:
+  - go_l
+  - t_l
+  - pg
+  - me
+  - sto
+  formula_as_described: ramus length / body length; gonion y vs stomion y.
+  claimed_ideal_ranges:
+  - range: 5:7; gonion below mouth line
+    sex: male
+    source_ids:
+    - lmo-552085
+    - rd-trm-men-advanced
+  - range: long ramus; gonion lower than mouth line
+    sex: female
+    source_ids:
+    - rd-trm-women-advanced
+  - range: jaw angle at level of stomion or upper lip
+    sex: female
+    source_ids:
+    - a-mommaerts-2023
+  disagreements:
+  - Women survey places the attractive jaw angle at stomion/upper-lip level, i.e., not necessarily "below the mouth line".
+  photo_requirements:
+  - true profile
+  evidence_status:
+    measurement: 1
+    ideal_claim: 4
+    rationale: Partially measurable (condyle hidden; tragion proxy); ideal convention.
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - a-mommaerts-2023
+- id: bigonial_bizygomatic
+  name: Bigonial / bizygomatic width ratio
+  aliases:
+  - jaw width ratio
+  - intergonial/interzygomatic
+  what_it_measures: Jaw width relative to cheekbone width.
+  landmarks_as_described: Gonia (jaw angles) and zygia (cheekbone extremes) in frontal view.
+  landmark_map_ids:
+  - go_l
+  - go_r
+  - zy_l
+  - zy_r
+  formula_as_described: bigonial / bizygomatic.
+  claimed_ideal_ranges:
+  - range: 88–100%
+    sex: male
+    source_ids:
+    - rd-trm-men-advanced
+    - lmo-552085
+  - range: 85–97%
+    sex: female
+    source_ids:
+    - rd-trm-women-advanced
+  - range: 0.83 (survey of attractive white female jaws)
+    sex: female
+    source_ids:
+    - a-mommaerts-2023
+  disagreements:
+  - Academic female value (0.83) is below the TRM female range (0.85–0.97).
+  - Gonion frontal localisation is unreliable with beard/fat.
+  photo_requirements:
+  - frontal, ≥1 m
+  evidence_status:
+    measurement: 1
+    ideal_claim: 2
+    rationale: Measurable (approximate gonion). Female value partially tested (Mommaerts 2023) and disagrees slightly with TRM; male convention (4).
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - a-mommaerts-2023
+- id: bitemporal_width
+  name: Bitemporal (forehead) width ratio
+  aliases:
+  - forehead width
+  what_it_measures: Forehead width relative to jaw or cheekbone width.
+  landmarks_as_described: Frontotemporale points; gonia; zygia.
+  landmark_map_ids:
+  - ft_l
+  - ft_r
+  - go_l
+  - go_r
+  - zy_l
+  - zy_r
+  formula_as_described: bitemporal / bizygomatic (or ≈ bigonial).
+  claimed_ideal_ranges:
+  - range: forehead ≈ jaw width
+    sex: male
+    source_ids:
+    - rd-trm-men-advanced
+  - range: 88–100% (of bizygomatic, implied)
+    sex: male
+    source_ids:
+    - lmo-552085
+  - range: bitemporal/bizygomatic = 1.04; forehead ≈ jaw width
+    sex: female
+    source_ids:
+    - rd-trm-women-advanced
+  disagreements:
+  - A ratio >1 (women's primer) is anatomically unusual and conflicts with the 88–100% list.
+  photo_requirements:
+  - frontal; hair pulled back
+  evidence_status:
+    measurement: 1
+    ideal_claim: 5
+    rationale: Measurable with hair-free forehead; ideals inconsistent (5).
+    preliminary: true
+  notes: ''
+  related_source_ids: []
+- id: jaw_frontal_angle
+  name: Jaw frontal angle
+  aliases:
+  - frontal jaw angle
+  - jaw slope
+  what_it_measures: Angle of the jaw contour in frontal view (how tapered vs square the lower face is).
+  landmarks_as_described: Jaw contour points from gonion to chin; angle at menton or between left/right jaw lines.
+  landmark_map_ids:
+  - go_l
+  - go_r
+  - me
+  - chin_lat_l
+  - jaw_body_l
+  formula_as_described: Not defined precisely in sources; typically angle between left and right gonion→chin lines.
+  claimed_ideal_ranges:
+  - range: 83–103° ("most attractive faces")
+    sex: both
+    source_ids:
+    - rd-trm-men-advanced
+    - rd-trm-women-advanced
+  - range: 82–94°
+    sex: male
+    source_ids:
+    - lmo-552085
+  disagreements:
+  - Definition unspecified; values not reproducible.
+  photo_requirements:
+  - frontal
+  evidence_status:
+    measurement: 1
+    ideal_claim: 4
+    rationale: Measurable once defined; convention.
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - com-faceiq
+- id: cheekbone_height
+  name: Cheekbone height / prominence (ogee curve)
+  aliases:
+  - zygos
+  - high-set cheekbones
+  - ogee curve
+  what_it_measures: Vertical position and lateral/anterior projection of the zygomas.
+  landmarks_as_described: Widest face point relative to eye level; malar highlight; 3/4-view S-shaped contour (ogee).
+  landmark_map_ids:
+  - zy_l
+  - or_l
+  - ex_l
+  formula_as_described: 'Qualitative: "widest part of the face near the eyes"; ogee curve "outline makes up over half of the midface length".'
+  claimed_ideal_ranges:
+  - range: high-set, prominent
+    sex: both
+    source_ids:
+    - rd-trm-men-advanced
+    - lmo-552085
+  disagreements:
+  - Lighting and body fat dominate visual appearance (TRM unideal examples attribute flat look to high body fat).
+  photo_requirements:
+  - frontal + three-quarter (oblique)
+  evidence_status:
+    measurement: 3
+    ideal_claim: 4
+    rationale: Largely visual (shadow-dependent), so measurement reliability from photos is limited; ideal is convention.
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - lmo-1103429
+- id: nasofrontal_angle
+  name: Nasofrontal angle
+  aliases:
+  - nasion angle
+  what_it_measures: Profile nasal angle from the clinical "aesthetic triangle" literature (Powell & Humphreys diagram reproduced in TRM primer).
+  landmarks_as_described: Glabella, nasion, nasal dorsum, pronasale (tip), columella, subnasale, upper lip, pogonion (profile).
+  landmark_map_ids:
+  - g
+  - n
+  - prn
+  - c_prime
+  - sn
+  - ls
+  - pg
+  formula_as_described: Angle between the relevant profile tangents (standard cephalometric/soft-tissue definitions).
+  claimed_ideal_ranges:
+  - range: 115–130° (more acute preferred on men)
+    sex: male
+    source_ids:
+    - lmo-552085
+    - rd-trm-men-advanced
+  - range: 115–135° (higher preferred on women)
+    sex: female
+    source_ids:
+    - rd-trm-women-advanced
+  disagreements:
+  - TRM documents contradict each other on nasolabial ranges; ethnicity-specific claims exist in sources (not adopted).
+  photo_requirements:
+  - true profile (90°), Frankfort horizontal
+  evidence_status:
+    measurement: 1
+    ideal_claim: 4
+    rationale: Measurable only from a true profile photo (MediaPipe depth is estimated). Ranges are surgical-literature norms transmitted without citation; their link to overall
+      attractiveness not established in our sources.
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - rd-trm-men-stepbystep
+- id: nasolabial_angle
+  name: Nasolabial angle
+  aliases:
+  - columella-lip angle
+  what_it_measures: Profile nasal angle from the clinical "aesthetic triangle" literature (Powell & Humphreys diagram reproduced in TRM primer).
+  landmarks_as_described: Glabella, nasion, nasal dorsum, pronasale (tip), columella, subnasale, upper lip, pogonion (profile).
+  landmark_map_ids:
+  - g
+  - n
+  - prn
+  - c_prime
+  - sn
+  - ls
+  - pg
+  formula_as_described: Angle between the relevant profile tangents (standard cephalometric/soft-tissue definitions).
+  claimed_ideal_ranges:
+  - range: 90–106° (advanced primer) vs 90–120° (step-by-step primer) vs 90–98.5° (ratio list)
+    sex: male
+    source_ids:
+    - lmo-552085
+    - rd-trm-men-advanced
+  - range: 100–109° in text but 90–100° in diagram (same primer)
+    sex: female
+    source_ids:
+    - rd-trm-women-advanced
+  disagreements:
+  - TRM documents contradict each other on nasolabial ranges; ethnicity-specific claims exist in sources (not adopted).
+  photo_requirements:
+  - true profile (90°), Frankfort horizontal
+  evidence_status:
+    measurement: 1
+    ideal_claim: 4
+    rationale: Measurable only from a true profile photo (MediaPipe depth is estimated). Ranges are surgical-literature norms transmitted without citation; their link to overall
+      attractiveness not established in our sources.
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - rd-trm-men-stepbystep
+- id: nasofacial_angle
+  name: Nasofacial angle
+  aliases: []
+  what_it_measures: Profile nasal angle from the clinical "aesthetic triangle" literature (Powell & Humphreys diagram reproduced in TRM primer).
+  landmarks_as_described: Glabella, nasion, nasal dorsum, pronasale (tip), columella, subnasale, upper lip, pogonion (profile).
+  landmark_map_ids:
+  - g
+  - n
+  - prn
+  - c_prime
+  - sn
+  - ls
+  - pg
+  formula_as_described: Angle between the relevant profile tangents (standard cephalometric/soft-tissue definitions).
+  claimed_ideal_ranges:
+  - range: 30–40°
+    sex: male
+    source_ids:
+    - lmo-552085
+    - rd-trm-men-advanced
+  - range: 30–40°
+    sex: female
+    source_ids:
+    - rd-trm-women-advanced
+  disagreements:
+  - TRM documents contradict each other on nasolabial ranges; ethnicity-specific claims exist in sources (not adopted).
+  photo_requirements:
+  - true profile (90°), Frankfort horizontal
+  evidence_status:
+    measurement: 1
+    ideal_claim: 4
+    rationale: Measurable only from a true profile photo (MediaPipe depth is estimated). Ranges are surgical-literature norms transmitted without citation; their link to overall
+      attractiveness not established in our sources.
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - rd-trm-men-stepbystep
+- id: nasomental_angle
+  name: Nasomental angle
+  aliases: []
+  what_it_measures: Profile nasal angle from the clinical "aesthetic triangle" literature (Powell & Humphreys diagram reproduced in TRM primer).
+  landmarks_as_described: Glabella, nasion, nasal dorsum, pronasale (tip), columella, subnasale, upper lip, pogonion (profile).
+  landmark_map_ids:
+  - g
+  - n
+  - prn
+  - c_prime
+  - sn
+  - ls
+  - pg
+  formula_as_described: Angle between the relevant profile tangents (standard cephalometric/soft-tissue definitions).
+  claimed_ideal_ranges:
+  - range: 120–132° (ratio list; TRM diagram 130° (120–132°))
+    sex: male
+    source_ids:
+    - lmo-552085
+    - rd-trm-men-advanced
+  disagreements:
+  - TRM documents contradict each other on nasolabial ranges; ethnicity-specific claims exist in sources (not adopted).
+  photo_requirements:
+  - true profile (90°), Frankfort horizontal
+  evidence_status:
+    measurement: 1
+    ideal_claim: 4
+    rationale: Measurable only from a true profile photo (MediaPipe depth is estimated). Ranges are surgical-literature norms transmitted without citation; their link to overall
+      attractiveness not established in our sources.
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - rd-trm-men-stepbystep
+- id: nasal_tip_angle
+  name: Nasal tip angle
+  aliases: []
+  what_it_measures: Profile nasal angle from the clinical "aesthetic triangle" literature (Powell & Humphreys diagram reproduced in TRM primer).
+  landmarks_as_described: Glabella, nasion, nasal dorsum, pronasale (tip), columella, subnasale, upper lip, pogonion (profile).
+  landmark_map_ids:
+  - g
+  - n
+  - prn
+  - c_prime
+  - sn
+  - ls
+  - pg
+  formula_as_described: Angle between the relevant profile tangents (standard cephalometric/soft-tissue definitions).
+  claimed_ideal_ranges:
+  - range: 103–113° (ratio list)
+    sex: male
+    source_ids:
+    - lmo-552085
+    - rd-trm-men-advanced
+  disagreements:
+  - TRM documents contradict each other on nasolabial ranges; ethnicity-specific claims exist in sources (not adopted).
+  photo_requirements:
+  - true profile (90°), Frankfort horizontal
+  evidence_status:
+    measurement: 1
+    ideal_claim: 4
+    rationale: Measurable only from a true profile photo (MediaPipe depth is estimated). Ranges are surgical-literature norms transmitted without citation; their link to overall
+      attractiveness not established in our sources.
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - rd-trm-men-stepbystep
+- id: nasal_projection
+  name: Nasal projection (Goode ratio) & nasal W:H
+  aliases:
+  - Goode ratio
+  - nose projection
+  what_it_measures: Horizontal tip projection relative to nasal length; nasal width relative to height.
+  landmarks_as_described: Alar crease/subnasale, pronasale, nasion (profile); alar width (frontal).
+  landmark_map_ids:
+  - prn
+  - sn
+  - n
+  - al_l
+  - al_r
+  formula_as_described: projection / nasal length; alar width / nasal height.
+  claimed_ideal_ranges:
+  - range: 0.55–0.60 projection; nasal H:W 0.68–0.88 (average)
+    sex: male
+    source_ids:
+    - lmo-552085
+    - rd-trm-men-stepbystep
+  disagreements: []
+  photo_requirements:
+  - true profile + frontal
+  evidence_status:
+    measurement: 1
+    ideal_claim: 4
+    rationale: Clinical norm used as convention.
+    preliminary: true
+  notes: ''
+  related_source_ids: []
+- id: mouth_nose_width
+  name: Mouth-to-nose width ratio
+  aliases:
+  - lip width / nose width
+  - interpupillary-mouth width ratio (related)
+  what_it_measures: Mouth (commissure) width relative to alar (nose) width.
+  landmarks_as_described: Cheilion left/right; alar base left/right.
+  landmark_map_ids:
+  - ch_l
+  - ch_r
+  - al_l
+  - al_r
+  formula_as_described: (ch_r − ch_l) / (al_r − al_l).
+  claimed_ideal_ranges:
+  - range: 1.42–1.618
+    sex: male
+    source_ids:
+    - rd-trm-men-advanced
+  - range: 1.4–1.618
+    sex: male
+    source_ids:
+    - lmo-552085
+  - range: 1.5–1.67
+    sex: female
+    source_ids:
+    - rd-trm-women-advanced
+  disagreements:
+  - Golden-ratio framing (1.618) is aspirational.
+  photo_requirements:
+  - frontal, lips relaxed (smile widens mouth)
+  evidence_status:
+    measurement: 1
+    ideal_claim: 4
+    rationale: Measurable; ideal convention.
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - com-faceiq
+- id: lip_ratio
+  name: Lower-to-upper lip height ratio
+  aliases:
+  - lip ratio
+  - vermilion ratio
+  what_it_measures: Vertical height of lower vermilion vs upper vermilion.
+  landmarks_as_described: Labrale superius, stomion, labrale inferius.
+  landmark_map_ids:
+  - ls
+  - sto
+  - li
+  formula_as_described: (sto→li) / (ls→sto).
+  claimed_ideal_ranges:
+  - range: 1.5–2.0 (1.61 "ideal")
+    sex: male
+    source_ids:
+    - rd-trm-men-advanced
+    - lmo-552085
+  - range: '"2:1 Ideal Ratio" in one panel; "1.1618:1"/"1.6:1" in another'
+    sex: female
+    source_ids:
+    - rd-trm-women-advanced
+  disagreements:
+  - TRM women's primer is internally inconsistent; it also contains an ethnicity-specific claim (not adopted).
+  photo_requirements:
+  - frontal, lips closed relaxed
+  evidence_status:
+    measurement: 1
+    ideal_claim: 4
+    rationale: Measurable; ideal convention.
+    preliminary: true
+  notes: ''
+  related_source_ids: []
+- id: lip_lines
+  name: Lip position vs E-line / S-line / H-line / Burstone
+  aliases:
+  - Ricketts E-line
+  - Steiner S-line
+  - Holdaway H-line
+  what_it_measures: Anteroposterior lip position relative to reference lines (profile).
+  landmarks_as_described: Pronasale, pogonion, subnasale, columella, lips (profile).
+  landmark_map_ids:
+  - prn
+  - pg
+  - sn
+  - ls
+  - li
+  - c_prime
+  formula_as_described: 'Signed distance of lips to line (E: pronasale–pogonion).'
+  claimed_ideal_ranges:
+  - range: upper lip ≈4 mm, lower lip ≈2 mm behind E-line
+    sex: male
+    source_ids:
+    - lmo-552085
+  disagreements:
+  - Orthodontic norms; age and ethnicity dependent in clinical literature.
+  photo_requirements:
+  - true profile; absolute mm need scale
+  evidence_status:
+    measurement: 1
+    ideal_claim: 4
+    rationale: Clinical norm used as convention.
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - com-faceiq
+- id: facial_convexity
+  name: Facial convexity / total facial convexity / profile angles
+  aliases:
+  - facial convexity (glabella/nasion)
+  - mandibular plane angle
+  - mentolabial angle
+  - submental-cervical angle
+  - Z angle
+  - orbital vector
+  what_it_measures: Profile shape angles summarising projection of forehead, midface, lips and chin; neck-chin angle.
+  landmarks_as_described: Glabella/nasion, subnasale, pogonion, pronasale, cervical point, Frankfort plane (profile).
+  landmark_map_ids:
+  - g
+  - n
+  - sn
+  - pg
+  - prn
+  - me
+  formula_as_described: Angles at subnasale (convexity) etc.; orbital vector = relation of cornea to infraorbital rim (positive = rim ahead).
+  claimed_ideal_ranges:
+  - range: convexity 168.8 ± 4.4°; total 141.6 ± 5.3°; mandibular plane 25 ± 5°; mentolabial 108–117°; submental-cervical 90–100°; orbital vector positive; no chin recession
+      vs Frankfort
+    sex: male
+    source_ids:
+    - lmo-552085
+  disagreements:
+  - Single uncited list; numbers resemble orthodontic norms.
+  photo_requirements:
+  - true profile
+  evidence_status:
+    measurement: 1
+    ideal_claim: 4
+    rationale: Profile-only; MediaPipe depth unreliable; ideals are clinical norms used as convention.
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - com-faceiq
+- id: symmetry
+  name: Facial symmetry
+  aliases:
+  - asymmetry
+  - symmetry %
+  what_it_measures: Left–right correspondence of landmarks/features.
+  landmarks_as_described: Bilateral landmark pairs about the midline.
+  landmark_map_ids:
+  - en_l
+  - en_r
+  - ex_l
+  - ex_r
+  - ch_l
+  - ch_r
+  - zy_l
+  - zy_r
+  - go_l
+  - go_r
+  formula_as_described: Community uses mirrored half-face comparisons and marketing "symmetry %" figures; no formula given.
+  claimed_ideal_ranges:
+  - range: more symmetric = better
+    sex: both
+    source_ids:
+    - rd-trm-men-advanced
+    - rd-trm-women-advanced
+  disagreements:
+  - Percentage figures quoted from a boutique marketing page are not measurements.
+  - Lens/pose asymmetries are mistaken for facial asymmetry ("my jaw looks severely asymmetrical from front camera", lmo-4766).
+  photo_requirements:
+  - frontal, yaw ≈0, even lighting
+  evidence_status:
+    measurement: 1
+    ideal_claim: 3
+    rationale: Measurable (pose-sensitive). Association with attractiveness is a research topic for the science team; community claim recorded as preference (3) pending their
+      grading.
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - lmo-4766
+- id: golden_ratio_vertical
+  name: Golden-ratio facial proportions (phi mask, 11 vertical ratios)
+  aliases:
+  - phi
+  - golden ratio
+  - Marquardt mask
+  what_it_measures: Ratios of vertical landmark distances (iris, nose flare, nose base, lips, chin, brow) compared with 1.618.
+  landmarks_as_described: Iris, nasal alae, subnasale, lips, menton, brow peak, eyelids (as listed).
+  landmark_map_ids:
+  - p_l
+  - al_l
+  - sn
+  - ls
+  - sto
+  - li
+  - me
+  - brow_up_at_pupil_l
+  formula_as_described: Each ratio compared with 1.618; "1.5–1.7 ideal, 1.4 and 1.8 acceptable".
+  claimed_ideal_ranges:
+  - range: ≈1.618 (1.5–1.7)
+    sex: both
+    source_ids:
+    - lmo-259054
+  disagreements:
+  - Community skepticism ("golden ratio ... myth", iw-golden; sarcastic counterexamples in lmo-259054).
+  photo_requirements:
+  - frontal
+  evidence_status:
+    measurement: 1
+    ideal_claim: 5
+    rationale: 'Contradicted/unsupported: Pallett et al. 2010 found optimal proportions match the AVERAGE face, not phi; Zwahlen et al. 2022 found attractive faces deviate
+      from golden ratio/canons and few such ratios correlate with ratings.'
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - a-pallett-2010
+  - a-zwahlen-2022
+  - iw-golden
+- id: hairline_norwood
+  name: Hairline position / Norwood stage
+  aliases:
+  - NW scale
+  - norwooding
+  - hairline height
+  what_it_measures: Male-pattern hair-loss stage and hairline shape/height.
+  landmarks_as_described: Hairline (trichion) and temporal recession.
+  landmark_map_ids:
+  - tr
+  formula_as_described: Categorical Norwood stage (NW0/NW1/...); upper-third proportion.
+  claimed_ideal_ranges:
+  - range: dense hair, minimal recession; slight M-shape preferred to perfectly straight
+    sex: male
+    source_ids:
+    - rd-trm-men-advanced
+  disagreements: []
+  photo_requirements:
+  - frontal + top/oblique view; hair pulled back
+  evidence_status:
+    measurement: 1
+    ideal_claim: 3
+    rationale: Stage is a clinical classification (measurable categorically); preference for no recession is common preference (3).
+    preliminary: true
+  notes: ''
+  related_source_ids: []
+- id: skin_quality
+  name: Skin quality / colouring (assessed, not a ratio)
+  aliases:
+  - skin
+  - coloring
+  - texture
+  what_it_measures: Clarity, evenness, acne/scars, under-eye darkness, sclera colour.
+  landmarks_as_described: Whole-face texture/colour analysis.
+  landmark_map_ids: []
+  formula_as_described: Visual rating; community weights it as one of four rating categories (bones, proportions, skin/coloring, harmony).
+  claimed_ideal_ranges:
+  - range: clear, even; slight tan or carotenoid tint; men "slightly grainy" not baby-smooth
+    sex: male
+    source_ids:
+    - rd-trm-men-advanced
+  - range: clear, even, "intact collagen"
+    sex: female
+    source_ids:
+    - rd-trm-women-guide
+  disagreements:
+  - Highly lighting/white-balance/compression/filter dependent (TRM bans filters).
+  photo_requirements:
+  - frontal, neutral daylight-balanced light, no filters, no beauty mode
+  evidence_status:
+    measurement: 3
+    ideal_claim: 3
+    rationale: Photo-derived skin appearance is unreliable across devices; preference for clear skin widely shared (3).
+    preliminary: true
+  notes: ''
+  related_source_ids:
+  - lmo-5834

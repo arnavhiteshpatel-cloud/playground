@@ -1,0 +1,34 @@
+# Synthetic identities = smooth non-rigid deformations of the single CC-BY head scan (texture unchanged).
+# Operators and their exact definitions: validation/harness/identities.py (module docstring).
+# s = relative change (0.08 = +8 %), mm = millimetres. Magnitudes are kept within ordinary adult variation
+# (roughly <= 1-1.5 SD of the corresponding anthropometric dimension); no skin-tone / ethnicity variants.
+# split: dev = engine teams may use for development; heldout = validation team only (do not tune on it).
+version: 1
+identities:
+  base:
+    split: dev
+    ops: []
+  id01:
+    split: dev
+    ops: [{op: jaw_width, s: 0.08}]
+  id02:
+    split: dev
+    ops: [{op: midface_length, s: 0.06}, {op: forehead_height, s: -0.05}]
+  id03:
+    split: dev
+    ops: [{op: nose_projection, s: 0.18}, {op: chin_projection, mm: 3.0}]
+  id04:
+    split: heldout
+    ops: [{op: face_width, s: -0.05}, {op: jaw_width, s: -0.06}, {op: lower_face_length, s: 0.05}]
+  id05:
+    split: heldout
+    ops: [{op: midface_length, s: -0.05}, {op: lower_face_length, s: -0.06}, {op: chin_projection, mm: -3.0}]
+  id06:
+    split: heldout
+    ops: [{op: face_width, s: 0.04}, {op: nose_projection, s: -0.15}, {op: forehead_height, s: 0.08}]
+  id07:
+    split: heldout
+    ops: [{op: jaw_width, s: 0.05}, {op: chin_projection, mm: 4.0}, {op: lower_face_length, s: 0.06}]
+  id08:
+    split: heldout
+    ops: [{op: nose_projection, s: 0.25}, {op: midface_length, s: 0.04}, {op: face_width, s: -0.03}]

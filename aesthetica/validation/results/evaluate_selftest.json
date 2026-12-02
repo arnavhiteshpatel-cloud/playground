@@ -1,0 +1,112 @@
+{
+ "fake_null": {
+  "accepted": {
+   "distance_dolly": {
+    "face_width_height": false,
+    "nose_width_mouth_width": false,
+    "midface_lowerface": false,
+    "jaw_width_face_width": false,
+    "mouth_width_face_width": false,
+    "intercanthal_biocular": false,
+    "nose_length_face_height": false,
+    "chin_height_lowerface": false,
+    "biocular_face_width": false
+   },
+   "pitch_sweep": {
+    "face_width_height": false,
+    "nose_width_mouth_width": false,
+    "midface_lowerface": false,
+    "jaw_width_face_width": false,
+    "mouth_width_face_width": false,
+    "intercanthal_biocular": false,
+    "nose_length_face_height": false,
+    "chin_height_lowerface": false,
+    "biocular_face_width": false
+   },
+   "yaw_sweep": {
+    "face_width_height": false,
+    "nose_width_mouth_width": false,
+    "midface_lowerface": false,
+    "jaw_width_face_width": false,
+    "mouth_width_face_width": false,
+    "intercanthal_biocular": false,
+    "nose_length_face_height": false,
+    "chin_height_lowerface": false,
+    "biocular_face_width": false
+   }
+  },
+  "coverage": {}
+ },
+ "fake_oracle": {
+  "accepted": {
+   "distance_dolly": {
+    "face_width_height": true,
+    "nose_width_mouth_width": false,
+    "midface_lowerface": true,
+    "jaw_width_face_width": true,
+    "mouth_width_face_width": true,
+    "intercanthal_biocular": false,
+    "nose_length_face_height": false,
+    "chin_height_lowerface": true,
+    "biocular_face_width": true
+   },
+   "pitch_sweep": {
+    "face_width_height": true,
+    "nose_width_mouth_width": false,
+    "midface_lowerface": true,
+    "jaw_width_face_width": true,
+    "mouth_width_face_width": true,
+    "intercanthal_biocular": true,
+    "nose_length_face_height": true,
+    "chin_height_lowerface": true,
+    "biocular_face_width": true
+   },
+   "yaw_sweep": {
+    "face_width_height": true,
+    "nose_width_mouth_width": true,
+    "midface_lowerface": true,
+    "jaw_width_face_width": true,
+    "mouth_width_face_width": true,
+    "intercanthal_biocular": true,
+    "nose_length_face_height": true,
+    "chin_height_lowerface": true,
+    "biocular_face_width": true
+   }
+  },
+  "coverage": {
+   "distance_dolly": {
+    "face_width_height": 0.6666666666666666,
+    "nose_width_mouth_width": 0.25,
+    "midface_lowerface": 0.3611111111111111,
+    "jaw_width_face_width": 0.5555555555555556,
+    "mouth_width_face_width": 0.2222222222222222,
+    "intercanthal_biocular": 0.1388888888888889,
+    "nose_length_face_height": 0.3333333333333333,
+    "chin_height_lowerface": 0.2222222222222222,
+    "biocular_face_width": 0.6666666666666666
+   },
+   "pitch_sweep": {
+    "face_width_height": 0.6785714285714286,
+    "nose_width_mouth_width": 0.03571428571428571,
+    "midface_lowerface": 0.25,
+    "jaw_width_face_width": 0.5,
+    "mouth_width_face_width": 0.25,
+    "intercanthal_biocular": 0.21428571428571427,
+    "nose_length_face_height": 0.10714285714285714,
+    "chin_height_lowerface": 0.32142857142857145,
+    "biocular_face_width": 0.4642857142857143
+   },
+   "yaw_sweep": {
+    "face_width_height": 0.4807692307692308,
+    "nose_width_mouth_width": 0.28846153846153844,
+    "midface_lowerface": 0.11538461538461539,
+    "jaw_width_face_width": 0.4423076923076923,
+    "mouth_width_face_width": 0.28846153846153844,
+    "intercanthal_biocular": 0.1346153846153846,
+    "nose_length_face_height": 0.2692307692307692,
+    "chin_height_lowerface": 0.19230769230769232,
+    "biocular_face_width": 0.3269230769230769
+   }
+  }
+ }
+}

@@ -1,0 +1,342 @@
+import SwiftUI
+import UniformTypeIdentifiers
+import AestheticaCore
+
+// MARK: - Photo Lab
+
+/// Compares several photos of the same person for presentation & quality (RPC `photo_lab`).
+struct PhotoLabView: View {
+    @Environment(AppModel.self) private var model
+    @State private var photos: [URL] = []
+    @State private var result: JSONValue?
+    @State private var isRunning = false
+    @State private var unavailable = false
+    @State private var error: String?
+    @State private var isImporting = false
+    @State private var isTargeted = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Photo Lab").font(.largeTitle.bold())
+                Text("Compare how different photos of you present: lighting, lens distance, pose and expression change how a face looks. This compares photos, not people.")
+                    .foregroundStyle(.secondary)
+                dropArea
+                if !photos.isEmpty {
+                    ScrollView(.horizontal) {
+                        HStack {
+                            ForEach(photos, id: \.self) { url in
+                                InputThumbnail(url: url) { photos.removeAll { $0 == url } }
+                            }
+                        }
+                    }
+                    HStack {
+                        Button {
+                            Task { await run() }
+                        } label: {
+                            Label("Compare Photos", systemImage: "rectangle.3.group")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(photos.isEmpty || isRunning)
+                        if isRunning { ProgressView().controlSize(.small) }
+                        Spacer()
+                        Button("Clear") { photos.removeAll(); result = nil; unavailable = false; error = nil }
+                    }
+                }
+                if unavailable {
+                    EmptyStateView(title: "Photo Lab isn't available yet", systemImage: "hourglass",
+                                   message: "The installed analysis engine doesn't provide Photo Lab yet. It will appear automatically after an engine update.")
+                        .frame(minHeight: 200)
+                } else if let error {
+                    CaveatBanner(title: "Photo Lab failed", message: error, systemImage: "xmark.octagon", tint: .red)
+                } else if let result {
+                    PhotoLabResultView(result: result, photos: photos)
+                }
+            }
+            .padding(24)
+        }
+        .navigationTitle("Photo Lab")
+        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.image], allowsMultipleSelection: true) { r in
+            if case .success(let urls) = r { add(urls) }
+        }
+    }
+
+    private var dropArea: some View {
+        HStack {
+            Image(systemName: "photo.on.rectangle.angled").font(.title).foregroundStyle(.secondary)
+            Text("Drop 2–8 photos here or").foregroundStyle(.secondary)
+            Button("Choose Photos…") { isImporting = true }
+        }
+        .frame(maxWidth: .infinity, minHeight: 90)
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
+            .foregroundStyle(isTargeted ? Color.accentColor : Color.secondary.opacity(0.5)))
+        .onDrop(of: [UTType.fileURL], isTargeted: $isTargeted) { providers in
+            loadDroppedURLs(providers) { urls in add(urls) }
+            return true
+        }
+    }
+
+    private func add(_ urls: [URL]) {
+        for u in urls where MediaTypes.isImage(u) && !photos.contains(u) { photos.append(u) }
+    }
+
+    private func run() async {
+        isRunning = true
+        defer { isRunning = false }
+        error = nil
+        unavailable = false
+        do {
+            result = try await model.photoLab(paths: photos)
+        } catch let e as EngineError where e.isFeatureUnavailable {
+            unavailable = true
+        } catch {
+            self.error = AppModel.describe(error)
+        }
+    }
+}
+
+/// Renders Photo Lab output. Recognises `{"photos":[{path, overall_label, issues, metrics, ...}], "summary": ...}`
+/// and falls back to a generic tree for any other shape.
+struct PhotoLabResultView: View {
+    let result: JSONValue
+    let photos: [URL]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let summary = (result["summary"] ?? result["recommendation"])?.stringValue {
+                CaveatBanner(title: "Summary", message: summary, systemImage: "text.badge.checkmark", tint: .blue)
+            }
+            if let items = (result["photos"] ?? result["results"])?.arrayValue {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 14)], spacing: 14) {
+                    ForEach(Array(items.enumerated()), id: \.offset) { i, item in
+                        photoCard(item, index: i)
+                    }
+                }
+            } else {
+                GroupBox { JSONTreeView(value: result, label: "Photo Lab result") }
+            }
+        }
+    }
+
+    private func photoCard(_ item: JSONValue, index: Int) -> some View {
+        let path = item["path"]?.stringValue
+        let url = path.map { URL(fileURLWithPath: $0) } ?? (index < photos.count ? photos[index] : nil)
+        let issuesJSON: JSONValue = item["issues"] ?? item["quality"]?["issues"] ?? .array([])
+        let issues: [QualityIssue] = (try? issuesJSON.decode(LossyArray<QualityIssue>.self))?.elements ?? []
+        return GroupBox {
+            VStack(alignment: .leading, spacing: 6) {
+                AsyncLocalImage(url: url, maxPixel: 600).frame(height: 180)
+                HStack {
+                    Text(url?.lastPathComponent ?? "Photo \(index + 1)").font(.headline).lineLimit(1)
+                    Spacer()
+                    if let label = (item["overall_label"] ?? item["quality"]?["overall_label"])?.stringValue {
+                        Badge(text: label.humanized)
+                    }
+                    if let rank = item["rank"]?.intValue { Badge(text: "#\(rank)", color: .blue) }
+                }
+                ForEach(issues.prefix(5)) { issue in
+                    HStack {
+                        Text(issue.detection == .suspected ? "Possible: \(issue.title)" : issue.title).font(.caption)
+                        Spacer()
+                        SeverityBadge(severity: issue.severity)
+                    }
+                }
+                if let metrics = item["metrics"], metrics.objectValue != nil {
+                    JSONTreeView(value: metrics, label: "Metrics")
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Style Lab
+
+struct SimulationKind: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let symbol: String
+    let note: String
+
+    static let all: [SimulationKind] = [
+        SimulationKind(id: "hair_colour", title: "Hair colour", symbol: "paintpalette", note: "Recolours segmented hair."),
+        SimulationKind(id: "glasses", title: "Glasses", symbol: "eyeglasses", note: "Overlays a frame style."),
+        SimulationKind(id: "facial_hair", title: "Facial hair", symbol: "mustache", note: "Adds or removes facial hair."),
+        SimulationKind(id: "brows", title: "Brows", symbol: "eyebrow", note: "Adjusts brow thickness/shape."),
+        SimulationKind(id: "geometry_warp", title: "Educational warp", symbol: "arrow.left.and.right", note: "Illustrates how a proportion change would look. Educational only."),
+    ]
+}
+
+/// Simulations (RPC `simulate`). Every output is watermarked "Simulation" and never re-analysed.
+struct StyleLabView: View {
+    @Environment(AppModel.self) private var model
+    @State private var entryID: String?
+    @State private var document: AnalysisDocument?
+    @State private var inputID: String?
+    @State private var kind = SimulationKind.all[0]
+    @State private var hairColour = Color.brown
+    @State private var glassesStyle = "round"
+    @State private var facialHairStyle = "light_stubble"
+    @State private var browAmount = 0.0
+    @State private var warpMeasurement = ""
+    @State private var warpAmount = 0.0
+    @State private var output: SimulationOutput?
+    @State private var outputURL: URL?
+    @State private var isRunning = false
+    @State private var unavailable = false
+    @State private var error: String?
+
+    private var completed: [LibraryEntry] { model.entries.filter { $0.state == .complete } }
+
+    var body: some View {
+        HSplitView {
+            Form {
+                Section("Base photo") {
+                    Picker("Analysis", selection: $entryID) {
+                        Text("Choose…").tag(String?.none)
+                        ForEach(completed) { e in Text(e.title).tag(String?.some(e.id)) }
+                    }
+                    if let doc = document {
+                        Picker("Photo", selection: $inputID) {
+                            ForEach(doc.result.inputs.filter { $0.faceDetected != false }) { i in
+                                Text(i.displayName).tag(String?.some(i.inputID))
+                            }
+                        }
+                    }
+                }
+                Section("Simulation") {
+                    Picker("Kind", selection: $kind) {
+                        ForEach(SimulationKind.all) { k in Label(k.title, systemImage: k.symbol).tag(k) }
+                    }
+                    Text(kind.note).font(.caption).foregroundStyle(.secondary)
+                    parameters
+                }
+                Section {
+                    Button {
+                        Task { await run() }
+                    } label: {
+                        Label("Simulate", systemImage: "wand.and.stars")
+                    }
+                    .disabled(document == nil || inputID == nil || isRunning)
+                    Text("Simulations are illustrations, not predictions of results, and are never fed back into an analysis.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .formStyle(.grouped)
+            .frame(minWidth: 300, idealWidth: 340, maxWidth: 420)
+
+            ZStack {
+                Color(nsColor: .underPageBackgroundColor)
+                if isRunning {
+                    ProgressView("Simulating…")
+                } else if unavailable {
+                    EmptyStateView(title: "Style Lab isn't available yet", systemImage: "hourglass",
+                                   message: "The installed engine does not support “\(kind.title)” simulations yet.")
+                } else if let error {
+                    EmptyStateView(title: "Simulation failed", systemImage: "exclamationmark.triangle", message: error)
+                } else if let url = outputURL {
+                    VStack(spacing: 8) {
+                        HStack(spacing: 12) {
+                            if let doc = document, let input = doc.result.input(inputID ?? "") {
+                                VStack {
+                                    AsyncLocalImage(url: model.library.imageURL(for: input, in: doc.id), maxPixel: 1400)
+                                    Text("Original").font(.caption)
+                                }
+                            }
+                            VStack {
+                                AsyncLocalImage(url: url, maxPixel: 1400)
+                                    .simulationWatermark()
+                                Text(output?.label ?? "Simulation").font(.caption.bold()).foregroundStyle(.orange)
+                            }
+                        }
+                        ForEach(output?.notes ?? [], id: \.self) { n in Text(n).font(.caption).foregroundStyle(.secondary) }
+                    }
+                    .padding()
+                } else {
+                    EmptyStateView(title: "Style Lab", systemImage: "wand.and.stars",
+                                   message: "Pick an analysed photo and a simulation. Results are clearly labelled simulations.")
+                }
+            }
+            .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .navigationTitle("Style Lab")
+        .task(id: entryID) {
+            document = nil
+            inputID = nil
+            output = nil
+            outputURL = nil
+            guard let id = entryID, let entry = model.entries.first(where: { $0.id == id }) else { return }
+            if let doc = try? await model.loadDocument(entry) {
+                document = doc
+                inputID = doc.result.inputs.first { $0.selected == true }?.inputID ?? doc.result.inputs.first?.inputID
+            }
+        }
+    }
+
+    @ViewBuilder private var parameters: some View {
+        switch kind.id {
+        case "hair_colour":
+            ColorPicker("Colour", selection: $hairColour, supportsOpacity: false)
+        case "glasses":
+            Picker("Frame", selection: $glassesStyle) {
+                ForEach(["round", "rectangular", "aviator", "browline", "cat_eye"], id: \.self) { s in Text(s.humanized).tag(s) }
+            }
+        case "facial_hair":
+            Picker("Style", selection: $facialHairStyle) {
+                ForEach(["clean_shaven", "light_stubble", "heavy_stubble", "short_beard", "full_beard", "moustache"], id: \.self) { s in
+                    Text(s.humanized).tag(s)
+                }
+            }
+        case "brows":
+            Slider(value: $browAmount, in: -1...1) { Text("Thickness") } minimumValueLabel: { Text("Thinner") } maximumValueLabel: { Text("Fuller") }
+        case "geometry_warp":
+            if let doc = document {
+                Picker("Proportion", selection: $warpMeasurement) {
+                    Text("Choose…").tag("")
+                    ForEach(doc.result.measurements.filter { $0.isMeasurable && $0.geometry != nil }) { m in Text(m.name).tag(m.id) }
+                }
+            }
+            Slider(value: $warpAmount, in: -0.1...0.1) { Text("Change") } minimumValueLabel: { Text("−10%") } maximumValueLabel: { Text("+10%") }
+        default:
+            EmptyView()
+        }
+    }
+
+    private var params: JSONValue {
+        switch kind.id {
+        case "hair_colour":
+            return ["color_hex": .string(hexString(hairColour))]
+        case "glasses":
+            return ["style": .string(glassesStyle)]
+        case "facial_hair":
+            return ["style": .string(facialHairStyle)]
+        case "brows":
+            return ["thickness_delta": .double(browAmount)]
+        case "geometry_warp":
+            return ["measurement_id": .string(warpMeasurement), "relative_change": .double(warpAmount)]
+        default:
+            return [:]
+        }
+    }
+
+    private func hexString(_ c: Color) -> String {
+        let ns = NSColor(c).usingColorSpace(.sRGB) ?? NSColor.black
+        return String(format: "#%02X%02X%02X", Int(ns.redComponent * 255), Int(ns.greenComponent * 255), Int(ns.blueComponent * 255))
+    }
+
+    private func run() async {
+        guard let doc = document, let input = inputID else { return }
+        isRunning = true
+        defer { isRunning = false }
+        unavailable = false
+        error = nil
+        do {
+            let out = try await model.simulate(doc, inputID: input, kind: kind.id, params: params)
+            output = out
+            outputURL = model.library.resolve(out.path, in: doc.id)
+        } catch let e as EngineError where e.isFeatureUnavailable {
+            unavailable = true
+        } catch {
+            self.error = AppModel.describe(error)
+        }
+    }
+}

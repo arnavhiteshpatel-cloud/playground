@@ -1,0 +1,193 @@
+# Quality thresholds - aesthetica.quality (v0.1, 2026-12-02)
+# Provenance tags:
+#   [calibrated]  set from a controlled synthetic sweep (python -m aesthetica.quality.calibration.sweeps <exp>;
+#                 tables/plots in validation/out/quality_dev/calib/). Synthetic data only unless stated.
+#   [spec]        initial value from research/photography/ROBUSTNESS_SPEC_DRAFT.md (marked TBC there).
+#   [literature]  from a named source.
+#   [heuristic]   engineering judgement, NOT validated - candidates for the validation team.
+# Units: "canonical px" = pixels after resampling the face so that the inter-pupillary distance (IPD) = 100 px
+# (1 canonical px ~ 0.63 mm on an adult face).
+
+reliability_labels:            # [heuristic] region score -> label
+  high: 0.80
+  moderate: 0.60
+  low: 0.30
+  reason_min_penalty: 0.03
+
+region_importance:             # [heuristic] weights for issue SEVERITY only (not for region scores)
+  _default: 1.0
+  temples: 0.4
+  ears: 0.3
+  neck: 0.3
+  hair: 0.5
+  hairline: 0.7
+  facial_hair: 0.5
+  profile: 0.6
+  smile: 0.6
+  periorbital: 0.8
+  philtrum: 0.8
+  skin: 0.8
+  mouth: 0.8
+
+sharpness:
+  # [calibrated] blur sweep: edge-width SD of 15 sharp synthetic sources at IPD>=100 px: 0.64-1.19, median 1.03
+  intrinsic_sigma_canon: 1.1
+  # [calibrated] resolution sweep: median edge-width SD of sharp sources downsampled to the given IPD (faces with a
+  # small IPD are upsampled to the canonical grid, so edges are wider without optical blur). 'Blur' = excess above it.
+  sigma_floor_iod_px: [16, 22, 30, 40, 55, 75, 100, 140]
+  sigma_floor_canon:  [2.87, 2.29, 1.91, 1.56, 1.26, 1.10, 1.03, 1.08]
+  texture_soft_excess: 0.5     # [heuristic] ~0.3 mm extra blur SD starts to soften pore-scale texture
+  texture_full_excess: 1.5     # [heuristic] ~0.95 mm extra blur SD: skin texture not assessable
+  geometry_extrapolate_excess: 3.0   # [calibrated] upper end of the landmark-precision table (below)
+  unusable_excess: 8.0         # [heuristic]
+  motion_anisotropy: 0.5       # [calibrated] motion sweep: 5-canonical-px linear blur median anisotropy 0.58,
+                               #   matched Gaussian blur median 0.11-0.17, 0/160 Gaussian controls >= 0.5
+  motion_min_excess: 0.8       # [heuristic]
+  score_sigma_scale: 1.5       # [heuristic] descriptive sharpness_score = exp(-0.5 (excess/1.5)^2)
+  min_edges: 40                # [heuristic]
+
+noise:                         # luma SD on the native-resolution face grid, 8-bit units
+  texture_noise_sd: 3.0        # [heuristic] (estimator accuracy is calibrated: see README)
+  heavy_noise_sd: 8.0          # [heuristic]
+
+compression:
+  grid_ratio_detect: 1.15      # [calibrated] jpeg sweep: uncompressed harness renders max ratio 1.006; q=95 median 1.57
+  quality_minor: 80            # [spec] I19 "skin texture withheld if est. quality < 80" (TBC)
+  quality_severe: 40           # [heuristic]
+  double_jpeg_gap: 25          # [heuristic]
+  screenshot_min_indicators: 3 # [heuristic]
+  # [calibrated, in-sample] upscale sweep (15 sources x {1.5,2,3,4}x cubic/linear/+JPEG90 vs originals, Gaussian-
+  # blurred and JPEG-85 negatives): TPR 0.52, FPR 0/45. Integer 2x upscales are not detected (see README).
+  upscale_hi_mid_ratio: 0.02
+  upscale_periodicity_z_strong: 20
+  upscale_periodicity_z_weak: 12
+  # [calibrated] median face-box blockiness ratio vs libjpeg quality on lossless harness renders (smooth skin, little
+  # texture: content-dependent, so the pixel-derived quality is approximate)
+  blockiness_quality_table: [[5, 15.13], [10, 8.37], [15, 6.22], [20, 5.06], [30, 4.16], [40, 3.23], [50, 2.74],
+                             [60, 2.65], [70, 2.29], [80, 2.21], [90, 1.97], [95, 1.57], [100, 1.0]]
+
+exposure:
+  clip_high_level: 250         # definition: any channel >= 250 counts as clipped highlight
+  clip_low_level: 8            # definition: max channel <= 8 counts as crushed shadow
+  clip_high_minor: 0.02        # [spec] I22 warns at >1% clipped skin; 2% used so a single specular dot is not flagged [heuristic]
+  clip_high_major: 0.08        # [spec] I22 withhold colour/texture > 5% (TBC); penalty saturates at 8%
+  clip_low_minor: 0.03         # [heuristic]
+  clip_low_major: 0.2          # [heuristic]
+  under_L_max: 28              # [heuristic] skin L* below this AND no highlights in the whole frame
+  under_image_p99_Y: 0.35      # [heuristic]
+  over_L_min: 85               # [heuristic]
+  backlight_stops: 1.5         # [heuristic] (sweep: grey background 180/255 -> 0.94 stops, 230 -> 1.74 stops)
+
+lighting:
+  side_asym_stops: 0.6         # [spec] I23 L/R cheek ratio outside [0.67, 1.5] (= +-0.58 stops); harness sweep: key light
+                               #   at azimuth 15 deg -> 0.24-0.42 stops, 30 deg -> 0.63-0.88 stops
+  harsh_contrast_stops: 2.5    # [heuristic] p95/p5 skin luminance; harness: 1.7-2.8 stops for key 2.0 + ambient 0.6,
+                               #   1.3-1.5 stops with fill light + soft shadows
+  harsh_directional_fraction: 0.6   # [heuristic]
+  overhead_elevation_deg: 38   # [calibrated] on ESTIMATED elevation (compressed: true 60 -> median 47, min 39; true 45 -> 36.5)
+  below_elevation_deg: -8      # [calibrated] true -30 -> median estimate -12; true 0 -> min +4.9
+  under_eye_shadow_stops: -1.2 # [heuristic] (did not respond to overhead light on the closed-eye harness head)
+  direction_min_directional_fraction: 0.6   # [calibrated] soft/fill-light renders: dir. fraction 0.47-0.72, error 32-35 deg
+  direction_min_r2: 0.5        # [heuristic]
+  specular_Y_factor: 1.3       # [heuristic] specular spot: > 1.3x skin median luminance,
+  specular_local_ratio: 1.3    # [heuristic]   > 1.3x local (4 mm) mean luminance,
+  specular_sat_ratio: 0.8      # [heuristic]   < 0.8x local saturation (visually checked on dev faces)
+  specular_fraction: 0.03      # [heuristic]
+  cast_minor: 8                # [heuristic] sclera a*b* distance from near-neutral
+  cast_major: 25               # [heuristic]
+  sclera_min_px: 40            # [heuristic]
+  sclera_neutral_ab: [1.0, 6.0]   # [heuristic] sclera is slightly yellowish; not validated (harness eyes are closed)
+  skin_hue_range_deg: [25, 75] # [heuristic] deliberately wider than typical skin hue angles to avoid flagging people
+  skin_hue_dev_minor_deg: 3    # [calibrated] colour sweep: strong cool / magenta tints detected, mild tints not
+  skin_hue_dev_major_deg: 25   # [heuristic]
+
+resolution:
+  # [calibrated] resolution sweep (15 synthetic sources, 8 IPDs x 4 blur levels, 468 mesh landmarks): median RMS
+  # landmark displacement vs the same image at full resolution, % of IPD. Rows: IPD; columns: blur excess (canonical px).
+  landmark_rms_table:
+    iod_px: [16, 22, 30, 40, 55, 75, 100, 140]
+    blur_excess_canon: [0.0, 1.0, 2.0, 3.0]
+    rms_pct: [[2.95, 3.00, 3.28, 3.56],
+              [1.78, 2.01, 2.49, 3.05],
+              [1.39, 1.66, 2.13, 2.64],
+              [0.92, 1.04, 1.57, 2.36],
+              [0.65, 0.88, 1.54, 2.47],
+              [0.64, 0.84, 1.37, 2.08],
+              [0.53, 0.68, 1.49, 2.12],
+              [0.40, 0.75, 1.45, 2.03]]
+  rms_minor_pct: 0.8           # [heuristic] extra scatter where geometry starts to be penalised (model's own ~2.6-3.2%)
+  rms_unusable_pct: 5.0        # [heuristic]
+  iod_geometry_min: 40         # [spec-derived] fallback only if the table is missing (I17: IED >= 53 px model limit)
+  iod_small_for_landmarks: 55  # [calibrated] RMS < 0.9% at blur 0 from IPD 55 px up
+  iod_texture_fine: 400        # [heuristic] ~6.3 px/mm for pores/fine texture (spec I27 placeholder: 10 px/mm)
+  iod_texture_coarse: 150      # [heuristic] ~2.4 px/mm for wrinkles/blemishes
+  iod_texture_zero: 60         # [heuristic]
+
+expression:
+  # [calibrated on 3DSK neutral, n=100]: each single-blendshape threshold = 99th percentile on neutral faces rounded
+  # up to 0.05, never below the spec's TBC value (I08-I13). Evaluated once on the held-out London set (README).
+  smile: 0.30                  # 3DSK p99 0.284; spec 0.3
+  broad_smile: 0.65            # [heuristic]
+  smile_corner_lift: 0.045     # 3DSK p99 0.040 (mouth-corner lift / nasion-menton)
+  open_mouth_jaw: 0.15         # 3DSK p99 0.144; spec 0.15
+  open_mouth_lip_gap: 0.025    # 3DSK p99 0.007, max 0.045; spec "lip gap > 2% of face height"
+  pucker: 0.80                 # 3DSK p99 0.768 (mouthPucker/Funnel are high on many neutral faces)
+  eye_closed_blink: 0.50       # [heuristic] (3DSK p99 0.205)
+  eye_partial_blink: 0.35      # spec I10
+  eye_closed_aspect: 0.12      # 3DSK min eye aspect 0.27
+  squint: 0.65                 # 3DSK p99 0.646 (spec 0.4 would flag >25% of neutral faces: p50 0.33)
+  squint_aspect: 0.20          # [heuristic]
+  squint_bs_only: 0.80         # [heuristic]
+  brow_raise: 0.60             # 3DSK p99 0.577 (spec 0.3 TBC: 3DSK p95 0.43)
+  frown: 0.65                  # 3DSK p99 0.623
+  asym_smile: 0.25             # spec I13 0.25 (3DSK p99 0.045)
+  asym_blink: 0.25             # spec I13 (3DSK p99 0.090)
+  asym_brow: 0.30              # 3DSK p99 0.292
+  gaze_off: 0.40               # spec I12 0.4 (3DSK p99 0.358)
+
+occlusion:
+  hair_cov_minor: 0.15         # [heuristic] (spec I14: withhold > 20% TBC)
+  hairline_cov_minor: 0.35     # [heuristic] band above the mesh is often partly hair even when the hairline is visible
+  hair_cov_full: 0.6           # [heuristic]
+  beard_cov: 0.3               # [heuristic]
+  moustache_cov: 0.35          # [heuristic]
+  glasses_other_cov: 0.05      # [calibrated, in-sample] 34 dev faces: 'other' coverage of the periorbital zone 0.016-0.018
+                               #   without glasses, 0.06-0.21 with glasses, 0.69 sunglasses
+  sunglasses_other_in_eyes: 0.5   # [calibrated, in-sample] eye openings covered by 'other': clear 0.03-0.10, sunglasses 0.91
+  glasses_bridge_ratio: 3.0    # [heuristic]
+  glasses_rim_ratio: 2.5       # [heuristic]
+  object_cov_minor: 0.15       # [heuristic]
+  object_cov_full: 0.6         # [heuristic]
+  crop_frac_minor: 0.05        # [heuristic]
+  tight_margin_rel: 0.03       # [heuristic]
+  self_occ_angle_deg: 80       # [heuristic] vertex normal more than 80 deg from the view direction = grazing/hidden
+  self_occ_minor: 0.2          # [heuristic] (harness yaw sweep: far cheek hidden 0.07 at 15 deg, 0.29 at 30, 0.57 at 45)
+
+view:                          # [spec]/contract view classes (docs/ARCHITECTURE.md §3), thresholds TBC there
+  frontal_deg: 10
+  near_frontal_deg: 20
+  oblique_deg: 60
+  pitch_minor_deg: 12          # [heuristic] (spec I06: warn <= 8, withhold > 15 TBC)
+  pitch_major_deg: 30
+  roll_info_deg: 5             # [spec] I07
+  close_distance_m: 0.6        # [spec] I01: retake-recommended D < 0.7 m (TBC)
+
+integrity:
+  smoothing_min_iod_px: 150    # [heuristic] below ~2.4 px/mm skin texture is not resolved anyway
+  texture_band_mm: 0.5         # [heuristic] band-pass scale for skin texture energy
+  smoothing_max_blur_excess: 1.0     # [heuristic]
+  smoothing_skin_nonskin_ratio: 0.6  # [heuristic]
+  smoothing_min_nonskin_sd: 0.8      # [heuristic]
+  smoothing_skin_brow_ratio: 0.15    # [heuristic]
+  smoothing_rel_sd: 0.004            # [heuristic]
+  smoothing_min_cues: 2              # [heuristic]
+  skin_chroma_high: 40         # [heuristic] CIELAB C*ab of skin
+  skin_chroma_low: 6           # [heuristic]
+  warp_ring_rel: 0.8           # [heuristic] background ring around the face (x face size)
+  warp_min_len_rel: 0.25       # [heuristic]
+  warp_straight_rms: 0.6       # [heuristic]
+  warp_smooth_rms: 0.7         # [heuristic]
+  warp_min_sagitta_px: 1.5     # [heuristic]
+  warp_min_sagitta_rel: 0.01   # [heuristic]
+  warp_min_bent: 2             # [heuristic]
+  warp_bent_fraction: 0.5      # [heuristic]

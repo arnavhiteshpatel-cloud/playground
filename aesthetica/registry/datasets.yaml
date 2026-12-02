@@ -1,0 +1,578 @@
+# Aesthetica dataset registry (Team 15 - Data, Models & Licensing)
+# Last updated: 2026-12-02. Maintainer: T15.
+# Rules: every value below was located in a primary source (dataset page, README, paper,
+# or by parsing the downloaded files). "unknown" = could not be verified. Nothing is guessed.
+# Project policy: NO subject under 18 may be used for attractiveness calibration.
+#   minors_present: yes | no | unknown   (yes = documented ages include <18)
+#   usable_for_project: calibration | validation | calibration+validation | none
+# Downloaded data lives in data/<id>/ (git-ignored). Never commit, publish or redistribute it.
+
+schema_version: 1
+datasets:
+
+  - id: face_research_lab_london
+    name: Face Research Lab London Set (DeBruine & Jones, 2017)
+    url: https://doi.org/10.6084/m9.figshare.5047666.v5
+    license: CC BY 4.0 (figshare metadata field "license" = CC BY 4.0)
+    license_terms_excerpt: >-
+      figshare license: "CC BY 4.0" (https://creativecommons.org/licenses/by/4.0/).
+      Attribution required: DeBruine, L. M. & Jones, B. C. (2017) Face Research Lab London Set. figshare.
+      doi:10.6084/m9.figshare.5047666.
+    authorized_uses: Any use incl. adaptation, subject to attribution (CC BY 4.0); consent scope below also applies ethically.
+    redistribution: Permitted under CC BY 4.0 with attribution; project policy still keeps images out of git and off any server.
+    consent: >-
+      Dataset description (verbatim): "All individuals gave signed consent for their images to be 'used in lab-based and
+      web-based studies in their original or altered forms and to illustrate research (e.g., in scientific journals,
+      news media or presentations).' Images were taken in London, UK, in April 2012."
+    age_range: "18-54 (self-reported; parsed from london_faces_info.csv); 2 of 102 subjects have no age recorded (ids 031, 135)"
+    minors_present: "no (documented ages 18-54; dataset described as '102 adult faces'; 2 subjects lack an age value)"
+    age_labels: true
+    n_images: 1020   # 102 subjects x 10 views (neutral/smiling x front, left/right 3/4, left/right profile), 1350x1350 JPEG
+    n_subjects: 102
+    demographics: "49 female / 53 male; self-reported ethnicity: white 69, black 13, west_asian 10, east_asian 9, east_asian/white 1"
+    raters:
+      n: 2513
+      demographics: "rater_sex: female 1552, male 955, intersex 3, missing 3; rater_age 17-88.1 (median 23; 189 raters aged <18); rater_sexpref recorded"
+      scale: "1-7 ('much less attractive than average' to 'much more attractive than average'); neutral front images only"
+      individual_scores_available: true   # full 2513 x 102 matrix, every rater rated every face
+    conditions: "Standardised studio photos, London 2012, 1350x1350, neutral + smiling, 5 head poses each; 189-point Psychomorph/WebMorph templates (.tem) for neutral front"
+    landmarks_included: "189-point WebMorph template for each neutral_front image"
+    known_biases: >-
+      Small N (102); predominantly white; UK-only sample; raters skew young and female; ratings only for neutral front.
+      Rater-level reliability (computed here): split-half Spearman-Brown of face means 0.999; median single-rater vs
+      leave-one-out-mean r = 0.62 (p10 0.41, p90 0.74) - i.e. individual raters disagree substantially.
+    duplicates: "none detected (102 unique ids, ratings columns match info ids 1:1)"
+    downloadable_from_container: true
+    downloaded_to: data/face_research_lab_london/
+    download_verification: >-
+      All 13 files match figshare MD5; 1020 JPEGs decode (all 1350x1350x3); 102 .tem files (189 points);
+      ratings CSV (CR line endings) parses to 2513 raters x 102 faces, values 1-7, no missing cells.
+      Details: data/face_research_lab_london/verification.json
+    usable_for_project: calibration+validation
+    justification: >-
+      Only dataset found that is simultaneously adult-only with self-reported ages, consented, openly licensed
+      (CC BY 4.0), downloadable, and ships individual rater scores (needed to model rater variability) plus
+      multi-pose images (useful for pose-robustness validation). Recommended policy: exclude ids 031 and 135
+      (age missing) in strict mode; optionally exclude raters aged <18 when building an 'adult rater' norm.
+      Small N means it can calibrate/validate but cannot train a deep predictor.
+
+  - id: 3dsk_face_set
+    name: 3DSK face set with webmorph templates (DeBruine & Jones; OSF a3947)
+    url: https://osf.io/a3947/
+    license: CC BY 4.0 (OSF node license "CC-By Attribution 4.0 International")
+    license_terms_excerpt: >-
+      OSF node license: "CC-By Attribution 4.0 International" https://creativecommons.org/licenses/by/4.0/legalcode .
+      OSF identifier DOI 10.17605/OSF.IO/A3947.
+    authorized_uses: Any use incl. adaptation, subject to attribution (as declared by the OSF project).
+    redistribution: Permitted by declared CC BY 4.0; project policy still keeps images local only.
+    consent: >-
+      unknown - the READ_ME.pdf describes only rating collection. Photographs appear to originate from 3d.sk
+      (a commercial reference-photo vendor, per the set name); model-release/consent terms not stated in the OSF project.
+    provenance_caveat: >-
+      The CC BY 4.0 grant is made by the OSF project owners; whether the original photo vendor's licence permits
+      sublicensing under CC BY was not verifiable. Treat as research-use and keep local.
+    age_range: "18-33 (age_data.csv)"
+    minors_present: "no"
+    age_labels: true
+    n_images: 100
+    n_subjects: 100
+    demographics: "50 female / 50 male; ethnicity not recorded in age_data.csv (names are Czech/Slovak; appears to be a white Central-European sample - inference, not documented)"
+    raters:
+      n: "2000 total across 5 traits x 2 face sexes (READ_ME); attractiveness files contain 200 raters per face sex (100 men + 100 women)"
+      demographics: "rater sex, sexpref and age per row in 3dsk_*_att.csv"
+      scale: "1 (much less attractive than average) to 7 (much more attractive than average)"
+      individual_scores_available: true
+    conditions: "Standardised frontal studio photos 1350x1800 with 189-point WebMorph templates"
+    landmarks_included: "189-point WebMorph .tem for every image"
+    known_biases: "Very narrow demographic (young, apparently white Central European); N=100; ratings collected online via faceresearch.org"
+    duplicates: "none detected"
+    downloadable_from_container: true
+    downloaded_to: data/3dsk_face_set/
+    download_verification: >-
+      All 10 OSF files match OSF-published SHA-256 and MD5; 100 JPEGs decode (1800x1350x3); 100 .tem (189 points);
+      attractiveness CSVs parse: 200 raters x 50 faces each, values 1-7, complete; split-half reliability 0.988-0.989.
+      Details: data/3dsk_face_set/verification.json
+    usable_for_project: calibration+validation
+    justification: "Adult-only with ages, individual ratings, permissive declared licence. Use alongside London Set; note narrow demographics and photo-vendor provenance caveat."
+
+  - id: chicago_face_database_norms
+    name: Chicago Face Database v3.0.1 - norming data & codebook only (no images)
+    url: https://www.chicagofaces.org/cfd_public/cfd301norms.zip
+    license: "CFD Terms of Use (custom, non-commercial scientific research only)"
+    license_terms_excerpt: >-
+      "(1) The database photographs and their accompanying information may be used free of charge for non-commercial
+      scientific research purposes only. (2) The database materials shall not be published (in print, electronically,
+      or any other form) without written consent from the copyright holder, the University of Chicago, Center for
+      Decision Research. (3) The database materials shall not be re-distributed to third parties, including, but not
+      limited to, file hosting services or cloud-based AI image manipulation services. (4) No attempts may be made to
+      identify or contact the individuals depicted in the database (including, but not limited to the use of CFD
+      photographs in facial recognition software). (5) Use of the database materials must be acknowledged in all
+      published work." (https://www.chicagofaces.org/download/, which states "By downloading any of the database
+      materials you agree to the following terms of use")
+    authorized_uses: Non-commercial scientific research only. Personal, non-commercial validation research by the single user is the only permitted use here.
+    redistribution: Prohibited (no publishing, no third-party redistribution). Must never be committed or bundled.
+    consent: "Models were recruited and photographed by the CFD team (per site); no consent text in the norms file"
+    age_range: >-
+      Site: "Models are between 17 and 65 years old" (whole database). Parsed: CFD main set has NO self-reported age
+      (AgeSelf empty for all 597); rater-estimated age (AgeRated) 16.9-56.4, 3 models rated <18, 28 rated <21.
+      CFD-MR AgeSelf 18-45 (79/88 reported); CFD-INDIA AgeSelf 18-50 (141/142 reported).
+    minors_present: "unknown for CFD main set (site range starts at 17; no self-reported ages); no for CFD-MR and CFD-INDIA rows with AgeSelf"
+    age_labels: "partial (AgeSelf for CFD-MR/CFD-INDIA only; AgeRated for all)"
+    n_images: 0   # norms only; the image set itself was NOT obtained (request form)
+    n_subjects: "827 rows: CFD 597, CFD-MR 88, CFD-INDIA 142 (CFD-INDIA rated by both a U.S. and an India sample)"
+    demographics: "CFD: B 197, W 183, A 109, L 108; F 307 / M 290. CFD-MR: 88 multiracial (62 F / 26 M). CFD-INDIA: 142 Indian (52 F / 90 M)"
+    raters:
+      n: "per-target RaterN: CFD 20-131 (median 28); CFD-MR 41-49; CFD-INDIA US 15-39, India 13-40"
+      demographics: "U.S. rater samples (CFD, CFD-MR); U.S. and India samples (CFD-INDIA); details in the CFD papers"
+      scale: "1-7 Likert. CFD/CFD-MR attractiveness asked relative to same race & gender; CFD-INDIA asked as first impression (1=Not at all, 4=Neutral, 7=Extremely)"
+      individual_scores_available: false   # only per-target mean and SD
+    conditions: "Standardised frontal studio photos (images not obtained); norms include ~40 manual physical measurements and ratios (nose width, face length, fWHR, eye size, etc.)"
+    landmarks_included: "no landmarks; manual physical measurements (pixel distances + ratios) per model"
+    known_biases: "U.S.-centric rater pools; attractiveness for CFD/CFD-MR is rated relative to own race/gender group, so not directly comparable across groups or with CFD-INDIA"
+    downloadable_from_container: "norms: yes (direct link offered on the download page). Images: no - require the request form (name, email, university affiliation, research description)"
+    downloaded_to: data/chicago_face_database_norms/
+    download_verification: >-
+      cfd301norms.zip sha256 33a90a5a163aa65151fd95cfd553c44d1f544c4fbea8c6b81e908b8461f47fa2; cfdmguide.pdf sha256
+      d930253ede8e1b3b3c60047da11dae43cdb3a440f196d4b25cfade7c73ad9e5e. Workbook parses into 4 sheets
+      (597/88/142/142 rows); CSV exports + summary.json in data/chicago_face_database_norms/parsed/.
+    usable_for_project: validation
+    justification: >-
+      Image-free statistical sanity checks only (e.g., do our geometric ratios relate to rated attractiveness in the
+      direction the literature claims). Use CFD-MR + CFD-INDIA rows with AgeSelf >= 18 (220 models) as the default;
+      the CFD main set lacks self-reported ages and the site states models start at age 17, so it is excluded from
+      calibration (sensitivity analysis only, e.g. AgeRated >= 25, with residual risk documented). Downloading
+      constituted acceptance of the CFD terms; the user must confirm their use is non-commercial research.
+
+  - id: chicago_face_database_images
+    name: Chicago Face Database v3.0.1 images (CFD, CFD-MR, CFD-INDIA)
+    url: https://www.chicagofaces.org/download/
+    license: "CFD Terms of Use (see chicago_face_database_norms)"
+    license_terms_excerpt: "(1) ... non-commercial scientific research purposes only. (3) ... shall not be re-distributed to third parties ..."
+    authorized_uses: Non-commercial scientific research
+    redistribution: Prohibited
+    consent: "Recruited models (per CFD papers); not verified here"
+    age_range: "17-65 (site statement for all models)"
+    minors_present: "yes (site states models from age 17; main set has no self-reported ages)"
+    age_labels: "partial (see norms)"
+    n_images: "unknown exact count of all expression variants; 827 unique models"
+    n_subjects: 827
+    demographics: see chicago_face_database_norms
+    raters: {n: see norms, demographics: see norms, scale: "1-7", individual_scores_available: false}
+    conditions: "Standardised frontal, neutral (subset with happy/angry/fearful for main set)"
+    known_biases: see norms
+    downloadable_from_container: false
+    downloaded_to: null
+    blocker: "Request form requiring name, email, address and university affiliation, and research description. Not submitted (policy: do not fill registration/request forms on the user's behalf)."
+    usable_for_project: none
+    justification: "Not obtained. If the user personally requests access, only CFD-MR/CFD-INDIA images with AgeSelf >= 18 should enter calibration."
+
+  - id: scut_fbp5500
+    name: SCUT-FBP5500 (Liang et al., ICPR 2018)
+    url: https://github.com/HCIILAB/SCUT-FBP5500-Database-Release
+    license: "Custom non-commercial research note (no formal licence file found)"
+    license_terms_excerpt: >-
+      README: "Note: The SCUT-FBP5500 database can be only used for non-commercial research purpose." Disclaimer:
+      "The dataset and codes are for academic research use only."
+    authorized_uses: Non-commercial (academic) research only
+    redistribution: Not granted (no redistribution permission stated). Unofficial Hugging Face mirrors exist and are NOT endorsed.
+    consent: "none documented - paper: 'Most of the images of the SCUT-FBP5500 were collected from Internet', some Asian faces from DataTang, some Caucasian faces from the 10k US Adult Faces database"
+    age_range: "15-60 (paper: '5500 frontal, unoccluded faces aged from 15 to 60 with neutral expression')"
+    minors_present: "yes (documented range starts at 15)"
+    age_labels: false
+    n_images: 5500
+    n_subjects: "unknown (assumed 5500 distinct faces, not stated)"
+    demographics: "2000 Asian female, 2000 Asian male, 750 Caucasian female, 750 Caucasian male"
+    raters:
+      n: 60
+      demographics: "60 volunteers aged 18-27 (average 21.6) (paper)"
+      scale: "1-5 (5 = most attractive)"
+      individual_scores_available: "reported by third parties (All_Ratings file) - not verified because the archive was not downloaded"
+    conditions: "Frontal, neutral, unoccluded; mixed resolution/background (web images)"
+    landmarks_included: "86 manually corrected landmarks per image"
+    known_biases: "Only Asian and Caucasian; young Chinese rater pool; web-sourced images without consent; independent work reports skewed label distributions across ethnic groups (arXiv:2509.24138)"
+    duplicates: "unknown; overlaps with 10k US Adult Faces by construction"
+    downloadable_from_container: "technically yes (public Google Drive link) - deliberately NOT downloaded"
+    downloaded_to: null
+    usable_for_project: none
+    justification: "Documented minors (ages from 15) with no per-image age labels -> violates the no-minors calibration rule; also no subject consent and research-only terms. Age-estimator filtering would leave residual risk (see REPORT.md)."
+
+  - id: scut_fbp_500
+    name: SCUT-FBP (Xie et al., 2015) - 500 Asian female portraits
+    url: http://www.hcii-lab.net/data/SCUT-FBP/
+    license: unknown (site returned HTTP 503 on 2026-12-02)
+    license_terms_excerpt: unknown
+    authorized_uses: unknown (research use implied by paper)
+    redistribution: unknown
+    consent: "none documented - paper: images 'licensed from different sources ... or downloaded from the Internet'"
+    age_range: unknown (paper restricts to 'front-on face portraits of Asian female subjects'; no ages)
+    minors_present: unknown
+    age_labels: false
+    n_images: 500
+    n_subjects: 500
+    demographics: "Asian female only; deliberately over-samples 'beautiful' faces (paper)"
+    raters:
+      n: "75 raters; average 70 raters per image (paper)"
+      demographics: unknown
+      scale: "1-5"
+      individual_scores_available: unknown
+    conditions: "High-resolution frontal, neutral, simple background, minimal occlusion"
+    known_biases: "Single demographic; skewed toward attractive faces by design"
+    downloadable_from_container: false
+    downloaded_to: null
+    usable_for_project: none
+    justification: "Age unknown/unlabeled, no consent, host unreachable."
+
+  - id: mebeauty
+    name: MEBeauty (Lebedeva, Guo & Ying, Neural Computing and Applications 2021/2022)
+    url: https://github.com/fbplab/MEBeauty-database
+    url_alt: https://huggingface.co/datasets/dr-irina-lebedeva/MEBeauty-Facial-Beauty-Prediction
+    license: "GitHub README: non-commercial research only; HF card: 'mebeauty-research-only' (gated)"
+    license_terms_excerpt: >-
+      GitHub: "Note: The MEBeauty can be only used for non-commercial research purpose." HF card: "MEBeauty is released
+      for NON-COMMERCIAL ACADEMIC RESEARCH ONLY, restricted to facial attractiveness assessment (facial beauty
+      prediction)." "It must NOT be used for facial identity recognition, verification, surveillance, or
+      re-identification." "No redistribution. Do not mirror or re-upload the images or ratings."
+    authorized_uses: Non-commercial academic research on facial attractiveness assessment
+    redistribution: Prohibited
+    consent: "none documented - HF card: 'The images are not owned by the maintainer and remain subject to the rights of their photographers and the people shown.'"
+    age_range: "unknown - HF card: 'The dataset is diverse in age'"
+    minors_present: unknown
+    age_labels: false
+    n_images: "2550 (original release); 2462 after de-duplication in HF v2.x"
+    n_subjects: unknown
+    demographics: "Black, Asian, Caucasian, Hispanic, Indian, Mideastern; female and male"
+    raters:
+      n: "~300 (README); HF v2.x: 593 attractiveness raters, 68,868 ratings, >= 8 ratings per image"
+      demographics: "known for only 10 of 593 attractiveness raters (HF card)"
+      scale: "1-10"
+      individual_scores_available: true
+    conditions: "In-the-wild web images (400x400 to 5304x6630 originals) plus aligned 256x256 crops"
+    known_biases: "Rater pool uncharacterised; label skew across ethnic groups reported by independent analysis (arXiv:2509.24138); HF card warns scores 'should not be used to make conclusions about any gender, ethnicity, or age group'"
+    duplicates: "Duplicates found and removed by the maintainer in HF v2.x"
+    downloadable_from_container: "GitHub repo readable via raw.githubusercontent.com; HF copy gated behind login + terms acceptance (not accepted)"
+    downloaded_to: null
+    usable_for_project: none
+    justification: "Age unknown and unlabeled (possible minors); no subject consent; research-only. Would be valuable for rater-variability modelling but fails the no-minors rule without labels."
+
+  - id: us_adult_faces_10k
+    name: 10k US Adult Faces Database (Bainbridge, Isola & Oliva, 2013)
+    url: https://www.wilmabainbridge.com/facememorability2.html
+    license: "Custom licence agreement shown after a password is issued via request form"
+    license_terms_excerpt: >-
+      Site: "Any parts of the database may be used upon citation of the article and acceptance of the license
+      agreement." Password protection to ensure data are "used solely for research purposes."
+    authorized_uses: Research only (non-profit per third-party summary)
+    redistribution: Not permitted (faces may not be published except a 49-image subset, per Ramot-Lab summary - secondary source)
+    consent: "none - paper: photos 'automatically downloaded from Google Image Search' using random census names; authors cite U.S. fair use"
+    age_range: "adult by curation ('Five observers ... deleted ... children'); age only as rated ranges for 2,222 faces: <20, 20-30, 30-45, 45-60, >60 (12 AMT workers per face)"
+    minors_present: "unknown (children removed by visual inspection; '<20' bin can include minors)"
+    age_labels: "rated age bins only (2,222 faces)"
+    n_images: 10168
+    n_subjects: 10168
+    demographics: "Matched to 1990 U.S. census distributions (paper Table 1)"
+    raters:
+      n: "attribute ratings on 2,222 faces via Amazon Mechanical Turk (counts per attribute not verified)"
+      demographics: "U.S. AMT workers"
+      scale: unknown (attractiveness one of 20 attributes)
+      individual_scores_available: unknown
+    conditions: "Unconstrained web photos, 256-px height JPEG; 77 landmarks on 2,222 faces"
+    known_biases: "Web-photo quality/pose variability; no consent"
+    downloadable_from_container: false
+    downloaded_to: null
+    blocker: "Request form + password + licence agreement"
+    usable_for_project: none
+    justification: "Gated; no consent; age not reliably labeled."
+
+  - id: lsafbd
+    name: LSAFBD - Large-Scale Asian Female Beauty Dataset (Zhai et al., IEEE Access 2020)
+    url: https://doi.org/10.1109/ACCESS.2020.2980248
+    license: unknown
+    license_terms_excerpt: unknown
+    authorized_uses: unknown
+    redistribution: unknown
+    consent: unknown
+    age_range: unknown
+    minors_present: unknown
+    age_labels: unknown
+    n_images: unknown (commonly cited figure could not be verified)
+    n_subjects: unknown
+    demographics: "Asian female"
+    raters: {n: unknown, demographics: unknown, scale: unknown, individual_scores_available: unknown}
+    conditions: unknown
+    known_biases: "single demographic"
+    downloadable_from_container: false
+    downloaded_to: null
+    usable_for_project: none
+    justification: "No public release, licence or age information found."
+
+  - id: hotornot_gray2010
+    name: HotOrNot-derived set (Gray, Yu, Xu & Gong, ECCV 2010 'Predicting Facial Beauty without Landmarks')
+    url: https://www.dbs.ifi.lmu.de/~yu_k/dgray_eccv2010final.pdf
+    license: none found
+    license_terms_excerpt: none
+    authorized_uses: unknown
+    redistribution: "unknown; images scraped from a dating/rating website"
+    consent: "none (user uploads to a rating website)"
+    age_range: unknown
+    minors_present: unknown
+    age_labels: false
+    n_images: "about 2k single-subject photos (per Photofeeler-D3 paper description; not verified)"
+    n_subjects: unknown
+    demographics: unknown
+    raters:
+      n: "site users; >=100 opposite-sex votes per photo on a 1-10 scale (per arXiv:1904.07435 description)"
+      demographics: unknown
+      scale: "1-10"
+      individual_scores_available: false
+    conditions: "Unconstrained, varied pose, cluttered backgrounds"
+    known_biases: "self-selected uploaders and voters"
+    downloadable_from_container: false
+    downloaded_to: null
+    usable_for_project: none
+    justification: "No official distribution, no consent, unknown ages."
+
+  - id: livebeauty_2025
+    name: LiveBeauty (arXiv:2501.02509, 2025)
+    url: https://arxiv.org/abs/2501.02509
+    license: "not stated ('Dataset will be available soon')"
+    license_terms_excerpt: none
+    authorized_uses: unknown
+    redistribution: unknown
+    consent: "not mentioned; frames sampled from live-stream replays on an unnamed platform"
+    age_range: "not reported"
+    minors_present: unknown
+    age_labels: false
+    n_images: 10000
+    n_subjects: unknown
+    demographics: unknown
+    raters: {n: 20, demographics: "14 female / 6 male", scale: "1-5 MOS", individual_scores_available: "not stated"}
+    conditions: "Live-stream frames (beauty filters/lighting likely; not characterised)"
+    known_biases: "streamer population, platform filters"
+    downloadable_from_container: false
+    downloaded_to: null
+    usable_for_project: none
+    justification: "Unreleased, no consent, unknown ages."
+
+  - id: oslo_face_database
+    name: Oslo Face Database (Chelnokova et al., 2014)
+    url: https://sirileknes.com/oslo-face-database/
+    license: "agreement form (per Ramot-Lab secondary listing); page returned 404 on 2026-12-02"
+    license_terms_excerpt: unknown
+    authorized_uses: research (agreement required)
+    redistribution: unknown
+    consent: unknown
+    age_range: unknown
+    minors_present: unknown
+    age_labels: unknown
+    n_images: unknown
+    n_subjects: unknown
+    demographics: "Norwegian sample (per name; not verified)"
+    raters: {n: unknown, demographics: unknown, scale: unknown, individual_scores_available: unknown}
+    conditions: unknown
+    known_biases: unknown
+    downloadable_from_container: false
+    downloaded_to: null
+    blocker: "Agreement form; official page 404"
+    usable_for_project: none
+    justification: "Not obtainable without agreement; facts unverifiable."
+
+  - id: mpi_faces
+    name: FACES (Ebner, Riediger & Lindenberger, MPI for Human Development)
+    url: https://faces.mpdl.mpg.de/imeji/
+    license: "Custom; account granted case-by-case"
+    license_terms_excerpt: '"FACES is freely available for usage in scientific research." Accounts granted "on a case-by-case (i.e., person-by-person and study-by-study) basis."'
+    authorized_uses: Scientific research
+    redistribution: Not permitted beyond 72 public exemplar images (release agreement needed even for those)
+    consent: "Lab-recruited models (per database papers; not verified here)"
+    age_range: "young / middle-aged / older adults (58 / 56 / 57 models); exact ranges not verified here"
+    minors_present: "no (adult age groups by design; not independently verified)"
+    age_labels: "age group"
+    n_images: 2052
+    n_subjects: 171
+    demographics: "German Caucasian sample (not verified)"
+    raters: {n: "154 raters (52 young, 51 middle-aged, 51 older)", demographics: "age-stratified German raters", scale: "see Ebner et al. 2018 Front. Psychol. 9:561", individual_scores_available: "per-picture normative files are public (xlsx); rater-level unknown"}
+    conditions: "Standardised frontal, six expressions"
+    known_biases: "single nationality"
+    downloadable_from_container: "ratings xlsx yes; images no (account required)"
+    downloaded_to: null
+    blocker: "Account registration + release agreement"
+    usable_for_project: none
+    justification: "Images gated; ratings alone not useful."
+
+  - id: celeba_attractive
+    name: CelebA ('Attractive' binary attribute)
+    url: https://mmlab.ie.cuhk.edu.hk/projects/CelebA.html
+    license: "CelebA agreement (non-commercial research)"
+    license_terms_excerpt: >-
+      "The CelebA dataset is available for non-commercial research purposes only." "All images of the CelebA dataset
+      are obtained from the Internet" ... "You agree not to further copy, publish or distribute any portion of the
+      CelebA dataset."
+    authorized_uses: Non-commercial research
+    redistribution: Prohibited
+    consent: "none (web images of celebrities)"
+    age_range: unknown
+    minors_present: unknown
+    age_labels: "binary 'Young' attribute only (not verified on page)"
+    n_images: 202599
+    n_subjects: 10177
+    demographics: "celebrities; not characterised on page"
+    raters: {n: "unknown (professional labelling)", demographics: unknown, scale: "binary", individual_scores_available: false}
+    conditions: "in-the-wild"
+    known_biases: "celebrity population; binary subjective label"
+    downloadable_from_container: "not attempted"
+    downloaded_to: null
+    usable_for_project: none
+    justification: "Binary label, unknown ages, no consent."
+
+  - id: omi_one_million_impressions
+    name: One Million Impressions (Peterson et al., PNAS 2022)
+    url: https://github.com/jcpeterson/omi
+    license: CC BY-NC-SA 4.0
+    license_terms_excerpt: >-
+      LICENSE.txt: "The OMI face dataset (including any metadata, scripts, and documentation) is made available under
+      Creative Commons BY-NC-SA 4.0 license. You can use, redistribute, and adapt it for non-commercial purposes, as
+      long as you (a) give appropriate credit by citing our paper, (b) indicate any changes that you've made, and
+      (c) distribute any derivative works under the same license."
+    authorized_uses: Non-commercial, share-alike
+    redistribution: Permitted non-commercially under same licence
+    consent: "n/a - 1,004 synthetic StyleGAN2 faces (generator trained on FFHQ)"
+    age_range: "perceived-age attribute on a 0-100 slider (not years)"
+    minors_present: "unknown (synthetic faces; generator trained on FFHQ, which includes children)"
+    age_labels: "perceived-age slider only"
+    n_images: 1004
+    n_subjects: "n/a (synthetic)"
+    demographics: "rated race/gender attributes available"
+    raters: {n: "~1.3 million individual judgments over 34 attributes incl. 'attractive' (README)", demographics: "online participants", scale: "0-100 slider", individual_scores_available: true}
+    conditions: "Synthetic, aligned FFHQ-style crops"
+    known_biases: "README warns judgments 'reflect systematic biases and stereotypes about attributes shared by the population of raters'"
+    downloadable_from_container: true   # raw.githubusercontent.com returns 200 for attribute_means.csv and attribute_ratings.zip
+    downloaded_to: null
+    usable_for_project: none
+    justification: "Not downloaded: perceived age is not in years, so the adult filter cannot be applied reliably. Candidate for future rater-variability methodology work only."
+
+  - id: fairface
+    name: FairFace (Karkkainen & Joo, 2021) - for age-estimator evaluation only
+    url: https://github.com/joojs/fairface
+    license: "CC BY 4.0 (repository README: 'License: CC BY 4.0')"
+    license_terms_excerpt: "README line: 'License: CC BY 4.0'"
+    authorized_uses: "Age/gender/race classifier evaluation; NOT an attractiveness dataset"
+    redistribution: unknown
+    consent: "none (YFCC-100M web images)"
+    age_range: "binned age-group labels incl. child/teen bins (exact bin edges per WACV 2021 paper; not re-verified this session)"
+    minors_present: "yes"
+    age_labels: "binned"
+    n_images: "unknown here (not counted this session)"
+    n_subjects: unknown
+    demographics: "7 race groups, balanced"
+    raters: {n: "n/a", demographics: "n/a", scale: "n/a", individual_scores_available: false}
+    conditions: "in-the-wild"
+    known_biases: "web images"
+    downloadable_from_container: "not attempted"
+    downloaded_to: null
+    usable_for_project: none
+    justification: "Contains minors by design; could only be used to measure an age-filter's false-adult rate, which is out of scope this session."
+
+  # ------------------------------------------------------------------ development faces registered by other teams ----
+  - id: tpdne_dev_faces
+    name: "Synthetic StyleGAN2 faces (thispersondoesnotexist) used by Core Engine / Team 3 for smoke tests"
+    url: https://huggingface.co/datasets/javi22/this-person-does-not-exist-10k
+    license: "HF dataset card tag MIT (uploader's declaration; see data/dev_faces/SOURCES.md)"
+    license_terms_excerpt: "MIT tag on HF dataset card (not a licence from the image generator's operator)"
+    authorized_uses: "Local engine development and tests only (per SOURCES.md)"
+    redistribution: "Do not redistribute; underlying generator (StyleGAN2, NVIDIA) and FFHQ training data have non-commercial terms - provenance of the MIT grant is unverified (T15 note)"
+    consent: "n/a (synthetic) - but GAN output can resemble real FFHQ people"
+    age_range: "apparent adults only after manual screening (teams discarded images 89, 500, 1597, 5000 that appeared to depict children)"
+    minors_present: "no (by visual screening; apparent age only)"
+    age_labels: false
+    n_images: "11 + Team 3 subset (see data/dev_faces/SOURCES.md)"
+    n_subjects: "n/a"
+    demographics: "selected for diversity by eye"
+    raters: {n: 0, demographics: "n/a", scale: "n/a", individual_scores_available: false}
+    conditions: "1024x1024 FFHQ-aligned GAN output, no camera geometry"
+    known_biases: "FFHQ distribution"
+    downloadable_from_container: true
+    downloaded_to: data/dev_faces/
+    usable_for_project: "none for calibration; dev smoke tests only"
+    justification: "No ratings, no real geometry; fine for pipeline tests. Never use as attractiveness or measurement ground truth."
+
+# ====================================================================== 3D head assets for rendering validation ====
+heads:
+  - id: lee_perry_smith_head
+    name: "Infinite, 3D Head Scan by Lee Perry-Smith (three.js example asset)"
+    url: https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/LeePerrySmith/
+    license: CC BY 3.0 Unported
+    license_terms_excerpt: >-
+      LeePerrySmith_License.txt: "Infinite, 3D Head Scan by Lee Perry-Smith is licensed under a Creative Commons
+      Attribution 3.0 Unported License. Based on a work at www.triplegangers.com. Permissions beyond the scope of this
+      license may be available at http://www.ir-ltd.net/ Please remember: Do what you want with the files, but always
+      mention where you got them from..."
+    consent: "Released by the scanned person/studio under CC BY (adult male)"
+    content: "LeePerrySmith.glb (9,279 vertices, 17,684 faces, UVs, normals; not watertight; arbitrary units, extent ~8.6 x 7.9 x 5.2) + Map-COL.jpg (1024^2 colour), Map-SPEC.jpg, Infinite-Level_02_Tangent_SmoothUV.jpg (normal map)"
+    downloaded_to: data/heads/lee_perry_smith/
+    sha256:
+      LeePerrySmith.glb: 402b8a8ac9f03232e6d64b5962929703a069daf99d3c49ac8eb0e48bedc9c576
+      Map-COL.jpg: e976d73b31407f8d0967412bf468019ed26a5d5a32cf5811aabff7e816458a65
+      Map-SPEC.jpg: cbb96b60e355b804d9b6c7338372d13ec8cc7adf664f50a00a3d32c66afd293a
+      Infinite-Level_02_Tangent_SmoothUV.jpg: 36925e51ad9b324b94e8faf4692da1b4132809f2762bb8d5bd549ffd215d4ca6
+      LeePerrySmith_License.txt: 7cf4da43a6ae6d32f7f7d063fe129a19468af6f4fe7c53b937f83959709fcb50
+    usable_for_project: validation
+    notes: "Textured real-person scan, ideal for camera-distance/focal-length distortion renders. Must be rescaled to metric (e.g. bizygomatic or interpupillary width) before use; attribution required."
+
+  - id: si_lincoln_volk_1860_life_mask
+    name: "Abraham Lincoln life mask, Leonard Wells Volk 1860 (cast 1917), NPG.71.24 - Smithsonian 3D"
+    url: https://3d-api.si.edu/voyager/3d_package:2b4a081a-9ea1-4b0c-b1c3-6f5389da3244
+    license: CC0 (Smithsonian Open Access)
+    license_terms_excerpt: "EDAN record npg_NPG.71.24: objectRights 'CC0'; metadata_usage {access: CC0}; 3d_voyager media usage {access: CC0}. (The Voyager scene JSON carries a generic '(c) Smithsonian Institution. All rights reserved.' string; the Open Access record is the authoritative rights statement.)"
+    consent: "historical life cast (public figure, 1860)"
+    content: "npg_71_24_mesh-100k-web.glb (68,359 vertices, 99,944 faces, 3 JPEG textures; extents ~203 x 235 x 161 - units appear to be mm, verify)"
+    downloaded_to: data/heads/si_lincoln_volk_1860_life_mask/
+    sha256: {npg_71_24_mesh-100k-web.glb: acef6225eb40f44b46e1e1a6d81ace60e4da82c21f3e2ca3a006409a976bcb55}
+    also_available: "Full-resolution OBJ zip 337,393,238 B (not downloaded)"
+    usable_for_project: validation
+    notes: "True facial geometry (life cast), plaster albedo (no skin texture), eyes closed. Good for geometric distortion tests; texture-dependent detectors may behave differently than on skin."
+
+  - id: si_lincoln_mills_1865_life_mask
+    name: "Abraham Lincoln life mask, Clark Mills 1865 (cast c.1917), NPG.71.26 - Smithsonian 3D"
+    url: https://3d-api.si.edu/voyager/3d_package:c02c239d-5ebf-4a7a-a368-e2288bbf4b31
+    license: CC0 (Smithsonian Open Access)
+    license_terms_excerpt: "EDAN record npg_NPG.71.26: objectRights 'CC0'; 3d_voyager media usage {access: CC0}"
+    consent: "historical life cast"
+    content: "abraham-lincoln-mills-life-mask-150k-4096.glb (86,245 vertices, 150,000 faces, 3 JPEG 4096 textures; extents ~212 x 177 x 293 - units appear to be mm, verify)"
+    downloaded_to: data/heads/si_lincoln_mills_1865_life_mask/
+    sha256: {abraham-lincoln-mills-life-mask-150k-4096.glb: 4a40428307bf6908fc5ab603c1884a811355795d2c21c0d92d5a149e9bd265b9}
+    also_available: "Full-resolution OBJ zip 512,667,744 B (not downloaded)"
+    usable_for_project: validation
+    notes: "Same subject 5 years later - useful for repeatability tests across two casts of one face."
+
+  - id: si_washington_houdon_bust
+    name: "George Washington, Jean-Antoine Houdon plaster bust c.1786, NPG.78.1 - Smithsonian 3D"
+    url: https://3d-api.si.edu/voyager/3d_package:ff28cb3a-ad00-43b3-a928-fa61ab0a288f
+    license: CC0 (Smithsonian Open Access)
+    license_terms_excerpt: "EDAN record npg_NPG.78.1: objectRights 'CC0'; 3d_voyager media usage {access: CC0}"
+    consent: "historical sculpture"
+    content: "NPG_78_1-GeorgeWashington-150k-4096_std.glb (84,033 vertices, 150,000 faces; extents ~0.32 x 0.55 x 0.26 - metres)"
+    downloaded_to: data/heads/si_washington_houdon_bust/
+    sha256: {NPG_78_1-GeorgeWashington-150k-4096_std.glb: 11149d7951a5b8b1ba3faaa2a275621f0a80f9def7f374d16e7188df2b518a14}
+    usable_for_project: validation
+    notes: "Full head + neck with open eyes (sculpted, not a scan of skin) - useful for detector behaviour at varied yaw, but its anatomy is an artist's rendering."
+
+  - id: si_helen_keller_1916
+    name: "Helen Adams Keller, Onorio Ruotolo 1916 plaster and paint, NPG.75.16 - Smithsonian 3D"
+    url: https://3d-api.si.edu/voyager/3d_package:d8c64ccc-4ebc-11ea-b77f-2e728ce88125
+    license: CC0 (Smithsonian Open Access)
+    license_terms_excerpt: "EDAN record npg_NPG.75.16: objectRights 'CC0'; 3d_voyager media usage {access: CC0}"
+    consent: "historical sculpture"
+    content: "HK_NPG_75_16-150k-4096.glb (84,569 vertices, 149,999 faces; extents ~8.1 x 20.9 x 11.1 - units unclear, verify)"
+    downloaded_to: data/heads/si_helen_keller_1916/
+    sha256: {HK_NPG_75_16-150k-4096.glb: 8d925bf1a3841e98951833ec2d9245598260179d38900cf7bdfd94fc614cdb54}
+    usable_for_project: validation
+    notes: "Female sculpted head (artistic, not a life cast). Lower priority."
+
+  - id: threejs_facecap
+    name: "three.js facecap.glb (Face Cap / bannaflak, ARKit blendshapes)"
+    url: https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/facecap.glb
+    license: "unverified - example HTML credits 'model by Face Cap' (bannaflak.com); no licence file; vendor page states no terms"
+    consent: unknown
+    downloaded_to: null
+    usable_for_project: none
+    notes: "Not downloaded because the asset licence could not be verified (three.js MIT licence covers the code, not necessarily third-party example assets)."

@@ -1,0 +1,186 @@
+[
+ {
+  "name": "id01",
+  "ops": [
+   {
+    "op": "jaw_width",
+    "s": 0.08
+   }
+  ],
+  "max_disp_mm": 4.828044569382843,
+  "p95_disp_mm": 1.4046246623273597,
+  "edge_strain_p1_p99": [
+   -0.015635664947772354,
+   0.06985124548203703
+  ],
+  "edge_strain_max_abs": 0.16339603534489622,
+  "split": "dev"
+ },
+ {
+  "name": "id02",
+  "ops": [
+   {
+    "op": "midface_length",
+    "s": 0.06
+   },
+   {
+    "op": "forehead_height",
+    "s": -0.05
+   }
+  ],
+  "max_disp_mm": 2.9999999999730242,
+  "p95_disp_mm": 2.5970002300326755,
+  "edge_strain_p1_p99": [
+   -0.037356574274945986,
+   0.05893946628618618
+  ],
+  "edge_strain_max_abs": 0.05999806909364236,
+  "split": "dev"
+ },
+ {
+  "name": "id03",
+  "ops": [
+   {
+    "op": "nose_projection",
+    "s": 0.18
+   },
+   {
+    "op": "chin_projection",
+    "mm": 3.0
+   }
+  ],
+  "max_disp_mm": 3.7766602779411156,
+  "p95_disp_mm": 1.0177648559867878,
+  "edge_strain_p1_p99": [
+   -0.007726519990907343,
+   0.12770045816993258
+  ],
+  "edge_strain_max_abs": 0.23032252184374413,
+  "split": "dev"
+ },
+ {
+  "name": "id04",
+  "ops": [
+   {
+    "op": "face_width",
+    "s": -0.05
+   },
+   {
+    "op": "jaw_width",
+    "s": -0.06
+   },
+   {
+    "op": "lower_face_length",
+    "s": 0.05
+   }
+  ],
+  "max_disp_mm": 4.771072622029768,
+  "p95_disp_mm": 3.8780980332416917,
+  "edge_strain_p1_p99": [
+   -0.05418911282308525,
+   0.05138059142337936
+  ],
+  "edge_strain_max_abs": 0.1460601309707783,
+  "split": "heldout"
+ },
+ {
+  "name": "id05",
+  "ops": [
+   {
+    "op": "midface_length",
+    "s": -0.05
+   },
+   {
+    "op": "lower_face_length",
+    "s": -0.06
+   },
+   {
+    "op": "chin_projection",
+    "mm": -3.0
+   }
+  ],
+  "max_disp_mm": 6.794543706627717,
+  "p95_disp_mm": 6.177546033232561,
+  "edge_strain_p1_p99": [
+   -0.058534493596633874,
+   1.1141088052113446e-11
+  ],
+  "edge_strain_max_abs": 0.14353703959542208,
+  "split": "heldout"
+ },
+ {
+  "name": "id06",
+  "ops": [
+   {
+    "op": "face_width",
+    "s": 0.04
+   },
+   {
+    "op": "nose_projection",
+    "s": -0.15
+   },
+   {
+    "op": "forehead_height",
+    "s": 0.08
+   }
+  ],
+  "max_disp_mm": 4.800135535449562,
+  "p95_disp_mm": 3.358898471775885,
+  "edge_strain_p1_p99": [
+   -0.09542141533359616,
+   0.061220607734686405
+  ],
+  "edge_strain_max_abs": 0.18344313792021472,
+  "split": "heldout"
+ },
+ {
+  "name": "id07",
+  "ops": [
+   {
+    "op": "jaw_width",
+    "s": 0.05
+   },
+   {
+    "op": "chin_projection",
+    "mm": 4.0
+   },
+   {
+    "op": "lower_face_length",
+    "s": 0.06
+   }
+  ],
+  "max_disp_mm": 5.474430959835845,
+  "p95_disp_mm": 4.013379175118789,
+  "edge_strain_p1_p99": [
+   -0.001078986824307071,
+   0.07841297208113263
+  ],
+  "edge_strain_max_abs": 0.18904374117612277,
+  "split": "heldout"
+ },
+ {
+  "name": "id08",
+  "ops": [
+   {
+    "op": "nose_projection",
+    "s": 0.25
+   },
+   {
+    "op": "midface_length",
+    "s": 0.04
+   },
+   {
+    "op": "face_width",
+    "s": -0.03
+   }
+  ],
+  "max_disp_mm": 5.392929358344274,
+  "p95_disp_mm": 2.599555582216531,
+  "edge_strain_p1_p99": [
+   -0.026826390828072588,
+   0.1792984449939521
+  ],
+  "edge_strain_max_abs": 0.3235286444995822,
+  "split": "heldout"
+ }
+]

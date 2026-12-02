@@ -1,0 +1,112 @@
+name: macOS — app build, core tests, engine tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    # Explicit bash => `bash --noprofile --norc -eo pipefail`, so `| tee` cannot hide failures.
+    shell: bash
+
+jobs:
+  app:
+    name: Swift app (build + core tests + .app bundle)
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select latest stable Xcode
+        run: |
+          set -euo pipefail
+          XCODE="$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -viE 'beta|release_candidate|_rc' | sort -V | tail -n1 || true)"
+          if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE/Contents/Developer"; fi
+          xcodebuild -version
+          swift --version
+
+      - name: Build (release)
+        working-directory: app
+        run: swift build -c release 2>&1 | tee ../swift-build.log
+
+      - name: Core tests
+        working-directory: app
+        run: swift test 2>&1 | tee ../swift-test.log
+
+      - name: Assemble Aesthetica.app
+        run: scripts/build_app.sh
+
+      - name: Verify bundle
+        run: |
+          set -euo pipefail
+          APP=dist/Aesthetica.app
+          plutil -lint "$APP/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :NSCameraUsageDescription' "$APP/Contents/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist"
+          codesign --verify --deep --strict "$APP"
+          file "$APP/Contents/MacOS/Aesthetica"
+          test -x "$APP/Contents/Resources/scripts/install_engine.sh"
+          test -f "$APP/Contents/Resources/engine/pyproject.toml"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aesthetica-app
+          path: dist/Aesthetica.zip
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: swift-logs
+          path: |
+            swift-build.log
+            swift-test.log
+          if-no-files-found: ignore
+
+  engine:
+    name: Python engine (install + pytest + selftest + Swift↔engine integration)
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      AESTHETICA_HOME: ${{ github.workspace }}/.aesthetica-home
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install engine (venv, package, registries, models with SHA-256 verification)
+        run: scripts/install_engine.sh --python "$(command -v python3.12 || command -v python3)" --dev
+
+      - name: Engine unit tests (pytest)
+        run: |
+          "$AESTHETICA_HOME/engine/venv/bin/python" -m pytest engine/tests -q
+
+      - name: End-to-end selftest
+        env:
+          AESTHETICA_ROOT: ${{ github.workspace }}/.aesthetica-home/engine
+          AESTHETICA_MODELS: ${{ github.workspace }}/.aesthetica-home/engine/models
+          AESTHETICA_REGISTRY: ${{ github.workspace }}/.aesthetica-home/engine/registry
+        run: |
+          "$AESTHETICA_HOME/engine/venv/bin/python" -m aesthetica selftest
+
+      - name: Select latest stable Xcode
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -viE 'beta|release_candidate|_rc' | sort -V | tail -n1 || true)"
+          if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE/Contents/Developer"; fi
+
+      - name: Swift ↔ engine integration test (JSON-RPC over stdio)
+        working-directory: app
+        env:
+          AESTHETICA_ENGINE_PYTHON: ${{ github.workspace }}/.aesthetica-home/engine/venv/bin/python
+          AESTHETICA_ROOT: ${{ github.workspace }}/.aesthetica-home/engine
+          AESTHETICA_MODELS: ${{ github.workspace }}/.aesthetica-home/engine/models
+          AESTHETICA_REGISTRY: ${{ github.workspace }}/.aesthetica-home/engine/registry
+        run: swift test --filter EngineIntegrationTests

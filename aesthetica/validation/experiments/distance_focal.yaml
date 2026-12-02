@@ -1,0 +1,39 @@
+# Perspective: distance and focal length. dist = camera centre to frontal nose-tip plane (m).
+experiments:
+  - name: distance_dolly
+    kind: render
+    description: >-
+      Dolly-zoom: focal length chosen so that the outer-canthal distance is imaged at 180 px at every distance
+      (face size constant) -> isolates perspective distortion from resolution.
+    param: dist
+    view: {dolly: {target_px: 180}}
+    values: {dev: [0.25, 0.3, 0.4, 0.5, 0.7, 1.0, 1.5, 2.0, 3.0], heldout: [0.28, 0.35, 0.45, 0.6, 0.85, 1.2, 1.8, 2.5]}
+  - name: distance_fixed_26mm
+    kind: render
+    description: Fixed 26 mm-equivalent (phone main camera / front camera); face size shrinks with distance.
+    param: dist
+    view: {f35: 26}
+    values: {dev: [0.25, 0.3, 0.35, 0.45, 0.6, 0.8, 1.0, 1.5, 2.0, 3.0], heldout: [0.28, 0.4, 0.5, 0.7, 1.2, 1.8, 2.5]}
+  - name: distance_fixed_77mm
+    kind: render
+    description: Fixed 77 mm-equivalent (phone 3x tele / portrait mode).
+    param: dist
+    view: {f35: 77}
+    values: {dev: [0.5, 0.7, 1.0, 1.5, 2.0, 3.0], heldout: [0.6, 0.85, 1.2, 2.5]}
+  - name: focal_sweep
+    kind: render
+    description: Focal length sweep at a fixed 1.0 m distance (perspective identical, face size proportional to f).
+    param: f35
+    view: {dist: 1.0}
+    values: {dev: [13, 18, 24, 26, 35, 50, 70, 85, 105, 135], heldout: [16, 28, 40, 60, 77, 120]}
+  - name: crop_equivalence
+    kind: render_degrade
+    description: >-
+      A 26 mm render at 2x resolution centre-cropped by 50 % has exactly the projection of a 52 mm render at the
+      base resolution (same distance). The cropped image keeps a (now wrong) claimed EXIF focal of 26 mm. Tests
+      that pipelines use the effective focal length / are robust to crops.
+    renders:
+      - {name: wide_hires, view: {W: 1920, H: 2560, f35: 26, dist: 0.6, exif_f35: 26}, ops: [{op: crop, relative: center, frac: 0.5}],
+         claimed_exif_f35: 26, effective_f35: 52}
+      - {name: tele_direct, view: {W: 960, H: 1280, f35: 52, dist: 0.6, exif_f35: 52}, ops: [], claimed_exif_f35: 52, effective_f35: 52}
+      - {name: wide_full, view: {W: 960, H: 1280, f35: 26, dist: 0.6, exif_f35: 26}, ops: [], claimed_exif_f35: 26, effective_f35: 26}

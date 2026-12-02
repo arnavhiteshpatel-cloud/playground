@@ -1,0 +1,17 @@
+# Core Engine (io / detect / geometry / pipeline / cli / server) runtime requirements.
+# All are already declared in engine/pyproject.toml; no new Python packages were added by the Core Engine team.
+# Versions verified in the dev venv on 2026-12-02.
+mediapipe>=0.10.14        # FaceLandmarker (Tasks API); verified with 1.2.3
+opencv-python-headless>=4.9   # warps, PnP, video decoding; verified with 5.1.0
+numpy>=1.26               # verified with 2.5.5
+pillow>=10                # image decoding, EXIF, ICC (ImageCms); verified with 13.0.0
+pillow-heif>=0.16         # HEIC/HEIF decoding; verified with 1.9.0
+pyyaml>=6                 # registry/models.yaml (selftest hashes, provenance)
+
+# Optional system tools (not pip):
+#   ffprobe / ffmpeg  - video metadata (rotation, codec) and fallback frame extraction. Without them OpenCV's own
+#                       metadata is used (rotation from CAP_PROP_ORIENTATION_META).
+# Development only (engine/tools/core_geometry_eval.py): node + playwright via validation/harness/render.py.
+#
+# Packaging note for the coordinator: the canonical face mesh and the self-test image are embedded as Python
+# modules (detect/_canonical_mesh.py, detect/_selftest_image.py), so no package-data configuration is needed.

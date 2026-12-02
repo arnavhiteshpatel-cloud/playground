@@ -1,0 +1,74 @@
+{
+ "id01": {
+  "seed": 1634,
+  "n_detected": 24,
+  "stable_core_n": 365,
+  "stable_core_rms_mm_median": 0.48402646305220864,
+  "mp_vs_transported_mm_median_core": 0.3042696145980278,
+  "mp_vs_transported_mm_p90_core": 1.1629203334152958
+ },
+ "id02": {
+  "seed": 2044,
+  "n_detected": 24,
+  "stable_core_n": 378,
+  "stable_core_rms_mm_median": 0.44871380799024435,
+  "mp_vs_transported_mm_median_core": 0.34127124557746347,
+  "mp_vs_transported_mm_p90_core": 0.8819650690982188
+ },
+ "id03": {
+  "seed": 1398,
+  "n_detected": 24,
+  "stable_core_n": 365,
+  "stable_core_rms_mm_median": 0.46547341902546474,
+  "mp_vs_transported_mm_median_core": 0.1902454624329463,
+  "mp_vs_transported_mm_p90_core": 0.46614590187995664
+ },
+ "id04": {
+  "seed": 1713,
+  "n_detected": 24,
+  "stable_core_n": 377,
+  "stable_core_rms_mm_median": 0.5171385538427243,
+  "mp_vs_transported_mm_median_core": 0.4859524614416715,
+  "mp_vs_transported_mm_p90_core": 1.4336840319177402
+ },
+ "id05": {
+  "seed": 2011,
+  "n_detected": 24,
+  "stable_core_n": 372,
+  "stable_core_rms_mm_median": 0.43646860710183033,
+  "mp_vs_transported_mm_median_core": 0.369422325866015,
+  "mp_vs_transported_mm_p90_core": 0.8058850972470057
+ },
+ "id06": {
+  "seed": 1677,
+  "n_detected": 24,
+  "stable_core_n": 374,
+  "stable_core_rms_mm_median": 0.452094440584917,
+  "mp_vs_transported_mm_median_core": 0.323650115100201,
+  "mp_vs_transported_mm_p90_core": 0.8388664978990241
+ },
+ "id07": {
+  "seed": 1447,
+  "n_detected": 24,
+  "stable_core_n": 371,
+  "stable_core_rms_mm_median": 0.5322869584611032,
+  "mp_vs_transported_mm_median_core": 0.36912419367337457,
+  "mp_vs_transported_mm_p90_core": 1.0236601829681349
+ },
+ "id08": {
+  "seed": 1374,
+  "n_detected": 24,
+  "stable_core_n": 374,
+  "stable_core_rms_mm_median": 0.45589008672506504,
+  "mp_vs_transported_mm_median_core": 0.36301920955742195,
+  "mp_vs_transported_mm_p90_core": 0.7046741497091294
+ },
+ "base": {
+  "seed": 1234,
+  "n_detected": 24,
+  "stable_core_n": 367,
+  "stable_core_rms_mm_median": 0.5052525289441783,
+  "mp_vs_transported_mm_median_core": 0.0,
+  "mp_vs_transported_mm_p90_core": 0.0
+ }
+}

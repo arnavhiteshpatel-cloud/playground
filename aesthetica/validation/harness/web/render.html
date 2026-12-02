@@ -1,0 +1,172 @@
+<!doctype html><html><body style="margin:0;background:#888">
+<canvas id="c"></canvas>
+<script type="module">
+// Aesthetica validation renderer (Team 16). Served from validation/ root:
+//   /harness/web/render.html, /harness/assets/*, /out/identities/<id>.bin
+// window.renderView(p) renders one view and returns {png (dataURL, RGBA, transparent background), meta (exact matrices)}.
+// See validation/harness/README.md for the full parameter list and conventions.
+import * as THREE from './three.module.js';
+import { GLTFLoader } from './GLTFLoader.js';
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, preserveDrawingBuffer:true, alpha:true});
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setPixelRatio(1);
+renderer.setClearColor(0x000000, 0);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;   // shadow.radius controls penumbra width
+const scene = new THREE.Scene();
+scene.background = null;
+const tl = new THREE.TextureLoader();
+const map = tl.load('../assets/Map-COL.jpg'); map.colorSpace = THREE.SRGBColorSpace;
+const nrm = tl.load('../assets/Infinite-Level_02_Tangent_SmoothUV.jpg');
+let head; const pivot = new THREE.Group(); scene.add(pivot);
+const amb = new THREE.AmbientLight(0xffffff, 0.6); scene.add(amb);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x404040, 0.0); scene.add(hemi);
+const key = new THREE.DirectionalLight(0xffffff, 2.0); scene.add(key); scene.add(key.target);
+key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+const kc = key.shadow.camera; kc.left = -0.25; kc.right = 0.25; kc.top = 0.25; kc.bottom = -0.25; kc.near = 0.05; kc.far = 3.0;
+key.shadow.bias = -0.0004; key.shadow.normalBias = 0.0015;
+const fill = new THREE.DirectionalLight(0xffffff, 0.0); scene.add(fill); scene.add(fill.target);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
+const S = 0.05;                 // 1 model unit = 0.05 m (approximate; see README "scale")
+const PIVOT_UNITS = [0, 1.5, 0.7];   // head pivot in model units (approx. head centre)
+const NOSE_Z_UNITS = 2.59;      // frontal nose-tip z of the base scan (model units)
+window.noseZ = (NOSE_Z_UNITS - PIVOT_UNITS[2]) * S;
+let baseGeom = null, baseMaterial = null, posMaterial = null;
+const identityCache = {};
+let currentIdentity = 'base';
+
+window.ready = new Promise(res => {
+  new GLTFLoader().load('../assets/LeePerrySmith.glb', g => {
+    head = g.scene.children[0];
+    baseMaterial = new THREE.MeshStandardMaterial({map, normalMap:nrm, roughness:0.6, metalness:0});
+    head.material = baseMaterial;
+    head.castShadow = true; head.receiveShadow = true;
+    baseGeom = head.geometry;
+    identityCache['base'] = {pos: baseGeom.attributes.position.array.slice(), nrm: baseGeom.attributes.normal.array.slice()};
+    const box = new THREE.Box3().setFromObject(head); const size = new THREE.Vector3(); box.getSize(size);
+    const ctr = new THREE.Vector3(); box.getCenter(ctr);
+    window.rawBox = {size:size.toArray(), ctr:ctr.toArray(), nverts: baseGeom.attributes.position.count,
+                     nodeScale: head.scale.toArray(), nodePos: head.position.toArray(), nodeQuat: head.quaternion.toArray()};
+    head.scale.multiplyScalar(S);
+    head.position.set(-PIVOT_UNITS[0]*S, -PIVOT_UNITS[1]*S, -PIVOT_UNITS[2]*S);
+    pivot.add(head);
+    posMaterial = new THREE.ShaderMaterial({
+      vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+      fragmentShader: 'varying vec3 vP; void main(){ gl_FragColor = vec4(vP, 1.0); }',
+      side: THREE.FrontSide
+    });
+    const texReady = [map, nrm].map(t => new Promise(r => { const chk = () => (t.image && t.image.complete !== false) ? r() : setTimeout(chk, 20); chk(); }));
+    Promise.all(texReady).then(() => res(true));
+    setTimeout(() => res(true), 5000);
+  });
+});
+
+window.vertexChecksum = () => {
+  const a = head.geometry.attributes.position.array; let s = 0, s2 = 0;
+  for (let i = 0; i < a.length; i++) { s += a[i]; s2 += a[i]*a[i]*((i%7)+1); }
+  return {n: a.length/3, sum: s, wsum2: s2, first: Array.from(a.slice(0, 9))};
+};
+
+async function setIdentity(name) {
+  if (!name) name = 'base';
+  if (name === currentIdentity) return;
+  if (!identityCache[name]) {
+    const r = await fetch(`../../out/identities/${name}.bin`);
+    if (!r.ok) throw new Error('identity not found: ' + name);
+    const buf = new Float32Array(await r.arrayBuffer());
+    const n = baseGeom.attributes.position.count * 3;
+    if (buf.length !== 2*n) throw new Error(`identity ${name}: expected ${2*n} floats, got ${buf.length}`);
+    identityCache[name] = {pos: buf.slice(0, n), nrm: buf.slice(n, 2*n)};
+  }
+  const c = identityCache[name];
+  baseGeom.attributes.position.array.set(c.pos); baseGeom.attributes.position.needsUpdate = true;
+  baseGeom.attributes.normal.array.set(c.nrm); baseGeom.attributes.normal.needsUpdate = true;
+  baseGeom.computeBoundingBox(); baseGeom.computeBoundingSphere();
+  currentIdentity = name;
+}
+window.setIdentity = setIdentity;
+
+function setColor(c, rgb) { if (rgb) c.setRGB(rgb[0], rgb[1], rgb[2], THREE.LinearSRGBColorSpace); else c.setRGB(1,1,1, THREE.LinearSRGBColorSpace); }
+const D2R = Math.PI/180;
+
+function setupView(p) {
+  const W = p.W, H = p.H;
+  renderer.setSize(W, H, false);
+  const fpx = (p.fpx != null) ? p.fpx : p.f35 * Math.hypot(W, H) / 43.2666;   // 35mm-equivalent via diagonal (43.27 mm)
+  camera.fov = 2*Math.atan(H/(2*fpx))/D2R; camera.aspect = W/H;
+  // camera: orbit about the pivot (camYaw, camPitch, deg), at distance noseZ+dist from the pivot, optical axis
+  // parallel to the orbit direction; (tx,ty) translate the camera in its own x/y axes (m) -> off-centre face.
+  const camDist = window.noseZ + p.dist;
+  const orbit = new THREE.Euler((p.camPitch||0)*D2R, (p.camYaw||0)*D2R, 0, 'YXZ');
+  const q = new THREE.Quaternion().setFromEuler(orbit);
+  const back = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+  camera.position.copy(back.clone().multiplyScalar(camDist)).addScaledVector(right, p.tx||0).addScaledVector(up, p.ty||0);
+  camera.quaternion.copy(q);
+  if (p.camRoll) camera.rotateZ(p.camRoll*D2R);
+  const nearFar = p.nearFar || [Math.max(0.005, camDist - 0.35), camDist + 0.35];
+  camera.near = nearFar[0]; camera.far = nearFar[1];
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld(true);
+  pivot.rotation.set((p.pitch||0)*D2R, (p.yaw||0)*D2R, (p.roll||0)*D2R, 'YXZ');
+  // lights (directions are in WORLD frame: x = image right at camYaw=0, y = up, z = towards camera)
+  const L = new THREE.Vector3(...(p.light || [0.3, 0.5, 1])).normalize();
+  key.position.copy(L.clone().multiplyScalar(1.5)); key.target.position.set(0, 0, 0);
+  key.intensity = p.keyI ?? 2.0; setColor(key.color, p.keyColor);
+  key.castShadow = (p.shadow ?? true) && key.intensity > 0;
+  key.shadow.radius = p.shadowRadius ?? 1.0;
+  amb.intensity = p.ambI ?? 0.6; setColor(amb.color, p.ambColor);
+  const F = new THREE.Vector3(...(p.fillLight || [-0.6, 0.1, 1])).normalize();
+  fill.position.copy(F.clone().multiplyScalar(1.5)); fill.target.position.set(0,0,0);
+  fill.intensity = p.fillI ?? 0.0; setColor(fill.color, p.fillColor);
+  hemi.intensity = p.hemiI ?? 0.0; setColor(hemi.color, p.hemiSky); setColor(hemi.groundColor, p.hemiGround || [0.25,0.25,0.25]);
+  key.updateMatrixWorld(); key.target.updateMatrixWorld(); fill.updateMatrixWorld(); fill.target.updateMatrixWorld();
+  scene.updateMatrixWorld(true);
+  return {W, H, fpx};
+}
+
+function metaOf(v) {
+  return {
+    W: v.W, H: v.H, fpx: v.fpx, fovY_deg: camera.fov, aspect: camera.aspect, near: camera.near, far: camera.far,
+    projectionMatrix: Array.from(camera.projectionMatrix.elements),      // column-major (three.js convention)
+    matrixWorldInverse: Array.from(camera.matrixWorldInverse.elements),  // world -> camera (three.js camera looks down -z, y up)
+    cameraMatrixWorld: Array.from(camera.matrixWorld.elements),
+    headMatrixWorld: Array.from(head.matrixWorld.elements),              // mesh local (model units) -> world (m)
+    pivotMatrixWorld: Array.from(pivot.matrixWorld.elements),
+    identity: currentIdentity, noseZ: window.noseZ, S, PIVOT_UNITS, NOSE_Z_UNITS,
+    keyLightWorldDir: key.position.clone().normalize().toArray(), threeRevision: THREE.REVISION
+  };
+}
+
+window.renderView = async (p) => {
+  await setIdentity(p.identity || 'base');
+  const v = setupView(p);
+  head.material = baseMaterial;
+  renderer.render(scene, camera);
+  return {png: canvas.toDataURL('image/png'), meta: metaOf(v)};
+};
+
+// Position pass: renders mesh-local coordinates (model units) of the visible surface at pixel centres
+// (no MSAA) into a float target and returns them for the requested integer pixels [[col,row],...].
+window.positionPass = async (p, pixels) => {
+  await setIdentity(p.identity || 'base');
+  const v = setupView(p);
+  const rt = new THREE.WebGLRenderTarget(v.W, v.H, {type: THREE.FloatType, format: THREE.RGBAFormat, samples: 0,
+                                                   minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter});
+  head.material = posMaterial;
+  const oldShadow = renderer.shadowMap.enabled; renderer.shadowMap.enabled = false;
+  renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear();
+  renderer.render(scene, camera);
+  const out = []; const buf = new Float32Array(4);
+  for (const [c, r] of pixels) {
+    renderer.readRenderTargetPixels(rt, c, v.H - 1 - r, 1, 1, buf);
+    out.push(Array.from(buf));
+  }
+  renderer.setRenderTarget(null); rt.dispose();
+  renderer.shadowMap.enabled = oldShadow; head.material = baseMaterial;
+  return {values: out, meta: metaOf(v)};
+};
+</script></body></html>

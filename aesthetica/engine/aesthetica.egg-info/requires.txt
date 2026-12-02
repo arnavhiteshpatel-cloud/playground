@@ -1,0 +1,13 @@
+mediapipe>=0.10.14
+opencv-python-headless>=4.9
+numpy>=1.26
+scipy>=1.11
+pillow>=10
+pillow-heif>=0.16
+pyyaml>=6
+reportlab>=4
+scikit-learn>=1.4
+
+[dev]
+pytest>=8
+jsonschema>=4

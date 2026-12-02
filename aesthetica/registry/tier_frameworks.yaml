@@ -1,0 +1,954 @@
+schema_version: 1
+registry_id: tier_frameworks
+version: 0.1.0
+updated: '2026-12-02'
+owner: Team 1 (Community Intelligence)
+conventions:
+  taxonomy:
+    1: directly measurable physical characteristic
+    2: statistically supported association (cited study)
+    3: subjective human preference
+    4: community-specific convention
+    5: speculative/unsupported/contradicted
+  source_ids: research/community/sources.json
+frameworks:
+- id: psl_classic_n4_sd1
+  name: Classic PSL scale (looksmax.org rating-guide version)
+  scale_range: 0–8 (8 = theoretical perfection; 10/10 "doesn't exist")
+  sex: both (developed for men; used for women too)
+  tiers:
+  - label: PSL 3
+    score_range: 3
+    claimed_percentile_or_frequency: '≈16th percentile (implied: "68% of people are between a PSL 3 and 5")'
+    definition: one SD below average
+    source_ids:
+    - lmo-4820
+  - label: PSL 4
+    score_range: 4
+    claimed_percentile_or_frequency: 50% (median/average)
+    definition: average; "the avg male is psl 4"
+    source_ids:
+    - lmo-4820
+    - lmo-5678
+    - lmo-53901
+    - lmo-54050
+  - label: PSL 5
+    score_range: 5
+    claimed_percentile_or_frequency: 84.15th percentile
+    definition: '"attractive to some" (2019 thread); "good enough to have an active sex life" (rating guide)'
+    source_ids:
+    - lmo-4820
+    - lmo-54050
+  - label: PSL 5.5
+    score_range: 5.5
+    claimed_percentile_or_frequency: null
+    definition: '"attractive to lots"'
+    source_ids:
+    - lmo-54050
+  - label: PSL 6
+    score_range: 6
+    claimed_percentile_or_frequency: '"97.25" (normal would give 97.72)'
+    definition: '"attractive to most, practically everyone would agree you''re attractive"'
+    source_ids:
+    - lmo-4820
+    - lmo-54050
+  - label: PSL 7
+    score_range: 7
+    claimed_percentile_or_frequency: 99.87th percentile
+    definition: model territory
+    source_ids:
+    - lmo-4820
+  - label: PSL 8
+    score_range: 8
+    claimed_percentile_or_frequency: 99.9968th percentile ("only 3 out of 100,000")
+    definition: ceiling; "a maximum accepted looks rating"
+    source_ids:
+    - lmo-4820
+    - lmo-6692
+  provenance: 'Formalised in a 2018-12-03 looksmax.org "Rating Guide (PSL, Percentiles, and IRL)" post; quoted as the go-to explanation in 2019 ("it''s normal distribution
+    ... the middle is 4 psl, +1 is 5 psl"). Scale ceiling 8 and average 4 confirmed by 2019 forum quiz. Purpose stated: "mostly to see how people compared against male models".'
+  variants:
+  - 'Tier-label overlay used on the forum: sub-3 ("subhuman"), LTN, MTN, HTN, Chadlite, Chad, PSL god — not formally bound to numbers in 2018–19 threads.'
+  - Some users treat average as 4.5 or 5 (lmo-6608, lmo-566717).
+  evidential_basis_assessment: Convention (taxonomy 4). The percentile column is simply the standard-normal CDF applied to a self-declared N(4,1) model; no rating data were
+    collected. Because percentiles are rank transforms, ANY distribution of rated attractiveness can be mapped onto a normal by construction — the normality is a choice of
+    scale (as with IQ norming), not a finding. Claims such as "3 in 100,000 are PSL 8" are therefore definitional and unverifiable without a population-representative rated
+    sample, which the community never had.
+- id: psl_incelswiki
+  name: PSL rating as described on incels.wiki
+  scale_range: 0–8 (original); note says modern forums use 1–9 with 5 average; TikTok uses 1–8
+  sex: both
+  tiers:
+  - label: PSL 0
+    score_range: 0
+    claimed_percentile_or_frequency: bottom 0.01%
+    definition: severe deformity
+    source_ids:
+    - iw-psl-rating
+  - label: PSL 1
+    score_range: 1
+    claimed_percentile_or_frequency: bottom 0.5%
+    definition: very unattractive / mild deformities
+    source_ids:
+    - iw-psl-rating
+  - label: PSL 2 ("truecel" range)
+    score_range: 2
+    claimed_percentile_or_frequency: bottom 10%
+    definition: 'do-not-use label; neutral: well below average'
+    source_ids:
+    - iw-psl-rating
+  - label: PSL 3 (LTN / low-tier Becky)
+    score_range: 3
+    claimed_percentile_or_frequency: bottom 30%
+    definition: below average
+    source_ids:
+    - iw-psl-rating
+  - label: PSL 4 (MTN / mid-tier Becky)
+    score_range: 4
+    claimed_percentile_or_frequency: 50%
+    definition: average
+    source_ids:
+    - iw-psl-rating
+  - label: PSL 5 (solid HTN – Chadlite / Stacylite); 5.5 Chadlite
+    score_range: 5
+    claimed_percentile_or_frequency: top 5%
+    definition: '"more or less universally attractive"'
+    source_ids:
+    - iw-psl-rating
+  - label: PSL 6 (Chad / Stacy); 6.5 "gigachad"
+    score_range: 6
+    claimed_percentile_or_frequency: top 0.1% ("1 in 1000")
+    definition: ''
+    source_ids:
+    - iw-psl-rating
+  - label: PSL 7 ("PSL God")
+    score_range: 7
+    claimed_percentile_or_frequency: top 0.001%
+    definition: top models/actors
+    source_ids:
+    - iw-psl-rating
+  - label: PSL 8
+    score_range: 8
+    claimed_percentile_or_frequency: '"equivalent to 0" (unattainable)'
+    definition: perfection
+    source_ids:
+    - iw-psl-rating
+  provenance: incels.wiki "PSL rating" page (undated, edited in TikTok era — mentions Clavicular). Uses real people as anchors (not reproduced).
+  variants:
+  - Same wiki's decile page converts PSL = decile − 2·log(decile) (iw-decile).
+  evidential_basis_assessment: 'Speculative (taxonomy 5). Internally inconsistent: bottom 30% at PSL 3 implies z≈−0.52 per point but top 5% at PSL 5 implies z≈+1.64 per point
+    — the steps are not equal SDs and contradict the looksmax.org N(4,1) guide (PSL 5 = 84th percentile there vs 95th here). Cites only a dating-psychology blog for non-normality;
+    no data.'
+- id: psl_irl_conversion_x125
+  name: PSL → IRL (decile) multiplicative conversion
+  scale_range: PSL 1–8 → IRL 1.25–10
+  sex: both
+  tiers:
+  - label: 1/10 PSL
+    score_range: 1
+    claimed_percentile_or_frequency: null
+    definition: = 1.25/10 IRL
+    source_ids:
+    - lmo-6692
+  - label: 2/10 PSL
+    score_range: 2
+    claimed_percentile_or_frequency: null
+    definition: = 2.5/10 IRL
+    source_ids:
+    - lmo-6692
+  - label: 3/10 PSL
+    score_range: 3
+    claimed_percentile_or_frequency: null
+    definition: = 3.75/10 IRL
+    source_ids:
+    - lmo-6692
+  - label: 4/10 PSL
+    score_range: 4
+    claimed_percentile_or_frequency: null
+    definition: = 5/10 IRL
+    source_ids:
+    - lmo-6692
+  - label: 5/10 PSL
+    score_range: 5
+    claimed_percentile_or_frequency: null
+    definition: = 6.25/10 IRL
+    source_ids:
+    - lmo-6692
+  - label: 6/10 PSL
+    score_range: 6
+    claimed_percentile_or_frequency: null
+    definition: = 7.5/10 IRL
+    source_ids:
+    - lmo-6692
+  - label: 7/10 PSL
+    score_range: 7
+    claimed_percentile_or_frequency: null
+    definition: = 8.75/10 IRL
+    source_ids:
+    - lmo-6692
+  - label: 8/10 PSL
+    score_range: 8
+    claimed_percentile_or_frequency: null
+    definition: = 10/10 IRL
+    source_ids:
+    - lmo-6692
+  provenance: 'looksmax.org post (2019-01-04): "PSL rating system is harsher then IRL rating system by 1.25 on average" with a conversion table; recommends suffixing ratings
+    with "psl" or "irl".'
+  variants:
+  - '"5/10 PSL is like a 7-8/10 in Normie terms" (2018, lmo-1653) — implies ≈×1.5 at PSL 5.'
+  - '"people that we rate 4-5 PSL get rated as 8/10 irl" on r/rateme (reply in lmo-6692).'
+  - incels.wiki logarithmic rule PSL = decile − 2·log(decile) (iw-decile).
+  - 'Additive z-mapping implied by TRM/0–10 users: score10 = PSL + 1 (same SD, mean shifted 4→5) (lmo-566717, rd-trm-faq).'
+  evidential_basis_assessment: Community convention (taxonomy 4) with mutually incompatible variants; none derived from paired ratings. A multiplicative rule inflates the top
+    (PSL 6 → 7.5) relative to the z-mapping (PSL 6 → 7.0).
+- id: looksmax_0_10_mean5_2022
+  name: looksmax.org 0–10 tier scale (mean 5, SD 1)
+  scale_range: 0–10 (0 and 10 unattainable)
+  sex: male (thread); used for both in practice
+  tiers:
+  - label: Life-threatening deformities
+    score_range: 0–1
+    claimed_percentile_or_frequency: null
+    definition: medical deformity / extreme obesity / burn injury
+    source_ids:
+    - lmo-566717
+  - label: Deformed
+    score_range: 1.5–2
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - lmo-566717
+  - label: '"Truecel" (do not use)'
+    score_range: 2.5–3
+    claimed_percentile_or_frequency: '"<1st to 2nd percentile"'
+    definition: 'neutral: well below average'
+    source_ids:
+    - lmo-566717
+  - label: '"Incel" (do not use)'
+    score_range: 3.5–3.75
+    claimed_percentile_or_frequency: null
+    definition: 'neutral: below average'
+    source_ids:
+    - lmo-566717
+  - label: LTN
+    score_range: 4–4.5
+    claimed_percentile_or_frequency: null
+    definition: low-tier normie
+    source_ids:
+    - lmo-566717
+  - label: MTN
+    score_range: 5 ± 0.25
+    claimed_percentile_or_frequency: null
+    definition: mid-tier normie (average)
+    source_ids:
+    - lmo-566717
+  - label: HTN
+    score_range: 5.5–6
+    claimed_percentile_or_frequency: null
+    definition: high-tier normie
+    source_ids:
+    - lmo-566717
+  - label: Chadlite
+    score_range: 6.5–7
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - lmo-566717
+  - label: Chad
+    score_range: 7.5–8
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - lmo-566717
+  - label: Gigachad
+    score_range: 8.5–9
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - lmo-566717
+  - label: '''PSL God'''
+    score_range: 9.5–10
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - lmo-566717
+  provenance: '"The Attractiveness Scale, with Pictures" (looksmax.org, 2022-09-11): argues PSL 0–8 "truncate[d] the original to avoid extremes" and that nobody is ever rated
+    PSL 8; assumes mean 5, SD 1 "if the entire population was White and healthy".'
+  variants:
+  - Bands have gaps (e.g., 4.5–4.75); author uses photo anchors restricted to one ethnic group — racial framing excluded from our use.
+  evidential_basis_assessment: Convention (taxonomy 4). Normal model assumed, not measured; reference population explicitly restricted (ethnicity, health), which Aesthetica
+    will not adopt.
+- id: trm_0_10
+  name: r/truerateme (TRM) rating scale
+  scale_range: 0–10, 5 = average, 0 and 10 unattainable; half-point anchors
+  sex: both — identical percentile anchors for men and women (separate photo guides)
+  tiers:
+  - label: '10'
+    score_range: 10.0
+    claimed_percentile_or_frequency: unattainable
+    definition: God-tier
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  - label: '9.5'
+    score_range: 9.5
+    claimed_percentile_or_frequency: top 0.002% (1/50,000)
+    definition: ultra attractive, super top model tier
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  - label: '9.0'
+    score_range: 9.0
+    claimed_percentile_or_frequency: top 0.005% (1/20,000)
+    definition: extremely attractive, top model tier
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  - label: '8.5'
+    score_range: 8.5
+    claimed_percentile_or_frequency: top 0.03% (1/3,000)
+    definition: ''
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  - label: '8.0'
+    score_range: 8.0
+    claimed_percentile_or_frequency: top 0.134% (1/750)
+    definition: very attractive, model tier
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  - label: '7.5'
+    score_range: 7.5
+    claimed_percentile_or_frequency: top 0.62% (1/160)
+    definition: ''
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  - label: '7.0'
+    score_range: 7.0
+    claimed_percentile_or_frequency: top 2.5% (1/40)
+    definition: attractive
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  - label: '6.5'
+    score_range: 6.5
+    claimed_percentile_or_frequency: top 6.66% (1/15)
+    definition: ''
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  - label: '6.0'
+    score_range: 6.0
+    claimed_percentile_or_frequency: top 15% (1/6)
+    definition: well above average
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  - label: '5.5'
+    score_range: 5.5
+    claimed_percentile_or_frequency: top 30% (1/3)
+    definition: above average
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  - label: '5.0'
+    score_range: 5.0
+    claimed_percentile_or_frequency: 50%
+    definition: average
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  - label: '4.5'
+    score_range: 4.5
+    claimed_percentile_or_frequency: bottom 30% (1/3)
+    definition: somewhat below average
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  - label: '4.0'
+    score_range: 4.0
+    claimed_percentile_or_frequency: bottom 15% (1/6)
+    definition: below average
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  - label: '3.5'
+    score_range: 3.5
+    claimed_percentile_or_frequency: bottom 6.66% (1/15)
+    definition: ''
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  - label: '3.0'
+    score_range: 3.0
+    claimed_percentile_or_frequency: bottom 2.5% (1/40)
+    definition: unattractive
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  - label: '2.5'
+    score_range: 2.5
+    claimed_percentile_or_frequency: bottom 0.62% (1/160)
+    definition: ''
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  - label: '2.0'
+    score_range: 2.0
+    claimed_percentile_or_frequency: bottom 0.134% (1/750)
+    definition: very unattractive
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  - label: '1.5'
+    score_range: 1.5
+    claimed_percentile_or_frequency: bottom 0.03% (1/3,000)
+    definition: ''
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  - label: '1.0'
+    score_range: 1.0
+    claimed_percentile_or_frequency: '"bottom 0.05% (1 out of 20,000)" [sic; 1/20,000 = 0.005%]'
+    definition: extremely unattractive
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  - label: '0.5'
+    score_range: 0.5
+    claimed_percentile_or_frequency: bottom 0.002% (1/50,000)
+    definition: ultra unattractive
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  - label: '0'
+    score_range: 0.0
+    claimed_percentile_or_frequency: unattainable
+    definition: ''
+    source_ids:
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  provenance: 'Moderator-authored image guides linked from the r/truerateme sidebar (subreddit created 2017-08-15; ~318k subscribers); sidebar: "a 5 is average, using a normal
+    distribution model"; FAQ: "each increase or decrease in number is one standard deviation ... Most people will rate between 4-6 ... 7+ is model tier". Enforced by warnings/bans
+    for over- AND under-rating; tiered rater flair.'
+  variants:
+  - Older TRM guide (pre-2018) criticised on looksmax.org because its percentages "only sum up to 91.2%" (lmo-132).
+  - Men's/women's primers add feature-level ideal ranges (see community_measurements.yaml).
+  evidential_basis_assessment: Convention (taxonomy 4), the most explicit and internally consistent of the documented systems. Anchors 4.0–8.0 equal a Normal(5,1) (e.g. 6.0→15.9%
+    vs stated 15%; 7.0→2.3% vs 2.5%; 8.0→0.135%); beyond ±3 SD the stated tails are much fatter than normal (normal 9.0 → 0.003%, 9.5 → 0.0003%). One typo (1.0). No rater data
+    or population sample cited; "objective" claim refers to rule-following, not measurement validity. Moderation enforces the convention, which reduces inflation but also imposes
+    moderators' preferences.
+- id: incelswiki_decile_tiers
+  name: incels.wiki decile ↔ archetype table
+  scale_range: 1–10 decile
+  sex: male and female columns
+  tiers:
+  - label: '10'
+    score_range: '10'
+    claimed_percentile_or_frequency: null
+    definition: Gigachad / Gigastacy
+    source_ids:
+    - iw-decile
+  - label: '9'
+    score_range: '9'
+    claimed_percentile_or_frequency: null
+    definition: Chad / Stacy
+    source_ids:
+    - iw-decile
+    - iw-stacy
+  - label: '8'
+    score_range: '8'
+    claimed_percentile_or_frequency: null
+    definition: Chadlite / Stacylite (Chadlite page says 7)
+    source_ids:
+    - iw-decile
+    - iw-chadlite
+    - iw-stacylite
+  - label: '7'
+    score_range: '7'
+    claimed_percentile_or_frequency: null
+    definition: male HTN / high-tier Becky (HTN page says 6)
+    source_ids:
+    - iw-decile
+    - iw-htn
+    - iw-becky
+  - label: 5–6
+    score_range: 5–6
+    claimed_percentile_or_frequency: null
+    definition: mid-tier normie (Brad/Tanner) / Becky, low-tier Becky
+    source_ids:
+    - iw-decile
+  - label: '4'
+    score_range: '4'
+    claimed_percentile_or_frequency: null
+    definition: low-tier normie (Melvin/Gertrude)
+    source_ids:
+    - iw-decile
+    - iw-ltn
+  - label: 1–3
+    score_range: 1–3
+    claimed_percentile_or_frequency: null
+    definition: incel/femcel spectrum labels (do not use)
+    source_ids:
+    - iw-decile
+  provenance: incels.wiki "Decile" page; cites OkCupid 2009 data as "correlation with data".
+  variants:
+  - Chadlite = 7 (Chadlite page) vs 8 (Decile table); HTN = 6 (HTN page) vs 7 (Decile table).
+  evidential_basis_assessment: Speculative/ideological (taxonomy 5); internally inconsistent across pages; archetype names are stereotypes. Useful only as terminology history.
+- id: kym_fine_scale
+  name: Fine-grained PSL tier table reported by Know Your Meme (attributed to an "Aesthetica Index Wiki")
+  scale_range: <0.5 – 7.9 (PSL 0–8)
+  sex: both (male/female label pairs)
+  tiers:
+  - label: Low/—/High Subhuman (do not use)
+    score_range: <0.5 – 1.3
+    claimed_percentile_or_frequency: null
+    definition: 'neutral: bottom band'
+    source_ids:
+    - kym-psl-scale
+  - label: LTN−/LTN/LTN+ (LTB)
+    score_range: 1.4–2.7
+    claimed_percentile_or_frequency: null
+    definition: Sub5
+    source_ids:
+    - kym-psl-scale
+  - label: MTN−/MTN/MTN+ (MTB)
+    score_range: 2.8–5.0
+    claimed_percentile_or_frequency: null
+    definition: Sub5
+    source_ids:
+    - kym-psl-scale
+  - label: HTN−/HTN/HTN+ (HTB)
+    score_range: 5.1–5.9
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - kym-psl-scale
+  - label: Low CL/CL/High CL (Chadlite/Stacylite)
+    score_range: 6.0–6.8
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - kym-psl-scale
+  - label: Low Chad/Chad/High Chad (Stacy)
+    score_range: 6.9–7.4
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - kym-psl-scale
+  - label: Adamlite/Evelite
+    score_range: 7.5–7.7
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - kym-psl-scale
+  - label: True Adam/True Eve
+    score_range: 7.8–7.9
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - kym-psl-scale
+  provenance: KYM "PSL Scale" entry added 2026-02-17; claims community view that 92.7% of people are "Normies and Beckys" (attributed to GQ) while saying the distribution "cannot
+    be quantified".
+  variants:
+  - 'Note: shares a name with this project ("Aesthetica") — potential brand confusion; flag to coordinator.'
+  evidential_basis_assessment: Convention of the TikTok/app era (taxonomy 4); no data; numeric bands differ markedly from the 2018–19 forum scale (e.g., MTN up to 5.0 here
+    vs PSL 4 = average and 5 = 84th percentile there).
+- id: seo_faceanalysis_io
+  name: faceanalysis.io looksmaxxing chart
+  scale_range: PSL 1–8
+  sex: both
+  tiers:
+  - label: Sub3
+    score_range: <3.5
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - seo-faceanalysis-io
+  - label: LTN/LTB
+    score_range: ≈3.5–4
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - seo-faceanalysis-io
+  - label: MTN/MTB
+    score_range: ≈4–4.5
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - seo-faceanalysis-io
+  - label: HTN/HTB
+    score_range: ≈4.5–5.5
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - seo-faceanalysis-io
+  - label: Chadlite/Stacylite
+    score_range: ≈5–6
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - seo-faceanalysis-io
+  - label: Chad/Stacy
+    score_range: ≈6+
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - seo-faceanalysis-io
+  - label: True Adam/True Eve
+    score_range: ≈8
+    claimed_percentile_or_frequency: null
+    definition: never assigned
+    source_ids:
+    - seo-faceanalysis-io
+  provenance: Commercial app explainer (2025–26).
+  variants:
+  - States ranges "overlap on purpose" and that a face near a boundary can land in different tiers across photos.
+  evidential_basis_assessment: Convention; no sources; useful mainly as evidence that tier boundaries are fuzzy and photo-dependent.
+- id: seo_thefaceanalysis
+  name: thefaceanalysis.com looksmaxxing chart
+  scale_range: PSL 1–8 alongside "out-of-10 charts"
+  sex: both
+  tiers:
+  - label: Sub 3
+    score_range: PSL 1–2.5 (out-of-10 charts 1–3)
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - seo-thefaceanalysis
+  - label: LTN
+    score_range: PSL 3–3.5 (3–4.5)
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - seo-thefaceanalysis
+  - label: MTN
+    score_range: PSL 4–4.5 (4.5–6)
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - seo-thefaceanalysis
+  - label: HTN
+    score_range: PSL 5–5.5 (6–7)
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - seo-thefaceanalysis
+  - label: Chadlite / Stacylite
+    score_range: PSL 6–6.5 (7–7.5)
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - seo-thefaceanalysis
+  - label: Chad / Stacy
+    score_range: PSL 7–7.5 (7.5–8.5)
+    claimed_percentile_or_frequency: null
+    definition: ''
+    source_ids:
+    - seo-thefaceanalysis
+  - label: True Adam / True Eve
+    score_range: PSL 8 (8.5–10)
+    claimed_percentile_or_frequency: null
+    definition: '"Adamlite" ~7.5 in newer charts'
+    source_ids:
+    - seo-thefaceanalysis
+  provenance: Commercial app explainer (2025–26).
+  variants:
+  - 'Explicitly: the out-of-10 column "is not a conversion"; the two scales "were never calibrated against each other"; "92.7 percent normies" comes from a meme chart.'
+  evidential_basis_assessment: Convention; candidly unvalidated. Places tiers ~0.5–1 PSL higher than faceanalysis.io.
+- id: clavicular_three_tier
+  name: Simplified TikTok-era three-tier scheme
+  scale_range: ordinal (3 tiers)
+  sex: male
+  tiers:
+  - label: '"subhuman" (do not use)'
+    score_range: null
+    claimed_percentile_or_frequency: null
+    definition: 'neutral: below average'
+    source_ids:
+    - wp-looksmaxxing
+  - label: normie
+    score_range: null
+    claimed_percentile_or_frequency: null
+    definition: average range
+    source_ids:
+    - wp-looksmaxxing
+  - label: Chad
+    score_range: null
+    claimed_percentile_or_frequency: null
+    definition: top
+    source_ids:
+    - wp-looksmaxxing
+  provenance: Attributed by Wikipedia to streamer Clavicular (Braden Peters); TikTok-era popularisation of PSL 1–8 also noted by incels.wiki.
+  variants: []
+  evidential_basis_assessment: Convention; coarse.
+- id: lmo_2018_1_9_proposal
+  name: 2018 looksmax.org proposed 1–9 scale
+  scale_range: 1–9 ("1-8 with a bit of room on top")
+  sex: male
+  tiers:
+  - label: '1'
+    score_range: 1
+    claimed_percentile_or_frequency: null
+    definition: severe disfigurement
+    source_ids:
+    - lmo-229
+  - label: '2'
+    score_range: 2
+    claimed_percentile_or_frequency: null
+    definition: '"pretty deformed"'
+    source_ids:
+    - lmo-229
+  - label: '3'
+    score_range: 3
+    claimed_percentile_or_frequency: null
+    definition: '"ugly"'
+    source_ids:
+    - lmo-229
+  - label: '4'
+    score_range: 4
+    claimed_percentile_or_frequency: null
+    definition: '"invisibly average"'
+    source_ids:
+    - lmo-229
+  - label: '5'
+    score_range: 5
+    claimed_percentile_or_frequency: null
+    definition: '"visibly average"'
+    source_ids:
+    - lmo-229
+  - label: '6'
+    score_range: 6
+    claimed_percentile_or_frequency: null
+    definition: '"good looking ... decent bones"'
+    source_ids:
+    - lmo-229
+  - label: '7'
+    score_range: 7
+    claimed_percentile_or_frequency: null
+    definition: '"standout good looking ... very often the best looking in a group"'
+    source_ids:
+    - lmo-229
+  - label: '7.5'
+    score_range: 7.5
+    claimed_percentile_or_frequency: null
+    definition: model/actor
+    source_ids:
+    - lmo-229
+  - label: '8'
+    score_range: 8
+    claimed_percentile_or_frequency: null
+    definition: top model
+    source_ids:
+    - lmo-229
+  - label: '8.5'
+    score_range: 8.5
+    claimed_percentile_or_frequency: null
+    definition: '"once in a century"'
+    source_ids:
+    - lmo-229
+  - label: '9'
+    score_range: 9
+    claimed_percentile_or_frequency: null
+    definition: perfection - unreachable
+    source_ids:
+    - lmo-229
+  provenance: looksmax.org thread 2018-08-23.
+  variants: []
+  evidential_basis_assessment: Individual proposal; descriptive anchors only.
+- id: faceiq_0_10
+  name: FaceIQ Labs score (commercial, community-adjacent)
+  scale_range: 0–10, 5 = population average
+  sex: both (gender-specific ideals)
+  tiers:
+  - label: '5'
+    score_range: 5
+    claimed_percentile_or_frequency: population average
+    definition: ''
+    source_ids:
+    - com-faceiq
+  - label: '7'
+    score_range: 7
+    claimed_percentile_or_frequency: ≈94th percentile ("1 in 18")
+    definition: ''
+    source_ids:
+    - com-faceiq
+  - label: '8'
+    score_range: 8
+    claimed_percentile_or_frequency: ≈99.6th percentile ("1 in 250")
+    definition: ''
+    source_ids:
+    - com-faceiq
+  provenance: faceiqlabs.com (promoted by YouTube channel CreatingAttractive). Overall score = power mean across 4 pillars penalising weakest.
+  variants:
+  - Applies ethnicity adjustments — NOT to be adopted.
+  evidential_basis_assessment: 'Convention; implied SD ≈1.1–1.3 (wider than TRM): 7 at 94th pct vs TRM 7 at 97.5th. No validation published on the page.'
+- id: okcupid_2009_ratings
+  name: 'Empirical reference: OkCupid 2009 photo ratings (not a tier system)'
+  scale_range: 0–5 stars
+  sex: both (rater-sex specific)
+  tiers:
+  - label: men rating women
+    score_range: null
+    claimed_percentile_or_frequency: '"symmetric ... the majority of women have been rated about medium"'
+    definition: ''
+    source_ids:
+    - okc-2009
+  - label: women rating men
+    score_range: null
+    claimed_percentile_or_frequency: '"women rate an incredible 80% of guys as worse-looking than medium"'
+    definition: ''
+    source_ids:
+    - okc-2009
+  provenance: OkTrends blog (Christian Rudder, 2009-11-17), read via gwern.net mirror. The most frequently cited "evidence" for PSL male harshness (incels.wiki, Reddit comments).
+  variants: []
+  evidential_basis_assessment: 'Real but narrow data (taxonomy 2 for the narrow claim that raw rating distributions differed by rater sex on one dating site in 2009; unnormalized,
+    self-selected users, photos chosen by users). Says nothing about population percentiles of facial structure; does not validate any PSL tier boundaries. Implication for
+    the app: compute percentiles within a defined rater/target population instead of raw scores.'
+- id: rateme_unanchored
+  name: r/Rateme / r/amiugly unanchored 1–10
+  scale_range: 1–10, no stated distribution
+  sex: both
+  tiers: []
+  provenance: Subreddit rules contain no scale definition (rd-rateme-sidebar, rd-amiugly-sidebar). Community memes and forum posts describe these ratings as inflated ("6-10
+    like a games journalist", lmo-171; meme rd-trd-1ix1mva).
+  variants: []
+  evidential_basis_assessment: Lay subjective ratings (taxonomy 3); inflation is a community claim consistent with self-presentation norms but not measured in our sources.
+recommended_app_framework:
+  chosen_basis: Percentile-anchored 1–10 score using the r/truerateme / post-2022 looksmax.org convention (5.0 = median, 1 point = 1 SD of a latent normal), with community
+    tier labels attached to fixed z-bands harmonised from the documented frameworks.
+  justification:
+  - TRM is the most explicit, publicly documented, moderated and sex-symmetric convention, and the post-2022 looksmax.org 0–10 scale (mean 5, SD 1), FaceIQ ("5 = population
+    average") and current "modern blackpill" usage (incels.wiki) converge on 5 = average. The classic PSL (mean 4, SD 1) is the same model shifted by one point, so PSL = score10
+    − 1 is the faithful conversion (the ×1.25 multiplicative rule is rejected because it is not variance-preserving and has no data behind it).
+  - 'Percentile anchoring makes the number interpretable without pretending a biological normal distribution exists: score10 = 5 + Φ⁻¹(p), where p is the estimated percentile
+    of the face among a defined reference population (same sex, adult, age band). The normal curve is a display transform (like IQ norming), not an empirical claim.'
+  - Sex-specific percentiles neutralise the documented rater-sex asymmetry in raw ratings (okc-2009) instead of baking "male harshness" into the scale.
+  - Tier boundaries are set at midpoints between the 2022 looksmax.org band centres (lmo-566717), which also reproduces incels.wiki's PSL placements (PSL 5 ≈ HTN/Chadlite border
+    region, 6 ≈ Chad) and sits between the two commercial charts.
+  score_mapping:
+    formula: score10 = clip(5 + Φ⁻¹(p), 1.0, 9.2); classic_psl = score10 − 1 (display only on request); p estimated from the model output calibrated against a rated reference
+      set (validation team).
+    notes: Do not output 0 or 10 (all communities treat them as unattainable); the 9.2 cap means the theoretical-maximum band is never assigned. Report percentile alongside
+      the score; it is the least ambiguous quantity.
+  tiers:
+  - neutral_label: Bottom band
+    community_label: 'community: "sub-3"/"subhuman"/"truecel" — NEVER displayed'
+    score10_range:
+    - null
+    - 3.875
+    classic_psl_equivalent:
+    - null
+    - 2.875
+    percentile_range_within_sex:
+    - 0.0
+    - 13.029
+  - neutral_label: Below average
+    community_label: LTN / LTB
+    score10_range:
+    - 3.875
+    - 4.625
+    classic_psl_equivalent:
+    - 2.875
+    - 3.625
+    percentile_range_within_sex:
+    - 13.029
+    - 35.383
+  - neutral_label: Average
+    community_label: MTN / MTB
+    score10_range:
+    - 4.625
+    - 5.375
+    classic_psl_equivalent:
+    - 3.625
+    - 4.375
+    percentile_range_within_sex:
+    - 35.383
+    - 64.617
+  - neutral_label: Above average
+    community_label: HTN / HTB
+    score10_range:
+    - 5.375
+    - 6.25
+    classic_psl_equivalent:
+    - 4.375
+    - 5.25
+    percentile_range_within_sex:
+    - 64.617
+    - 89.435
+  - neutral_label: Very attractive
+    community_label: Chadlite / Stacylite
+    score10_range:
+    - 6.25
+    - 7.25
+    classic_psl_equivalent:
+    - 5.25
+    - 6.25
+    percentile_range_within_sex:
+    - 89.435
+    - 98.778
+  - neutral_label: Exceptionally attractive
+    community_label: Chad / Stacy
+    score10_range:
+    - 7.25
+    - 8.25
+    classic_psl_equivalent:
+    - 6.25
+    - 7.25
+    percentile_range_within_sex:
+    - 98.778
+    - 99.942
+  - neutral_label: Near top of scale
+    community_label: Gigachad / Gigastacy (display neutral only)
+    score10_range:
+    - 8.25
+    - 9.25
+    classic_psl_equivalent:
+    - 7.25
+    - 8.25
+    percentile_range_within_sex:
+    - 99.942
+    - 99.999
+  - neutral_label: Theoretical maximum (not assigned)
+    community_label: PSL god / True Adam / True Eve
+    score10_range:
+    - 9.25
+    - null
+    classic_psl_equivalent:
+    - 8.25
+    - null
+    percentile_range_within_sex:
+    - 99.999
+    - 100.0
+  uncertainty_to_tier_rules:
+  - Compute a predictive distribution for score10 (model + photo-quality + rater-disagreement components) and report an 80% interval.
+  - P(tier) = probability mass of the predictive distribution inside each band. Display the modal tier only if P(modal) ≥ 0.6; if the two most probable adjacent tiers together
+    have ≥ 0.8, display a boundary label such as "Average–Above average (MTN/HTN boundary)"; if the 80% interval spans ≥ 3 bands, display "tier indeterminate — retake photos"
+    (photo reliability gate).
+  - Never display the bottom band label; show "below average" with an indeterminacy note and route to supportive, non-fatalistic copy.
+  - Tier must be derived from the same calibrated score shown to the user (no separate tier model), so number and label never disagree.
+  - Interval width should widen for single selfies, close camera distance, non-frontal pose, filters or heavy makeup, consistent with community and optics evidence that these
+    shift ratings (lmo-408036, lmo-53946, a-ward-2018).
+  sex_handling: Same numeric bands for men and women (as TRM); percentiles computed within sex. Neutral labels identical across sexes; community labels LTN/MTN/HTN/Chadlite/Chad
+    for men and LTB/MTB/HTB/Stacylite/Stacy for women shown only in a labelled "community vocabulary" field. No ethnicity adjustments of any kind.
+  convention_statement: 'EXPLICIT: The 1–10 scale, its normal-curve percentile anchors, the tier names and every tier boundary are community CONVENTIONS chosen for interpretability,
+    not scientific facts. No documented community framework is based on population-representative data; tier boundaries differ by up to ~1 point between sources; the "objectivity"
+    claimed by these communities refers to rule-following among raters, not to measurement validity. The only quantity the app can defend empirically is a calibrated estimate
+    of how a defined rater population would rate the submitted photos, with its uncertainty.'
+  source_ids:
+  - rd-trm-sidebar
+  - rd-trm-faq
+  - rd-trm-men-guide
+  - rd-trm-women-guide
+  - lmo-566717
+  - lmo-4820
+  - lmo-6692
+  - lmo-6608
+  - iw-psl-rating
+  - com-faceiq
+  - okc-2009
+  - seo-faceanalysis-io
+  - seo-thefaceanalysis
+  - a-solea-2025

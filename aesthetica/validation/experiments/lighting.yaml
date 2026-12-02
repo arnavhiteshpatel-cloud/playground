@@ -1,0 +1,38 @@
+# Lighting (frontal pose, common.base_view geometry). Camera white balance is fixed at 6504 K, so colour
+# temperatures other than 6504 K produce a cast (as with a fixed daylight WB).
+experiments:
+  - name: light_azimuth
+    kind: render
+    param: light
+    values:
+      dev: [{az: -90, el: 20}, {az: -60, el: 20}, {az: -30, el: 20}, {az: 0, el: 20}, {az: 30, el: 20}, {az: 60, el: 20}, {az: 90, el: 20}]
+      heldout: [{az: -75, el: 10}, {az: -45, el: 30}, {az: 15, el: 15}, {az: 45, el: 30}, {az: 75, el: 10}]
+  - name: light_elevation
+    kind: render
+    param: light
+    values:
+      dev: [{az: 20, el: -30}, {az: 20, el: 0}, {az: 20, el: 30}, {az: 20, el: 60}, {az: 20, el: 80}]
+      heldout: [{az: -10, el: -20}, {az: -10, el: 45}, {az: -10, el: 70}]
+  - name: light_hardness
+    kind: render
+    param: preset
+    presets:
+      soft: {key_I: 1.0, amb_I: 1.0, hemi_I: 0.6, fill_I: 0.5, shadow_radius: 8}
+      medium: {key_I: 2.0, amb_I: 0.6, shadow_radius: 2}
+      hard: {key_I: 3.0, amb_I: 0.15, shadow_radius: 1}
+      hard_side: {key_I: 3.2, amb_I: 0.1, shadow_radius: 1, light: {az: 75, el: 15}}
+      hard_top: {key_I: 3.2, amb_I: 0.1, shadow_radius: 1, light: {az: 0, el: 75}}
+      low_key: {key_I: 0.8, amb_I: 0.08, shadow_radius: 1, light: {az: -60, el: 20}}
+    values: {dev: [soft, medium, hard, hard_side, hard_top], heldout: [soft, hard, hard_side, low_key]}
+  - name: light_colour_temperature
+    kind: render
+    param: preset
+    presets:
+      k2700: {key_K: 2700, amb_K: 2700}
+      k3500: {key_K: 3500, amb_K: 3500}
+      k4500: {key_K: 4500, amb_K: 4500}
+      k6504: {key_K: 6504, amb_K: 6504}
+      k8000: {key_K: 8000, amb_K: 8000}
+      mixed_warm_key_cool_amb: {key_K: 3000, amb_K: 7500}
+      mixed_cool_key_warm_amb: {key_K: 7000, amb_K: 3200}
+    values: {dev: [k2700, k3500, k4500, k6504, k8000, mixed_warm_key_cool_amb], heldout: [k3500, k6504, k8000, mixed_cool_key_warm_amb]}

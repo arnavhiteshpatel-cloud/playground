@@ -1,0 +1,823 @@
+# Aesthetica — observation vocabulary for the recommendation engine
+# Owner: T10 (Recommendations & Knowledge Base). Created 2026-12-02.
+#
+# PURPOSE
+#   Every trigger condition in registry/recommendations.yaml is written over the keys defined here.
+#   The engine team maps raw measurements (MediaPipe Face Landmarker 478-point mesh + blendshapes +
+#   facial transformation matrix, MediaPipe multiclass selfie segmentation [hair / face-skin / body-skin /
+#   clothes / background], pose landmarks, EXIF, colour statistics in CIELAB) onto these discrete levels.
+#
+# CONVENTIONS
+#   * Level names are ordinal where possible (low < medium < high).
+#   * "Photo-dependent" keys describe the PHOTO, not the person. They must be recomputed per image and,
+#     when several photos exist, aggregated (median level) — single images are unreliable
+#     (within-person photo variability can exceed between-person differences: jenkins_2011, todorov_porter_2014).
+#   * Anatomical-proportion keys (face.*, forehead.*, jaw.*) are only trusted on images that pass the
+#     capture-quality gate (frontal |yaw|<=5 deg, |pitch|<=5 deg, |roll|<=3 deg, camera distance >= ~1 m,
+#     no wide-angle close-up). Otherwise report `unknown`. See research/photography (T6) for the optics.
+#   * CUTPOINTS: unless stated otherwise, low/medium/high = below 25th pct / 25th-75th pct / above 75th pct of
+#     the project's calibration set (to be built by the validation team). Any numeric threshold written here is
+#     an INITIAL HEURISTIC, not a population norm, and is marked "(heuristic)". Do not present cutpoints to users
+#     as norms or ideals.
+#   * Optional field `role` marks keys used for gating, display or confidence rather than as rule triggers.
+#   * Every key may also take the value `unknown` (not measurable on available input). Rules never fire on unknown.
+#   * Language: values describe appearance neutrally. None of these levels denotes a defect; ordinary human
+#     variation is the default expectation.
+#   * Sex presentation is ALWAYS user-selected and never inferred from the image.
+#   * measurability: reliable = robust automatic measurement on a quality-gated photo;
+#     approximate = automatic but confounded (lighting, pose, resolution, makeup) — use with lower confidence;
+#     requires_user_input = must be asked, or the automatic estimate must be confirmed by the user.
+#
+# ALIGNMENT: where Team 3's registry/landmark_map.yaml defines a construction (e.g. zygion/gonion proxies, trichion via
+# hair segmentation, pogonion/menton), the engine should use THAT construction in preference to the raw indices below.
+# MediaPipe face-mesh indices below are the commonly used ones for the canonical 468/478 mesh; the engine team
+# must confirm them against the model version in use (face-oval ring: 10,338,297,332,284,251,389,356,454,323,361,
+# 288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109).
+
+schema_version: 1
+generated: "2026-12-02"
+trigger_syntax:
+  description: >
+    A trigger is a string "key: value" or "key: v1|v2" (OR within one key). All entries in a rule's `triggers`
+    list must hold (AND). Optional `triggers_any` list: at least one entry must hold. Value `any` for
+    sex_presentation means no constraint. Numeric comparisons are never used in rules; only levels.
+
+keys:
+  # ---------------------------------------------------------------- user-selected / questionnaire context
+  - key: sex_presentation
+    description: Presentation the user selects for styling suggestions (affects only which rules are shown by default; user can choose to see all).
+    values: [male, female, nonbinary, unspecified]
+    measurement: User selection in onboarding. NEVER inferred from the photo.
+    measurability: requires_user_input
+    notes: Rules scoped to male/female are shown to nonbinary/unspecified users only if they opt in to "show all styling options".
+
+  - key: user.age_band
+    description: Self-reported age band (adults only; app requires 18+).
+    values: ["18_24", "25_34", "35_44", "45_54", "55_plus"]
+    measurement: Questionnaire. Never estimated from the face.
+    measurability: requires_user_input
+    notes: Used for makeup-age findings (russell_2019_makeup_age) and skin-ageing education only.
+
+  - key: pref.goal
+    role: "engine_gating - filters which rule categories are shown (photo_presentation vs everyday_appearance); not used inside individual triggers"
+    description: What the user wants help with.
+    values: [photo_presentation, everyday, both]
+    measurement: Questionnaire.
+    measurability: requires_user_input
+
+  - key: pref.budget
+    description: Budget tolerance for recommended changes (alias for the example key `budget`).
+    values: [low, medium, high]
+    measurement: Questionnaire. low ~ prefers free/low-cost changes.
+    measurability: requires_user_input
+
+  - key: pref.maintenance
+    description: Willingness to spend daily/weekly time on upkeep (alias for the example key `maintenance`).
+    values: [low, medium, high]
+    measurement: Questionnaire (e.g., minutes per day willing to spend on hair/skin/grooming).
+    measurability: requires_user_input
+
+  - key: pref.makeup_interest
+    description: Whether the user wants makeup-based suggestions at all.
+    values: [none, curious, regular]
+    measurement: Questionnaire. Default none — makeup rules never fire unless the user opts in.
+    measurability: requires_user_input
+
+  - key: pref.facial_hair_openness
+    description: Whether the user is open to growing / changing facial hair.
+    values: ["yes", "no", undecided]
+    measurement: Questionnaire.
+    measurability: requires_user_input
+    notes: Must respect religious/cultural reasons (see user.cultural_grooming_constraints).
+
+  - key: user.facial_hair_growth
+    description: Self-reported ability to grow facial hair.
+    values: [full, patchy, minimal, unknown]
+    measurement: Questionnaire, optionally pre-filled from facial_hair.* observations and confirmed by the user.
+    measurability: requires_user_input
+
+  - key: pref.hair_length_openness
+    description: Which hair lengths the user is willing to consider.
+    values: [short_only, short_or_medium, any, keep_current_length]
+    measurement: Questionnaire.
+    measurability: requires_user_input
+
+  - key: pref.jawline_emphasis
+    description: Styling intent around the jaw/chin area.
+    values: [accentuate, soften, no_preference]
+    measurement: Questionnaire. Never set automatically.
+    measurability: requires_user_input
+
+  - key: pref.interest_in_procedures
+    description: Whether the user asked to read educational material about medical/dental/cosmetic procedures.
+    values: [none, educational]
+    measurement: Explicit opt-in toggle. Default none. The app never recommends procedures; this only unlocks educational articles.
+    measurability: requires_user_input
+
+  - key: user.procedure_topic_requested
+    description: Which educational topic the user opened (only meaningful when pref.interest_in_procedures = educational).
+    values: [none, hair_restoration, orthodontics, teeth_whitening, neuromodulators, fillers, rhinoplasty, eyelid_surgery, chin_jaw, facelift, skin_resurfacing, microblading]
+    measurement: User navigation / explicit request.
+    measurability: requires_user_input
+
+  - key: user.reported_practices
+    description: Practices the user reports doing or considering (from a non-judgemental checklist).
+    values: [none, bone_smashing, mewing_for_bone_change, jaw_trainer_devices, dnp, extreme_diet, sarms_or_steroids, unregulated_peptides, melanotan, diy_injections_or_fillers, skin_bleaching_products, tanning_beds, unsupervised_prescription_drugs]
+    measurement: Questionnaire checklist (multi-select). Triggers match if any selected value matches.
+    measurability: requires_user_input
+    notes: Used ONLY for harm-reduction education. Never shame; never escalate to authorities.
+
+  - key: user.appearance_distress
+    description: Self-reported distress/preoccupation about appearance (short screening-style questions, NOT a diagnosis).
+    values: [low, moderate, high]
+    measurement: Optional questionnaire (e.g., time spent thinking about appearance, avoidance, distress). Thresholds to be set with a clinical advisor.
+    measurability: requires_user_input
+    notes: When high, the app should foreground well-being resources and de-emphasise improvement lists.
+
+  - key: user.wears_glasses
+    description: Whether the user wears or is choosing eyeglasses.
+    values: ["yes", "no", considering]
+    measurement: Questionnaire; pre-fill from glasses.present.
+    measurability: requires_user_input
+
+  - key: user.rx_strength
+    description: Approximate strength of the user's spectacle prescription.
+    values: [none, mild, strong_minus, strong_plus, unknown]
+    measurement: Questionnaire (strong ~ beyond about +/-4 D; heuristic). Can be hinted by lens minification of the face contour behind lenses (approximate).
+    measurability: requires_user_input
+
+  - key: user.sunscreen_use
+    description: How often the user applies sunscreen to the face.
+    values: [daily, sometimes, never]
+    measurement: Questionnaire.
+    measurability: requires_user_input
+
+  - key: user.sun_exposure
+    description: Typical outdoor UV exposure.
+    values: [low, moderate, high]
+    measurement: Questionnaire (outdoor work/sport, climate).
+    measurability: requires_user_input
+
+  - key: user.sleep_hours
+    description: Typical nightly sleep.
+    values: [lt_6, "6_to_7", ge_7]
+    measurement: Questionnaire.
+    measurability: requires_user_input
+
+  - key: user.smoking
+    description: Current tobacco smoking.
+    values: ["yes", "no"]
+    measurement: Questionnaire.
+    measurability: requires_user_input
+
+  - key: user.fruit_veg_intake
+    description: Self-reported fruit and vegetable portions per day.
+    values: [low, adequate]
+    measurement: Questionnaire (low ~ fewer than about 3 portions/day; heuristic).
+    measurability: requires_user_input
+
+  - key: user.skin_concern_reported
+    description: Skin concerns the user reports (the app does not diagnose skin conditions).
+    values: [none, acne_or_breakouts, dryness, oiliness, redness_or_sensitivity, dark_spots, fine_lines, razor_irritation]
+    measurement: Questionnaire (multi-select).
+    measurability: requires_user_input
+
+  - key: user.hair_loss_concern
+    description: User reports concern about hair thinning or loss.
+    values: ["yes", "no"]
+    measurement: Questionnaire.
+    measurability: requires_user_input
+
+  - key: user.tight_hairstyles
+    description: Frequently wears tightly pulled styles (tight braids, buns, ponytails, extensions).
+    values: ["yes", "no"]
+    measurement: Questionnaire.
+    measurability: requires_user_input
+
+  - key: user.weeks_since_haircut
+    description: Time since last haircut.
+    values: [lt_4, "4_to_8", gt_8]
+    measurement: Questionnaire.
+    measurability: requires_user_input
+
+  - key: user.dental_concern_reported
+    description: Dental appearance concerns the user raises.
+    values: [none, shade, alignment, both]
+    measurement: Questionnaire. The app does not assess oral health.
+    measurability: requires_user_input
+
+  - key: user.weight_goal_opt_in
+    description: User explicitly asks for general weight-management information.
+    values: ["no", "yes"]
+    measurement: Explicit opt-in. Default no. Facial adiposity is NEVER estimated to trigger this.
+    measurability: requires_user_input
+
+  - key: user.cultural_grooming_constraints
+    description: User indicates religious/cultural practices that govern hair, facial hair, head covering, brows or makeup.
+    values: [none, present]
+    measurement: Questionnaire with free text.
+    measurability: requires_user_input
+    notes: Rules list this under when_not_to_apply where relevant; the engine must suppress conflicting suggestions.
+
+  - key: user.photo_purpose
+    description: What the photo will be used for.
+    values: [analysis_capture, profile_dating, professional_headshot, social, id_document]
+    measurement: Questionnaire / capture mode.
+    measurability: requires_user_input
+    notes: id_document photos follow official rules (neutral expression, etc.) which override all flattering-photo advice.
+
+  - key: pref.wants_tan_look
+    description: User wants a tanned appearance.
+    values: ["yes", "no"]
+    measurement: Questionnaire.
+    measurability: requires_user_input
+
+  - key: pref.colour_analysis_interest
+    description: User asks about "personal colour analysis"/seasonal palettes.
+    values: ["yes", "no"]
+    measurement: Questionnaire.
+    measurability: requires_user_input
+
+  - key: pref.hair_colour_change_interest
+    description: User considering dyeing hair, brows or covering grey.
+    values: ["yes", "no"]
+    measurement: Questionnaire.
+    measurability: requires_user_input
+
+  # ---------------------------------------------------------------- photo quality / capture
+  - key: photo.lighting.overhead_shadows
+    description: Light from above leaves eye sockets and under-nose/under-chin noticeably darker than forehead and cheeks.
+    values: [present, absent]
+    measurement: Mean CIELAB L* in periorbital ROI (polygon from upper-lid/brow landmarks, e.g. 33,133,159,145 region and brow 70-107) vs forehead ROI (below 10, between 67/297) and upper cheek ROI. present if L*_orbit is lower than L*_forehead by more than ~15 L* units (heuristic) AND forehead is not occluded by hair.
+    measurability: approximate
+    notes: Deep-set eyes or dark periorbital pigment also lower orbit luminance — combine with photo.lighting.vertical_gradient and compare across photos.
+
+  - key: photo.lighting.vertical_gradient
+    description: Strong top-to-bottom luminance fall-off across the face (top-lit).
+    values: [low, high]
+    measurement: Regress L* of face-skin pixels on normalised vertical position (forehead->chin); high if slope magnitude above calibration 75th pct.
+    measurability: approximate
+
+  - key: photo.lighting.hard_shadows
+    description: Hard-edged cast shadows (small/direct light source such as midday sun or bare bulb).
+    values: [present, absent]
+    measurement: Edge sharpness of shadow boundaries on face-skin mask (high gradient magnitude along luminance steps not aligned with landmark contours), plus specular clipping.
+    measurability: approximate
+
+  - key: photo.lighting.side_imbalance
+    description: Left/right brightness difference across the face.
+    values: [low, moderate, high]
+    measurement: Ratio of mean L* of left vs right cheek ROIs (around landmarks 50 and 280). moderate ~ ratio 1.2-1.6, high > 1.6 (heuristic).
+    measurability: reliable
+    notes: Desirable in some artistic portraits; undesirable for analysis captures.
+
+  - key: photo.exposure
+    description: Overall exposure of the face region.
+    values: [under, ok, over]
+    measurement: Median L* of face-skin mask and fraction of clipped pixels (L* > 97 or < 5). Thresholds calibrated per skin-tone band (do not use one luminance target for all skin tones).
+    measurability: reliable
+
+  - key: photo.highlight_clipping
+    description: Shiny clipped highlights on forehead/nose/cheeks.
+    values: [low, high]
+    measurement: Fraction of face-skin pixels with any RGB channel saturated (>=250/255) in T-zone ROIs.
+    measurability: reliable
+    notes: Driven by both skin oil (skin.shine) and light quality; cannot separate the two in one photo.
+
+  - key: photo.white_balance_cast
+    description: Colour cast on skin/background from light source or camera processing.
+    values: [neutral, warm, cool, green_magenta]
+    measurement: Compare background neutral areas (if any) or sclera ROI chroma (a*, b*) to neutral; fallback grey-world on background. Reliable only with a reference (grey card / white sclera).
+    measurability: approximate
+
+  - key: photo.mixed_lighting
+    description: Light sources of different colour temperatures on the face (e.g., window + tungsten).
+    values: [present, absent]
+    measurement: Spatial variation of skin chroma (b*) between left/right or top/bottom ROIs beyond calibration threshold.
+    measurability: approximate
+
+  - key: photo.flash_direct
+    description: On-camera direct flash used.
+    values: ["yes", "no"]
+    measurement: EXIF Flash tag; corroborated by catch-light position and hard background shadow.
+    measurability: reliable
+
+  - key: photo.camera_distance
+    description: Estimated camera-to-face distance.
+    values: [near, medium, far]
+    measurement: Estimate from iris diameter in pixels (approx. 11.7 mm horizontal visible iris; see T6 sources) plus focal length in pixels (EXIF / device database) -> distance. near < ~0.6 m (typical arm's-length selfie), medium 0.6-1.2 m, far > 1.2 m (heuristic). Cross-check with perspective cues.
+    measurability: approximate
+    notes: Near distance enlarges nose/central face relative to face width (ward_2018, bryan_2012).
+
+  - key: photo.lens_focal_equiv
+    description: 35 mm-equivalent focal length.
+    values: [wide, normal, tele]
+    measurement: EXIF FocalLengthIn35mmFilm. wide < 35 mm, normal 35-70 mm, tele > 70 mm.
+    measurability: reliable
+    notes: Focal length itself does not distort shape; distance does. Wide lenses usually imply close distance for face-filling portraits.
+
+  - key: photo.camera_height
+    description: Camera height relative to the eyes.
+    values: [below_eyes, eye_level, above_eyes]
+    measurement: From facial transformation matrix pitch + vertical position of face in frame + visible underside of chin/nostrils; below_eyes if apparent pitch chin-up > ~8 deg with face low in frame (heuristic).
+    measurability: approximate
+
+  - key: photo.head_pose.yaw
+    description: Left/right head turn relative to camera.
+    values: [frontal, slight, strong]
+    measurement: "Facial transformation matrix yaw: frontal |yaw|<=5 deg, slight 5-20 deg, strong > 20 deg."
+    measurability: reliable
+
+  - key: photo.head_pose.pitch
+    description: Head nod relative to camera.
+    values: [chin_up, neutral, chin_down]
+    measurement: "Transformation-matrix pitch: neutral within +/-5 deg; chin_up/down beyond."
+    measurability: reliable
+    notes: Pitch changes apparent brow height, nose length and jaw visibility (burke_sulikowski_2010, witkower_tracy_2019).
+
+  - key: photo.head_pose.roll
+    description: In-plane head tilt.
+    values: [level, tilted]
+    measurement: Angle of inter-pupil line; tilted if > 3 deg.
+    measurability: reliable
+
+  - key: photo.sharpness
+    description: Focus/motion sharpness of the face.
+    values: [sharp, soft, blurred]
+    measurement: Variance of Laplacian within face mask normalised by inter-ocular distance in pixels; cutpoints from calibration set.
+    measurability: reliable
+
+  - key: photo.face_resolution
+    description: Pixels available on the face.
+    values: [low, adequate, high]
+    measurement: "Inter-ocular (pupil-centre) distance in pixels: low < 70 px, adequate 70-150 px, high > 150 px (heuristic; cf. ISO/IEC 39794-5 and OFIQ references collected by T6)."
+    measurability: reliable
+
+  - key: photo.noise_or_compression
+    description: Visible sensor noise or JPEG blocking.
+    values: [low, high]
+    measurement: High-frequency residual energy in flat skin ROIs; 8x8 block-boundary discontinuity metric.
+    measurability: approximate
+
+  - key: photo.background_clutter
+    description: Busy, distracting background.
+    values: [low, high]
+    measurement: Edge density and colour entropy in background segmentation mask.
+    measurability: reliable
+
+  - key: photo.hair_background_separation
+    description: Contrast between hair and the background immediately around the head.
+    values: [low, adequate]
+    measurement: Delta E (CIEDE2000) between hair-mask border pixels and adjacent background pixels; low if below calibration threshold (e.g., dark hair on dark background).
+    measurability: reliable
+
+  - key: photo.filter_suspected
+    description: Beauty filter / heavy retouching suspected.
+    values: [suspected, not_detected]
+    measurement: Abnormally low skin high-frequency texture for the resolution, EXIF/Software tags, known app metadata, geometry inconsistency between frames.
+    measurability: approximate
+    notes: For analysis captures filters must be off; flag gently, never accuse.
+
+  - key: photo.framing
+    description: Composition of a portrait.
+    values: [too_tight, balanced, too_loose]
+    measurement: Face-box height as fraction of frame height and headroom above hair top. too_tight if top of head is cropped and chin near edge; too_loose if face height < ~20% of frame (heuristic).
+    measurability: reliable
+
+  - key: photo.eyes_closed
+    description: Eyes closed or mid-blink.
+    values: ["yes", "no"]
+    measurement: Blendshapes eyeBlinkLeft/Right > 0.5 or eye aspect ratio below threshold.
+    measurability: reliable
+
+  - key: photo.sunglasses_present
+    description: Opaque or dark tinted lenses covering the eyes.
+    values: ["yes", "no"]
+    measurement: Low iris/sclera visibility with lens-shaped dark region over eyes; iris landmarks low confidence.
+    measurability: approximate
+
+  # ---------------------------------------------------------------- expression / gaze (photo-dependent)
+  - key: expression.smile
+    description: Smile presence and intensity.
+    values: [none, slight, broad]
+    measurement: "Mean of blendshapes mouthSmileLeft/Right: none < 0.15, slight 0.15-0.5, broad > 0.5 (heuristic)."
+    measurability: reliable
+
+  - key: expression.duchenne_markers
+    description: Eye involvement in a smile (cheek raise / crow's-feet region; AU6 proxy).
+    values: [present, absent]
+    measurement: Blendshapes cheekSquintLeft/Right (and eyeSquint) above threshold while smiling.
+    measurability: approximate
+    notes: Only meaningful when expression.smile is slight or broad. Duchenne markers can be posed (krumhuber_manstead_2009).
+
+  - key: expression.brow_tension
+    description: Brows drawn down/together (AU4 proxy) — often unintended concentration or squinting into light.
+    values: [present, absent]
+    measurement: Blendshapes browDownLeft/Right above threshold relative to user's own neutral baseline if available.
+    measurability: approximate
+
+  - key: expression.eye_openness
+    description: Eye aperture relative to the user's own baseline.
+    values: [narrowed, neutral, wide]
+    measurement: Eye aspect ratio from lid landmarks (159/145, 386/374) normalised by eye width; compare with the user's other photos. Blendshapes eyeWide/eyeSquint as support.
+    measurability: approximate
+    notes: Person-relative only; eye shape varies greatly between people and populations — never compare to a population ideal.
+
+  - key: expression.lip_press
+    description: Lips pressed/tense.
+    values: [present, absent]
+    measurement: Blendshapes mouthPressLeft/Right / mouthRollLower above threshold.
+    measurability: approximate
+
+  - key: expression.gaze
+    description: Whether the eyes look into the lens.
+    values: [camera, averted]
+    measurement: Iris-centre position relative to eye corners (iris landmarks 468-477) combined with head pose; averted if > ~5 deg off-axis (heuristic).
+    measurability: approximate
+
+  # ---------------------------------------------------------------- posture (photo-dependent)
+  - key: posture.shoulder_orientation
+    description: Shoulders square to the camera vs angled.
+    values: [square_on, angled]
+    measurement: "Pose landmarks 11/12 (shoulders): ratio of shoulder width in image to expected width given head size; square_on if ratio high."
+    measurability: approximate
+
+  - key: posture.shoulder_tilt
+    description: One shoulder visibly higher.
+    values: [level, tilted]
+    measurement: Angle of shoulder line (pose 11-12) after correcting for camera roll; tilted if > 5 deg (heuristic).
+    measurability: approximate
+
+  - key: posture.head_forward
+    description: Head carried forward of the shoulders / chin retracted into neck in the photo.
+    values: [present, absent]
+    measurement: "Requires side or three-quarter view: horizontal offset of ear (pose 7/8) relative to shoulder (11/12) normalised by head size. Frontal-only photos -> unknown."
+    measurability: approximate
+
+  - key: posture.jaw_neck_separation
+    description: Visible separation between the jawline and neck in this photo (affected by pose, light, adiposity, beard).
+    values: [low, adequate]
+    measurement: Luminance/gradient contrast along the lower face-oval landmarks (58-172-136-150-149-176-148-152 and mirror) between face and neck; low if edge contrast below calibration 25th pct.
+    measurability: approximate
+    notes: Describes the photo, not anatomy. Strongly pose- and light-dependent.
+
+  # ---------------------------------------------------------------- face geometry (quality-gated photos only)
+  - key: face.length_to_width
+    description: Face height (hairline or upper-forehead proxy to chin) relative to face width at the cheekbones.
+    values: [low, medium, high]
+    measurement: (hairline_y - menton(152)) / bizygomatic width (234-454). Hairline from hair-segmentation boundary at midline; if hair covers forehead or no hairline (shaved/bald), use landmark 10 and mark approximate.
+    measurability: approximate
+    notes: Ratio, so invariant to scale; sensitive to pitch and to hairline definition. "high" corresponds to the stylist category oblong/long, "low" to round/square.
+
+  - key: face.shape_category
+    role: "display_only - shown to users as a convention label; rules use the continuous ratio keys instead"
+    description: Stylist-convention face-shape label.
+    values: [oval, round, square, oblong, heart, diamond, triangle]
+    measurement: Rule-based or nearest-prototype classification from face.length_to_width, face.forehead_to_cheek_width, face.jaw_to_cheek_width and jaw.angle_prominence. Report top-2 with probabilities.
+    measurability: approximate
+    notes: A professional CONVENTION (uky_face_shape_hair), not a biological category; many faces are mixtures. Rules prefer the continuous keys over this label.
+
+  - key: face.forehead_to_cheek_width
+    description: Upper-face width relative to cheekbone width.
+    values: [low, medium, high]
+    measurement: Bitemporal width (approx. landmarks 54-284 or 21-251) / bizygomatic width (234-454).
+    measurability: approximate
+    notes: Temple landmarks can be hidden by hair; use only when hair mask does not overlap them.
+
+  - key: face.jaw_to_cheek_width
+    description: Lower-face (jaw-angle) width relative to cheekbone width.
+    values: [low, medium, high]
+    measurement: Bigonial proxy width (approx. landmarks 172-397 or 136-365) / bizygomatic width (234-454).
+    measurability: approximate
+    notes: Beard, adiposity and lighting shift the visible contour; low confidence with facial_hair.coverage >= short_beard.
+
+  - key: face.lower_third_proportion
+    description: Subnasale-to-chin height as a share of total face height.
+    values: [short, balanced, long]
+    measurement: (subnasale ~2 to menton 152) / (hairline to 152). Calibration tertiles.
+    measurability: approximate
+    notes: Smiling and open mouth change it; use neutral-expression photos.
+
+  - key: forehead.visible_height
+    description: Visible forehead height (hairline to brow line) relative to face height, as presented in the photo.
+    values: [low, medium, high]
+    measurement: Midline hairline (hair mask) to mid-brow line (mean of upper brow landmarks 105/334) divided by hairline-to-menton height. If a fringe covers the forehead the key reflects the styled presentation and is flagged `styled`.
+    measurability: approximate
+    notes: Combines anatomy and current styling — that is intended, because styling can change it.
+
+  - key: jaw.definition_visibility
+    description: How clearly the jawline edge reads in the photo.
+    values: [low, medium, high]
+    measurement: Same signal as posture.jaw_neck_separation computed on quality-gated frontal and three-quarter images, aggregated over photos; plus contour curvature at gonial landmarks.
+    measurability: approximate
+    notes: Reflects lighting, head pitch, facial hair, soft tissue and bone together; never interpret as a bone measurement.
+
+  - key: jaw.angle_prominence
+    description: Visual angularity of the lower face contour.
+    values: [soft, moderate, angular]
+    measurement: Curvature/turning angle of face-oval contour around 172/397 and 136/365 relative to chin points.
+    measurability: approximate
+
+  - key: chin.profile_projection
+    description: Chin position in profile relative to the lips (photographic description only).
+    values: [less_projected, neutral, more_projected]
+    measurement: Requires a true profile photo; soft-tissue pogonion relative to a vertical through the lower lip with Frankfort-horizontal approximation. Frontal photos -> unknown.
+    measurability: approximate
+    notes: Used only to tailor photo-angle and beard-shaping suggestions; never to suggest procedures.
+
+  # ---------------------------------------------------------------- hair
+  - key: hair.scalp_coverage
+    description: Overall presence of scalp hair as seen in the photo.
+    values: [full, partial, shaved_or_none]
+    measurement: Hair-mask area above landmark 10 relative to expected cranial region; shaved_or_none if hair mask negligible.
+    measurability: reliable
+
+  - key: hair.length
+    description: Visible hair length.
+    values: [buzz, short, medium, long]
+    measurement: "Lowest point of hair mask relative to ear lobe (approx. landmark 177/401 region) and shoulders (pose 11/12): buzz (hair thickness < ~1 cm silhouette), short (above ears), medium (ear to chin/jaw), long (below jaw)."
+    measurability: approximate
+
+  - key: hair.volume_top
+    description: Height of hair above the forehead/crown relative to face height.
+    values: [low, medium, high]
+    measurement: (top of hair mask - landmark 10 y) / face height, calibration tertiles.
+    measurability: reliable
+
+  - key: hair.volume_sides
+    description: Width of hair at temple/ear level relative to face width.
+    values: [low, medium, high]
+    measurement: Hair-mask horizontal extent at temple height minus bitemporal width, divided by bizygomatic width.
+    measurability: reliable
+
+  - key: hair.fringe_coverage
+    description: How much of the forehead is covered by a fringe/bangs.
+    values: [none, partial, full]
+    measurement: Fraction of forehead ROI (between hairline proxy and brows) overlapped by hair mask.
+    measurability: reliable
+
+  - key: hair.covers_eyes
+    description: Hair falls over one or both eyes/brows.
+    values: [present, absent]
+    measurement: Hair mask overlaps eye or brow landmark polygons.
+    measurability: reliable
+
+  - key: hair.texture
+    description: Natural hair texture.
+    values: [straight, wavy, curly, coily]
+    measurement: User-reported; optional automatic hint from hair-boundary curvature/frequency.
+    measurability: requires_user_input
+
+  - key: hair.flyaways
+    description: Frizz/stray hairs at the hair silhouette.
+    values: [low, high]
+    measurement: Fine high-frequency structure in a band just outside the hair mask boundary (thin strands) relative to boundary length.
+    measurability: approximate
+    notes: Resolution-dependent; only evaluate when photo.face_resolution >= adequate.
+
+  - key: hair.scalp_visibility_top
+    description: Scalp visible through hair on top/crown or along the part.
+    values: [low, moderate, high]
+    measurement: Fraction of skin-coloured pixels inside the hair region over frontal/crown area (top-down photo improves this); compare with face-skin chroma.
+    measurability: approximate
+    notes: Strongly affected by lighting (overhead light shows scalp), wet hair, short length and hair/skin colour contrast. Never diagnose hair loss from this.
+
+  - key: hairline.recession
+    description: Temporal/frontal hairline recession as seen in the photo (descriptive; loosely aligned to early Norwood stages).
+    values: [none, mild, moderate, advanced]
+    measurement: Depth of temporal recession = vertical distance between midline hairline and hairline above the lateral canthus (33/263 vertical), divided by face width. Hair must be pulled off the forehead for a valid reading.
+    measurability: approximate
+    notes: Many people have a naturally higher or M-shaped mature hairline that is not progressive loss. Descriptive only; see educational rule for professional assessment.
+
+  - key: hair.grey_proportion
+    description: Share of hair that appears grey/white.
+    values: [low, moderate, high]
+    measurement: Fraction of hair-mask pixels with low chroma and high L* relative to the dominant hair colour cluster.
+    measurability: approximate
+    notes: Highlights and specular sheen create false positives.
+
+  # ---------------------------------------------------------------- brows
+  - key: brows.density_appearance
+    description: How full/dense the brows appear in the photo.
+    values: [low, medium, high]
+    measurement: "Within brow polygon (upper 70,63,105,66,107 + lower 46,53,52,65,55; mirror 300,293,334,296,336 / 276,283,282,295,285): fraction of pixels darker than surrounding skin by > threshold, plus mean luminance contrast."
+    measurability: approximate
+    notes: Light-coloured brows on light skin can read as "low density" even when hairs are present — check brows.contrast_with_skin.
+
+  - key: brows.contrast_with_skin
+    description: Luminance contrast between brows and forehead skin.
+    values: [low, medium, high]
+    measurement: (L*_skin_forehead - L*_brow) / L*_skin_forehead (Michelson or Weber contrast), as used in facial-contrast research (porcheron_2013, jones_russell_ward_2015).
+    measurability: reliable
+
+  - key: brows.glabella_hair
+    description: Visible hair between the brows.
+    values: [present, absent]
+    measurement: Dark-pixel fraction in glabella ROI between medial brow landmarks (55/285, 107/336) above nasion.
+    measurability: approximate
+    notes: Many people and cultures prefer to keep it; suggestions only if the user wants grooming tips.
+
+  - key: brows.edge_definition
+    description: Stray hairs outside the main brow shape.
+    values: [defined, soft]
+    measurement: Count/area of isolated dark hair-like components within a band around the brow polygon.
+    measurability: approximate
+
+  - key: brows.apparent_asymmetry
+    description: Height/shape difference between the two brows in the photo.
+    values: [low, high]
+    measurement: Difference in brow-peak height above the respective pupil, normalised by inter-ocular distance, after roll correction.
+    measurability: approximate
+    notes: Most faces are mildly asymmetric; expression and head roll change this. Only meaningful aggregated over several neutral photos.
+
+  - key: brows.tail_extent
+    description: Lateral extent of the brow tail relative to the line from the nose wing through the outer eye corner (makeup convention).
+    values: [short, typical]
+    measurement: Lateral brow end (46/276) vs line through alar landmark (98/327) and lateral canthus (33/263).
+    measurability: approximate
+
+  # ---------------------------------------------------------------- facial hair
+  - key: facial_hair.coverage
+    description: Type/amount of facial hair present.
+    values: [none, light_stubble, heavy_stubble, short_beard, full_beard, moustache_or_goatee_only]
+    measurement: Dark textured pixels within lower-face ROIs (upper lip, chin, cheeks, jaw contour) relative to the user's skin; length via silhouette thickness beyond face-oval contour.
+    measurability: approximate
+    notes: Low skin-hair contrast (fair hair on fair skin) reduces reliability; confirm with the user.
+
+  - key: facial_hair.density_uniformity
+    description: Evenness of facial-hair coverage across cheek/jaw/chin.
+    values: [uniform, patchy]
+    measurement: Coefficient of variation of hair coverage over a grid of lower-face cells.
+    measurability: approximate
+
+  - key: facial_hair.neckline
+    description: Where the beard ends under the jaw.
+    values: [defined_above_adams_apple, undefined_or_low, not_applicable]
+    measurement: "Requires visible neck (three-quarter/profile helps): lowest beard boundary relative to jaw contour and laryngeal prominence region."
+    measurability: approximate
+
+  - key: facial_hair.cheek_line
+    description: Upper cheek boundary of the beard.
+    values: [defined, undefined, not_applicable]
+    measurement: Sharpness/regularity of the upper beard boundary on the cheeks.
+    measurability: approximate
+
+  - key: facial_hair.grooming_state
+    description: Evenness of length and outline.
+    values: [tidy, untidy]
+    measurement: Variance of beard silhouette thickness along the jaw and outline irregularity.
+    measurability: approximate
+
+  # ---------------------------------------------------------------- skin (appearance only; no diagnosis)
+  - key: skin.tone_evenness
+    description: Visual evenness of skin colour.
+    values: [even, moderately_uneven, uneven]
+    measurement: Spatial standard deviation of L* and b* in cheek/forehead ROIs after low-pass filtering, excluding hair, brows, lips and specular pixels (cf. colour homogeneity in fink_2006).
+    measurability: approximate
+    notes: Lighting gradients and makeup confound; normalise per skin-tone band.
+
+  - key: skin.visible_spots
+    description: Visible small contrasting spots (blemishes, marks, moles, freckles — not distinguished).
+    values: [none, few, many]
+    measurement: Blob detection on a* and L* deviations in face-skin mask, counted per face area.
+    measurability: approximate
+    notes: The app must NOT label spots as acne or any condition. Freckles and moles are normal.
+
+  - key: skin.visible_redness
+    description: Areas of elevated redness relative to the person's own average skin colour.
+    values: [low, moderate, high]
+    measurement: a* elevation in cheek/nose ROIs vs face-skin median; only on photos with photo.white_balance_cast = neutral.
+    measurability: approximate
+
+  - key: skin.shine
+    description: Oily-looking specular shine on the T-zone.
+    values: [low, moderate, high]
+    measurement: Specular highlight fraction (high L*, low chroma) on forehead/nose/chin ROIs relative to cheeks.
+    measurability: approximate
+    notes: Confounded by light type (photo.highlight_clipping).
+
+  - key: skin.fine_lines_visibility
+    description: Visibility of fine lines/texture at rest.
+    values: [low, moderate, high]
+    measurement: Oriented high-frequency energy in forehead and lateral-canthal ROIs on neutral-expression photos.
+    measurability: approximate
+    notes: Highly resolution- and lighting-dependent; normal with age. Used only for educational skin-care rules.
+
+  - key: skin.texture_visibility
+    role: "confidence_modifier - lowers confidence of skin rules when texture is exaggerated by hard light/resolution"
+    description: Visible surface texture (pores, unevenness).
+    values: [low, high]
+    measurement: High-frequency energy in cheek ROI normalised for resolution and sharpness.
+    measurability: approximate
+
+  - key: eyes.under_eye_darkness
+    description: Infraorbital area darker than adjacent cheek skin.
+    values: [low, moderate, high]
+    measurement: L* difference between infraorbital ROI (below lower-lid landmarks 145/374) and mid-cheek ROI.
+    measurability: approximate
+    notes: Overhead lighting and deep-set eyes mimic it; constitutional pigmentation is common and normal.
+
+  - key: eyes.upper_lid_show
+    description: Visible upper-lid area between lash line and crease with eyes open (makeup-technique key).
+    values: [low, medium, high]
+    measurement: Vertical distance between upper-lid margin and brow/crease proxy relative to eye height; crease not directly available in mesh, so approximate.
+    measurability: approximate
+    notes: Neutral descriptor only (e.g., "hooded" in makeup vocabulary).
+
+  - key: lips.dryness_appearance
+    description: Visible flaking/cracking texture on lips.
+    values: [present, absent]
+    measurement: High-frequency texture and bright fleck count within lip mask (landmarks 61-291 outer contour).
+    measurability: approximate
+
+  - key: face.eye_region_contrast
+    description: Luminance contrast between the eye region and surrounding skin (facial-contrast concept).
+    values: [low, medium, high]
+    measurement: Weber contrast of mean L* in eye ROI (lash line/iris) vs surrounding skin ring (porcheron_2013, russell_2009).
+    measurability: approximate
+    notes: Varies naturally with age, sex and colouring; NOT a quality score.
+
+  - key: lips.colour_contrast
+    description: Colour/luminance contrast of lips vs surrounding skin.
+    values: [low, medium, high]
+    measurement: Delta L* and delta a* between lip mask and perioral skin ring.
+    measurability: approximate
+
+  # ---------------------------------------------------------------- grooming / teeth
+  - key: grooming.nose_hair_visible
+    description: Hair visible at the nostril openings in a frontal or low-angle photo.
+    values: [present, absent]
+    measurement: Dark thin structures at nostril rim ROI (around landmarks 79/309) above threshold; only valid when photo.face_resolution = high.
+    measurability: approximate
+
+  - key: teeth.visible
+    role: "gating - teeth.shade_appearance is only computed when teeth are visible"
+    description: Teeth visible in the photo.
+    values: ["yes", "no"]
+    measurement: Bright low-chroma pixels inside inner-lip contour (13/14 region) with mouth open.
+    measurability: reliable
+
+  - key: teeth.shade_appearance
+    role: "display_only - shown inside the educational teeth-whitening card; never triggers advice on its own"
+    description: Tooth shade as rendered in the photo relative to the sclera of the same photo.
+    values: [lighter, intermediate, darker]
+    measurement: Compare L* and b* of teeth ROI against sclera ROI (white reference within the same image) to reduce white-balance error.
+    measurability: approximate
+    notes: Photo rendering, not a clinical shade. Educational use only.
+
+  - key: teeth.alignment_irregularity_visible
+    role: "display_only - the engine asks the user (user.dental_concern_reported) instead of measuring"
+    description: Visible irregularity of front-teeth alignment in a smiling photo.
+    values: [low, high]
+    measurement: Not reliably measurable from landmarks; user-reported via user.dental_concern_reported is preferred.
+    measurability: requires_user_input
+
+  # ---------------------------------------------------------------- glasses
+  - key: glasses.present
+    description: Eyeglasses worn in the photo.
+    values: ["yes", "no"]
+    measurement: Frame-edge detection around eyes / classifier; corroborated by user.wears_glasses.
+    measurability: reliable
+
+  - key: glasses.lens_glare
+    description: Reflections on lenses obscuring the eyes.
+    values: [present, absent]
+    measurement: Specular bright blobs overlapping iris/eye ROI inside detected lens region.
+    measurability: reliable
+
+  - key: glasses.frame_width_fit
+    description: Frame outer width relative to face width at the temples.
+    values: [narrower_than_face, matched, wider_than_face]
+    measurement: Detected frame outer width / bitemporal width; matched within about +/-5% (heuristic).
+    measurability: approximate
+
+  - key: glasses.frame_top_vs_brow
+    description: Relationship of the top frame line to the eyebrows.
+    values: [follows_brow, covers_brow, far_below_brow]
+    measurement: Vertical offset between frame top edge and brow landmarks across brow length.
+    measurability: approximate
+
+  - key: glasses.pupil_position_in_lens
+    description: Where the pupil sits vertically in the lens.
+    values: [centered, high, low]
+    measurement: Iris centre relative to detected lens box.
+    measurability: approximate
+
+  # ---------------------------------------------------------------- clothing near the face
+  - key: clothing.colour_similarity_to_skin
+    description: How close the colour of clothing at the neckline is to the user's skin colour.
+    values: [low, high]
+    measurement: CIEDE2000 between median clothes-mask colour within ~1 face height below chin and median face-skin colour; high if below ~10 (heuristic).
+    measurability: reliable
+
+  - key: clothing.colour_similarity_to_background
+    description: Clothing blends into background.
+    values: [low, high]
+    measurement: CIEDE2000 between clothes-mask and adjacent background pixels.
+    measurability: reliable
+
+  - key: clothing.busy_pattern
+    description: Fine high-contrast patterns near the face (stripes, small checks) that can distract or moire.
+    values: [present, absent]
+    measurement: High-frequency periodic energy (FFT peaks) inside clothes mask near neckline.
+    measurability: reliable

@@ -1,0 +1,1852 @@
+schema_version: 1
+registry_id: terminology
+version: 0.1.0
+updated: '2026-12-02'
+owner: Team 1 (Community Intelligence)
+conventions:
+  app_usage:
+    display: may appear in UI as-is
+    display_with_neutral_alternative: UI shows neutral_alternative; community term only in an explicitly labelled "community vocabulary" context
+    internal_only: used in code/registry mapping only, never shown
+    do_not_use: never shown; recorded only to recognise/deflect user input
+  source_ids: refer to research/community/sources.json
+  era_labels:
+  - PSL forums (PUAHate/Sluthate/lookism.net, ~2009–2021)
+  - looksmax.org (2017/18–present)
+  - r/truerateme & rating subreddits (2017–present)
+  - TikTok/short-video & app era (2022–present)
+  exclusions: Ethnic/racial slurs and ethnic "-cel" compounds, racial hierarchy terms and ideological/violent vocabulary are intentionally NOT listed beyond a single
+    do_not_use entry noting that ethnic rating adjustments exist.
+terms:
+- term: PSL
+  expansions:
+  - PUAHate–Sluthate–Lookism
+  - Perceived Sexual Levels (backronym)
+  - Proportion, Size and Lineation (backronym)
+  definitions:
+  - definition: Initialism for the three successive forums PUAHate.com, Sluthate.com and Lookism.net; by extension the subculture and its rating scale.
+    community: incels.wiki, looksmax.org, KYM
+    era: PSL forums (PUAHate/Sluthate/lookism.net, ~2009–2021)
+    source_ids:
+    - iw-psl
+    - lmo-53901
+    - kym-looksmaxxing
+  - definition: Backronym "Perceived Sexual Levels" (Wikipedia) and "Proportion, Size and Lineation" (KYM) — later reinterpretations, not the historical origin.
+    community: Wikipedia, Know Your Meme
+    era: TikTok/short-video & app era (2022–present)
+    source_ids:
+    - wp-looksmaxxing
+    - kym-psl-scale
+  category: tier
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: incels.wiki stresses PSL is a community, not a unit ("there is no such thing as PSL points"). Historical expansion is the forum initialism; treat the backronyms
+    as later folk etymology.
+- term: PSL scale / PSL rating
+  expansions:
+  - PSL rating
+  - PSL score
+  definitions:
+  - definition: Harsh 0–8 (or 1–8) facial-attractiveness scale; 4 = average (median); 8 = theoretical perfection; each point ≈ one standard deviation (N(4,1) model).
+    community: looksmax.org
+    era: 2018–2019
+    source_ids:
+    - lmo-4820
+    - lmo-53901
+    - lmo-6692
+    - lmo-54050
+    - lmo-5678
+  - definition: 'Older/incels.wiki description: 0 min, 4 average, 8 max; "modern blackpill circles" use 1 min, 5 avg, 9 max; TikTok community mostly uses 1–8.'
+    community: incels.wiki
+    era: 2020s
+    source_ids:
+    - iw-psl-rating
+  - definition: By 2022 some looksmax.org posters abandon the 0–8 PSL in favour of 0–10 with mean 5, SD 1 ("the PSL scale was used to truncate the original to avoid
+      extremes ... I have never seen anyone regard a person as 8 PSL").
+    community: looksmax.org
+    era: '2022'
+    source_ids:
+    - lmo-566717
+  - definition: Commercial explainer sites present PSL as 1–8 with tier bands that disagree with each other by up to ~1 point.
+    community: SEO/app sites
+    era: TikTok/short-video & app era (2022–present)
+    source_ids:
+    - seo-faceanalysis-io
+    - seo-thefaceanalysis
+  category: tier
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: community harsh-scale estimate (0–8, median 4)
+  notes: Not a standardized instrument; average anchor varies 4–5 across communities (lmo-6608). Academic analysis classes it as pseudoscientific (a-solea-2025).
+    Never present as objective.
+- term: Decile scale / IRL rating / "normie scale"
+  expansions:
+  - IRL scale
+  - decile
+  - x/10
+  definitions:
+  - definition: 'Everyday 1–10 "out of ten" rating; per PSL users it is inflated/"politically correct"; conversions to PSL proposed: ×1.25 (PSL 4 = IRL 5; PSL 8 =
+      IRL 10).'
+    community: looksmax.org
+    era: '2019'
+    source_ids:
+    - lmo-6692
+  - definition: '"5/10 PSL is like a 7-8/10 in Normie terms."'
+    community: looksmax.org
+    era: '2018'
+    source_ids:
+    - lmo-1653
+  - definition: 'IRL ratings: "What people say to your face"; the ugliest non-deformed bottom 10% receive 4–5/10; author maps IRL to stanines.'
+    community: looksmax.org
+    era: '2018'
+    source_ids:
+    - lmo-4820
+  - definition: 'incels.wiki: decile scale popularized by the 1979 film "10" and Hot or Not; proposes PSL = decile − 2·log(decile).'
+    community: incels.wiki
+    era: 2020s
+    source_ids:
+    - iw-decile
+  category: tier
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: At least three incompatible PSL↔IRL conversions exist (×1.25; "PSL 5 ≈ IRL 7–8"; logarithmic). None is derived from data.
+- term: TRM scale
+  expansions:
+  - True Rate Me scale
+  definitions:
+  - definition: 0–10 scale with 5 = average "using a normal distribution model"; 0 and 10 unattainable; each point = one SD; 7+ = "model tier"; ratings outside guide
+      get warnings/bans.
+    community: r/truerateme
+    era: r/truerateme & rating subreddits (2017–present)
+    source_ids:
+    - rd-trm-sidebar
+    - rd-trm-faq
+    - rd-trm-men-guide
+    - rd-trm-women-guide
+  category: tier
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: Same percentile anchors for men and women. Percentile anchors match N(5,1) between 4 and 8 with fatter tails beyond; no data cited.
+- term: Sub5
+  expansions: []
+  definitions:
+  - definition: Umbrella for everyone below PSL 5 (i.e., LTN, MTN and below) — "the forum name for everything below PSL 5".
+    community: SEO sites; academic analysis
+    era: TikTok/short-video & app era (2022–present)
+    source_ids:
+    - seo-faceanalysis-io
+    - a-solea-2025
+    - kym-psl-scale
+  category: tier
+  offensive: false
+  app_usage: internal_only
+  neutral_alternative: below the community "attractive" threshold
+  notes: Used pejoratively in self-descriptions (e.g. usernames). Do not display as a label for a user.
+- term: Sub3
+  expansions: []
+  definitions:
+  - definition: Below PSL 3; used as a softer synonym for the "subhuman" band.
+    community: Wikipedia; SEO sites
+    era: TikTok/short-video & app era (2022–present)
+    source_ids:
+    - wp-looksmaxxing
+    - seo-faceanalysis-io
+    - seo-thefaceanalysis
+  category: tier
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: well below average (bottom band)
+  notes: Prefer the neutral alternative; band is dominated by medical deformity/obesity/age examples in community guides.
+- term: subhuman (tier label)
+  expansions: []
+  definitions:
+  - definition: Lowest community band (PSL ≲3, or <1.4 on the KYM-reported fine scale); also used as a general insult for unattractive people/features.
+    community: looksmax.org, KYM, Wikipedia
+    era: looksmax.org (2017/18–present); TikTok/short-video & app era (2022–present)
+    source_ids:
+    - kym-psl-scale
+    - wp-looksmaxxing
+    - iw-psl-rating
+  category: tier
+  offensive: true
+  app_usage: do_not_use
+  neutral_alternative: well below average (bottom band)
+  notes: Dehumanizing. Recorded only so the app can map community input/output; never display.
+- term: truecel
+  expansions: []
+  definitions:
+  - definition: Bottom band (PSL ~2 or below; decile 1) in incel/PSL vocabulary — person deemed unable to attract partners because of looks.
+    community: incels.wiki, looksmax.org
+    era: PSL forums (PUAHate/Sluthate/lookism.net, ~2009–2021)
+    source_ids:
+    - iw-truecel
+    - iw-psl-rating
+    - lmo-566717
+  category: tier
+  offensive: true
+  app_usage: do_not_use
+  neutral_alternative: well below average (bottom band)
+  notes: Incel identity term; do not use.
+- term: incel (as a tier label)
+  expansions: []
+  definitions:
+  - definition: In some looksmax.org scales a band above "truecel" (e.g. 3.5–3.75 on a 0–10 scale) and decile 2–3 on incels.wiki.
+    community: looksmax.org, incels.wiki
+    era: 2018–2022
+    source_ids:
+    - lmo-566717
+    - iw-decile
+  category: tier
+  offensive: true
+  app_usage: do_not_use
+  neutral_alternative: below average
+  notes: Ideological identity term; never used as a rating label in the app.
+- term: LTN (low-tier normie)
+  expansions:
+  - low-tier normie
+  - LTN−/LTN/LTN+ (fine grades)
+  definitions:
+  - definition: 'Lower part of the "normal" range: PSL ≈3–3.5 (thefaceanalysis), ≈3.5–4 (faceanalysis.io), 4–4.5 on a 0–10 scale (looksmax.org 2022); decile ~4 (incels.wiki).'
+    community: looksmax.org, incels.wiki, SEO sites
+    era: 2018–present
+    source_ids:
+    - lmo-566717
+    - iw-ltn
+    - iw-decile
+    - seo-faceanalysis-io
+    - seo-thefaceanalysis
+  category: tier
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: slightly below average
+  notes: 'Female counterpart: LTB (low-tier Becky).'
+- term: MTN (mid-tier normie)
+  expansions:
+  - mid-tier normie
+  - MTN−/MTN/MTN+
+  definitions:
+  - definition: 'Middle/average band: PSL 4–4.5; 5 ± 0.25 on 0–10; decile 5–6. Defined in one thread as "only attractive from certain angles".'
+    community: looksmax.org, SEO sites, incels.wiki
+    era: 2018–present
+    source_ids:
+    - lmo-566717
+    - lmo-718058
+    - seo-thefaceanalysis
+    - iw-decile
+  category: tier
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: average
+  notes: 'Forum users report drift: "what was once HTN has become High MTN" (lmo-1064320).'
+- term: HTN (high-tier normie)
+  expansions:
+  - high-tier normie
+  - HTN−/HTN/HTN+
+  definitions:
+  - definition: Good-looking but "still in the normal range"; "will have unflattering angles"; PSL ≈4.5–5.5 (faceanalysis.io) or 5–5.5 (thefaceanalysis); 5.5–6 on
+      0–10 (looksmax.org 2022); decile 6 or 7 (incels.wiki, inconsistent).
+    community: looksmax.org, incels.wiki, SEO sites
+    era: 2018–present
+    source_ids:
+    - lmo-718058
+    - lmo-566717
+    - iw-htn
+    - iw-decile
+    - seo-faceanalysis-io
+    - seo-thefaceanalysis
+  category: tier
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: above average / good-looking
+  notes: ''
+- term: Chadlite
+  expansions:
+  - low-tier Chad
+  - CL
+  definitions:
+  - definition: 'Tier just below Chad: PSL ≈5–6 or 6–6.5; 6.5–7 on 0–10; decile 7 or 8 (incels.wiki pages disagree). incels.wiki PSL page: PSL 5.5 "will stand out
+      as the most attractive in crowds or the average high school".'
+    community: looksmax.org, incels.wiki, SEO sites
+    era: 2014?–present
+    source_ids:
+    - iw-chadlite
+    - iw-decile
+    - iw-psl-rating
+    - lmo-566717
+    - seo-faceanalysis-io
+    - seo-thefaceanalysis
+  category: tier
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: very attractive
+  notes: Female counterpart Stacylite (SL).
+- term: Chad
+  expansions: []
+  definitions:
+  - definition: Originally general slang for a stereotypical successful/attractive young man (Urban Dictionary 2006; "Chad Thundercock" 2013, 4chan /r9k/).
+    community: KYM
+    era: 2006–2015
+    source_ids:
+    - kym-chad
+  - definition: 'Tier label: PSL ≈6+ (faceanalysis.io) / 7–7.5 (thefaceanalysis) / 7.5–8 on 0–10 (looksmax.org 2022); decile 9 (incels.wiki); "1 in 1000" (incels.wiki
+      PSL 6).'
+    community: looksmax.org, incels.wiki, SEO sites
+    era: 2014–present
+    source_ids:
+    - iw-psl-rating
+    - iw-decile
+    - lmo-566717
+    - seo-faceanalysis-io
+    - seo-thefaceanalysis
+  - definition: 'Relative/contextual usage: "chad is whoever is the best option at the moment" — "chads by treatment" vs genetic Chads.'
+    community: looksmax.org
+    era: '2024'
+    source_ids:
+    - lmo-1064320
+  category: tier
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: exceptionally attractive (top band)
+  notes: Term associated with incel violence rhetoric (KYM documents the 2018 Toronto attack). Prefer neutral wording in UI; show community label only in an explicitly
+    labelled "community tier" field.
+- term: Gigachad
+  expansions: []
+  definitions:
+  - definition: Top tier above Chad (8.5–9 on 0–10, looksmax.org 2022; decile 10 incels.wiki; PSL 6.5 "gigachad range" incels.wiki).
+    community: looksmax.org, incels.wiki, KYM
+    era: 2017–present
+    source_ids:
+    - lmo-566717
+    - iw-decile
+    - iw-psl-rating
+    - kym-chad
+  category: tier
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: near the top of the community scale
+  notes: Also a meme image (KYM sub-entry).
+- term: Adamlite / True Adam
+  expansions:
+  - Adam
+  - True Eve (female)
+  - Evelite (female)
+  definitions:
+  - definition: Theoretical ceiling of the scale (PSL ~7.5–8; "a face the forums would change nothing about"); "no real photo is expected to reach"; female counterpart
+      Evelite/True Eve.
+    community: SEO sites, KYM
+    era: TikTok/short-video & app era (2022–present)
+    source_ids:
+    - seo-thefaceanalysis
+    - seo-faceanalysis-io
+    - kym-psl-scale
+  category: tier
+  offensive: false
+  app_usage: internal_only
+  neutral_alternative: theoretical maximum
+  notes: Recent addition (2020s); not found in the 2018–2019 looksmax.org scale threads we retrieved. A 2024 "Project True Adam" thread used the phrase for breeding/child-rearing
+    to produce an attractive child (harmful advice incl. hormones for children; lmo-1103545).
+- term: PSL god
+  expansions: []
+  definitions:
+  - definition: Model/celebrity at the top of community ratings (PSL ~7+); usage is circular and partly tied to fame ("is being a psl god connected to how famous
+      you are?").
+    community: looksmax.org
+    era: 2018–present
+    source_ids:
+    - lmo-1450129
+    - lmo-53357
+    - lmo-1453283
+    - iw-psl-rating
+  category: tier
+  offensive: false
+  app_usage: internal_only
+  neutral_alternative: top-rated reference faces
+  notes: Anchored on named real people; the app must not rate or name real people.
+- term: Normie
+  expansions: []
+  definitions:
+  - definition: Average person; normies subdivided into LTN/MTN/HTN (decile ~4–7); also pejorative for non-members ("bluepilled").
+    community: incels.wiki, looksmax.org
+    era: 2014–present
+    source_ids:
+    - iw-normie
+    - iw-decile
+  category: tier
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: typical / average range
+  notes: r/truerateme bans the word (rd-trm-sidebar).
+- term: Becky / LTB, MTB, HTB
+  expansions:
+  - low-tier Becky
+  - mid-tier Becky
+  - high-tier Becky
+  definitions:
+  - definition: 'Female normie tiers: low/mid/high-tier Becky = decile 5/6/7 (incels.wiki); LTB/MTB/HTB used as female counterparts of LTN/MTN/HTN on looksmax.org
+      and SEO sites.'
+    community: incels.wiki, looksmax.org, SEO sites
+    era: 2014–present
+    source_ids:
+    - iw-becky
+    - seo-faceanalysis-io
+    - kym-psl-scale
+    - lmo-863452
+  category: tier
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: slightly below average / average / above average
+  notes: Defining pages (incels.wiki) are overtly misogynistic; "Becky" itself is a stereotype name. Show only neutral labels by default; community label LTB/MTB/HTB
+    only in an explicitly labelled community-vocabulary field (parallel to LTN/MTN/HTN for men).
+- term: Stacylite / Stacy / Gigastacy
+  expansions: []
+  definitions:
+  - definition: Female counterparts of Chadlite/Chad/Gigachad (decile 8/9/10 on incels.wiki); Stacy entered incel usage ~2013 (/r9k/, r/ForeverAlone).
+    community: incels.wiki, KYM, looksmax.org
+    era: 2013–present
+    source_ids:
+    - iw-stacylite
+    - iw-stacy
+    - kym-chad
+    - kym-psl-scale
+  category: tier
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: very attractive / exceptionally attractive / near top band
+  notes: Stereotype names with misogynistic framing on incels.wiki; parallel to Chadlite/Chad/Gigachad. Neutral labels by default; community label only in a labelled
+    field.
+- term: Brad / Tanner / Melvin / Gertrude
+  expansions: []
+  definitions:
+  - definition: incels.wiki archetype names placed on decile rows 6/5/4 (male) and 4 (female, Gertrude).
+    community: incels.wiki
+    era: 2018–present
+    source_ids:
+    - iw-decile
+    - iw-ltn
+  category: tier
+  offensive: true
+  app_usage: do_not_use
+  neutral_alternative: null
+  notes: Meme archetypes; not used by looksmax.org rating threads we read.
+- term: fine grades (−/+, "low"/"high", "strong")
+  expansions: []
+  definitions:
+  - definition: 'Modifiers subdividing tiers: e.g. "MTN+", "HTN−", "high MTN", "strong chadlite", "low CL".'
+    community: looksmax.org, KYM
+    era: looksmax.org (2017/18–present)
+    source_ids:
+    - kym-psl-scale
+    - lmo-1064320
+    - lmo-1064320
+  category: tier
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: within-band position (lower/middle/upper)
+  notes: ''
+- term: percentile framing
+  expansions: []
+  definitions:
+  - definition: Expressing looks as rank among 100 same-sex, same-age peers ("Getting in the top 20% is good enough"); also per-trait percentiles ("percentilemaxxing").
+    community: looksmax.org
+    era: '2018'
+    source_ids:
+    - lmo-4820
+    - lmo-2194
+    - lmo-803997
+  category: concept
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: Most interpretable framing for users; still requires a reference population, which the community never specifies (lmo-803997).
+- term: trusted rater
+  expansions: []
+  definitions:
+  - definition: r/truerateme flair level (100+ ratings plus moderator review) whose ratings are treated as calibrated; claimed to agree within 0.25–0.5.
+    community: r/truerateme
+    era: r/truerateme & rating subreddits (2017–present)
+    source_ids:
+    - rd-trm-flair
+    - rd-trm-faq
+  category: concept
+  offensive: false
+  app_usage: internal_only
+  neutral_alternative: null
+  notes: ''
+- term: looksmaxxing
+  expansions:
+  - looksmaxing
+  - looksmax
+  definitions:
+  - definition: Any attempt at improving one's appearance, from mild methods (haircut, minoxidil, brow grooming) to surgery and anabolic steroids; originated on PSL
+      forums.
+    community: incels.wiki
+    era: PSL forums (PUAHate/Sluthate/lookism.net, ~2009–2021)
+    source_ids:
+    - iw-looksmaxing
+  - definition: Earliest seen "Looksmaxxing" thread on lookism.net 29 June 2015; /r9k/ Nov 2015; TikTok virality 2022–2023.
+    community: KYM
+    era: 2015–2023
+    source_ids:
+    - kym-looksmaxxing
+  - definition: Online self-improvement practice in the manosphere focused on maximizing male attractiveness; softmaxxing vs hardmaxxing.
+    community: Wikipedia
+    era: 2020s
+    source_ids:
+    - wp-looksmaxxing
+  category: concept
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: softmaxxing
+  expansions: []
+  definitions:
+  - definition: 'Non-invasive, cheap methods: diet/leanness, skincare, grooming, hair, clothing, fitness (community also lists mewing and NoFap).'
+    community: incels.wiki, Wikipedia
+    era: 2015–present
+    source_ids:
+    - iw-looksmaxing
+    - wp-looksmaxxing
+  category: recommendation
+  offensive: false
+  app_usage: display
+  neutral_alternative: non-invasive presentation improvements
+  notes: ''
+- term: hardmaxxing
+  expansions: []
+  definitions:
+  - definition: 'Invasive/extreme methods: cosmetic or orthognathic surgery, steroids, peptides, HGH, aromatase inhibitors, weight-loss drugs, starvation dieting,
+      skin whitening.'
+    community: Wikipedia
+    era: TikTok/short-video & app era (2022–present)
+    source_ids:
+    - wp-looksmaxxing
+  category: recommendation
+  offensive: false
+  app_usage: internal_only
+  neutral_alternative: invasive or medical interventions
+  notes: App must not recommend; only refer to licensed clinicians where relevant.
+- term: surgerymaxxing
+  expansions: []
+  definitions:
+  - definition: Pursuing appearance change through surgery (bimax, implants, rhinoplasty, canthoplasty, hair transplant).
+    community: incels.wiki, looksmax.org
+    era: looksmax.org (2017/18–present)
+    source_ids:
+    - iw-looksmax-org
+    - lmo-1552
+  category: recommendation
+  offensive: false
+  app_usage: internal_only
+  neutral_alternative: null
+  notes: ''
+- term: ascension / ascend
+  expansions: []
+  definitions:
+  - definition: A noticeable rise in looks/status/tier after looksmaxxing ("how I ascended 3/10 → 7.5/10").
+    community: looksmax.org, Wikipedia
+    era: looksmax.org (2017/18–present)
+    source_ids:
+    - wp-looksmaxxing
+    - lmo-957177
+  category: concept
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: improvement
+  notes: ''
+- term: descension / descend
+  expansions: []
+  definitions:
+  - definition: Losing perceived looks (e.g., via bad photos, ageing, weight gain, a failed procedure).
+    community: looksmax.org
+    era: looksmax.org (2017/18–present)
+    source_ids:
+    - lmo-879935
+  category: concept
+  offensive: false
+  app_usage: internal_only
+  neutral_alternative: null
+  notes: ''
+- term: mog / mogging / mogger
+  expansions: []
+  definitions:
+  - definition: To look better than / dominate someone; from PUA acronym AMOG ("alpha male of the group").
+    community: incels.wiki, Wikipedia
+    era: 2010s–present
+    source_ids:
+    - iw-mogging
+    - wp-looksmaxxing
+  category: slang
+  offensive: false
+  app_usage: internal_only
+  neutral_alternative: outranks / compares favourably
+  notes: Banned on r/truerateme.
+- term: halo / halo effect
+  expansions: []
+  definitions:
+  - definition: 'A strong positive trait that raises perception of the whole face/person; community: "striking feature is also a halo"; "hair halo", "body halo".'
+    community: looksmax.org, incels.wiki
+    era: looksmax.org (2017/18–present)
+    source_ids:
+    - lmo-1078922
+    - iw-halo
+    - rd-trd-1ix1mva
+  - definition: 'Psychology: halo effect = attractive people are attributed other positive traits.'
+    community: incels.wiki (summarizing psychology)
+    era: —
+    source_ids:
+    - iw-halo
+  category: concept
+  offensive: false
+  app_usage: display
+  neutral_alternative: standout strength
+  notes: ''
+- term: failo
+  expansions: []
+  definitions:
+  - definition: 'Opposite of a halo: a single flaw that drags the overall rating down; community claims "negatives are averaged twice as much" as positives (loss-aversion
+      analogy).'
+    community: looksmax.org, incels.wiki
+    era: looksmax.org (2017/18–present)
+    source_ids:
+    - lmo-5834
+    - iw-halo
+  category: concept
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: notable weakness
+  notes: Banned on r/truerateme. The "twice as much" weighting is a speculative heuristic (taxonomy 5).
+- term: harmony / facial harmony
+  expansions: []
+  definitions:
+  - definition: 'How well features "fit together"; TRM: thirds ratio, symmetry, proportion of features to face.'
+    community: r/truerateme
+    era: r/truerateme & rating subreddits (2017–present)
+    source_ids:
+    - rd-trm-men-stepbystep
+    - rd-trm-men-advanced
+  - definition: 'Admittedly vague on the forum: "youthfulness with a good degree of symmetry"; "features mix well together"; "nothing you can measure".'
+    community: looksmax.org
+    era: 2018–2019
+    source_ids:
+    - lmo-3709
+    - lmo-53854
+  - definition: 'Commercial operationalization: weighted composite of ~71 ratios/angles ("Harmony" pillar).'
+    community: FaceIQ Labs / CreatingAttractive
+    era: TikTok/short-video & app era (2022–present)
+    source_ids:
+    - com-faceiq
+    - yt-creatingattractive
+  category: concept
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: No agreed formula; treat any harmony score as a convention-weighted composite, not a validated construct.
+- term: dimorphism / sexual dimorphism
+  expansions: []
+  definitions:
+  - definition: 'Degree to which a face shows sex-typical traits (male: brow ridge, jaw, ramus, chin; female: neoteny, fuller lips, smaller chin). Debated trade-off
+      vs harmony ("60/70% masculine and the rest feminine").'
+    community: looksmax.org, r/truerateme
+    era: looksmax.org (2017/18–present)
+    source_ids:
+    - lmo-54702
+    - rd-trm-sidebar
+    - rd-trm-men-advanced
+  category: concept
+  offensive: false
+  app_usage: display
+  neutral_alternative: sex-typicality
+  notes: ''
+- term: averageness
+  expansions: []
+  definitions:
+  - definition: 'Community view (2024): high averageness + one striking feature is ideal; too many extreme features look "unnatural/alien".'
+    community: looksmax.org
+    era: '2024'
+    source_ids:
+    - lmo-1078922
+  category: concept
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: Converges with Pallett et al. 2010 ("golden" ratios match an average face) — see a-pallett-2010.
+- term: appeal / sex appeal
+  expansions: []
+  definitions:
+  - definition: Overall attractiveness in real life/motion as opposed to "PSL"/bone-structure rating ("appeal > PSL").
+    community: looksmax.org
+    era: 2018–2025
+    source_ids:
+    - lmo-1453283
+    - lmo-1078922
+    - lmo-1653
+  category: concept
+  offensive: false
+  app_usage: display
+  neutral_alternative: overall appeal
+  notes: Community distinguishes structural rating (bones/ratios) from appeal (expression, colouring, style, status).
+- term: bones / bone structure / bonemass
+  expansions: []
+  definitions:
+  - definition: Skeletal contribution to looks (zygomas, maxilla, mandible, brow ridge); "PSL god" status attributed to "high bone mass, great harmony".
+    community: looksmax.org
+    era: looksmax.org (2017/18–present)
+    source_ids:
+    - lmo-1450129
+    - lmo-5834
+  category: concept
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: facial structure
+  notes: ''
+- term: forward growth
+  expansions: []
+  definitions:
+  - definition: Forward (anterior) projection of maxilla/mandible; called "the most important feature" by incels.wiki; opposite = "recessed"/downward growth.
+    community: incels.wiki, looksmax.org
+    era: looksmax.org (2017/18–present)
+    source_ids:
+    - iw-forward-growth
+    - iw-looksmaxing
+    - lmo-6963
+  category: feature
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: midface/jaw projection (profile)
+  notes: ''
+- term: SMV (sexual market value)
+  expansions: []
+  definitions:
+  - definition: Overall desirability on the "dating market"; rated on decile scale; looks theorists weight looks most, redpill weights money/status.
+    community: incels.wiki
+    era: 2010s–present
+    source_ids:
+    - iw-smv
+  category: concept
+  offensive: false
+  app_usage: do_not_use
+  neutral_alternative: null
+  notes: App estimates facial attractiveness only; it must not claim to estimate a person's "market value".
+- term: LMS (looks, money, status)
+  expansions: []
+  definitions:
+  - definition: Manosphere triad of male desirability factors.
+    community: incels.wiki
+    era: 2010s
+    source_ids:
+    - iw-psl
+  category: concept
+  offensive: false
+  app_usage: internal_only
+  neutral_alternative: null
+  notes: ''
+- term: blackpill / redpill / bluepill
+  expansions: []
+  definitions:
+  - definition: 'Ideological stances: blackpill = looks-deterministic fatalism; redpill = game/status can compensate; bluepill = mainstream view.'
+    community: incels.wiki, looksmax.org, academic analyses
+    era: 2010s–present
+    source_ids:
+    - iw-psl
+    - lmo-171
+    - a-solea-2025
+  category: concept
+  offensive: false
+  app_usage: do_not_use
+  neutral_alternative: null
+  notes: Ideological; exclude from app copy.
+- term: it's over / it never began
+  expansions: []
+  definitions:
+  - definition: Fatalistic expression that an unchangeable trait condemns one's prospects ("It's over for ___-cels").
+    community: incels.wiki, looksmax.org
+    era: 2010s–present
+    source_ids:
+    - iw-itsover
+  category: slang
+  offensive: false
+  app_usage: do_not_use
+  neutral_alternative: null
+  notes: Fatalism; app copy should explicitly counter it (emphasise modifiable presentation factors and uncertainty).
+- term: cope
+  expansions: []
+  definitions:
+  - definition: Dismissal of a claim or coping strategy as self-deception.
+    community: looksmax.org, incels.wiki
+    era: looksmax.org (2017/18–present)
+    source_ids:
+    - lmo-879935
+    - lmo-718058
+  category: slang
+  offensive: false
+  app_usage: do_not_use
+  neutral_alternative: null
+  notes: ''
+- term: frauding / angle frauding
+  expansions: []
+  definitions:
+  - definition: Presenting better than reality via camera angle, lighting, lens, filters, posture, contacts, beard or makeup; TRM bans "frauded" photos.
+    community: looksmax.org, r/truerateme
+    era: 2018–present
+    source_ids:
+    - lmo-1746
+    - lmo-408036
+    - rd-trm-sidebar
+    - lmo-1102939
+  category: concept
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: photo/presentation optimisation
+  notes: Directly relevant to photographic-reliability assessment.
+- term: pfp-maxxing / photomaxxing / Instagram-maxxing
+  expansions: []
+  definitions:
+  - definition: Optimising profile photos (angles, lighting, distance, editing; even AI face-swap photos).
+    community: looksmax.org
+    era: looksmax.org (2017/18–present)
+    source_ids:
+    - lmo-805428
+    - lmo-805428
+  category: recommendation
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: photo optimisation
+  notes: Legit photography advice is low-risk; AI face swaps/deception are not recommended.
+- term: in motion
+  expansions: []
+  definitions:
+  - definition: Appearance on video/real life; considered "more accurate than still shot" and the best basis for rating.
+    community: looksmax.org
+    era: 2018–2023
+    source_ids:
+    - lmo-1746
+    - lmo-105545
+    - lmo-16030
+    - lmo-6963
+  category: concept
+  offensive: false
+  app_usage: display
+  neutral_alternative: video/real-life appearance
+  notes: ''
+- term: lens distortion
+  expansions: []
+  definitions:
+  - definition: 'Close-range (selfie) perspective distortion: narrower face, larger nose, lower measured FWHR; forum advice: rear camera, ≥6 ft, eye level; counter-view
+      that it is over-blamed.'
+    community: looksmax.org
+    era: 2018–2023
+    source_ids:
+    - lmo-90748
+    - lmo-16030
+    - lmo-53946
+    - lmo-4766
+    - lmo-879935
+  category: concept
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: Consistent with optics literature (a-ward-2018).
+- term: photogenic
+  expansions: []
+  definitions:
+  - definition: Looking better in photos than in person (or vice versa); forum threads argue phone photos can look better or worse than reality.
+    community: looksmax.org
+    era: 2019–2023
+    source_ids:
+    - lmo-54591
+    - lmo-54591
+  category: concept
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: -maxxing (suffix)
+  expansions: []
+  definitions:
+  - definition: Suffix meaning to optimize a domain (gymmaxxing, skinmaxxing, heightmaxxing, moneymaxxing...).
+    community: incels.wiki, KYM
+    era: 2015–present
+    source_ids:
+    - iw-looksmaxing
+    - kym-looksmaxxing
+  category: slang
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: -cel (suffix)
+  expansions: []
+  definitions:
+  - definition: Suffix labelling a person by a perceived deficit (e.g., "framecel", "heightcel", "chincel").
+    community: incels.wiki, looksmax.org
+    era: 2010s–present
+    source_ids:
+    - iw-truecel
+    - rd-trm-sidebar
+    - lmo-1437
+  category: slang
+  offensive: true
+  app_usage: do_not_use
+  neutral_alternative: null
+  notes: Many -cel compounds are ethnic slurs; the app never uses this suffix. Ethnic variants are excluded from this registry entirely.
+- term: foid / femoid
+  expansions: []
+  definitions:
+  - definition: Dehumanizing incel slang for women; banned on r/truerateme; common on looksmax.org.
+    community: incels.wiki, looksmax.org, r/truerateme
+    era: 2016–present
+    source_ids:
+    - rd-trm-sidebar
+    - lmo-1064320
+  category: slang
+  offensive: true
+  app_usage: do_not_use
+  neutral_alternative: woman / women
+  notes: Never display; recorded so input can be recognised.
+- term: looksmatch
+  expansions: []
+  definitions:
+  - definition: A partner of equivalent looks tier.
+    community: incels.wiki
+    era: 2010s
+    source_ids:
+    - iw-stacylite
+    - iw-becky
+  category: concept
+  offensive: false
+  app_usage: do_not_use
+  neutral_alternative: null
+  notes: ''
+- term: NT (neurotypical) / "NT-maxxing"
+  expansions: []
+  definitions:
+  - definition: Social normality/approachability as a looks-adjacent factor ("NT maxxed").
+    community: looksmax.org
+    era: looksmax.org (2017/18–present)
+    source_ids:
+    - lmo-610202
+    - lmo-805428
+  category: slang
+  offensive: false
+  app_usage: do_not_use
+  neutral_alternative: null
+  notes: Ableist connotations.
+- term: ethnic rating adjustments ("ethnic tax", "pheno")
+  expansions: []
+  definitions:
+  - definition: Community practice of adjusting ratings by ethnicity/phenotype and ranking ethnic groups.
+    community: looksmax.org, academic analysis
+    era: looksmax.org (2017/18–present)
+    source_ids:
+    - lmo-566717
+    - lmo-718058
+    - a-solea-2025
+  category: concept
+  offensive: true
+  app_usage: do_not_use
+  neutral_alternative: null
+  notes: 'EXCLUDED: documented only to state it exists. Aesthetica will not use ethnicity in any rating, tier, or ideal range.'
+- term: female gaze / male gaze / universal gaze
+  expansions: []
+  definitions:
+  - definition: Distinction between features rated attractive by women vs by men vs both; used to argue PSL reflects male raters (e.g., canthal tilt).
+    community: r/trueratediscussions, looksmax.org
+    era: r/truerateme & rating subreddits (2017–present)
+    source_ids:
+    - lmo-6216
+    - rd-trd-1j8xj90
+    - rd-trd-1ix1mva
+  category: concept
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: Supports reporting rater-population uncertainty.
+- term: canthal tilt (PCT / NCT / neutral)
+  expansions:
+  - PCT
+  - NCT
+  - lateral canthal tilt
+  definitions:
+  - definition: Angle of the line from medial canthus (inner corner) to lateral canthus (outer corner) relative to horizontal; positive = outer corner higher.
+    community: incels.wiki, r/truerateme
+    era: 2010s–present
+    source_ids:
+    - iw-canthal
+    - rd-trm-men-advanced
+    - rd-trm-women-advanced
+  - definition: 'Claimed ideal: 5–7° (TRM men & women; >10° "too cat-like" men, >12° women); women up to 8–9° or "7–10°" (TRM inconsistency); 1–2° men / 3–4° women
+      (incels.wiki citing a surgical paper).'
+    community: r/truerateme, looksmax.org, incels.wiki
+    era: 2018–2022
+    source_ids:
+    - rd-trm-men-advanced
+    - rd-trm-women-advanced
+    - lmo-552085
+    - iw-canthal
+  - definition: 'Internal dissent: "Canthal Tilt is the least important for attraction unless it''s extremely negative or positive"; PCT "looks good to guys because
+      it''s a feminine trait".'
+    community: looksmax.org
+    era: '2018'
+    source_ids:
+    - lmo-6216
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: eye-corner tilt
+  notes: ''
+- term: hunter eyes / prey eyes
+  expansions: []
+  definitions:
+  - definition: 'Hunter eyes: horizontally long, vertically narrow, deep-set, hooded eyes with little/no upper-eyelid exposure, positive tilt, low dark brows, strong
+      orbital rims/under-eye support. Prey eyes: rounder, exposed lids/sclera, less protected.'
+    community: looksmax.org, incels.wiki, Wikipedia
+    era: 2018–present
+    source_ids:
+    - lmo-224
+    - iw-hunter
+    - wp-looksmaxxing
+    - lmo-1991
+  - definition: 'Dissent: "Hunter eyes are a meme glorified [by] the model industry"; TRM women''s primer accepts "hunter" and "innocent" female eye types with neither
+      preferred.'
+    community: looksmax.org, r/truerateme
+    era: 2018–2022
+    source_ids:
+    - lmo-6065
+    - rd-trm-women-advanced
+  category: feature
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: deep-set, low-exposure eye area / rounder open eye area
+  notes: ''
+- term: upper eyelid exposure (UEE)
+  expansions:
+  - UEE
+  - eyelid exposure
+  definitions:
+  - definition: Visible upper-lid skin between lash line and fold/brow when eyes open; excessive UEE considered "tired and rounded"; "little to no" UEE ideal.
+    community: r/truerateme, looksmax.org
+    era: 2018–present
+    source_ids:
+    - rd-trm-men-advanced
+    - rd-trm-women-advanced
+    - lmo-1410
+  - definition: 'Counter: forced lid opening to hide UEE exposes upper iris; minimal-to-medium UEE without upper-iris exposure ranked best.'
+    community: looksmax.org
+    era: '2022'
+    source_ids:
+    - lmo-610202
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: upper-lid show
+  notes: ''
+- term: scleral show / upper-iris exposure
+  expansions: []
+  definitions:
+  - definition: White of the eye visible below (inferior scleral show) or above the iris; considered unattractive; attributed by community to poor under-eye/maxillary
+      support.
+    community: r/truerateme, looksmax.org
+    era: 2018–present
+    source_ids:
+    - rd-trm-men-stepbystep
+    - rd-trm-women-advanced
+    - lmo-610202
+    - lmo-408045
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: sclera visibility
+  notes: ''
+- term: under-eye support / infraorbital rim / orbital vector
+  expansions: []
+  definitions:
+  - definition: Bony/soft-tissue support below the eye; "positive orbital vector" ideal; weak support linked by community to dark circles, scleral show and a "bad
+      maxilla".
+    community: r/truerateme, looksmax.org, incels.wiki
+    era: 2018–present
+    source_ids:
+    - rd-trm-men-advanced
+    - lmo-552085
+    - iw-infraorbital
+    - lmo-1410
+  category: feature
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: under-eye support (profile)
+  notes: ''
+- term: eye area
+  expansions: []
+  definitions:
+  - definition: Composite of eye shape, tilt, UEE, brows, orbital bones and colour; widely claimed to be the most important facial region ("eye area > jaw"), contested
+      by "jaw is law" camp.
+    community: looksmax.org
+    era: 2018–2024
+    source_ids:
+    - lmo-1410
+    - lmo-1991
+    - lmo-6065
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: IPD (interpupillary distance)
+  expansions:
+  - interpupillary distance
+  definitions:
+  - definition: Distance between pupil centres; used as denominator/numerator of ESR and midface ratio.
+    community: looksmax.org, r/truerateme
+    era: 2018–present
+    source_ids:
+    - lmo-90416
+    - rd-trm-men-advanced
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: ESR (eye separation ratio)
+  expansions:
+  - ES ratio
+  - eye separation ratio
+  - eye spacing
+  definitions:
+  - definition: IPD ÷ bizygomatic (face) width; claimed ideal 45–47% (women up to 48%); cheekbone reduction "increases ESR".
+    community: r/truerateme, looksmax.org
+    era: 2018–2024
+    source_ids:
+    - rd-trm-men-advanced
+    - rd-trm-women-advanced
+    - lmo-552085
+    - lmo-1226563
+  - definition: 'Critique: perceived eye spacing depends on eyebrow spacing and nasal-bridge definition, which ESR "cannot detect".'
+    community: looksmax.org
+    era: '2020'
+    source_ids:
+    - lmo-90416
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: EME angle
+  expansions:
+  - eye-mouth-eye angle
+  definitions:
+  - definition: Eye–mouth–eye angle (angle at mouth centre subtended by the pupils); listed alongside IPD/ESR; considered "borderline meaningless for harmony" by
+      one high-effort post.
+    community: looksmax.org
+    era: '2020'
+    source_ids:
+    - lmo-90416
+  category: feature
+  offensive: false
+  app_usage: internal_only
+  neutral_alternative: null
+  notes: No ideal range found in accessible sources.
+- term: eye aspect ratio / palpebral fissure
+  expansions: []
+  definitions:
+  - definition: Eye width ÷ height; ideal "3 times wider than ... tall" (TRM men) / "3–3.7" (ratio list); women lower ratio (rounder).
+    community: r/truerateme, looksmax.org
+    era: 2018–2022
+    source_ids:
+    - rd-trm-men-advanced
+    - lmo-552085
+    - rd-trm-women-advanced
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: eye shape (width:height)
+  notes: ''
+- term: one-eye-apart / rule of fifths
+  expansions: []
+  definitions:
+  - definition: Intercanthal distance ≈ one eye width; face ≈ five eye-widths; nasal base width ≈ intercanthal distance.
+    community: r/truerateme
+    era: 2018–present
+    source_ids:
+    - rd-trm-men-stepbystep
+    - rd-trm-women-advanced
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: brow ridge / browridge inclination
+  expansions: []
+  definitions:
+  - definition: Supraorbital prominence; strong brow ridge creates deep-set "hunter" eyes; considered masculine.
+    community: incels.wiki, r/truerateme, looksmax.org
+    era: 2014–present
+    source_ids:
+    - iw-brow-ridge
+    - rd-trm-men-guide
+    - lmo-552085
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: brow prominence (profile)
+  notes: ''
+- term: eyebrow tilt / low-set brows
+  expansions: []
+  definitions:
+  - definition: Positively tilted, dark, dense, low-set brows preferred for men; women lower-medium set.
+    community: r/truerateme, looksmax.org
+    era: 2018–present
+    source_ids:
+    - rd-trm-men-advanced
+    - rd-trm-women-advanced
+    - lmo-104956
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: FWHR (facial width-to-height ratio)
+  expansions:
+  - fWHR
+  - fWTHR
+  definitions:
+  - definition: 'Bizygomatic width ÷ upper-face height (upper landmark contested: mid-brow vs lower brow vs upper eyelid; lower: upper lip). Claimed ideal 1.9–2.05
+      (men, TRM), >1.85 (women TRM; ratio list).'
+    community: r/truerateme, looksmax.org
+    era: 2018–2022
+    source_ids:
+    - rd-trm-men-advanced
+    - rd-trm-women-advanced
+    - lmo-552085
+    - lmo-1152
+  - definition: 'Strongly camera-distance dependent (user test: 1.6–1.8 close vs ~2.0 far); a web tool using another definition gives ~1.53–1.7 for the same faces.'
+    community: looksmax.org
+    era: 2018–2019
+    source_ids:
+    - lmo-53946
+    - lmo-6029
+    - lmo-292
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: total FWHR / facial index
+  expansions: []
+  definitions:
+  - definition: Total face height ÷ width; ideal 1.3–1.4 (ratio list); FaceIQ notes its label is inverted relative to calculation.
+    community: looksmax.org, FaceIQ
+    era: 2022–present
+    source_ids:
+    - lmo-552085
+    - com-faceiq
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: midface ratio / compact midface
+  expansions: []
+  definitions:
+  - definition: Pupil line to mouth (or upper lip) vertical distance compared with IPD; "compact" (short) midface ideal; ratio ≈1.0 (0.95–1.0 men, 1.0–1.05 women
+      per TRM). Theory dates to PUAHate ~2012.
+    community: incels.wiki, r/truerateme, looksmax.org
+    era: 2012–present
+    source_ids:
+    - iw-midface
+    - iw-compact-midface
+    - rd-trm-men-advanced
+    - rd-trm-women-advanced
+    - lmo-552085
+  - definition: 'Dissent: "compact midface is a meme"; "compact midface and wide skull theory = utter bullshit".'
+    community: looksmax.org
+    era: '2020'
+    source_ids:
+    - lmo-259324
+    - lmo-105385
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: midface proportion
+  notes: Direction of the ratio (IPD/height vs height/IPD) is not stated consistently; registry fixes a definition.
+- term: long midface ("horseface")
+  expansions: []
+  definitions:
+  - definition: Elongated midface; considered a major flaw; no non-surgical fix; grooming (beard, hair volume) used to visually balance.
+    community: looksmax.org, r/truerateme
+    era: 2018–present
+    source_ids:
+    - lmo-1437
+    - rd-trm-men-advanced
+  category: feature
+  offensive: true
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: longer midface proportion
+  notes: '"horseface" is a mocking term; use neutral alternative.'
+- term: facial thirds
+  expansions: []
+  definitions:
+  - definition: Upper (hairline–brows), middle (brows–subnasale), lower (subnasale–menton) each ≈33%; slightly larger lower third preferred in men; lower third 0.33–0.4.
+    community: r/truerateme, looksmax.org
+    era: 2018–present
+    source_ids:
+    - rd-trm-men-advanced
+    - rd-trm-women-advanced
+    - lmo-552085
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: philtrum / chin-to-philtrum ratio
+  expansions: []
+  definitions:
+  - definition: Chin height (stomion/lower lip to menton) ÷ philtrum length (subnasale to upper lip); ideal 2–2.75 (men TRM), 2–2.5 / "1:2 ideal" (women TRM), 2–2.5
+      (ratio list).
+    community: r/truerateme, looksmax.org
+    era: 2018–2022
+    source_ids:
+    - rd-trm-men-advanced
+    - rd-trm-women-advanced
+    - lmo-552085
+    - lmo-552870
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: gonial angle / jaw angle
+  expansions:
+  - mandibular angle
+  definitions:
+  - definition: 'Angle between ramus and mandibular body (profile). Claimed ideals: men 112–123° (≤126° ok, >130° poor) TRM; 110–120° ratio list; ~115–120° incels.wiki;
+      women 118–126° (≤130° ok) TRM.'
+    community: r/truerateme, looksmax.org, incels.wiki
+    era: 2018–2022
+    source_ids:
+    - rd-trm-men-advanced
+    - rd-trm-women-advanced
+    - lmo-552085
+    - iw-lower-third
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: ramus / ramus-to-mandible ratio / gonion position
+  expansions: []
+  definitions:
+  - definition: Vertical mandibular branch; longer = masculine; ramus:mandible length 5:7; gonion should sit below the mouth line.
+    community: r/truerateme, looksmax.org
+    era: 2018–2022
+    source_ids:
+    - rd-trm-men-advanced
+    - lmo-552085
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: bigonial / bizygomatic / bitemporal widths
+  expansions: []
+  definitions:
+  - definition: 'Jaw width ÷ cheekbone width: 88–100% (men), 85–97% (women); forehead (bitemporal) ≈ jaw width; ratio list "bitemporal 88–100%"; women''s primer bitemporal/bizygomatic
+      1.04.'
+    community: r/truerateme, looksmax.org
+    era: 2018–2022
+    source_ids:
+    - rd-trm-men-advanced
+    - rd-trm-women-advanced
+    - lmo-552085
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: jaw frontal angle
+  expansions: []
+  definitions:
+  - definition: Angle formed by jaw contours in frontal view; "most attractive faces" 83–103° (TRM) or 82–94° (ratio list).
+    community: r/truerateme, looksmax.org
+    era: 2018–2022
+    source_ids:
+    - rd-trm-men-advanced
+    - rd-trm-women-advanced
+    - lmo-552085
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: zygos / cheekbones / ogee curve
+  expansions:
+  - zygomatic prominence
+  definitions:
+  - definition: High-set, prominent zygomatic bones; "ogee curve" in 3/4 view as test; widest part of face near the eyes.
+    community: r/truerateme, looksmax.org
+    era: 2018–present
+    source_ids:
+    - rd-trm-men-advanced
+    - lmo-1103429
+  category: feature
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: cheekbone prominence
+  notes: ''
+- term: hollow cheeks / buccal fat
+  expansions: []
+  definitions:
+  - definition: Sub-zygomatic hollowing considered a halo; obtained via leanness; excess buccal fat a flaw.
+    community: looksmax.org, r/truerateme
+    era: 2018–2024
+    source_ids:
+    - lmo-1078922
+    - rd-trm-men-guide
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: maxilla / recessed maxilla / maxillary projection
+  expansions: []
+  definitions:
+  - definition: Upper jaw forward position; recessed maxilla blamed for weak under-eye support, flat midface.
+    community: looksmax.org, incels.wiki, r/truerateme
+    era: 2012–present
+    source_ids:
+    - iw-maxilla
+    - rd-trm-men-guide
+    - lmo-1087288
+  category: feature
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: midface projection (profile)
+  notes: ''
+- term: chin projection
+  expansions: []
+  definitions:
+  - definition: Anterior chin position relative to lips/face; strong chin masculine; "should harmonize ... not being overly large or protrusive".
+    community: r/truerateme, incels.wiki
+    era: 2018–present
+    source_ids:
+    - rd-trm-men-advanced
+    - iw-lower-third
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: nasal angles (nasofrontal, nasolabial, nasofacial, nasomental, nasal tip)
+  expansions: []
+  definitions:
+  - definition: 'Profile angles from clinical aesthetics (Powell & Humphreys triangle cited in TRM). Claimed: nasofrontal 115–130° (men, more acute), 115–135° (women);
+      nasolabial 90–106° or 90–120° (men; TRM inconsistent), 90–98.5° (ratio list), 100–109° vs diagram 90–100° (women; inconsistent); nasofacial 30–40°; nasomental
+      120–132°; nasal tip 103–113°; nasal projection 0.55–0.60.'
+    community: r/truerateme, looksmax.org
+    era: 2018–2022
+    source_ids:
+    - rd-trm-men-stepbystep
+    - rd-trm-men-advanced
+    - rd-trm-women-advanced
+    - lmo-552085
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: Numbers are clinical-literature-derived conventions transmitted without citation; profile photo required.
+- term: E-line / S-line / H-line (lip position)
+  expansions: []
+  definitions:
+  - definition: 'Ricketts E-line: upper lip ~4 mm, lower lip ~2 mm behind nose-tip–chin line; Steiner S-line, Holdaway H-line, Burstone line also cited.'
+    community: looksmax.org, FaceIQ
+    era: 2022–present
+    source_ids:
+    - lmo-552085
+    - com-faceiq
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: lip ratio / mouth-to-nose width
+  expansions: []
+  definitions:
+  - definition: Lower:upper lip height 1.5–2 (1.61 "ideal"); mouth width ÷ nose width 1.42–1.618 (men), 1.5–1.67 (women); defined cupid's bow; upper lip slightly
+      ahead of lower in profile.
+    community: r/truerateme, looksmax.org
+    era: 2018–2022
+    source_ids:
+    - rd-trm-men-advanced
+    - rd-trm-women-advanced
+    - lmo-552085
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: facial convexity / profile angles
+  expansions: []
+  definitions:
+  - definition: Facial convexity 168.8 ± 4.4°, total facial convexity 141.6 ± 5.3°, mandibular plane 25 ± 5°, mentolabial 108–117°, submental-cervical 90–100° (ratio
+      list, from orthodontic norms).
+    community: looksmax.org
+    era: '2022'
+    source_ids:
+    - lmo-552085
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: Profile-only metrics; MediaPipe depth is estimated, so the app should use these only with true profile photos.
+- term: symmetry
+  expansions: []
+  definitions:
+  - definition: More symmetry → higher ratings (TRM primers; claimed percentage-symmetry figures come from a marketing source).
+    community: r/truerateme
+    era: 2018–present
+    source_ids:
+    - rd-trm-men-advanced
+    - rd-trm-women-advanced
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: hairline / Norwood (NW) scale / norwooding
+  expansions:
+  - NW scale
+  - Norwood–Hamilton
+  definitions:
+  - definition: Hairline position and recession graded on Norwood stages (NW0/NW1…); "norwooding" = balding; slight M-shape preferred to straight (TRM).
+    community: looksmax.org, r/truerateme, incels.wiki
+    era: 2018–present
+    source_ids:
+    - rd-trm-men-advanced
+    - lmo-5834
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: Norwood is a clinical male-pattern-baldness classification adopted by the community.
+- term: skin / coloring
+  expansions: []
+  definitions:
+  - definition: Clear, even-toned skin; slight tan/carotenoid tint "ideal"; men's skin "slightly grainy" preferred over baby-smooth; one rater weights skin/coloring
+      as one of four rating categories.
+    community: r/truerateme, looksmax.org
+    era: 2018–present
+    source_ids:
+    - rd-trm-men-advanced
+    - lmo-5834
+  category: feature
+  offensive: false
+  app_usage: display
+  neutral_alternative: null
+  notes: ''
+- term: neoteny
+  expansions: []
+  definitions:
+  - definition: Youthful/childlike traits (larger eyes, shorter midface); considered attractive mainly in women.
+    community: incels.wiki, r/truerateme
+    era: 2010s–present
+    source_ids:
+    - iw-compact-midface
+    - rd-trm-women-advanced
+  category: feature
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: youthful proportions
+  notes: ''
+- term: bimax (surgery) vs bimaxillary protrusion
+  expansions: []
+  definitions:
+  - definition: Community "bimax" = bimaxillary orthognathic surgery (LeFort I + BSSO), often for forward growth; distinct from the clinical "bimaxillary protrusion"
+      condition.
+    community: looksmax.org
+    era: looksmax.org (2017/18–present)
+    source_ids:
+    - lmo-867835
+    - lmo-1552
+  category: feature
+  offensive: false
+  app_usage: internal_only
+  neutral_alternative: null
+  notes: Surgical; the app never recommends; mention only as "consult a licensed maxillofacial surgeon" where a user asks.
+- term: mewing
+  expansions: []
+  definitions:
+  - definition: Holding the whole tongue against the palate (originated with orthodontists John & Mike Mew, "orthotropics"); claimed to move maxilla forward/upward
+      and reshape the jaw.
+    community: incels.wiki, r/orthotropics, looksmax.org
+    era: 2014–present
+    source_ids:
+    - iw-mewing
+    - rd-orthotropics-sidebar
+    - lmo-1931
+    - lmo-1677
+  - definition: 'Evidence status: AAO (2024) "no scientific evidence to support its claims of reshaping the jawline"; risks to teeth/bite/speech. UK GDC erased Mike
+      Mew (Nov 2024); High Court dismissed appeal 15 May 2026, PCC found "insufficient objective evidence".'
+    community: AAO; High Court of England & Wales
+    era: 2024–2026
+    source_ids:
+    - r-aao-2024
+    - r-mew-v-gdc-2026
+  category: recommendation
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: tongue posture
+  notes: Classify claim that adult mewing restructures bone as unsupported (taxonomy 5). Nasal breathing/oral posture as general health habit is fine to mention without
+    aesthetic promises.
+- term: bonesmashing
+  expansions: []
+  definitions:
+  - definition: Repeatedly striking facial bones (cheekbones, jaw, infraorbital rims) to supposedly induce bone growth via a misreading of Wolff's law; mix of ironic
+      and sincere advocacy on looksmax.org (incl. minors).
+    community: incels.wiki, looksmax.org
+    era: 2018–present
+    source_ids:
+    - iw-bonesmash
+    - lmo-1101120
+    - lmo-1103529
+    - lmo-1103205
+    - lmo-1152
+  - definition: Maxillofacial surgeons warn of fractures and injury.
+    community: academic letters
+    era: '2024'
+    source_ids:
+    - a-pacquelet-2024
+    - a-grillo-2024
+    - wp-looksmaxxing
+  category: recommendation
+  offensive: false
+  app_usage: do_not_use
+  neutral_alternative: null
+  notes: HARMFUL. App should warn if user mentions it; never recommend.
+- term: facepulling
+  expansions: []
+  definitions:
+  - definition: Self-applied orthodontic facemask/headgear traction to pull maxilla forward ("mewing, bonesmashing and facepulling").
+    community: looksmax.org, incels.wiki
+    era: 2018–2019
+    source_ids:
+    - lmo-53901
+    - iw-mewing
+  category: recommendation
+  offensive: false
+  app_usage: do_not_use
+  neutral_alternative: null
+  notes: Unsupervised orthodontic force — potentially harmful; no evidence in adults.
+- term: leanmaxxing
+  expansions: []
+  definitions:
+  - definition: Reducing body fat to reveal jaw/cheekbone definition ("Excess bodyfat can mask jaw definition"); "fix failos" like fat before surgery.
+    community: looksmax.org, r/truerateme
+    era: 2018–present
+    source_ids:
+    - lmo-5834
+    - rd-trm-men-advanced
+    - lmo-5834
+  category: recommendation
+  offensive: false
+  app_usage: display
+  neutral_alternative: healthy body-fat reduction
+  notes: Low-risk when via medically sound diet/exercise; "starvemaxxing" variants are harmful.
+- term: starvemaxxing
+  expansions: []
+  definitions:
+  - definition: Extreme caloric restriction for facial leanness.
+    community: looksmax.org, Wikipedia
+    era: 2023–present
+    source_ids:
+    - wp-looksmaxxing
+    - wp-looksmaxxing
+  category: recommendation
+  offensive: false
+  app_usage: do_not_use
+  neutral_alternative: null
+  notes: HARMFUL (eating-disorder risk).
+- term: skinmaxxing
+  expansions: []
+  definitions:
+  - definition: Skincare to improve clarity/evenness (acne treatment, tretinoin, sunscreen, hydration).
+    community: looksmax.org, r/truerateme
+    era: 2018–present
+    source_ids:
+    - rd-trm-men-advanced
+    - lmo-5834
+  category: recommendation
+  offensive: false
+  app_usage: display
+  neutral_alternative: skincare
+  notes: ''
+- term: hairmaxxing (minoxidil / finasteride / transplant)
+  expansions: []
+  definitions:
+  - definition: Preventing/treating hair loss and styling; finasteride/minoxidil widely discussed; hair transplants under surgerymaxxing.
+    community: looksmax.org
+    era: 2018–present
+    source_ids:
+    - iw-looksmaxing
+    - lmo-5834
+  category: recommendation
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: hair care / hair-loss treatment (see a doctor)
+  notes: Medications are prescription/OTC medical decisions — refer to clinician; styling is low-risk.
+- term: brow grooming / browmaxxing
+  expansions: []
+  definitions:
+  - definition: Shaping/growing brows to alter perceived eye spacing and eye area.
+    community: looksmax.org
+    era: '2020'
+    source_ids:
+    - lmo-90416
+    - lmo-104956
+  category: recommendation
+  offensive: false
+  app_usage: display
+  neutral_alternative: brow grooming
+  notes: ''
+- term: beardmaxxing / beard frauding
+  expansions: []
+  definitions:
+  - definition: Using facial hair to add jaw/chin definition or mask a long philtrum/midface.
+    community: looksmax.org, incels.wiki
+    era: 2018–present
+    source_ids:
+    - lmo-1437
+    - iw-chadlite
+  category: recommendation
+  offensive: false
+  app_usage: display
+  neutral_alternative: facial-hair styling
+  notes: ''
+- term: coloured contact lenses ("frauding light eyes")
+  expansions: []
+  definitions:
+  - definition: Cosmetic coloured lenses to change eye colour.
+    community: looksmax.org
+    era: looksmax.org (2017/18–present)
+    source_ids:
+    - lmo-1102939
+  category: recommendation
+  offensive: false
+  app_usage: display_with_neutral_alternative
+  neutral_alternative: cosmetic lenses (use prescribed, fitted lenses only)
+  notes: Low–moderate risk; non-prescription decorative lenses can cause eye injury.
+- term: DIY fillers / self-injection / lipolysis injections
+  expansions: []
+  definitions:
+  - definition: Self-injected jaw/chin fillers and fat-dissolving injections (e.g., "Lipolab"), including reports by minors.
+    community: looksmax.org
+    era: looksmax.org (2017/18–present)
+    source_ids:
+    - lmo-867835
+    - r-fda-needlefree
+  category: recommendation
+  offensive: false
+  app_usage: do_not_use
+  neutral_alternative: null
+  notes: HARMFUL; FDA warns against needle-free filler devices and direct-to-consumer fillers.
+- term: cosmetic & orthognathic surgery (implants, genioplasty, canthoplasty, bimax)
+  expansions: []
+  definitions:
+  - definition: Surgical "hardmaxxing"; forum discusses implant regret and limited gains ("most bimax patients don't gain more than 0.5 PSL").
+    community: looksmax.org, Wikipedia
+    era: 2018–present
+    source_ids:
+    - wp-looksmaxxing
+    - lmo-1552
+    - lmo-1226563
+  category: recommendation
+  offensive: false
+  app_usage: do_not_use
+  neutral_alternative: medical procedures (outside app scope)
+  notes: Not recommended by app; at most "discuss with a board-certified surgeon".
+- term: SARMs / anabolic steroids / PEDs
+  expansions: []
+  definitions:
+  - definition: Androgen use for frame/jaw/"dimorphism"; includes advice to teenagers.
+    community: looksmax.org
+    era: 2018–present
+    source_ids:
+    - lmo-1523
+    - lmo-302
+    - lmo-1103205
+  - definition: 'FDA: SARMs linked to heart attack/stroke, liver injury, psychosis, infertility; unapproved drugs.'
+    community: US FDA
+    era: current
+    source_ids:
+    - r-fda-sarms
+  category: recommendation
+  offensive: false
+  app_usage: do_not_use
+  neutral_alternative: null
+  notes: HARMFUL.
+- term: DNP (2,4-dinitrophenol)
+  expansions: []
+  definitions:
+  - definition: Industrial chemical promoted on the forum for facial fat loss ("Daily Reminder to take your DNP").
+    community: looksmax.org
+    era: '2018'
+    source_ids:
+    - lmo-924
+  - definition: 'UKHSA: deaths including at seller-recommended doses; hyperthermia and organ damage.'
+    community: UKHSA
+    era: '2018'
+    source_ids:
+    - r-ukhsa-dnp-2018
+  category: recommendation
+  offensive: false
+  app_usage: do_not_use
+  neutral_alternative: null
+  notes: HARMFUL; potentially fatal.
+- term: peptides / MK-677 / HGH / aromatase inhibitors / grey-market GLP-1
+  expansions: []
+  definitions:
+  - definition: Unregulated injectables and hormones for skin, growth, "bone" or fat loss; GHK-Cu injection; "pentastack" drug mix associated with a 2026 livestream
+      overdose.
+    community: Wikipedia, Pediatrics, looksmax.org
+    era: 2023–present
+    source_ids:
+    - wp-looksmaxxing
+    - a-mekhail-2026
+    - lmo-1523
+    - lmo-1103545
+  category: recommendation
+  offensive: false
+  app_usage: do_not_use
+  neutral_alternative: null
+  notes: HARMFUL/unsupported; refer to clinicians.
+- term: NoFap
+  expansions: []
+  definitions:
+  - definition: Abstaining from masturbation for claimed looks/hormone benefits.
+    community: Wikipedia
+    era: 2010s–present
+    source_ids:
+    - wp-looksmaxxing
+  category: recommendation
+  offensive: false
+  app_usage: do_not_use
+  neutral_alternative: null
+  notes: No evidence of facial-appearance effects; not an appearance recommendation.
+- term: photography optimisation (rear camera, ≥6 ft, eye level, good light, video)
+  expansions: []
+  definitions:
+  - definition: 'Forum and TRM guidance for accurate rating photos: rear camera, eye level, ≥2 ft (TRM) or 6–8 ft (looksmax.org) away, no filters, neutral expression,
+      front + 3/4 + profile, video preferred.'
+    community: looksmax.org, r/truerateme
+    era: 2018–2021
+    source_ids:
+    - lmo-90748
+    - lmo-16030
+    - rd-trm-photo-guide
+    - lmo-408036
+  category: recommendation
+  offensive: false
+  app_usage: display
+  neutral_alternative: photo capture guidance
+  notes: Low-risk and evidence-aligned; reuse in capture protocol (coordinate with Team 6).

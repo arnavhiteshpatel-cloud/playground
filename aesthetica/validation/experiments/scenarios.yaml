@@ -1,0 +1,45 @@
+# Combined realistic capture scenarios: each sample draws jitter uniformly from the given ranges
+# (seeded per split), renders, then applies the scenario's 2D pipeline.
+experiments:
+  - name: scenario_selfie_armslength
+    kind: scenario
+    description: Arm's-length front-camera selfie, 26 mm-eq at ~0.35 m, phone held below eye level, chin slightly up.
+    n: {dev: 6, heldout: 6}
+    view: {W: 1080, H: 1440, f35: 26, dist: 0.35, cam_pitch: -10, pitch: -5, key_I: 1.8, amb_I: 0.7, shadow_radius: 3}
+    jitter: {dist: [0.30, 0.42], yaw: [-8, 8], pitch: [-10, 2], roll: [-5, 5], cam_pitch: [-14, -6], tx: [-0.02, 0.02],
+             ty: [-0.02, 0.01], light_az: [-40, 40], light_el: [10, 50]}
+    ops: [{op: noise, sigma: 3}, {op: jpeg, q: 90}]
+  - name: scenario_mirror_selfie
+    kind: scenario
+    description: >-
+      Mirror selfie: phone at chest height photographing the reflection (optical distance ~2x person-mirror distance,
+      1.0-1.6 m), 26 mm-eq, camera below and looking up; output horizontally flipped like many front-camera/mirror
+      apps (GT landmark identities are permuted with harness/gt/mirror_perm.npy).
+    n: {dev: 5, heldout: 5}
+    view: {W: 1080, H: 1440, f35: 26, dist: 1.2, cam_pitch: -12, key_I: 1.6, amb_I: 0.8, shadow_radius: 4}
+    jitter: {dist: [1.0, 1.6], yaw: [-10, 10], pitch: [-5, 8], roll: [-4, 4], cam_pitch: [-16, -8], tx: [-0.05, 0.05],
+             ty: [-0.15, -0.05], light_az: [-30, 30], light_el: [20, 60]}
+    ops: [{op: hflip}, {op: noise, sigma: 4}, {op: jpeg, q: 88}]
+  - name: scenario_rear_far
+    kind: scenario
+    description: Photo taken by someone else with the rear main camera (26 mm-eq) at 1.8-3 m, small face, cropped later.
+    n: {dev: 5, heldout: 5}
+    view: {W: 1500, H: 2000, f35: 26, dist: 2.5, key_I: 2.2, amb_I: 0.5, shadow_radius: 2}
+    jitter: {dist: [1.8, 3.0], yaw: [-15, 15], pitch: [-8, 8], roll: [-4, 4], cam_pitch: [-5, 5], tx: [-0.1, 0.1],
+             ty: [-0.1, 0.1], light_az: [-60, 60], light_el: [20, 60]}
+    ops: [{op: noise, sigma: 4}, {op: jpeg, q: 85}]
+  - name: scenario_portrait_tele
+    kind: scenario
+    description: Phone portrait mode, 77 mm-eq at 1.2-2 m.
+    n: {dev: 4, heldout: 4}
+    view: {W: 1080, H: 1440, f35: 77, dist: 1.5, key_I: 2.0, amb_I: 0.6, shadow_radius: 2}
+    jitter: {dist: [1.2, 2.0], yaw: [-20, 20], pitch: [-8, 8], roll: [-5, 5], light_az: [-50, 50], light_el: [15, 45]}
+    ops: [{op: jpeg, q: 90}]
+  - name: scenario_webcam
+    kind: scenario
+    description: Laptop webcam, ~30 mm-eq at 0.5-0.7 m, camera below eye level, cool screen light + warm room light, 720p.
+    n: {dev: 4, heldout: 4}
+    view: {W: 1280, H: 720, f35: 30, dist: 0.6, cam_pitch: -15, key_I: 1.2, key_K: 7500, amb_I: 0.7, amb_K: 3200, shadow_radius: 4,
+           light: {az: 0, el: -5}}
+    jitter: {dist: [0.5, 0.7], yaw: [-10, 10], pitch: [-5, 10], roll: [-3, 3], cam_pitch: [-20, -10]}
+    ops: [{op: noise, sigma: 8}, {op: jpeg, q: 75}]

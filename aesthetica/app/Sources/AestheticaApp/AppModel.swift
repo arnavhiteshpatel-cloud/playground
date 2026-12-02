@@ -1,0 +1,623 @@
+import SwiftUI
+import AppKit
+import Observation
+import UniformTypeIdentifiers
+import AestheticaCore
+
+enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
+    case analyze, capture, library, photoLab, styleLab, encyclopedia, settings
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .analyze: return "Analyze"
+        case .capture: return "Capture"
+        case .library: return "Library"
+        case .photoLab: return "Photo Lab"
+        case .styleLab: return "Style Lab"
+        case .encyclopedia: return "Encyclopedia"
+        case .settings: return "Settings"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .analyze: return "viewfinder"
+        case .capture: return "camera"
+        case .library: return "books.vertical"
+        case .photoLab: return "camera.aperture"
+        case .styleLab: return "wand.and.stars"
+        case .encyclopedia: return "book"
+        case .settings: return "gearshape"
+        }
+    }
+}
+
+struct AppAlert: Identifiable {
+    let id = UUID()
+    let title: String
+    let message: String
+}
+
+/// A running (or just finished) analysis.
+@MainActor
+@Observable
+final class AnalysisJob: Identifiable {
+    enum Phase: Equatable {
+        case preparing, running, finishing, done, failed(String), cancelled
+    }
+
+    let id = UUID()
+    let title: String
+    let inputCount: Int
+    var libraryID: String?
+    var phase: Phase = .preparing
+    var stage: String = "Preparing inputs"
+    var fraction: Double?
+    var message: String?
+    var stagesSeen: [String] = []
+    let startedAt = Date()
+    @ObservationIgnored var task: Task<Void, Never>?
+
+    init(title: String, inputCount: Int) {
+        self.title = title
+        self.inputCount = inputCount
+    }
+
+    var isRunning: Bool {
+        switch phase {
+        case .preparing, .running, .finishing: return true
+        default: return false
+        }
+    }
+
+    func apply(_ p: EngineProgress) {
+        stage = p.stageTitle
+        if let f = p.fraction { fraction = f }
+        message = p.message
+        if stagesSeen.last != p.stageTitle { stagesSeen.append(p.stageTitle) }
+    }
+}
+
+/// An analysis opened for viewing (original result + optional manually corrected result).
+@MainActor
+@Observable
+final class AnalysisDocument: Identifiable {
+    let id: String
+    var entry: LibraryEntry
+    let directory: URL
+    let original: AnalysisResult
+    var corrected: AnalysisResult?
+    var overrides: LandmarkOverrides
+    var showCorrected = true
+    var isRecomputing = false
+    var recomputeMessage: String?
+
+    init(entry: LibraryEntry, directory: URL, original: AnalysisResult, corrected: AnalysisResult?, overrides: LandmarkOverrides) {
+        self.id = entry.id
+        self.entry = entry
+        self.directory = directory
+        self.original = original
+        self.corrected = corrected
+        self.overrides = overrides
+    }
+
+    /// The result currently displayed (corrected when available and selected).
+    var result: AnalysisResult {
+        if showCorrected, let corrected { return corrected }
+        return original
+    }
+
+    var modifiedMeasurementIDs: Set<String> {
+        guard let corrected else { return [] }
+        return OverlayGeometry.modifiedMeasurementIDs(original: original, corrected: corrected)
+    }
+}
+
+@MainActor
+@Observable
+final class AppModel {
+    // MARK: Persistent state
+    var settings: AppSettings
+    private(set) var paths: AppPaths
+    @ObservationIgnored private(set) var library: LibraryStore
+    @ObservationIgnored private var savedSettings: AppSettings
+
+    // MARK: Navigation & library
+    var selection: SidebarItem? = .analyze
+    private(set) var selectedEntryID: String?
+    var entries: [LibraryEntry] = []
+    var openDocument: AnalysisDocument?
+    var isLoadingDocument = false
+    var documentError: String?
+
+    // MARK: Analyze form
+    var pendingInputs: [URL] = []
+    var sexPresentation: SexPresentation
+    var budget: PreferenceLevel
+    var maintenance: PreferenceLevel
+    var currentJob: AnalysisJob?
+
+    // MARK: Engine
+    var engineState: EngineState = .stopped
+    var engineInfo: PingInfo?
+    var engineProblem: String?
+    var engineOrigin: String?
+    var engineLog: [String] = []
+    var isCheckingEngine = false
+    var installerLog: [String] = []
+    var isInstalling = false
+    @ObservationIgnored private var engine: EngineClient?
+
+    // MARK: UI flags
+    var isImporting = false
+    var isExportSheetPresented = false
+    var pendingDeletion: LibraryEntry?
+    var alert: AppAlert?
+    var encyclopedia: [EncyclopediaArticle] = []
+    var encyclopediaLoaded = false
+
+    init() {
+        let rootPaths = AppPaths.standard(settings: nil)
+        let loaded = SettingsStore.load(from: rootPaths.settingsFile)
+        let p = AppPaths.standard(settings: loaded)
+        settings = loaded
+        savedSettings = loaded
+        paths = p
+        library = LibraryStore(paths: p)
+        sexPresentation = loaded.defaultSexPresentation
+        budget = loaded.budget
+        maintenance = loaded.maintenance
+        try? p.ensureDirectories()
+        entries = library.entries()
+    }
+
+    // MARK: Settings
+
+    /// Called whenever `settings` changes (RootView observes it).
+    func settingsDidChange() {
+        let old = savedSettings
+        let new = settings
+        guard old != new else { return }
+        do {
+            try SettingsStore.save(new, to: paths.settingsFile)
+            savedSettings = new
+        } catch {
+            alert = AppAlert(title: "Could not save settings", message: error.localizedDescription)
+        }
+        if old.enginePythonPath != new.enginePythonPath || old.analyzeInactivityTimeoutSeconds != new.analyzeInactivityTimeoutSeconds {
+            resetEngine()
+        }
+        if old.dataLocation != new.dataLocation {
+            paths = AppPaths.standard(settings: new)
+            library = LibraryStore(paths: paths)
+            try? paths.ensureDirectories()
+            select(entryID: nil)
+            refreshEntries()
+        }
+    }
+
+    // MARK: Engine
+
+    private func engineClient() throws -> EngineClient {
+        if let engine { return engine }
+        let launch = try EngineLocator.resolve(settings: settings, paths: paths)
+        var config = EngineClient.Configuration()
+        config.analyzeInactivityTimeout = settings.analyzeInactivityTimeoutSeconds
+        let client = EngineClient(launch: launch, configuration: config)
+        engine = client
+        engineOrigin = launch.origin
+        Task { [weak self] in
+            await client.observeState { state in
+                Task { @MainActor in self?.engineState = state }
+            }
+            await client.setLogHandler { line in
+                Task { @MainActor in self?.appendLog(line) }
+            }
+        }
+        return client
+    }
+
+    private func appendLog(_ line: String) {
+        engineLog.append(line)
+        if engineLog.count > 300 { engineLog.removeFirst(engineLog.count - 300) }
+    }
+
+    func resetEngine() {
+        let old = engine
+        engine = nil
+        engineInfo = nil
+        Task { await old?.stop() }
+    }
+
+    func shutdownEngine() {
+        let e = engine
+        Task { await e?.stop() }
+    }
+
+    func refreshEngineStatus() async {
+        isCheckingEngine = true
+        defer { isCheckingEngine = false }
+        do {
+            let client = try engineClient()
+            engineInfo = try await client.ping()
+            engineProblem = nil
+        } catch {
+            engineInfo = nil
+            engineProblem = Self.describe(error)
+            if case .notInstalled? = error as? EngineError { engineState = .unavailable("not installed") }
+        }
+    }
+
+    func restartEngine() async {
+        if let engine {
+            do { try await engine.restart() } catch { engineProblem = Self.describe(error) }
+        }
+        await refreshEngineStatus()
+    }
+
+    /// Runs the bundled `install_engine.sh` (the only step that uses the network; user-initiated).
+    func runInstaller() async {
+        guard let script = EngineLocator.installerScript(bundleResources: Bundle.main.resourceURL) else {
+            alert = AppAlert(title: "Installer not found",
+                             message: "The engine installer script is not bundled with this build. Run scripts/install_engine.sh from the project folder.")
+            return
+        }
+        isInstalling = true
+        installerLog = ["$ bash \(script.path)"]
+        defer { isInstalling = false }
+        var env = ProcessInfo.processInfo.environment
+        env["AESTHETICA_HOME"] = paths.root.path
+        if let resources = Bundle.main.resourceURL { env["AESTHETICA_BUNDLE_RESOURCES"] = resources.path }
+        let runner = ProcessRunner()
+        do {
+            let status = try await runner.run(executable: URL(fileURLWithPath: "/bin/bash"), arguments: [script.path],
+                                              environment: env, currentDirectory: script.deletingLastPathComponent()) { line in
+                Task { @MainActor [weak self] in
+                    self?.installerLog.append(line)
+                }
+            }
+            installerLog.append(status == 0 ? "✓ Installer finished." : "✗ Installer exited with status \(status).")
+        } catch {
+            installerLog.append("✗ \(error.localizedDescription)")
+        }
+        resetEngine()
+        await refreshEngineStatus()
+    }
+
+    // MARK: Library
+
+    func refreshEntries() {
+        entries = library.entries()
+    }
+
+    func select(entryID: String?) {
+        selectedEntryID = entryID
+        documentError = nil
+        guard let id = entryID else { openDocument = nil; return }
+        if openDocument?.id == id { return }
+        guard let entry = entries.first(where: { $0.id == id }) else { openDocument = nil; return }
+        guard entry.state == .complete || entry.state == .failed else {
+            openDocument = nil
+            documentError = entry.state == .running ? "This analysis is still running." : (entry.errorMessage ?? "This analysis did not complete.")
+            return
+        }
+        isLoadingDocument = true
+        let lib = library
+        Task {
+            do {
+                let loaded = try await Task.detached(priority: .userInitiated) { () -> (AnalysisResult, AnalysisResult?, LandmarkOverrides?) in
+                    let original = try lib.loadResult(id)
+                    return (original, lib.loadCorrected(id, original: original), lib.loadOverrides(id))
+                }.value
+                guard self.selectedEntryID == id else { return }
+                self.openDocument = AnalysisDocument(entry: entry, directory: lib.directoryURL(for: id), original: loaded.0,
+                                                     corrected: loaded.1, overrides: loaded.2 ?? LandmarkOverrides())
+            } catch {
+                if self.selectedEntryID == id {
+                    self.openDocument = nil
+                    self.documentError = Self.describe(error)
+                }
+            }
+            self.isLoadingDocument = false
+        }
+    }
+
+    func requestDeleteSelected() {
+        guard let id = selectedEntryID else { return }
+        pendingDeletion = entries.first { $0.id == id }
+    }
+
+    func delete(_ entry: LibraryEntry) {
+        let lib = library
+        Task {
+            do {
+                try await Task.detached { try lib.delete(entry.id) }.value
+            } catch {
+                alert = AppAlert(title: "Could not delete analysis", message: Self.describe(error))
+            }
+            if selectedEntryID == entry.id { select(entryID: nil) }
+            refreshEntries()
+        }
+    }
+
+    /// Deletes every analysis, capture and the index (settings and engine are kept).
+    func deleteAllData() {
+        let lib = library
+        Task {
+            do {
+                try await Task.detached { try lib.deleteAll() }.value
+            } catch {
+                alert = AppAlert(title: "Could not delete all data", message: Self.describe(error))
+            }
+            select(entryID: nil)
+            refreshEntries()
+        }
+    }
+
+    func rebuildIndex() {
+        do { _ = try library.rebuildIndex() } catch { alert = AppAlert(title: "Rebuild failed", message: Self.describe(error)) }
+        refreshEntries()
+    }
+
+    func thumbnailURL(for entry: LibraryEntry) -> URL? {
+        guard let t = entry.thumbnailPath else { return nil }
+        return library.directoryURL(for: entry.id).appendingPathComponent(t)
+    }
+
+    // MARK: Analysis
+
+    func newAnalysis() {
+        selection = .analyze
+        if currentJob?.isRunning != true { currentJob = nil }
+        pendingInputs = []
+        sexPresentation = settings.defaultSexPresentation
+        budget = settings.budget
+        maintenance = settings.maintenance
+    }
+
+    func addInputs(_ urls: [URL]) {
+        let accepted = urls.filter { MediaTypes.isSupported($0) }
+        var seen = Set(pendingInputs.map { $0.standardizedFileURL.path })
+        for u in accepted where !seen.contains(u.standardizedFileURL.path) {
+            pendingInputs.append(u)
+            seen.insert(u.standardizedFileURL.path)
+        }
+        if accepted.count < urls.count {
+            alert = AppAlert(title: "Some files were skipped",
+                             message: "Only photos (JPEG, PNG, HEIC, WebP, TIFF) and videos (MOV, MP4, M4V) can be analysed.")
+        }
+    }
+
+    func startAnalysis() {
+        guard !pendingInputs.isEmpty, currentJob?.isRunning != true else { return }
+        let inputs = pendingInputs
+        let title = inputs.count == 1 ? inputs[0].deletingPathExtension().lastPathComponent : "\(inputs.count) photos/videos"
+        let job = AnalysisJob(title: title, inputCount: inputs.count)
+        currentJob = job
+        job.task = Task { [weak self] in
+            await self?.runAnalysis(job: job, inputs: inputs)
+        }
+    }
+
+    func cancelAnalysis() {
+        guard let job = currentJob, job.isRunning else { return }
+        job.task?.cancel()
+    }
+
+    private func runAnalysis(job: AnalysisJob, inputs: [URL]) async {
+        let lib = library
+        let sex = sexPresentation
+        var entryID: String?
+        do {
+            let client = try engineClient()
+            let title = job.title
+            let (entry, copied) = try await Task.detached(priority: .userInitiated) {
+                try lib.createEntry(title: title, inputs: inputs, sexPresentation: sex)
+            }.value
+            entryID = entry.id
+            job.libraryID = entry.id
+            try lib.update(id: entry.id) { $0.state = .running }
+            refreshEntries()
+            try Task.checkCancellation()
+
+            var options = AnalyzeOptions(outputDirectory: lib.directoryURL(for: entry.id))
+            options.sexPresentation = sex
+            options.budget = budget
+            options.maintenance = maintenance
+            options.performance = settings.performanceMode
+            options.frameworks = settings.frameworks.isEmpty ? nil : settings.frameworks
+            options.libraryID = entry.id
+            job.phase = .running
+            job.stage = "Starting engine"
+            let response = try await client.analyze(inputs: copied, options: options) { progress in
+                Task { @MainActor in job.apply(progress) }
+            }
+            job.phase = .finishing
+            job.stage = "Saving results"
+            let firstImage = copied.first { MediaTypes.isImage($0) }
+            let dir = lib.directoryURL(for: entry.id)
+            let thumb: String? = try await Task.detached(priority: .utility) { () -> String? in
+                try lib.storeResultIfMissing(response.rawResult, for: entry.id)
+                guard let firstImage else { return nil }
+                return ImageLoader.writeThumbnail(from: firstImage, to: dir.appendingPathComponent("thumbnail.jpg")) ? "thumbnail.jpg" : nil
+            }.value
+            try lib.update(id: entry.id) {
+                $0.absorb(response.result)
+                $0.thumbnailPath = thumb
+            }
+            job.phase = .done
+            job.fraction = 1
+            pendingInputs = []
+            refreshEntries()
+            selection = .library
+            select(entryID: entry.id)
+        } catch is CancellationError {
+            job.phase = .cancelled
+            if let id = entryID { try? lib.update(id: id) { $0.state = .cancelled; $0.errorMessage = "Cancelled by you." } }
+            refreshEntries()
+        } catch {
+            let message = Self.describe(error)
+            job.phase = (error as? EngineError) == .cancelled ? .cancelled : .failed(message)
+            if let id = entryID {
+                try? lib.update(id: id) { $0.state = .failed; $0.errorMessage = message }
+            }
+            refreshEntries()
+        }
+    }
+
+    // MARK: Landmark correction
+
+    func recompute(_ doc: AnalysisDocument) async {
+        guard !doc.overrides.isEmpty else { return }
+        doc.isRecomputing = true
+        doc.recomputeMessage = nil
+        defer { doc.isRecomputing = false }
+        do {
+            try library.saveOverrides(doc.overrides, for: doc.id)
+            let client = try engineClient()
+            let response = try await client.recompute(analysisDirectory: doc.directory, overrides: doc.overrides)
+            doc.corrected = response.applied(to: doc.original)
+            doc.showCorrected = true
+            if response.fullResult != nil {
+                try library.saveRecomputed(rawFullResult: response.raw, for: doc.id)
+            } else {
+                try library.saveRecomputedPatch(response.raw, for: doc.id)
+            }
+            let n = doc.modifiedMeasurementIDs.count
+            doc.recomputeMessage = n == 0 ? "Recomputed — no measurement changed." : "Recomputed — \(n) measurement(s) changed by your corrections."
+        } catch let e as EngineError where e.isFeatureUnavailable {
+            doc.recomputeMessage = "Landmark correction is not available in the installed engine yet. Your corrections are saved and can be recomputed later."
+        } catch {
+            doc.recomputeMessage = Self.describe(error)
+        }
+        refreshEntries()
+    }
+
+    /// Saves in-progress landmark corrections (called when a drag ends).
+    func persistOverrides(_ doc: AnalysisDocument) {
+        try? library.saveOverrides(doc.overrides, for: doc.id)
+    }
+
+    func resetCorrections(_ doc: AnalysisDocument) {
+        doc.overrides.removeAll()
+        doc.corrected = nil
+        doc.recomputeMessage = "Corrections removed — showing the original analysis."
+        try? library.saveOverrides(doc.overrides, for: doc.id)
+        refreshEntries()
+    }
+
+    // MARK: Export
+
+    func requestExport() {
+        guard openDocument != nil else { return }
+        isExportSheetPresented = true
+    }
+
+    func export(_ doc: AnalysisDocument, format: ExportFormat, privacy: ExportPrivacy) async {
+        do {
+            var produced: URL
+            do {
+                let client = try engineClient()
+                let path = try await client.export(analysisDirectory: doc.directory, format: format, privacy: privacy)
+                produced = library.resolve(path, in: doc.id)
+            } catch let e as EngineError where e.isFeatureUnavailable && format == .json {
+                // App-side JSON export with the same privacy rules.
+                let raw = try Data(contentsOf: library.resultURL(for: doc.id))
+                let filtered = try PrivacyFilter.filteredResultJSON(raw, privacy: privacy)
+                let dir = doc.directory.appendingPathComponent(LibraryStore.exportsFolder, isDirectory: true)
+                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                produced = dir.appendingPathComponent("result_export.json")
+                try filtered.write(to: produced, options: .atomic)
+            }
+            let panel = NSSavePanel()
+            panel.title = "Export Analysis"
+            panel.nameFieldStringValue = ExportFiles.suggestedName(for: doc.entry, format: format)
+            panel.allowedContentTypes = [format.contentType]
+            panel.canCreateDirectories = true
+            guard panel.runModal() == .OK, let destination = panel.url else { return }
+            let final = try ExportFiles.copy(produced, to: destination, overwrite: true)
+            NSWorkspace.shared.activateFileViewerSelecting([final])
+        } catch let e as EngineError where e.isFeatureUnavailable {
+            alert = AppAlert(title: "\(format.label) export not available",
+                             message: "The installed engine cannot export \(format.label) yet. JSON export is always available.")
+        } catch {
+            alert = AppAlert(title: "Export failed", message: Self.describe(error))
+        }
+    }
+
+    // MARK: Labs
+
+    func photoLab(paths urls: [URL]) async throws -> JSONValue {
+        try await engineClient().photoLab(paths: urls)
+    }
+
+    func simulate(_ doc: AnalysisDocument, inputID: String, kind: String, params: JSONValue) async throws -> SimulationOutput {
+        try await engineClient().simulate(analysisDirectory: doc.directory, inputID: inputID, kind: kind, params: params)
+    }
+
+    func quickCheck(_ url: URL) async throws -> QuickCheckResult {
+        try await engineClient().quickCheck(path: url)
+    }
+
+    /// Loads a library analysis without making it the selected report (Style Lab, comparison).
+    func loadDocument(_ entry: LibraryEntry) async throws -> AnalysisDocument {
+        let lib = library
+        let id = entry.id
+        let loaded = try await Task.detached(priority: .userInitiated) { () -> (AnalysisResult, AnalysisResult?, LandmarkOverrides?) in
+            let original = try lib.loadResult(id)
+            return (original, lib.loadCorrected(id, original: original), lib.loadOverrides(id))
+        }.value
+        return AnalysisDocument(entry: entry, directory: lib.directoryURL(for: id), original: loaded.0,
+                                corrected: loaded.1, overrides: loaded.2 ?? LandmarkOverrides())
+    }
+
+    // MARK: Capture hand-off
+
+    func analyzeCaptures(_ urls: [URL]) {
+        pendingInputs = []
+        addInputs(urls)
+        selection = .analyze
+    }
+
+    // MARK: Encyclopedia
+
+    func loadEncyclopediaIfNeeded() {
+        guard !encyclopediaLoaded else { return }
+        encyclopediaLoaded = true
+        let roots = EncyclopediaIndex.defaultRoots(bundleResources: Bundle.main.resourceURL, paths: paths)
+        Task {
+            let articles = await Task.detached(priority: .utility) { EncyclopediaIndex.load(roots: roots) }.value
+            self.encyclopedia = articles
+        }
+    }
+
+    // MARK: Helpers
+
+    nonisolated static func describe(_ error: Error) -> String {
+        if let e = error as? LocalizedError {
+            return [e.errorDescription, e.recoverySuggestion].compactMap { $0 }.joined(separator: "\n\n")
+        }
+        return error.localizedDescription
+    }
+}
+
+enum MediaTypes {
+    static let imageExtensions: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "webp", "tif", "tiff"]
+    static let videoExtensions: Set<String> = ["mov", "mp4", "m4v"]
+    static func isImage(_ url: URL) -> Bool { imageExtensions.contains(url.pathExtension.lowercased()) }
+    static func isVideo(_ url: URL) -> Bool { videoExtensions.contains(url.pathExtension.lowercased()) }
+    static func isSupported(_ url: URL) -> Bool { isImage(url) || isVideo(url) }
+    static var contentTypes: [UTType] { [.image, .movie, .mpeg4Movie, .quickTimeMovie] }
+}
+
+extension ExportFormat {
+    var contentType: UTType {
+        switch self {
+        case .pdf: return .pdf
+        case .json: return .json
+        case .html: return .html
+        }
+    }
+}

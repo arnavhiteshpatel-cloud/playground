@@ -1,0 +1,528 @@
+{
+ "accessed": "2026-12-02",
+ "compiled_by": "Team 15",
+ "sources": [
+  {
+   "topic": "face_research_lab_london",
+   "type": "dataset",
+   "url": "https://api.figshare.com/v2/articles/5047666",
+   "used_for": "figshare API metadata: CC BY 4.0, description incl. consent text, file list + MD5; files downloaded from ndownloader.figshare.com"
+  },
+  {
+   "topic": "face_research_lab_london",
+   "type": "dataset",
+   "url": "https://doi.org/10.6084/m9.figshare.5047666.v5",
+   "used_for": "canonical DOI"
+  },
+  {
+   "topic": "3dsk_face_set",
+   "type": "dataset",
+   "url": "https://api.osf.io/v2/nodes/a3947/",
+   "used_for": "OSF node metadata (title, CC-By 4.0 licence id 563c1cf88c5e4a3877f9e96a)"
+  },
+  {
+   "topic": "3dsk_face_set",
+   "type": "dataset",
+   "url": "https://api.osf.io/v2/nodes/a3947/files/osfstorage/",
+   "used_for": "file list + SHA-256/MD5; files via osf.io/download/<id>"
+  },
+  {
+   "topic": "3dsk_face_set",
+   "type": "dataset",
+   "url": "https://osf.io/download/bhzwr/",
+   "used_for": "READ_ME.pdf rating-collection methods"
+  },
+  {
+   "topic": "chicago_face_database",
+   "type": "dataset",
+   "url": "https://www.chicagofaces.org/",
+   "used_for": "site: 597/88/142 models, ages 17-65"
+  },
+  {
+   "topic": "chicago_face_database",
+   "type": "dataset",
+   "url": "https://www.chicagofaces.org/download/",
+   "used_for": "terms of use (verbatim), request form, direct norms link"
+  },
+  {
+   "topic": "chicago_face_database_norms",
+   "type": "dataset",
+   "url": "https://www.chicagofaces.org/cfd_public/cfd301norms.zip",
+   "used_for": "CFD 3.0.1 Norming Data and Codebook (downloaded)"
+  },
+  {
+   "topic": "chicago_face_database_norms",
+   "type": "dataset",
+   "url": "https://www.chicagofaces.org/cfd_public/cfdmguide.pdf",
+   "used_for": "measurement guide (downloaded)"
+  },
+  {
+   "topic": "scut_fbp5500",
+   "type": "dataset",
+   "url": "https://raw.githubusercontent.com/HCIILAB/SCUT-FBP5500-Database-Release/master/README.md",
+   "used_for": "README: non-commercial research note, download links, 60 raters, 86 landmarks"
+  },
+  {
+   "topic": "scut_fbp5500",
+   "type": "paper",
+   "url": "https://arxiv.org/pdf/1801.06345",
+   "used_for": "Liang et al. ICPR 2018: 'aged from 15 to 60'; raters aged 18-27; sources incl. 10k US Adult Faces"
+  },
+  {
+   "topic": "scut_fbp_500",
+   "type": "paper",
+   "url": "https://arxiv.org/pdf/1511.02459",
+   "used_for": "Xie et al. 2015: 500 Asian female portraits, 75 raters, images licensed or downloaded from the Internet"
+  },
+  {
+   "topic": "scut_fbp_500",
+   "type": "dataset",
+   "url": "http://www.hcii-lab.net/data/SCUT-FBP/EN/introduce.html",
+   "used_for": "returned HTTP 503 on access date"
+  },
+  {
+   "topic": "mebeauty",
+   "type": "dataset",
+   "url": "https://raw.githubusercontent.com/fbplab/MEBeauty-database/main/README.md",
+   "used_for": "README: 2550 images, ~300 raters, non-commercial research only"
+  },
+  {
+   "topic": "mebeauty",
+   "type": "dataset",
+   "url": "https://huggingface.co/datasets/dr-irina-lebedeva/MEBeauty-Facial-Beauty-Prediction",
+   "used_for": "HF card (gated): research-only terms, no redistribution, 593 raters / 68,868 ratings, 'diverse in age'"
+  },
+  {
+   "topic": "mebeauty",
+   "type": "paper",
+   "url": "https://arxiv.org/html/2509.24138v1",
+   "used_for": "independent bias analysis of SCUT-FBP5500 and MEBeauty"
+  },
+  {
+   "topic": "us_adult_faces_10k",
+   "type": "dataset",
+   "url": "https://www.wilmabainbridge.com/facememorability2.html",
+   "used_for": "request form + licence agreement"
+  },
+  {
+   "topic": "us_adult_faces_10k",
+   "type": "paper",
+   "url": "https://typeset.io/pdf/the-intrinsic-memorability-of-face-photographs-285j59pzfq.pdf",
+   "used_for": "Bainbridge, Isola & Oliva 2013: Google Image Search collection, children removed, age bins rated by 12 AMT workers"
+  },
+  {
+   "topic": "face_databases_index",
+   "type": "index",
+   "url": "https://raw.githubusercontent.com/Ramot-Lab/Face_databases/main/README.md",
+   "used_for": "secondary index of face databases (Oslo, 3DSK, FACES, OMI, Bogazici)"
+  },
+  {
+   "topic": "oslo_face_database",
+   "type": "dataset",
+   "url": "https://sirileknes.com/oslo-face-database/",
+   "used_for": "returned 404 on access date"
+  },
+  {
+   "topic": "mpi_faces",
+   "type": "dataset",
+   "url": "https://faces.mpdl.mpg.de/imeji/",
+   "used_for": "FACES access rules and public rating files"
+  },
+  {
+   "topic": "celeba",
+   "type": "dataset",
+   "url": "https://mmlab.ie.cuhk.edu.hk/projects/CelebA.html",
+   "used_for": "CelebA agreement (non-commercial research)"
+  },
+  {
+   "topic": "omi",
+   "type": "dataset",
+   "url": "https://raw.githubusercontent.com/jcpeterson/omi/main/README.md",
+   "used_for": "OMI README + LICENSE.txt (CC BY-NC-SA 4.0)"
+  },
+  {
+   "topic": "fairface",
+   "type": "dataset",
+   "url": "https://raw.githubusercontent.com/joojs/fairface/master/README.md",
+   "used_for": "'License: CC BY 4.0'"
+  },
+  {
+   "topic": "livebeauty",
+   "type": "paper",
+   "url": "https://arxiv.org/html/2501.02509v1",
+   "used_for": "LiveBeauty: 10,000 live-stream images, 20 raters, not yet released"
+  },
+  {
+   "topic": "hotornot",
+   "type": "paper",
+   "url": "https://www.dbs.ifi.lmu.de/~yu_k/dgray_eccv2010final.pdf",
+   "used_for": "Gray et al. ECCV 2010 (via search result)"
+  },
+  {
+   "topic": "hotornot",
+   "type": "paper",
+   "url": "https://arxiv.org/pdf/1904.07435",
+   "used_for": "Photofeeler-D3 description of HotOrNot set (via search result)"
+  },
+  {
+   "topic": "lsafbd",
+   "type": "paper",
+   "url": "https://doi.org/10.1109/ACCESS.2020.2980248",
+   "used_for": "Zhai et al. IEEE Access 2020 (via search result; no release found)"
+  },
+  {
+   "topic": "mediapipe",
+   "type": "docs",
+   "url": "https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker",
+   "used_for": "official model list -> HF litert-community URLs"
+  },
+  {
+   "topic": "mediapipe",
+   "type": "docs",
+   "url": "https://developers.google.com/edge/mediapipe/solutions/vision/face_detector",
+   "used_for": "BlazeFace variants"
+  },
+  {
+   "topic": "mediapipe",
+   "type": "docs",
+   "url": "https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter",
+   "used_for": "segmenter models and classes"
+  },
+  {
+   "topic": "mediapipe",
+   "type": "model",
+   "url": "https://huggingface.co/litert-community/MediaPipe-FaceLandmarker",
+   "used_for": "model card + PDFs (Face Mesh V2, Blendshape V2, BlazeFace)"
+  },
+  {
+   "topic": "mediapipe",
+   "type": "model",
+   "url": "https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range",
+   "used_for": "model card"
+  },
+  {
+   "topic": "mediapipe",
+   "type": "model",
+   "url": "https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Selfie-Multiclass",
+   "used_for": "model card + PDF"
+  },
+  {
+   "topic": "mediapipe",
+   "type": "model",
+   "url": "https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Hair",
+   "used_for": "model card + PDF"
+  },
+  {
+   "topic": "mediapipe",
+   "type": "model",
+   "url": "https://storage.googleapis.com/mediapipe-models/",
+   "used_for": "original GCS artefacts (byte-identical to HF)"
+  },
+  {
+   "topic": "mediapipe",
+   "type": "package",
+   "url": "https://pypi.org/pypi/mediapipe/json",
+   "used_for": "1.2.3 wheels incl. macosx_11_0_arm64; licence Apache 2.0"
+  },
+  {
+   "topic": "apple_vision",
+   "type": "docs",
+   "url": "https://developer.apple.com/tutorials/data/documentation/vision/vnfaceobservation/pitch.json",
+   "used_for": "pitch macOS 12+"
+  },
+  {
+   "topic": "apple_vision",
+   "type": "docs",
+   "url": "https://developer.apple.com/tutorials/data/documentation/vision/vnrequestfacelandmarksconstellation/constellation76points.json",
+   "used_for": "76-point constellation"
+  },
+  {
+   "topic": "apple_vision",
+   "type": "docs",
+   "url": "https://developer.apple.com/tutorials/data/documentation/vision/vndetectfacecapturequalityrequest.json",
+   "used_for": "faceCaptureQuality 0-1"
+  },
+  {
+   "topic": "apple_vision",
+   "type": "docs",
+   "url": "https://developer.apple.com/tutorials/data/documentation/vision/vncalculateimageaestheticsscoresrequest.json",
+   "used_for": "aesthetics score request macOS 15+"
+  },
+  {
+   "topic": "dlib",
+   "type": "model",
+   "url": "https://raw.githubusercontent.com/davisking/dlib-models/master/README.md",
+   "used_for": "300-W commercial-use caveat (verbatim)"
+  },
+  {
+   "topic": "face_alignment",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/1adrianb/face-alignment/master/LICENSE",
+   "used_for": "BSD-3"
+  },
+  {
+   "topic": "spiga",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/andresprados/SPIGA/master/LICENSE",
+   "used_for": "BSD-3"
+  },
+  {
+   "topic": "spiga",
+   "type": "paper",
+   "url": "https://arxiv.org/pdf/2210.07233",
+   "used_for": "NME tables"
+  },
+  {
+   "topic": "pipnet",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/jhb86253817/PIPNet/master/LICENSE",
+   "used_for": "MIT"
+  },
+  {
+   "topic": "pipnet",
+   "type": "paper",
+   "url": "https://arxiv.org/pdf/2003.03771",
+   "used_for": "NME tables, FPS"
+  },
+  {
+   "topic": "hrnet",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/HRNet/HRNet-Facial-Landmark-Detection/master/README.md",
+   "used_for": "NME table; no LICENSE file found"
+  },
+  {
+   "topic": "insightface",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/deepinsight/insightface/master/README.md",
+   "used_for": "MIT code; models non-commercial research only"
+  },
+  {
+   "topic": "insightface",
+   "type": "model",
+   "url": "https://raw.githubusercontent.com/deepinsight/insightface/master/model_zoo/README.md",
+   "used_for": "'ALL models are available for non-commercial research purposes only.'"
+  },
+  {
+   "topic": "3ddfa_v2",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/cleardusk/3DDFA_V2/master/readme.md",
+   "used_for": "MIT; ONNX latency"
+  },
+  {
+   "topic": "3ddfa_v2",
+   "type": "model",
+   "url": "https://raw.githubusercontent.com/cleardusk/3DDFA_V2/master/bfm/readme.md",
+   "used_for": "BFM 'only for academic use'"
+  },
+  {
+   "topic": "3ddfa_v2",
+   "type": "paper",
+   "url": "https://arxiv.org/pdf/2009.09960",
+   "used_for": "AFLW2000-3D NME table"
+  },
+  {
+   "topic": "fan",
+   "type": "paper",
+   "url": "https://arxiv.org/pdf/1703.07332",
+   "used_for": "FAN paper (downloaded for reference)"
+  },
+  {
+   "topic": "openface2",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/TadasBaltrusaitis/OpenFace/master/OpenFace-license.txt",
+   "used_for": "CMU NC research licence"
+  },
+  {
+   "topic": "openface3",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/CMU-MultiComp-Lab/OpenFace-3.0/master/LICENSE",
+   "used_for": "CMU NC research licence"
+  },
+  {
+   "topic": "bisenet",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/zllrunning/face-parsing.PyTorch/master/LICENSE",
+   "used_for": "MIT"
+  },
+  {
+   "topic": "celebamask_hq",
+   "type": "dataset",
+   "url": "https://raw.githubusercontent.com/switchablenorms/CelebAMask-HQ/master/README.md",
+   "used_for": "non-commercial research/education"
+  },
+  {
+   "topic": "lapa",
+   "type": "dataset",
+   "url": "https://raw.githubusercontent.com/jd-opensource/lapa-dataset/master/README.md",
+   "used_for": "non-commercial incl. 'personal experimentation'"
+  },
+  {
+   "topic": "segface",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/Kartik-3004/SegFace/master/README.md",
+   "used_for": "MIT; F1 results"
+  },
+  {
+   "topic": "farl",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/FacePerceiver/FaRL/master/README.md",
+   "used_for": "MIT; parsing/alignment results"
+  },
+  {
+   "topic": "facer",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/FacePerceiver/facer/master/README.md",
+   "used_for": "MIT; LaPa parser wrapper"
+  },
+  {
+   "topic": "segformer_face_parsing",
+   "type": "model",
+   "url": "https://huggingface.co/jonathandinu/face-parsing",
+   "used_for": "NC research/education; labels; sizes"
+  },
+  {
+   "topic": "flame",
+   "type": "licence",
+   "url": "https://flame.is.tue.mpg.de/modellicense.html",
+   "used_for": "FLAME licence + FLAME 2023 Open CC BY 4.0"
+  },
+  {
+   "topic": "deca",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/yfeng95/DECA/master/LICENSE",
+   "used_for": "MPI NC"
+  },
+  {
+   "topic": "emoca",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/radekd91/emoca/master/LICENSE",
+   "used_for": "MPI NC"
+  },
+  {
+   "topic": "mica",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/Zielon/MICA/master/LICENSE",
+   "used_for": "MPI NC"
+  },
+  {
+   "topic": "smirk",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/georgeretsi/smirk/main/LICENSE",
+   "used_for": "MIT"
+  },
+  {
+   "topic": "deep3dfacerecon",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/sicxu/Deep3DFaceRecon_pytorch/master/README.md",
+   "used_for": "BFM09 registration requirement"
+  },
+  {
+   "topic": "openai_clip",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/openai/CLIP/main/model-card.md",
+   "used_for": "out-of-scope deployment; FairFace age ~63%"
+  },
+  {
+   "topic": "open_clip",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/mlfoundations/open_clip/main/LICENSE",
+   "used_for": "MIT-style"
+  },
+  {
+   "topic": "dinov2",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/facebookresearch/dinov2/main/LICENSE",
+   "used_for": "Apache-2.0"
+  },
+  {
+   "topic": "hf_api",
+   "type": "model",
+   "url": "https://huggingface.co/api/models/",
+   "used_for": "cardData licences and file sizes for dinov2, siglip, clip, mivolo, SD, FLUX, LaMa, ControlNet, Core ML SD"
+  },
+  {
+   "topic": "pyiqa",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/chaofengc/IQA-PyTorch/main/LICENSE",
+   "used_for": "PolyForm Noncommercial 1.0.0 personal-use clause"
+  },
+  {
+   "topic": "musiq",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/google-research/google-research/master/musiq/README.md",
+   "used_for": "checkpoints AVA/KonIQ/SPAQ"
+  },
+  {
+   "topic": "opencv_quality",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/opencv/opencv_contrib/4.x/modules/quality/README.md",
+   "used_for": "BRISQUE in opencv_contrib"
+  },
+  {
+   "topic": "mivolo",
+   "type": "model",
+   "url": "https://huggingface.co/iitolstykh/mivolo_v2",
+   "used_for": "CC BY-NC 4.0; Adience 70.2"
+  },
+  {
+   "topic": "lama",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/advimman/lama/main/README.md",
+   "used_for": "Apache-2.0; big-lama on HF"
+  },
+  {
+   "topic": "apple_ml_sd",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/apple/ml-stable-diffusion/main/README.md",
+   "used_for": "MIT; benchmarks; ControlNet support"
+  },
+  {
+   "topic": "flux_dev",
+   "type": "licence",
+   "url": "https://raw.githubusercontent.com/black-forest-labs/flux/main/model_licenses/LICENSE-FLUX1-dev",
+   "used_for": "FLUX.1 [dev] NC licence v1.1.1 incl. 'biometric processing' prohibition"
+  },
+  {
+   "topic": "sdxl",
+   "type": "licence",
+   "url": "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/raw/main/LICENSE.md",
+   "used_for": "OpenRAIL++-M Attachment A use restrictions"
+  },
+  {
+   "topic": "hairclip",
+   "type": "code",
+   "url": "https://raw.githubusercontent.com/wty-ustc/HairCLIP/main/LICENSE",
+   "used_for": "LGPL-2.1"
+  },
+  {
+   "topic": "lee_perry_smith",
+   "type": "asset",
+   "url": "https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/LeePerrySmith/LeePerrySmith_License.txt",
+   "used_for": "CC BY 3.0 licence text"
+  },
+  {
+   "topic": "facecap",
+   "type": "asset",
+   "url": "https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/webgl_morphtargets_face.html",
+   "used_for": "credit 'model by Face Cap'; no licence"
+  },
+  {
+   "topic": "facecap",
+   "type": "asset",
+   "url": "https://www.bannaflak.com/face-cap",
+   "used_for": "no licence terms on page"
+  },
+  {
+   "topic": "smithsonian_3d",
+   "type": "asset",
+   "url": "https://3d-api.si.edu/api/v1.0/content/file/search?q=life%20mask",
+   "used_for": "3D file search API"
+  },
+  {
+   "topic": "smithsonian_3d",
+   "type": "licence",
+   "url": "https://smithsonian-open-access.s3-us-west-2.amazonaws.com/metadata/edan/npg/index.txt",
+   "used_for": "Open Access EDAN records: objectRights CC0 for NPG.71.24, 71.26, 78.1, 75.16"
+  }
+ ]
+}

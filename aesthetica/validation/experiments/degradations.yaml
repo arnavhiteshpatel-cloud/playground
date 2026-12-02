@@ -1,0 +1,134 @@
+# 2D degradations applied to rendered source views (common.sources). Ops: validation/harness/degrade.py.
+# face_px = target outer-canthal distance in pixels (pose-independent frontal-equivalent scale).
+experiments:
+  - name: resolution
+    kind: degrade
+    sources: [frontal, yaw25]
+    conditions:
+      dev:
+        - {name: iod200, ops: [{op: resize, face_px: 200}]}
+        - {name: iod120, ops: [{op: resize, face_px: 120}]}
+        - {name: iod80, ops: [{op: resize, face_px: 80}]}
+        - {name: iod60, ops: [{op: resize, face_px: 60}]}
+        - {name: iod45, ops: [{op: resize, face_px: 45}]}
+        - {name: iod32, ops: [{op: resize, face_px: 32}]}
+        - {name: iod24, ops: [{op: resize, face_px: 24}]}
+        - {name: iod16, ops: [{op: resize, face_px: 16}]}
+        - {name: iod40_upsampled, ops: [{op: resize, face_px: 40, upsample_back: true}]}
+      heldout:
+        - {name: iod150, ops: [{op: resize, face_px: 150}]}
+        - {name: iod70, ops: [{op: resize, face_px: 70}]}
+        - {name: iod38, ops: [{op: resize, face_px: 38}]}
+        - {name: iod28, ops: [{op: resize, face_px: 28}]}
+        - {name: iod20, ops: [{op: resize, face_px: 20}]}
+        - {name: iod30_upsampled, ops: [{op: resize, face_px: 30, upsample_back: true}]}
+  - name: compression
+    kind: degrade
+    sources: [frontal, selfie]
+    conditions:
+      dev:
+        - {name: q95, ops: [{op: jpeg, q: 95}]}
+        - {name: q80, ops: [{op: jpeg, q: 80}]}
+        - {name: q60, ops: [{op: jpeg, q: 60}]}
+        - {name: q40, ops: [{op: jpeg, q: 40}]}
+        - {name: q25, ops: [{op: jpeg, q: 25}]}
+        - {name: q15, ops: [{op: jpeg, q: 15}]}
+        - {name: q8, ops: [{op: jpeg, q: 8}]}
+        - {name: webp50, ops: [{op: webp, q: 50}]}
+        - {name: social_media, ops: [{op: chain, preset: social_media}]}
+        - {name: messenger_twice, ops: [{op: chain, preset: messenger_twice}]}
+        - {name: screenshot_of_jpeg, ops: [{op: chain, preset: screenshot_of_jpeg}]}
+        - {name: small_q30, ops: [{op: resize, face_px: 50}, {op: jpeg, q: 30}]}
+      heldout:
+        - {name: q90, ops: [{op: jpeg, q: 90}]}
+        - {name: q50, ops: [{op: jpeg, q: 50}]}
+        - {name: q20, ops: [{op: jpeg, q: 20}]}
+        - {name: q10, ops: [{op: jpeg, q: 10}]}
+        - {name: webp30, ops: [{op: webp, q: 30}]}
+        - {name: social_then_screenshot, ops: [{op: chain, preset: social_media}, {op: screenshot, display_width: 750}, {op: jpeg, q: 70}]}
+        - {name: small_q40, ops: [{op: resize, face_px: 40}, {op: jpeg, q: 40}]}
+  - name: blur
+    kind: degrade
+    sources: [frontal, selfie]
+    conditions:
+      dev:
+        - {name: gauss0.5, ops: [{op: gaussian_blur, sigma: 0.5}]}
+        - {name: gauss1, ops: [{op: gaussian_blur, sigma: 1}]}
+        - {name: gauss2, ops: [{op: gaussian_blur, sigma: 2}]}
+        - {name: gauss4, ops: [{op: gaussian_blur, sigma: 4}]}
+        - {name: gauss8, ops: [{op: gaussian_blur, sigma: 8}]}
+        - {name: motion6_h, ops: [{op: motion_blur, length: 6, angle: 0}]}
+        - {name: motion12_d, ops: [{op: motion_blur, length: 12, angle: 35}]}
+        - {name: motion25_v, ops: [{op: motion_blur, length: 25, angle: 90}]}
+        - {name: defocus3, ops: [{op: defocus, radius: 3}]}
+        - {name: defocus8, ops: [{op: defocus, radius: 8}]}
+      heldout:
+        - {name: gauss1.5, ops: [{op: gaussian_blur, sigma: 1.5}]}
+        - {name: gauss3, ops: [{op: gaussian_blur, sigma: 3}]}
+        - {name: gauss6, ops: [{op: gaussian_blur, sigma: 6}]}
+        - {name: motion9_d, ops: [{op: motion_blur, length: 9, angle: -20}]}
+        - {name: motion18_h, ops: [{op: motion_blur, length: 18, angle: 10}]}
+        - {name: defocus5, ops: [{op: defocus, radius: 5}]}
+  - name: noise_exposure_colour
+    kind: degrade
+    sources: [frontal, selfie]
+    conditions:
+      dev:
+        - {name: noise3, ops: [{op: noise, sigma: 3}]}
+        - {name: noise8, ops: [{op: noise, sigma: 8}]}
+        - {name: noise16, ops: [{op: noise, sigma: 16}]}
+        - {name: noise30, ops: [{op: noise, sigma: 30}]}
+        - {name: ev-2.5, ops: [{op: exposure, ev: -2.5}]}
+        - {name: ev-1, ops: [{op: exposure, ev: -1}]}
+        - {name: ev+1, ops: [{op: exposure, ev: 1}]}
+        - {name: ev+2, ops: [{op: exposure, ev: 2}]}
+        - {name: gamma0.6, ops: [{op: gamma, g: 0.6}]}
+        - {name: gamma1.7, ops: [{op: gamma, g: 1.7}]}
+        - {name: contrast0.6, ops: [{op: contrast, c: 0.6}]}
+        - {name: wb4000, ops: [{op: white_balance, kelvin: 4000}]}
+        - {name: wb5000, ops: [{op: white_balance, kelvin: 5000}]}
+        - {name: wb9000, ops: [{op: white_balance, kelvin: 9000}]}
+        - {name: low_light, ops: [{op: exposure, ev: -2}, {op: noise, sigma: 12}, {op: jpeg, q: 75}]}
+      heldout:
+        - {name: noise5, ops: [{op: noise, sigma: 5}]}
+        - {name: noise22, ops: [{op: noise, sigma: 22}]}
+        - {name: ev-1.8, ops: [{op: exposure, ev: -1.8}]}
+        - {name: ev+1.5, ops: [{op: exposure, ev: 1.5}]}
+        - {name: gamma0.75, ops: [{op: gamma, g: 0.75}]}
+        - {name: wb4500, ops: [{op: white_balance, kelvin: 4500}]}
+        - {name: wb10000, ops: [{op: white_balance, kelvin: 10000}]}
+        - {name: low_light_strong, ops: [{op: exposure, ev: -3}, {op: noise, sigma: 18}, {op: jpeg, q: 65}]}
+  - name: occlusion
+    kind: degrade
+    sources: [frontal, yaw25]
+    conditions:
+      dev:
+        - {name: hair0.4, ops: [{op: hair_band, cover: 0.4}]}
+        - {name: hair0.8, ops: [{op: hair_band, cover: 0.8}]}
+        - {name: hair1.15, ops: [{op: hair_band, cover: 1.15}]}
+        - {name: hand_jaw, ops: [{op: hand, where: jaw, size: 1.0}]}
+        - {name: hand_mouth, ops: [{op: hand, where: mouth, size: 0.9}]}
+        - {name: hand_cheek_l, ops: [{op: hand, where: cheek_l, size: 0.9}]}
+        - {name: hand_chin, ops: [{op: hand, where: chin, size: 0.8}]}
+        - {name: glasses, ops: [{op: glasses}]}
+        - {name: glasses_thick, ops: [{op: glasses, thickness: 0.07}]}
+        - {name: sunglasses, ops: [{op: glasses, lens_tint: 0.9}]}
+        - {name: crop_chin_0.4, ops: [{op: crop, relative: chin_cut, frac: 0.4}]}
+        - {name: crop_chin_0.85, ops: [{op: crop, relative: chin_cut, frac: 0.85}]}
+        - {name: crop_forehead_0.5, ops: [{op: crop, relative: forehead_cut, frac: 0.5}]}
+        - {name: crop_left_0.6, ops: [{op: crop, relative: left_half, frac: 0.6}]}
+        - {name: crop_tight_0.05, ops: [{op: crop, relative: tight, frac: 0.05}]}
+        - {name: bg_clutter, ops: [{op: background, kind: clutter}]}
+        - {name: bg_dark, ops: [{op: background, kind: dark}]}
+        - {name: hair_glasses_hand, ops: [{op: hair_band, cover: 0.7}, {op: glasses}, {op: hand, where: jaw, size: 0.9}]}
+      heldout:
+        - {name: hair0.6, ops: [{op: hair_band, cover: 0.6}]}
+        - {name: hair1.0, ops: [{op: hair_band, cover: 1.0}]}
+        - {name: hand_cheek_r, ops: [{op: hand, where: cheek_r, size: 1.0}]}
+        - {name: hand_mouth_big, ops: [{op: hand, where: mouth, size: 1.2}]}
+        - {name: glasses_tinted, ops: [{op: glasses, lens_tint: 0.5}]}
+        - {name: crop_chin_0.6, ops: [{op: crop, relative: chin_cut, frac: 0.6}]}
+        - {name: crop_right_0.6, ops: [{op: crop, relative: right_half, frac: 0.6}]}
+        - {name: crop_forehead_0.9, ops: [{op: crop, relative: forehead_cut, frac: 0.9}]}
+        - {name: bg_gradient, ops: [{op: background, kind: gradient}]}
+        - {name: bg_bright, ops: [{op: background, kind: bright}]}

@@ -1,0 +1,15 @@
+# Team 16 validation harness - runtime requirements
+# No packages were added to the project venv by Team 16; everything below was already installed in
+# /home/user/aesthetica/.venv (versions as verified 2026-12-02).
+numpy==2.5.5
+scipy==1.18.1
+opencv-python-headless==5.1.0.95      # (opencv-contrib-python also present)
+mediapipe==1.2.3                       # Face Landmarker; model models/face_landmarker.task (sha256 64184e22...)
+trimesh==5.2.2                         # GLB loading (process=False keeps the three.js vertex order)
+pyyaml==6.0.4
+matplotlib==3.11.2                     # plots only
+pygltflib==1.16.5                      # only used for one-off GLB normal verification
+# Non-Python:
+#   node >= 22 + playwright (NODE_PATH=/opt/node-tools/node_modules) with headless Chromium,
+#   launched with --use-gl=swiftshader --enable-webgl --ignore-gpu-blocklist
+#   three.js r170 (vendored in validation/harness/web/, MIT)

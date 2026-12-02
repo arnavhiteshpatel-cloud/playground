@@ -1,0 +1,166 @@
+# DERIVED sensitivity simulation on MediaPipe canonical face (generic mesh) -- see docstring caveats
+# All measures computed AFTER 2D roll compensation (eye-centre line rotated to horizontal),
+# except the extra block at the end which shows raw image-horizontal canthal tilt under roll.
+
+## Orthographic baseline values
+  alar_w / face_w (nose:cheek width)                 0.2078
+  mouth_w / alar_w                                   1.5426
+  intercanthal / biocular                            0.4176
+  jaw_w / face_w                                     0.7751
+  fWHR (face_w / glabella-upper_lip)                 2.2955
+  face_w / face_h(top-chin)                          0.8677
+  upper third / total                                0.2825
+  middle third / total                               0.3034
+  lower third / total                                0.4141
+  nose length(nasion-subnasale) / face_h             0.2583
+  chin h(lower_lip-chin) / lower third               0.5521
+  R eye aspect (h/w)                                 0.2586
+  R canthal tilt deg (in->out, + = outer higher)     1.7419
+  L canthal tilt deg                                 1.7419
+  R brow height above lat. canthus / biocular        0.2750
+  R/L half-face width asymmetry (R-L)/mean           0.0000
+
+## (1) Perspective: change vs orthographic as a function of camera-to-nose-tip distance
+  measure                                              0.25m     0.30m     0.40m     0.50m     0.75m     1.00m     1.50m     2.00m     3.00m     5.00m
+  alar_w / face_w (nose:cheek width)                 +29.21%   +24.65%   +18.78%   +15.17%   +10.25%    +7.74%    +5.19%    +3.91%    +2.61%    +1.57%
+  mouth_w / alar_w                                    -4.16%    -3.53%    -2.72%    -2.21%    -1.50%    -1.14%    -0.77%    -0.58%    -0.39%    -0.23%
+  intercanthal / biocular                             +2.04%    +1.73%    +1.34%    +1.09%    +0.74%    +0.56%    +0.38%    +0.29%    +0.19%    +0.12%
+  jaw_w / face_w                                      +5.45%    +4.74%    +3.75%    +3.11%    +2.17%    +1.67%    +1.14%    +0.87%    +0.59%    +0.36%
+  fWHR (face_w / glabella-upper_lip)                 -23.08%   -20.18%   -16.14%   -13.44%    -9.48%    -7.33%    -5.04%    -3.84%    -2.60%    -1.58%
+  face_w / face_h(top-chin)                          -19.48%   -17.04%   -13.63%   -11.35%    -8.01%    -6.19%    -4.25%    -3.24%    -2.19%    -1.33%
+  upper third / total                                 -1.41%    -1.19%    -0.91%    -0.73%    -0.49%    -0.37%    -0.25%    -0.19%    -0.13%    -0.08%
+  middle third / total                                +4.44%    +3.75%    +2.85%    +2.30%    +1.55%    +1.17%    +0.78%    +0.59%    +0.39%    +0.24%
+  lower third / total                                 -2.29%    -1.93%    -1.47%    -1.19%    -0.80%    -0.60%    -0.40%    -0.30%    -0.20%    -0.12%
+  nose length(nasion-subnasale) / face_h              +5.82%    +4.90%    +3.72%    +3.00%    +2.02%    +1.52%    +1.02%    +0.77%    +0.51%    +0.31%
+  chin h(lower_lip-chin) / lower third                -4.41%    -3.72%    -2.82%    -2.28%    -1.53%    -1.16%    -0.78%    -0.58%    -0.39%    -0.23%
+  R eye aspect (h/w)                                  +5.29%    +4.49%    +3.45%    +2.80%    +1.90%    +1.44%    +0.97%    +0.73%    +0.49%    +0.30%
+  R canthal tilt deg (in->out, + = outer higher)      -1.16d    -0.98d    -0.75d    -0.61d    -0.42d    -0.32d    -0.21d    -0.16d    -0.11d    -0.06d
+  L canthal tilt deg                                  -1.16d    -0.98d    -0.75d    -0.61d    -0.42d    -0.32d    -0.21d    -0.16d    -0.11d    -0.06d
+  R brow height above lat. canthus / biocular         +9.64%    +8.18%    +6.28%    +5.10%    +3.46%    +2.62%    +1.77%    +1.33%    +0.89%    +0.54%
+  R/L half-face width asymmetry (R-L)/mean           +0.00pp   +0.00pp   +0.00pp   +0.00pp   +0.00pp   +0.00pp   +0.00pp   +0.00pp   +0.00pp   +0.00pp
+
+## (2) Head yaw (orthographic); change vs frontal at same distance
+  measure                                               -15d      -10d       -5d        5d       10d       15d
+  alar_w / face_w (nose:cheek width)                  +0.00%    +0.00%    -0.00%    -0.00%    +0.00%    +0.00%
+  mouth_w / alar_w                                    -0.00%    -0.00%    +0.00%    +0.00%    -0.00%    -0.00%
+  intercanthal / biocular                             +0.00%    +0.00%    +0.00%    +0.00%    +0.00%    +0.00%
+  jaw_w / face_w                                      +0.00%    +0.00%    +0.00%    +0.00%    +0.00%    +0.00%
+  fWHR (face_w / glabella-upper_lip)                  -3.45%    -1.54%    -0.39%    -0.39%    -1.54%    -3.45%
+  face_w / face_h(top-chin)                           -3.41%    -1.52%    -0.38%    -0.38%    -1.52%    -3.41%
+  upper third / total                                 -0.05%    -0.02%    -0.01%    -0.01%    -0.02%    -0.05%
+  middle third / total                                -0.05%    -0.02%    -0.01%    -0.01%    -0.02%    -0.05%
+  lower third / total                                 +0.07%    +0.03%    +0.01%    +0.01%    +0.03%    +0.07%
+  nose length(nasion-subnasale) / face_h              +0.01%    +0.01%    +0.00%    +0.00%    +0.01%    +0.01%
+  chin h(lower_lip-chin) / lower third                +0.13%    +0.06%    +0.01%    +0.01%    +0.06%    +0.13%
+  R eye aspect (h/w)                                 +10.27%    +5.78%    +2.41%    -1.55%    -2.31%    -2.30%
+  R canthal tilt deg (in->out, + = outer higher)      +0.18d    +0.10d    +0.04d    -0.03d    -0.04d    -0.04d
+  L canthal tilt deg                                  -0.04d    -0.04d    -0.03d    +0.04d    +0.10d    +0.18d
+  R brow height above lat. canthus / biocular         +3.53%    +1.54%    +0.38%    +0.38%    +1.54%    +3.53%
+  R/L half-face width asymmetry (R-L)/mean          -69.30pp  -45.61pp  -22.63pp  +22.63pp  +45.61pp  +69.30pp
+
+## (2) Head pitch (orthographic); change vs frontal at same distance
+  measure                                               -15d      -10d       -5d        5d       10d       15d
+  alar_w / face_w (nose:cheek width)                  +0.00%    +0.00%    +0.00%    +0.00%    +0.00%    +0.00%
+  mouth_w / alar_w                                    +0.00%    +0.00%    +0.00%    +0.00%    +0.00%    +0.00%
+  intercanthal / biocular                             +0.00%    +0.00%    +0.00%    +0.00%    +0.00%    +0.00%
+  jaw_w / face_w                                      +0.00%    +0.00%    +0.00%    +0.00%    +0.00%    +0.00%
+  fWHR (face_w / glabella-upper_lip)                  +6.71%    +3.58%    +1.37%    -0.59%    -0.41%    +0.53%
+  face_w / face_h(top-chin)                           +3.19%    +1.32%    +0.27%    +0.49%    +1.76%    +3.87%
+  upper third / total                                 -4.37%    -2.88%    -1.43%    +1.43%    +2.89%    +4.39%
+  middle third / total                                -4.43%    -2.92%    -1.45%    +1.45%    +2.93%    +4.45%
+  lower third / total                                 +6.22%    +4.10%    +2.04%    -2.04%    -4.12%    -6.26%
+  nose length(nasion-subnasale) / face_h              -1.91%    -1.26%    -0.62%    +0.63%    +1.26%    +1.92%
+  chin h(lower_lip-chin) / lower third                +1.75%    +1.17%    +0.60%    -0.62%    -1.28%    -1.99%
+  R eye aspect (h/w)                                  +0.51%    +1.15%    +0.98%    -1.78%    -4.33%    -7.63%
+  R canthal tilt deg (in->out, + = outer higher)      -3.41d    -2.27d    -1.13d    +1.12d    +2.21d    +3.28d
+  L canthal tilt deg                                  -3.41d    -2.27d    -1.13d    +1.12d    +2.21d    +3.28d
+  R brow height above lat. canthus / biocular        +10.28%    +7.66%    +4.23%    -4.99%   -10.70%   -17.09%
+  R/L half-face width asymmetry (R-L)/mean           +0.00pp   +0.00pp   +0.00pp   +0.00pp   +0.00pp   +0.00pp
+
+## (2) Head roll (orthographic); change vs frontal at same distance
+  measure                                               -15d      -10d       -5d        5d       10d       15d
+  alar_w / face_w (nose:cheek width)                  +0.00%    +0.00%    +0.00%    +0.00%    +0.00%    +0.00%
+  mouth_w / alar_w                                    +0.00%    -0.00%    +0.00%    +0.00%    -0.00%    +0.00%
+  intercanthal / biocular                             +0.00%    +0.00%    -0.00%    -0.00%    +0.00%    +0.00%
+  jaw_w / face_w                                      +0.00%    +0.00%    +0.00%    +0.00%    +0.00%    +0.00%
+  fWHR (face_w / glabella-upper_lip)                  +0.00%    +0.00%    +0.00%    +0.00%    +0.00%    +0.00%
+  face_w / face_h(top-chin)                           +0.00%    +0.00%    +0.00%    +0.00%    +0.00%    +0.00%
+  upper third / total                                 +0.00%    +0.00%    +0.00%    +0.00%    +0.00%    +0.00%
+  middle third / total                                -0.00%    +0.00%    -0.00%    -0.00%    +0.00%    -0.00%
+  lower third / total                                 +0.00%    +0.00%    +0.00%    +0.00%    +0.00%    +0.00%
+  nose length(nasion-subnasale) / face_h              +0.00%    +0.00%    +0.00%    +0.00%    +0.00%    +0.00%
+  chin h(lower_lip-chin) / lower third                +0.00%    +0.00%    +0.00%    +0.00%    +0.00%    +0.00%
+  R eye aspect (h/w)                                  +0.00%    +0.00%    -0.00%    +0.00%    +0.00%    +0.00%
+  R canthal tilt deg (in->out, + = outer higher)      +0.00d    +0.00d    +0.00d    +0.00d    +0.00d    +0.00d
+  L canthal tilt deg                                  +0.00d    +0.00d    +0.00d    +0.00d    +0.00d    +0.00d
+  R brow height above lat. canthus / biocular         +0.00%    +0.00%    -0.00%    -0.00%    +0.00%    +0.00%
+  R/L half-face width asymmetry (R-L)/mean           +0.00pp   +0.00pp   +0.00pp   +0.00pp   -0.00pp   -0.00pp
+
+## (2) Head yaw (1.5 m perspective); change vs frontal at same distance
+  measure                                               -15d      -10d       -5d        5d       10d       15d
+  alar_w / face_w (nose:cheek width)                  -0.53%    -0.24%    -0.06%    -0.06%    -0.24%    -0.53%
+  mouth_w / alar_w                                    +0.08%    +0.04%    +0.01%    +0.01%    +0.04%    +0.08%
+  intercanthal / biocular                             -0.04%    -0.02%    -0.00%    -0.00%    -0.02%    -0.04%
+  jaw_w / face_w                                      -0.11%    -0.05%    -0.01%    -0.01%    -0.05%    -0.11%
+  fWHR (face_w / glabella-upper_lip)                  -3.17%    -1.41%    -0.35%    -0.35%    -1.41%    -3.17%
+  face_w / face_h(top-chin)                           -3.15%    -1.40%    -0.35%    -0.35%    -1.40%    -3.15%
+  upper third / total                                 -0.05%    -0.02%    -0.01%    -0.01%    -0.02%    -0.05%
+  middle third / total                                -0.08%    -0.04%    -0.01%    -0.01%    -0.04%    -0.08%
+  lower third / total                                 +0.09%    +0.04%    +0.01%    +0.01%    +0.04%    +0.09%
+  nose length(nasion-subnasale) / face_h              -0.02%    -0.01%    -0.00%    -0.00%    -0.01%    -0.02%
+  chin h(lower_lip-chin) / lower third                +0.17%    +0.08%    +0.02%    +0.02%    +0.08%    +0.17%
+  R eye aspect (h/w)                                 +11.25%    +6.37%    +2.67%    -1.77%    -2.70%    -2.83%
+  R canthal tilt deg (in->out, + = outer higher)      +0.16d    +0.09d    +0.04d    -0.03d    -0.05d    -0.05d
+  L canthal tilt deg                                  -0.05d    -0.05d    -0.03d    +0.04d    +0.09d    +0.16d
+  R brow height above lat. canthus / biocular         +2.98%    +1.15%    +0.17%    +0.63%    +2.07%    +4.38%
+  R/L half-face width asymmetry (R-L)/mean          -75.27pp  -49.63pp  -24.66pp  +24.66pp  +49.63pp  +75.27pp
+
+## (2) Head pitch (1.5 m perspective); change vs frontal at same distance
+  measure                                               -15d      -10d       -5d        5d       10d       15d
+  alar_w / face_w (nose:cheek width)                  +0.15%    +0.14%    +0.09%    -0.12%    -0.28%    -0.48%
+  mouth_w / alar_w                                    +0.55%    +0.36%    +0.18%    -0.17%    -0.34%    -0.49%
+  intercanthal / biocular                             -0.00%    +0.00%    +0.00%    -0.01%    -0.01%    -0.02%
+  jaw_w / face_w                                      +1.10%    +0.74%    +0.38%    -0.38%    -0.77%    -1.15%
+  fWHR (face_w / glabella-upper_lip)                  +7.15%    +3.76%    +1.41%    -0.53%    -0.21%    +0.97%
+  face_w / face_h(top-chin)                           +3.21%    +1.26%    +0.21%    +0.63%    +2.11%    +4.52%
+  upper third / total                                 -6.62%    -4.40%    -2.20%    +2.21%    +4.46%    +6.77%
+  middle third / total                                -5.07%    -3.33%    -1.64%    +1.63%    +3.26%    +4.92%
+  lower third / total                                 +8.28%    +5.47%    +2.72%    -2.72%    -5.47%    -8.27%
+  nose length(nasion-subnasale) / face_h              -2.36%    -1.53%    -0.75%    +0.72%    +1.43%    +2.13%
+  chin h(lower_lip-chin) / lower third                +2.43%    +1.63%    +0.82%    -0.85%    -1.74%    -2.68%
+  R eye aspect (h/w)                                  -0.05%    +0.82%    +0.83%    -1.68%    -4.18%    -7.49%
+  R canthal tilt deg (in->out, + = outer higher)      -3.49d    -2.33d    -1.16d    +1.15d    +2.28d    +3.38d
+  L canthal tilt deg                                  -3.49d    -2.33d    -1.16d    +1.15d    +2.28d    +3.38d
+  R brow height above lat. canthus / biocular         +9.34%    +7.08%    +3.96%    -4.78%   -10.34%   -16.64%
+  R/L half-face width asymmetry (R-L)/mean           +0.00pp   +0.00pp   +0.00pp   +0.00pp   +0.00pp   +0.00pp
+
+## (2) Head roll (1.5 m perspective); change vs frontal at same distance
+  measure                                               -15d      -10d       -5d        5d       10d       15d
+  alar_w / face_w (nose:cheek width)                  +0.00%    +0.00%    +0.00%    +0.00%    +0.00%    +0.00%
+  mouth_w / alar_w                                    -0.00%    +0.00%    +0.00%    +0.00%    +0.00%    -0.00%
+  intercanthal / biocular                             +0.00%    +0.00%    -0.00%    -0.00%    +0.00%    +0.00%
+  jaw_w / face_w                                      +0.00%    -0.00%    +0.00%    +0.00%    -0.00%    +0.00%
+  fWHR (face_w / glabella-upper_lip)                  +0.00%    +0.00%    +0.00%    +0.00%    +0.00%    +0.00%
+  face_w / face_h(top-chin)                           +0.00%    -0.00%    +0.00%    +0.00%    -0.00%    +0.00%
+  upper third / total                                 +0.00%    -0.00%    +0.00%    +0.00%    -0.00%    +0.00%
+  middle third / total                                +0.00%    +0.00%    +0.00%    +0.00%    +0.00%    +0.00%
+  lower third / total                                 +0.00%    -0.00%    +0.00%    +0.00%    -0.00%    +0.00%
+  nose length(nasion-subnasale) / face_h              -0.00%    +0.00%    +0.00%    +0.00%    +0.00%    -0.00%
+  chin h(lower_lip-chin) / lower third                +0.00%    +0.00%    +0.00%    +0.00%    +0.00%    +0.00%
+  R eye aspect (h/w)                                  -0.00%    +0.00%    -0.00%    -0.00%    -0.00%    -0.00%
+  R canthal tilt deg (in->out, + = outer higher)      -0.00d    -0.00d    +0.00d    +0.00d    -0.00d    +0.00d
+  L canthal tilt deg                                  +0.00d    -0.00d    +0.00d    +0.00d    -0.00d    -0.00d
+  R brow height above lat. canthus / biocular         +0.00%    -0.00%    -0.00%    +0.00%    +0.00%    +0.00%
+  R/L half-face width asymmetry (R-L)/mean           +0.00pp   -0.00pp   +0.00pp   +0.00pp   +0.00pp   -0.00pp
+
+## (2b) Roll WITHOUT 2D roll compensation (raw image horizontal), orthographic
+  roll -10 deg: R canthal tilt change +10.00 deg, L -10.00 deg, half-face asym change  -8.16 pp
+  roll  -5 deg: R canthal tilt change  +5.00 deg, L  -5.00 deg, half-face asym change  -4.09 pp
+  roll  +5 deg: R canthal tilt change  -5.00 deg, L  +5.00 deg, half-face asym change  +4.09 pp
+  roll +10 deg: R canthal tilt change -10.00 deg, L +10.00 deg, half-face asym change  +8.16 pp
+
+## (3) Off-axis placement in frame (face looks at camera; pinhole, no lens distortion), 0.4 m
+  field angle 10 deg: face width/height change  +1.62%  (analytic small-object radial stretch 1/cos = 1.0154)
+  field angle 20 deg: face width/height change  +6.75%  (analytic small-object radial stretch 1/cos = 1.0642)
+  field angle 30 deg: face width/height change +16.39%  (analytic small-object radial stretch 1/cos = 1.1547)
+  field angle 40 deg: face width/height change +32.75%  (analytic small-object radial stretch 1/cos = 1.3054)

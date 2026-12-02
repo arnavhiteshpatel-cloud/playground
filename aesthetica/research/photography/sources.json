@@ -1,0 +1,1374 @@
+[
+  {
+    "id": "ward_2018",
+    "authors": [
+      "Brittany Ward",
+      "Max Ward",
+      "Ohad Fried",
+      "Boris Paskhover"
+    ],
+    "year": 2018,
+    "title": "Nasal Distortion in Short-Distance Photographs: The Selfie Effect",
+    "venue": "JAMA Facial Plastic Surgery (vol 20, no 4, pp 333-335)",
+    "doi": "10.1001/jamafacial.2018.0009",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5876805/",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Pinhole parallel-planes model. Nasal breadth relative to bizygomatic breadth +30% (men) / +29% (women) at 12 in vs orthographic; 'essentially no difference' at 5 ft; intercrural +7%. Uses population means (nose protrusion 21.1/19.8 mm, half head length 98.7/93.8 mm, bizygomatic 143.5/135.1 mm). Full text read via PMC5876805."
+  },
+  {
+    "id": "cooper_banks_2018",
+    "authors": [
+      "Emily A. Cooper",
+      "Martin S. Banks"
+    ],
+    "year": 2018,
+    "title": "Perceived Facial Distortions in Selfies Are Explained by Viewing Habits",
+    "venue": "JAMA Facial Plastic Surgery (vol 20, no 5, art 431)",
+    "doi": "10.1001/jamafacial.2018.0649",
+    "url": "https://escholarship.org/content/qt0g40g8j8/qt0g40g8j8.pdf",
+    "type": "letter",
+    "accessed": "2026-12-02",
+    "notes": "Argues perceived selfie distortion is due to viewing photos from the wrong distance; agrees with Ward's geometry; correct viewing distance for selfie ~2x photo width."
+  },
+  {
+    "id": "derakhshan_2023",
+    "authors": [
+      "Adeeb Derakhshan",
+      "Shekhar K. Gadkaree",
+      "Eric Barbarite",
+      "Michael M. Lindeborg",
+      "Prabhat K Bhama",
+      "David A. Shaye"
+    ],
+    "year": 2023,
+    "title": "Quantifying Facial Distortion in Modern Digital Photography",
+    "venue": "The Laryngoscope (vol 134, no 3, pp 1234-1238)",
+    "doi": "10.1002/lary.30935",
+    "url": "https://doi.org/10.1002/lary.30935",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "12 subjects, DSLR (7 focal lengths) + smartphone at 6 distances; reference 60 in full-frame. 12-19% vertical midface stretching at 8 in with 24/35/50 mm; smartphone 18% at 8 in, 12% at 12 in. Abstract only read. Print year 2024 (vol 134)."
+  },
+  {
+    "id": "bryan_2012",
+    "authors": [
+      "Ronnie Bryan",
+      "Pietro Perona",
+      "Ralph Adolphs"
+    ],
+    "year": 2012,
+    "title": "Perspective Distortion from Interpersonal Distance Is an Implicit Visual Cue for Social Judgments of Faces",
+    "venue": "PLoS ONE (vol 7, no 9, art e45301)",
+    "doi": "10.1371/journal.pone.0045301",
+    "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0045301",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Photos at 45 cm vs 135 cm (Exp 4: 54 vs 120 cm), size equated by interocular distance. Near photos lowered trust investment and ratings of attractiveness/competence/trustworthiness (Cohen's d ~0.14-0.36). fWHR smaller in close faces (t(17)=11.16). Full text read."
+  },
+  {
+    "id": "fried_2016",
+    "authors": [
+      "Ohad Fried",
+      "Eli Shechtman",
+      "Dan B Goldman",
+      "Adam Finkelstein"
+    ],
+    "year": 2016,
+    "title": "Perspective-aware manipulation of portrait photos",
+    "venue": "ACM Transactions on Graphics (vol 35, no 4, pp 1-10)",
+    "doi": "10.1145/2897824.2925933",
+    "url": "https://doi.org/10.1145/2897824.2925933",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Fits full perspective camera + parametric 3D head to a portrait, then 2D warp to simulate changed camera distance/pose; corrects selfie noses. Abstract only."
+  },
+  {
+    "id": "zhao_2019",
+    "authors": [
+      "Yajie Zhao",
+      "Zeng Huang",
+      "Tianye Li",
+      "Weikai Chen",
+      "Chloe LeGendre",
+      "Xinglei Ren",
+      "Ari Shapiro",
+      "Hao Li"
+    ],
+    "year": 2019,
+    "title": "Learning Perspective Undistortion of Portraits",
+    "venue": "IEEE/CVF International Conference on Computer Vision (ICCV) (pp 7848-7858)",
+    "doi": "10.1109/iccv.2019.00794",
+    "url": "https://arxiv.org/abs/1905.07515",
+    "type": "conference-paper",
+    "accessed": "2026-12-02",
+    "notes": "CNN flow-based perspective undistortion; distance classifier over 23-160 cm (query 17.4-130 cm), canonical target 1.6 m ('1.4-2 m could be used'); mean distance-prediction error 8.2% (SD 0.083) on 1000 synthetic BU-4DFE portraits; landmark NME 4.9%->4.4% after undistortion. Full text (arXiv 1905.07515) read."
+  },
+  {
+    "id": "disco_2024",
+    "authors": [
+      "Zhixiang Wang",
+      "Yu-Lun Liu",
+      "Jia‐Bin Huang",
+      "Shin’ichi Satoh",
+      "Sizhuo Ma",
+      "Gurunandan Krishnan",
+      "Jian Wang"
+    ],
+    "year": 2024,
+    "title": "DisCO: Portrait Distortion Correction with Perspective-Aware 3D GANs",
+    "venue": "International Journal of Computer Vision (vol 132, no 11, pp 5471-5488)",
+    "doi": "10.1007/s11263-024-02085-9",
+    "url": "https://arxiv.org/abs/2302.12253",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "3D-GAN inversion jointly optimising camera intrinsics/extrinsics and latent; re-renders at proper focal length/distance; evaluates on CMDP (43 faces, 60-480 cm). Notes typical selfie distance 20-60 cm. arXiv 2302.12253 (2023)."
+  },
+  {
+    "id": "super_2024",
+    "authors": [
+      "Polina Karpikova",
+      "Andrei Spiridonov",
+      "Anna Vorontsova",
+      "Anastasia Yaschenko",
+      "Ekaterina Radionova",
+      "Igor Medvedev",
+      "Alexander Limonov"
+    ],
+    "year": 2024,
+    "title": "Super: Selfie Undistortion and Head Pose Editing with Identity Preservation",
+    "venue": "Proceedings - International Conference on Image Processing (pp 1704-1710)",
+    "doi": "10.1109/icip51287.2024.10647926",
+    "url": "https://arxiv.org/abs/2406.12700",
+    "type": "conference-paper",
+    "accessed": "2026-12-02",
+    "notes": "Selfie undistortion + head-pose editing by 3D GAN inversion and depth-based re-rendering. Abstract only."
+  },
+  {
+    "id": "burgos_artizzu_2014",
+    "authors": [
+      "Xavier Paolo Burgos-Artizzu",
+      "Matteo Ruggero Ronchi",
+      "Pietro Perona"
+    ],
+    "year": 2014,
+    "title": "Distance Estimation of an Unknown Person from a Portrait",
+    "venue": "Lecture notes in computer science (pp 313-327)",
+    "doi": "10.1007/978-3-319-10590-1_21",
+    "url": "https://authors.library.caltech.edu/49084/13/FaceDistanceEstimation_RONCHI.pdf",
+    "type": "conference-paper",
+    "accessed": "2026-12-02",
+    "notes": "Caltech Multi-Distance Portraits (CMDP): 53 subjects x 7 distances 60-480 cm; states perspective depends only on distance (crops from same distance identical apart from resolution); face depth ~10 cm, >5 m ~parallel projection; shape-only distance regression r=0.75, R2~0.5 (manual landmarks); humans worse; physiognomy confounds. Full text read."
+  },
+  {
+    "id": "shih_2019",
+    "authors": [
+      "YiChang Shih",
+      "Wei‐Sheng Lai",
+      "Chia‐Kai Liang"
+    ],
+    "year": 2019,
+    "title": "Distortion-free wide-angle portraits on camera phones",
+    "venue": "ACM Transactions on Graphics (vol 38, no 4, pp 1-12)",
+    "doi": "10.1145/3306346.3322948",
+    "url": "https://doi.org/10.1145/3306346.3322948",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Content-aware mesh warp: stereographic projection on faces, perspective on background; wide-angle FOV 70-120 deg; faces stretched/squished in wide-angle phone photos. Abstract only."
+  },
+  {
+    "id": "tan_2021",
+    "authors": [
+      "Jing Tan",
+      "Shan Zhao",
+      "Pengfei Xiong",
+      "Jiangyu Liu",
+      "Haoqiang Fan",
+      "Shuaicheng Liu"
+    ],
+    "year": 2021,
+    "title": "Practical Wide-Angle Portraits Correction with Deep Structured Models",
+    "venue": "IEEE Computer Society Conference on Computer Vision and Pattern Recognition/Proceedings - IEEE Computer Society Conference on Computer Vision and Pattern Recognition/Proceedings (pp 3497-3505)",
+    "doi": "10.1109/cvpr46437.2021.00350",
+    "url": "https://arxiv.org/abs/2104.12464",
+    "type": "conference-paper",
+    "accessed": "2026-12-02",
+    "notes": "Deep wide-angle portrait correction (LineNet/ShapeNet), no need for camera distortion parameters. Abstract only."
+  },
+  {
+    "id": "bermejo_2022",
+    "authors": [
+      "Enrique Bermejo",
+      "Enrique Fernández-Blanco",
+      "Andrea Valsecchi",
+      "Pablo Mesejo",
+      "Oscar C. Ibáñez",
+      "Kazuhiko Imaizumi"
+    ],
+    "year": 2022,
+    "title": "FacialSCDnet: A deep learning approach for the estimation of subject-to-camera distance in facial photographs",
+    "venue": "Expert Systems with Applications (vol 210, art 118457)",
+    "doi": "10.1016/j.eswa.2022.118457",
+    "url": "https://doi.org/10.1016/j.eswa.2022.118457",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "FacialSCDnet: CNN subject-to-camera distance estimation up to 6 m, average error <6 cm on their synthetic+real dataset, frontal or lateral poses. Abstract only; generalisation to phone selfies not verified."
+  },
+  {
+    "id": "rufer_2005",
+    "authors": [
+      "Florian R fer",
+      "Anke Schr der",
+      "Carl Erb"
+    ],
+    "year": 2005,
+    "title": "White-to-White Corneal Diameter: Normal Values in Healthy Humans Obtained With the Orbscan II Topography System",
+    "venue": "Cornea (vol 24, no 3, pp 259-261)",
+    "doi": "10.1097/01.ico.0000148312.01805.53",
+    "url": "https://doi.org/10.1097/01.ico.0000148312.01805.53",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Orbscan II, 390 healthy white subjects (743 eyes), 10-80 y: WTW 11.71 +- 0.42 mm; males 11.77 +- 0.37, females 11.64 +- 0.47; normal ranges M 11.04-12.50, F 10.70-12.58; slight decrease with age. Abstract read."
+  },
+  {
+    "id": "hashemi_2015",
+    "authors": [
+      "Hassan Hashemi",
+      "Mehdi Khabazkhoob",
+      "Mohammad Hassan Emamian",
+      "Mohammad Shariati",
+      "Abbasali Yekta",
+      "Akbar Fotouhi"
+    ],
+    "year": 2015,
+    "title": "White-to-white corneal diameter distribution in an adult population",
+    "venue": "Journal of Current Ophthalmology (vol 27, no 1-2, pp 21-24)",
+    "doi": "10.1016/j.joco.2015.09.001",
+    "url": "https://doi.org/10.1016/j.joco.2015.09.001",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Population-based, n=4787 (40-64 y, Shahroud, Iran), LENSTAR/BioGraph: mean WTW 11.80 mm (CI 11.78-11.81), +-2SD range 10.8-12.8 mm; larger at younger age. Abstract read."
+  },
+  {
+    "id": "wei_2021",
+    "authors": [
+      "Ling Wei",
+      "Wenwen He",
+      "Jiaqi Meng",
+      "Dongjin Qian",
+      "Yi Lü",
+      "Xiangjia Zhu"
+    ],
+    "year": 2021,
+    "title": "Evaluation of the White-to-White Distance in 39,986 Chinese Cataractous Eyes",
+    "venue": "Investigative Ophthalmology & Visual Science (vol 62, no 1, art 7)",
+    "doi": "10.1167/iovs.62.1.7",
+    "url": "https://doi.org/10.1167/iovs.62.1.7",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "39,986 eyes of 23,627 Chinese cataract patients (mean age 63.7), IOLMaster 700: WTW 11.69 +- 0.46 mm; larger in males and younger patients. Abstract read."
+  },
+  {
+    "id": "venkataraman_2010",
+    "authors": [
+      "Arvind Venkataraman",
+      "SapnaK Mardi",
+      "Sarita Pillai"
+    ],
+    "year": 2010,
+    "title": "Comparison of Eyemetrics and Orbscan automated method to determine horizontal corneal diameter",
+    "venue": "Indian Journal of Ophthalmology (vol 58, no 3, art 219)",
+    "doi": "10.4103/0301-4738.62647",
+    "url": "https://doi.org/10.4103/0301-4738.62647",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "73 eyes: Orbscan WTW 11.74 +- 0.32 mm vs manual Eyemetrics 11.92 +- 0.33 mm (method offset ~0.2 mm, wide limits of agreement). Abstract read."
+  },
+  {
+    "id": "alotaibi_2025",
+    "authors": [
+      "Wafa Alotaibi",
+      "Naveen Kumar Challa",
+      "Saif Hassan Alrasheed",
+      "Rahaf Nasser Abanmi"
+    ],
+    "year": 2025,
+    "title": "Measurements of white-to-white corneal diameter and anterior chamber parameters using the Pentacam AXL wave and their correlations in the adult Saudi population",
+    "venue": "PeerJ (vol 13, art e19227)",
+    "doi": "10.7717/peerj.19227",
+    "url": "https://doi.org/10.7717/peerj.19227",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "82 Saudi adults, Pentacam AXL: WTW 11.95 +- 0.39 mm; males larger. Abstract read."
+  },
+  {
+    "id": "pirayesh_2023",
+    "authors": [
+      "Zeynab Pirayesh",
+      "Sahel Hassanzadeh-Samani",
+      "Arash Farzan",
+      "Mohammad Hossein Rohban",
+      "Mohammad Soroush Ghorbanimehr",
+      "Hossein Mohammad‐Rahimi",
+      "Saeed Reza Motamedian"
+    ],
+    "year": 2023,
+    "title": "A deep learning framework to scale linear facial measurements to actual size using horizontal visible iris diameter: a study on an Iranian population",
+    "venue": "Scientific Reports (vol 13, no 1, art 13755)",
+    "doi": "10.1038/s41598-023-40839-6",
+    "url": "https://doi.org/10.1038/s41598-023-40839-6",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Deep-learning HVID segmentation used to scale facial photos with constant HVID 12.2 mm; 94 subjects; MAPE 2.9% horizontal, 4.3% vertical vs direct measurement. Abstract read."
+  },
+  {
+    "id": "ablavatski_2020",
+    "authors": [
+      "Artsiom Ablavatski",
+      "Andrey Vakunov",
+      "Ivan Grishchenko",
+      "Karthik Raveendran",
+      "Matsvei Zhdanovich"
+    ],
+    "year": 2020,
+    "title": "Real-time Pupil Tracking from Monocular Video for Digital Puppetry",
+    "venue": "arXiv",
+    "doi": "10.48550/arxiv.2006.11341",
+    "url": "https://arxiv.org/abs/2006.11341",
+    "type": "preprint",
+    "accessed": "2026-12-02",
+    "notes": "MediaPipe pupil/iris tracking paper (arXiv 2006.11341). Abstract only."
+  },
+  {
+    "id": "ettorre_2006",
+    "authors": [
+      "Giovanni Ettorre",
+      "Martina Weber",
+      "Heidrun Schaaf",
+      "John C. Lowry",
+      "Maurice Yves Mommaerts",
+      "Hans‐Peter Howaldt"
+    ],
+    "year": 2006,
+    "title": "Standards for digital photography in cranio-maxillo-facial surgery – Part I: Basic views and guidelines",
+    "venue": "Journal of Cranio-Maxillofacial Surgery (vol 34, no 2, pp 65-73)",
+    "doi": "10.1016/j.jcms.2005.11.002",
+    "url": "https://doi.org/10.1016/j.jcms.2005.11.002",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Standards for digital photography in cranio-maxillo-facial surgery Part I (basic views and guidelines). Abstract not available; full text not read - cited only as an existing standard, no specific values taken from it."
+  },
+  {
+    "id": "thornton_2024",
+    "authors": [
+      "Sarah M Thornton",
+      "Pradeep K. Attaluri",
+      "Peter J Wirth",
+      "Ellen C. Shaffrey",
+      "Robert E. George",
+      "M. Kristine Carbullido",
+      "Venkat K. Rao"
+    ],
+    "year": 2024,
+    "title": "Picture Perfect: Standardizing and Safekeeping Clinical Photography in Plastic Surgery",
+    "venue": "Aesthetic Surgery Journal Open Forum (vol 6, art ojae012)",
+    "doi": "10.1093/asjof/ojae012",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10954060/",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Review: DSLR gold standard; windowless room; 3-light studio lighting; plain light-blue background; camera on tripod level with area ~1.5 m from patient; rotate whole body (not just head) for oblique/lateral; remove makeup/jewelry; iPhone 11 + 58 mm add-on telephoto judged indistinguishable from DSLR by surgeons. Full text read (PMC10954060)."
+  },
+  {
+    "id": "zheng_2025",
+    "authors": [
+      "Biyao Zheng",
+      "Qing Zhang",
+      "Junwei Gao",
+      "Shouwei Liu",
+      "Lianjie Chen",
+      "Keming Wang"
+    ],
+    "year": 2025,
+    "title": "Innovative Protocol for Consistent Facial Photography in Aesthetic Surgery: A Cost-Effective Solution",
+    "venue": "Aesthetic Surgery Journal Open Forum (vol 7, art ojaf073)",
+    "doi": "10.1093/asjof/ojaf073",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12451680/",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Rotating chair + mirror rig, 2 LED lights 5500 K, Nikon D6 + 50 mm lens on tripod 150 cm high, 200 cm from subject, f/10 1/200 s ISO 125, black background. 5 views (frontal, 45 deg obliques, 90 deg laterals). Measured pose SDs: yaw 1.36-2.37 deg, pitch 2.38-3.21 deg, roll 1.97-3.36 deg; within +-2 deg equivalence for most. Full text read (PMC12451680)."
+  },
+  {
+    "id": "prantl_2017",
+    "authors": [
+      "Lukas Prantl",
+      "Dirk Brandl",
+      "Patricia I. Ceballos"
+    ],
+    "year": 2017,
+    "title": "A Proposal for Updated Standards of Photographic Documentation in Aesthetic Medicine",
+    "venue": "Plastic & Reconstructive Surgery Global Open (vol 5, no 8, art e1389)",
+    "doi": "10.1097/GOX.0000000000001389",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5585426/",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Updated standards: fix camera-subject distance (zoom as needed); camera at level of region; grey or dark-blue background; darkened room, 2 diffused lights left/right of camera at 45 deg slightly above patient, 5500 K; ISO 200; side/back light (135 deg) for surface texture; remove makeup/jewelry; glasses with/without. Full text read (PMC5585426)."
+  },
+  {
+    "id": "wolfe_2020",
+    "authors": [
+      "Erin M. Wolfe",
+      "Guillermo Najera Sweeney",
+      "Zoe P. Berman",
+      "Allyson R. Alfonso",
+      "Gustave K. Diep",
+      "Elie P. Ramly",
+      "Eduardo D. Rodriguez"
+    ],
+    "year": 2020,
+    "title": "Establishing Photographic Standards for Facial Transplantation: A Systematic Review of the Literature",
+    "venue": "Plastic & Reconstructive Surgery Global Open (vol 8, no 5, art e2834)",
+    "doi": "10.1097/GOX.0000000000002834",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7605848/",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Systematic review for facial transplantation photo standards: patient >=1 ft from background and 3 ft from camera; neck extension alters jawline ('photographic neck lift'); grid in viewfinder to align Frankfort horizontal. Full text read (PMC7605848)."
+  },
+  {
+    "id": "zoltie_2022",
+    "authors": [
+      "Timothy Zoltie",
+      "Sigrid Adelheid Blome-Eberwein",
+      "Sarah Forbes",
+      "Mike Theaker",
+      "Walayat Hussain"
+    ],
+    "year": 2022,
+    "title": "Medical photography using mobile devices",
+    "venue": "BMJ (vol 378, art e067663)",
+    "doi": "10.1136/bmj-2021-067663",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9465817/",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "BMJ practice pointer: mobile-device medical photography; avoid digital zoom, prefer optical telephoto; minimum focus distance 8-12 cm. Full text read (PMC9465817)."
+  },
+  {
+    "id": "fakhro_2025",
+    "authors": [
+      "Abdulla A Fakhro",
+      "Abeer Farhan"
+    ],
+    "year": 2025,
+    "title": "Smartphone Photography in Plastic Surgery: Advancements, Ethics, and Best Practices",
+    "venue": "Aesthetic Surgery Journal Open Forum (vol 7, art ojaf065)",
+    "doi": "10.1093/asjof/ojaf065",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12318659/",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Review of smartphone photography in plastic surgery: telephoto lenses, add-on lenses (e.g., 58 mm), caution with portrait-mode editing. Full text skimmed (PMC12318659). Author list from OpenAlex may be incomplete."
+  },
+  {
+    "id": "finnane_2017",
+    "authors": [
+      "Anna R Finnane",
+      "Clara N. Curiel‐Lewandrowski",
+      "Glen Wimberley",
+      "Liam J Caffery",
+      "Chinmayee Katragadda",
+      "Allan C. Halpern",
+      "Ashfaq A. Marghoob",
+      "Josep Malvehy",
+      "Harald Kittler",
+      "Rainer Hofmann‐Wellenhof",
+      "Ivo L Abraham",
+      "H. Peter Soyer"
+    ],
+    "year": 2017,
+    "title": "Proposed Technical Guidelines for the Acquisition of Clinical Images of Skin-Related Conditions",
+    "venue": "JAMA Dermatology (vol 153, no 5, art 453)",
+    "doi": "10.1001/jamadermatol.2016.6214",
+    "url": "https://doi.org/10.1001/jamadermatol.2016.6214",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "ISIC technical guidelines for dermatology images: lighting, background, field of view, orientation, focus/depth of field, resolution, scale and colour calibration. Abstract read."
+  },
+  {
+    "id": "archibald_2010",
+    "authors": [
+      "David J. Archibald",
+      "Matthew L. Carlson",
+      "Oren Friedman"
+    ],
+    "year": 2010,
+    "title": "Pitfalls of Nonstandardized Photography",
+    "venue": "Facial Plastic Surgery Clinics of North America (vol 18, no 2, pp 253-266)",
+    "doi": "10.1016/j.fsc.2010.01.005",
+    "url": "https://doi.org/10.1016/j.fsc.2010.01.005",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Pitfalls of nonstandardized photography (facial plastic surgery). Not read; cited as background only."
+  },
+  {
+    "id": "galdino_2001",
+    "authors": [
+      "Gregory M. Galdino",
+      "James E. Vogel",
+      "Craig A. Vander Kolk"
+    ],
+    "year": 2001,
+    "title": "Standardizing Digital Photography: Itʼs Not All in the Eye of the Beholder",
+    "venue": "Plastic & Reconstructive Surgery (vol 108, no 5, pp 1334-1344)",
+    "doi": "10.1097/00006534-200110000-00037",
+    "url": "https://doi.org/10.1097/00006534-200110000-00037",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Different digital cameras give different colour/contrast even under identical lighting; colour balance with 18% grey card. Abstract read."
+  },
+  {
+    "id": "vaca_2022",
+    "authors": [
+      "Elbert E. Vaca",
+      "Jonathan T. Bricker",
+      "Lauren M. Mioton",
+      "Steven Fagien",
+      "Mohammed S. Alghoul"
+    ],
+    "year": 2022,
+    "title": "The Influence of Sagittal Head Tilt on Periorbital Appearance: Implications for Clinical Photography and the Evaluation of Postoperative Results",
+    "venue": "Aesthetic Surgery Journal Open Forum (vol 4, art ojab043)",
+    "doi": "10.1093/asjof/ojab043",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8830303/",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "12 women, frontal photos with Frankfort plane -15..+15 deg (80 mm effective FL, eye level). Downward tilt rated more attractive (rho=0.90). Brow peak height 24.2 mm (0) -> 20.5 (-15 down) / 27.7 (+15 up); intercanthal height 2.55 -> 4.39 / 0.13 mm; vertical palpebral aperture 10.6 -> 10.9 / 8.92 mm; MRD1 unchanged; MRD2 and scleral show increase with downward tilt. Full text read (PMC8830303). Published online 2021, volume 4 (2022)."
+  },
+  {
+    "id": "lundstrom_1995",
+    "authors": [
+      "Anders Lundström",
+      "Fredrik Lundström",
+      "Laure M.L. Lebret",
+      "Coenraad F.A. Moorrees"
+    ],
+    "year": 1995,
+    "title": "Natural head position and natural head orientation: basic considerations in cephalometric analysis and research",
+    "venue": "European Journal of Orthodontics (vol 17, no 2, pp 111-120)",
+    "doi": "10.1093/ejo/17.2.111",
+    "url": "https://doi.org/10.1093/ejo/17.2.111",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Natural head position (NHP) vs natural head orientation (NHO); inter-investigator correlation 0.82-0.96 orienting profile photos; repeat differences 0.1-2.9 deg. Abstract read."
+  },
+  {
+    "id": "burke_sulikowski_2010",
+    "authors": [
+      "Darren Burke",
+      "Danielle Sulikowski"
+    ],
+    "year": 2010,
+    "title": "A New Viewpoint on the Evolution of Sexually Dimorphic Human Faces",
+    "venue": "Evolutionary Psychology (vol 8, no 4, pp 573-585)",
+    "doi": "10.1177/147470491000800404",
+    "url": "https://doi.org/10.1177/147470491000800404",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Pitch-manipulated faces: tilting female faces up reduced perceived femininity/attractiveness, down increased; male faces tilted up judged more masculine. Abstract read."
+  },
+  {
+    "id": "mignault_chaudhuri_2003",
+    "authors": [
+      "Alain Mignault",
+      "Avi Chaudhuri"
+    ],
+    "year": 2003,
+    "title": "The Many Faces of a Neutral Face: Head Tilt and Perception of Dominance and Emotion",
+    "venue": "Journal of Nonverbal Behavior (vol 27, no 2, pp 111-132)",
+    "doi": "10.1023/a:1023914509763",
+    "url": "https://doi.org/10.1023/a:1023914509763",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Head tilt (pitch) of neutral faces changes perceived dominance and emotion. Abstract not available in OpenAlex; cited as background only."
+  },
+  {
+    "id": "parra_2019",
+    "authors": [
+      "Marcelo Parra",
+      "Ricardo Pardo",
+      "Ziyad Samir Haidar",
+      "Juan Pablo Alister",
+      "Francisca Uribe F",
+      "Sergio M. Olate"
+    ],
+    "year": 2019,
+    "title": "Three-dimensional Analysis of Nasolabial Soft Tissues While Smiling Using stereophotogrammetry (3dMDTM)",
+    "venue": "International Journal of Morphology (vol 37, no 1, pp 232-236)",
+    "doi": "10.4067/s0717-95022019000100232",
+    "url": "https://doi.org/10.4067/s0717-95022019000100232",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "3dMD, 30 subjects: alar base width 34.3 +- 2.6 mm at rest vs 39.1 +- 2.9 mm smiling (+4.83 mm); nasolabial angle ~unchanged (104.6 vs 105.4 deg). Abstract read."
+  },
+  {
+    "id": "mai_2023",
+    "authors": [
+      "Hang‐Nga Mai",
+      "Thaw Thaw Win",
+      "Minh Son Tong",
+      "Cheong-Hee Lee",
+      "Kyu‐Bok Lee",
+      "So-Yeun Kim",
+      "Hyun-Woo Lee",
+      "Du‐Hyeong Lee"
+    ],
+    "year": 2023,
+    "title": "Three-dimensional morphometric analysis of facial units in virtual smiling facial images with different smile expressions",
+    "venue": "The Journal of Advanced Prosthodontics (vol 15, no 1, art 1)",
+    "doi": "10.4047/jap.2023.15.1.1",
+    "url": "https://doi.org/10.4047/jap.2023.15.1.1",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Rest vs posed/spontaneous smile 3D meshes (n=33): forehead and nasal dorsum most stable; alar lobules largest deviation; spontaneous > posed. Abstract read."
+  },
+  {
+    "id": "pech_pacheco_2000",
+    "authors": [
+      "José Luis Pech-Pacheco",
+      "Gabriel Cristóbal",
+      "Jesús Chamorro-Martínez",
+      "J. Fernandez-Valdivia"
+    ],
+    "year": 2000,
+    "title": "Diatom autofocusing in brightfield microscopy: a comparative study",
+    "venue": "Proceedings - International Conference on Pattern Recognition/Proceedings/International Conference on Pattern Recognition (vol 3, pp 314-317)",
+    "doi": "10.1109/icpr.2000.903548",
+    "url": "https://doi.org/10.1109/icpr.2000.903548",
+    "type": "conference-paper",
+    "accessed": "2026-12-02",
+    "notes": "Variance-of-Laplacian focus measure (ICPR 2000; OpenAlex lists 2002)."
+  },
+  {
+    "id": "pertuz_2013",
+    "authors": [
+      "Said D. Pertuz",
+      "Domènec Puig",
+      "Miguel Ángel García"
+    ],
+    "year": 2013,
+    "title": "Analysis of focus measure operators for shape-from-focus",
+    "venue": "Pattern Recognition (vol 46, no 5, pp 1415-1432)",
+    "doi": "10.1016/j.patcog.2012.11.011",
+    "url": "https://doi.org/10.1016/j.patcog.2012.11.011",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Comparative analysis of focus-measure operators (Laplacian-, gradient-, wavelet-, statistics-based). Pattern Recognition 46(5), 2013 (online 2012)."
+  },
+  {
+    "id": "marziliano_2004",
+    "authors": [
+      "Pina Marziliano",
+      "Frederic Dufaux",
+      "Stefan S. Winkler",
+      "Touradj Ebrahimi"
+    ],
+    "year": 2004,
+    "title": "Perceptual blur and ringing metrics: application to JPEG2000",
+    "venue": "Signal Processing Image Communication (vol 19, no 2, pp 163-172)",
+    "doi": "10.1016/j.image.2003.08.003",
+    "url": "https://doi.org/10.1016/j.image.2003.08.003",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Perceptual blur (edge-width) and ringing metrics. Signal Processing: Image Communication 19(2):163-172 (2004)."
+  },
+  {
+    "id": "crete_2007",
+    "authors": [
+      "Frédéríque Crété",
+      "Thierry Dolmiere",
+      "Patricia Ladret",
+      "Marina M. Nicolas"
+    ],
+    "year": 2007,
+    "title": "The blur effect: perception and estimation with a new no-reference perceptual blur metric",
+    "venue": "Proceedings of SPIE, the International Society for Optical Engineering/Proceedings of SPIE (vol 6492, art 64920I)",
+    "doi": "10.1117/12.702790",
+    "url": "https://doi.org/10.1117/12.702790",
+    "type": "conference-paper",
+    "accessed": "2026-12-02",
+    "notes": "No-reference blur metric based on re-blurring the image and comparing variations."
+  },
+  {
+    "id": "narvekar_2011",
+    "authors": [
+      "Nandini Narvekar",
+      "Lina J. Karam"
+    ],
+    "year": 2011,
+    "title": "A No-Reference Image Blur Metric Based on the Cumulative Probability of Blur Detection (CPBD)",
+    "venue": "IEEE Transactions on Image Processing (vol 20, no 9, pp 2678-2683)",
+    "doi": "10.1109/tip.2011.2131660",
+    "url": "https://doi.org/10.1109/tip.2011.2131660",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "CPBD no-reference blur metric (cumulative probability of blur detection)."
+  },
+  {
+    "id": "wang_bovik_evans_2000",
+    "authors": [
+      "Zhou Wang",
+      "Alan Conrad Bovik",
+      "B.L. Evan"
+    ],
+    "year": 2000,
+    "title": "Blind measurement of blocking artifacts in images",
+    "venue": "Proceedings - International Conference on Image Processing (pp 981-984)",
+    "doi": "10.1109/icip.2000.899622",
+    "url": "https://doi.org/10.1109/icip.2000.899622",
+    "type": "conference-paper",
+    "accessed": "2026-12-02",
+    "notes": "Blind measurement of JPEG blocking artifacts (ICIP 2000; OpenAlex lists 2002)."
+  },
+  {
+    "id": "wang_sheikh_bovik_2002",
+    "authors": [
+      "Zhou Wang",
+      "Hamid R. Sheikh",
+      "Alan Conrad Bovik"
+    ],
+    "year": 2002,
+    "title": "No-reference perceptual quality assessment of JPEG compressed images",
+    "venue": "Proceedings - International Conference on Image Processing (vol 1, pp I-477)",
+    "doi": "10.1109/icip.2002.1038064",
+    "url": "https://doi.org/10.1109/icip.2002.1038064",
+    "type": "conference-paper",
+    "accessed": "2026-12-02",
+    "notes": "No-reference JPEG quality: blockiness + activity + zero-crossing features (ICIP 2002)."
+  },
+  {
+    "id": "popescu_farid_2005",
+    "authors": [
+      "A.C. Popescu",
+      "Hany Farid"
+    ],
+    "year": 2005,
+    "title": "Exposing digital forgeries by detecting traces of resampling",
+    "venue": "IEEE Transactions on Signal Processing (vol 53, no 2, pp 758-767)",
+    "doi": "10.1109/tsp.2004.839932",
+    "url": "https://doi.org/10.1109/tsp.2004.839932",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Detects resampling (e.g., upscaling) via periodic correlations (EM + spectral peaks)."
+  },
+  {
+    "id": "farid_2009",
+    "authors": [
+      "Hany Farid"
+    ],
+    "year": 2009,
+    "title": "Exposing Digital Forgeries From JPEG Ghosts",
+    "venue": "IEEE Transactions on Information Forensics and Security (vol 4, no 1, pp 154-160)",
+    "doi": "10.1109/tifs.2008.2012215",
+    "url": "https://doi.org/10.1109/tifs.2008.2012215",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "JPEG ghosts: detects regions previously compressed at a different quality (double compression)."
+  },
+  {
+    "id": "wang_2019_photoshop",
+    "authors": [
+      "Sheng-Yu Wang",
+      "Oliver Wang",
+      "Richard Zhang",
+      "Andrew Owens",
+      "Alexei A. Efros"
+    ],
+    "year": 2019,
+    "title": "Detecting Photoshopped Faces by Scripting Photoshop",
+    "venue": "IEEE/CVF International Conference on Computer Vision (ICCV) (pp 10071-10080)",
+    "doi": "10.1109/iccv.2019.01017",
+    "url": "https://arxiv.org/abs/1906.05856",
+    "type": "conference-paper",
+    "accessed": "2026-12-02",
+    "notes": "Detects Photoshop Face-Aware-Liquify warps with a CNN trained on scripted edits; humans 53.5% accuracy (chance 50%); model generalises to a professional artist's edits; can predict and partially undo warp field. arXiv 1906.05856 read."
+  },
+  {
+    "id": "rathgeb_2020_prnu",
+    "authors": [
+      "Christian Rathgeb",
+      "Angelika Botaljov",
+      "Fabian Stockhardt",
+      "Sergey Isadskiy",
+      "Luca Debiasi",
+      "Andreas Uhl",
+      "Christoph Busch"
+    ],
+    "year": 2020,
+    "title": "PRNU‐based detection of facial retouching",
+    "venue": "IET Biometrics (vol 9, no 4, pp 154-164)",
+    "doi": "10.1049/iet-bmt.2019.0196",
+    "url": "https://doi.org/10.1049/iet-bmt.2019.0196",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Assessed 32 beautification apps; 800 retouched images from 5 apps; PRNU-based retouching detection. Abstract read."
+  },
+  {
+    "id": "rathgeb_2021_compression",
+    "authors": [
+      "Christian Rathgeb",
+      "Kevin Bernardo",
+      "Nathania E. Haryanto",
+      "Christoph Busch"
+    ],
+    "year": 2021,
+    "title": "Effects of image compression on face image manipulation detection: A case study on facial retouching",
+    "venue": "IET Biometrics (vol 10, no 3, pp 342-355)",
+    "doi": "10.1049/bme2.12027",
+    "url": "https://doi.org/10.1049/bme2.12027",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "JPEG/JPEG2000 compression can erase retouching traces and degrade detection; cross-database challenge. Abstract read."
+  },
+  {
+    "id": "srock_2025",
+    "authors": [
+      "Philipp Srock",
+      "Juan  E. Tapia",
+      "Busch, Christoph"
+    ],
+    "year": 2025,
+    "title": "Detection of Digital Facial Retouching utilizing Face Beauty Information",
+    "venue": "arXiv",
+    "doi": "10.48550/arxiv.2512.08397",
+    "url": "https://arxiv.org/abs/2512.08397",
+    "type": "preprint",
+    "accessed": "2026-12-02",
+    "notes": "Retouching detection using face-beauty features; 1.1% D-EER single-image when retouching algorithm unknown (their protocol). Abstract only; preprint."
+  },
+  {
+    "id": "basri_jacobs_2003",
+    "authors": [
+      "Ronen Basri",
+      "David W. Jacobs"
+    ],
+    "year": 2003,
+    "title": "Lambertian reflectance and linear subspaces",
+    "venue": "IEEE Transactions on Pattern Analysis and Machine Intelligence (vol 25, no 2, pp 218-233)",
+    "doi": "10.1109/tpami.2003.1177153",
+    "url": "https://doi.org/10.1109/tpami.2003.1177153",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Lambertian reflectance under arbitrary distant lighting lies close to a 9D linear (spherical-harmonic) subspace."
+  },
+  {
+    "id": "ramamoorthi_2001",
+    "authors": [
+      "Ravi Ramamoorthi",
+      "Pat Hanrahan"
+    ],
+    "year": 2001,
+    "title": "An efficient representation for irradiance environment maps",
+    "venue": "ACM SIGGRAPH Conference (SIGGRAPH) (pp 497-500)",
+    "doi": "10.1145/383259.383317",
+    "url": "https://doi.org/10.1145/383259.383317",
+    "type": "conference-paper",
+    "accessed": "2026-12-02",
+    "notes": "Irradiance environment maps: 9 SH coefficients give ~1% average error; irradiance is a quadratic polynomial of the normal."
+  },
+  {
+    "id": "johnson_farid_2007",
+    "authors": [
+      "Micah K. Johnson",
+      "Hany Farid"
+    ],
+    "year": 2007,
+    "title": "Exposing Digital Forgeries in Complex Lighting Environments",
+    "venue": "IEEE Transactions on Information Forensics and Security (vol 2, no 3, pp 450-461)",
+    "doi": "10.1109/tifs.2007.903848",
+    "url": "https://doi.org/10.1109/tifs.2007.903848",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Low-dimensional (SH) lighting estimation from a single image for forensic lighting-consistency checks."
+  },
+  {
+    "id": "hill_bruce_1996",
+    "authors": [
+      "Harold C. H. Hill",
+      "Vicki Bruce"
+    ],
+    "year": 1996,
+    "title": "Effects of lighting on the perception of facial surfaces.",
+    "venue": "Journal of Experimental Psychology Human Perception & Performance (vol 22, no 4, pp 986-1004)",
+    "doi": "10.1037/0096-1523.22.4.986",
+    "url": "https://doi.org/10.1037/0096-1523.22.4.986",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Lighting direction (e.g., from below) affects perception/recognition of facial surfaces. Abstract not read; background only."
+  },
+  {
+    "id": "zhang_2020_shadow",
+    "authors": [
+      "Xuaner Zhang",
+      "Jonathan T. Barron",
+      "Yun‐Ta Tsai",
+      "Rohit Pandey",
+      "Xiuming Zhang",
+      "Ren Ng",
+      "David E. Jacobs"
+    ],
+    "year": 2020,
+    "title": "Portrait shadow manipulation",
+    "venue": "ACM Transactions on Graphics (vol 39, no 4)",
+    "doi": "10.1145/3386569.3392390",
+    "url": "https://doi.org/10.1145/3386569.3392390",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Portrait shadow manipulation (foreign shadow removal, facial shadow softening, synthetic fill light); casual portraits often have harsh shadows/poor lighting ratio. Abstract read."
+  },
+  {
+    "id": "stephen_2009_color",
+    "authors": [
+      "Ian D. Stephen",
+      "Miriam J. Law Smith",
+      "Michael Stirrat",
+      "David Ian Perrett"
+    ],
+    "year": 2009,
+    "title": "Facial Skin Coloration Affects Perceived Health of Human Faces",
+    "venue": "International Journal of Primatology (vol 30, no 6, pp 845-857)",
+    "doi": "10.1007/s10764-009-9380-z",
+    "url": "https://doi.org/10.1007/s10764-009-9380-z",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Participants increased skin redness, yellowness and lightness to enhance healthy appearance in colour-calibrated face photos (CIELab). Abstract read."
+  },
+  {
+    "id": "stephen_2009_blood",
+    "authors": [
+      "Ian D. Stephen",
+      "Vinet Coetzee",
+      "Miriam Law Smith",
+      "David Ian Perrett"
+    ],
+    "year": 2009,
+    "title": "Skin Blood Perfusion and Oxygenation Colour Affect Perceived Human Health",
+    "venue": "PLoS ONE (vol 4, no 4, art e5083)",
+    "doi": "10.1371/journal.pone.0005083",
+    "url": "https://doi.org/10.1371/journal.pone.0005083",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Skin blood perfusion/oxygenation colour increases perceived health. Abstract read."
+  },
+  {
+    "id": "bas_smith_2019",
+    "authors": [
+      "Anil Bas",
+      "William A. P. Smith"
+    ],
+    "year": 2019,
+    "title": "What Does 2D Geometric Information Really Tell Us About 3D Face Shape?",
+    "venue": "International Journal of Computer Vision (vol 127, no 10, pp 1455-1473)",
+    "doi": "10.1007/s11263-019-01197-x",
+    "url": "https://doi.org/10.1007/s11263-019-01197-x",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "2D landmarks/contours are ambiguous for 3D face shape; perspective ambiguity: two different faces at different distances can give the same 2D geometry. Abstract read."
+  },
+  {
+    "id": "bujnak_2008",
+    "authors": [
+      "Martin Bujnak",
+      "Zuzana Kúkelová",
+      "Tomáš Pajdla"
+    ],
+    "year": 2008,
+    "title": "A general solution to the P4P problem for camera with unknown focal length",
+    "venue": "IEEE Computer Society Conference on Computer Vision and Pattern Recognition/Proceedings - IEEE Computer Society Conference on Computer Vision and Pattern Recognition/Proceedings (pp 1-8)",
+    "doi": "10.1109/cvpr.2008.4587793",
+    "url": "https://doi.org/10.1109/cvpr.2008.4587793",
+    "type": "conference-paper",
+    "accessed": "2026-12-02",
+    "notes": "P4Pf: pose + unknown focal length from 4 2D-3D correspondences."
+  },
+  {
+    "id": "penate_sanchez_2013",
+    "authors": [
+      "Adrián Peñate-Sánchez",
+      "Juan Andrade‐Cetto",
+      "Francesc Moreno-Noguer"
+    ],
+    "year": 2013,
+    "title": "Exhaustive Linearization for Robust Camera Pose and Focal Length Estimation",
+    "venue": "IEEE Transactions on Pattern Analysis and Machine Intelligence (vol 35, no 10, pp 2387-2400)",
+    "doi": "10.1109/tpami.2013.36",
+    "url": "https://doi.org/10.1109/tpami.2013.36",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "UPnP: robust pose + focal length estimation (exhaustive linearization)."
+  },
+  {
+    "id": "schonberger_2016",
+    "authors": [
+      "Johannes L. Schönberger",
+      "Jan‐Michael Frahm"
+    ],
+    "year": 2016,
+    "title": "Structure-from-Motion Revisited",
+    "venue": "IEEE Computer Society Conference on Computer Vision and Pattern Recognition/Proceedings - IEEE Computer Society Conference on Computer Vision and Pattern Recognition/Proceedings (pp 4104-4113)",
+    "doi": "10.1109/cvpr.2016.445",
+    "url": "https://doi.org/10.1109/cvpr.2016.445",
+    "type": "conference-paper",
+    "accessed": "2026-12-02",
+    "notes": "COLMAP incremental Structure-from-Motion."
+  },
+  {
+    "id": "zhang_2000",
+    "authors": [
+      "Zheng Zhang"
+    ],
+    "year": 2000,
+    "title": "A flexible new technique for camera calibration",
+    "venue": "IEEE Transactions on Pattern Analysis and Machine Intelligence (vol 22, no 11, pp 1330-1334)",
+    "doi": "10.1109/34.888718",
+    "url": "https://doi.org/10.1109/34.888718",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Planar-target camera calibration; radial distortion model."
+  },
+  {
+    "id": "zielonka_2022",
+    "authors": [
+      "Wojciech Zielonka",
+      "Timo Bolkart",
+      "Justus Thies"
+    ],
+    "year": 2022,
+    "title": "Towards Metrical Reconstruction of Human Faces",
+    "venue": "Lecture notes in computer science (pp 250-269)",
+    "doi": "10.1007/978-3-031-19778-9_15",
+    "url": "https://doi.org/10.1007/978-3-031-19778-9_15",
+    "type": "conference-paper",
+    "accessed": "2026-12-02",
+    "notes": "MICA: metrical (mm-scale) 3D face shape reconstruction from images."
+  },
+  {
+    "id": "hasinoff_2016",
+    "authors": [
+      "Samuel William Hasinoff",
+      "Dillon Sharlet",
+      "Ryan Geiss",
+      "Andrew Adams",
+      "Jonathan T. Barron",
+      "Florian Kainz",
+      "Jiawen Chen",
+      "Marc Levoy"
+    ],
+    "year": 2016,
+    "title": "Burst photography for high dynamic range and low-light imaging on mobile cameras",
+    "venue": "ACM Transactions on Graphics (vol 35, no 6, pp 1-12)",
+    "doi": "10.1145/2980179.2980254",
+    "url": "https://doi.org/10.1145/2980179.2980254",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "HDR+ burst photography on phones: align-and-merge + local tone mapping (computational processing alters raw shading/tones)."
+  },
+  {
+    "id": "wadhwa_2018",
+    "authors": [
+      "Neal Wadhwa",
+      "Rahul Dev Garg",
+      "David E. Jacobs",
+      "Bryan E. Feldman",
+      "Nori Kanazawa",
+      "Robert Carroll",
+      "Yair Movshovitz-Attias",
+      "Jonathan T. Barron",
+      "Yael Pritch",
+      "Marc Levoy"
+    ],
+    "year": 2018,
+    "title": "Synthetic depth-of-field with a single-camera mobile phone",
+    "venue": "ACM Transactions on Graphics (vol 37, no 4, pp 1-13)",
+    "doi": "10.1145/3197517.3201329",
+    "url": "https://doi.org/10.1145/3197517.3201329",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "Synthetic shallow depth-of-field (portrait mode) on single-camera phones via segmentation + dual-pixel depth."
+  },
+  {
+    "id": "merkle_2022",
+    "authors": [
+      "Johannes Merkle",
+      "Christian Rathgeb",
+      "Benjamin Tams",
+      "Dhay-Parn Lou",
+      "André Dörsch",
+      "Pawel Drozdowski"
+    ],
+    "year": 2022,
+    "title": "State of the Art of Quality Assessment of Facial Images",
+    "venue": "arXiv",
+    "doi": "10.48550/arxiv.2211.08030",
+    "url": "https://arxiv.org/abs/2211.08030",
+    "type": "report",
+    "accessed": "2026-12-02",
+    "notes": "BSI/secunet state-of-the-art review of face image quality assessment (ISO/IEC 29794-5 context). Summarises ISO/IEC 39794-5:2019: IED shall be >=90 px (best practice 240 px for most capture paths; ISO/IEC 19794-5:2011 best practice 120 px); camera-subject distance 0.7-4 m (Table D.2); CSD formula from focal length/IED; EXIF SubjectDistance optional/unreliable after processing. Full text read (arXiv 2211.08030)."
+  },
+  {
+    "id": "mediapipe_canonical_mesh",
+    "authors": [
+      "Google AI Edge / MediaPipe authors"
+    ],
+    "year": null,
+    "title": "canonical_face_model.obj (MediaPipe face geometry canonical face mesh)",
+    "venue": "GitHub google-ai-edge/mediapipe, mediapipe/modules/face_geometry/data/",
+    "doi": null,
+    "url": "https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/modules/face_geometry/data/canonical_face_model.obj",
+    "type": "software-data",
+    "accessed": "2026-12-02",
+    "notes": "468-vertex generic face mesh in cm (Apache-2.0). Used here to derive depth offsets (nose tip->alar 20.2 mm, ->cheek outline 99.1 mm) and the sensitivity simulation. Copy in derivations/. A single average face; not anthropometric survey data."
+  },
+  {
+    "id": "mediapipe_geometry_source",
+    "authors": [
+      "Google AI Edge / MediaPipe authors"
+    ],
+    "year": 2023,
+    "title": "face_geometry_from_landmarks_graph.cc and libs/geometry_pipeline.cc (MediaPipe Tasks face geometry)",
+    "venue": "GitHub google-ai-edge/mediapipe, mediapipe/tasks/cc/vision/face_geometry/",
+    "doi": null,
+    "url": "https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/tasks/cc/vision/face_geometry/face_geometry_from_landmarks_graph.cc",
+    "type": "software",
+    "accessed": "2026-12-02",
+    "notes": "Default environment: virtual perspective camera vertical FOV 63 deg, near 1 cm, far 100 m, origin top-left. Pose/metric landmarks obtained by unprojecting screen landmarks and weighted Procrustes against the canonical face (scale estimated twice); input landmark z is relative. Hence the facial transformation matrix translation is only metric-correct if the real camera matches the virtual camera and the face matches canonical size."
+  },
+  {
+    "id": "mediapipe_face_landmarker_docs",
+    "authors": [
+      "Google"
+    ],
+    "year": null,
+    "title": "Face landmark detection guide (MediaPipe Face Landmarker)",
+    "venue": "Google AI Edge documentation",
+    "doi": null,
+    "url": "https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker",
+    "type": "documentation",
+    "accessed": "2026-12-02",
+    "notes": "478 3D landmarks; 52 blendshape scores (locally verified: '_neutral' + 51 ARKit-named shapes, no tongueOut); optional 4x4 facial transformation matrix; z 'scaled like x relative to the centre of the head'; model inputs 128x128 detector, 256x256 landmarks, 1x146x2 blendshapes; mirrored images swap *Left/*Right blendshapes."
+  },
+  {
+    "id": "mediapipe_facemesh_v2_card",
+    "authors": [
+      "Geng Yan",
+      "Ivan Grishchenko"
+    ],
+    "year": 2022,
+    "title": "Model Card: MediaPipe Face Mesh V2",
+    "venue": "Google model card (PDF), distributed via huggingface.co/litert-community/MediaPipe-FaceLandmarker",
+    "doi": null,
+    "url": "https://huggingface.co/litert-community/MediaPipe-FaceLandmarker/blob/main/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf",
+    "type": "model-card",
+    "accessed": "2026-12-02",
+    "notes": "Input: face crop with 25% margin each side resized to 256x256; z relative to face centre of mass, from synthetic data. IOD-normalised 2D MAE (IOD = eye centres = midpoints of eye corners) 2.62% tracking / 3.24% re-acquisition; human annotators 2.56%; per-region tracking 2.06-3.27%. Out of scope: >80 deg away, >8 deg inclination, <50% visible, faces too small to rescale to 192x192. Tolerates 10% shift/scale and 8 deg roll of crop."
+  },
+  {
+    "id": "mediapipe_blendshape_v2_card",
+    "authors": [
+      "Ivan Grishchenko",
+      "Geng Yan",
+      "Andrei Zanfir",
+      "Eduard Gabriel Bazavan"
+    ],
+    "year": 2022,
+    "title": "Model Card: Blendshape V2",
+    "venue": "Google model card (PDF), distributed via huggingface.co/litert-community/MediaPipe-FaceLandmarker",
+    "doi": null,
+    "url": "https://huggingface.co/litert-community/MediaPipe-FaceLandmarker/blob/main/Model%20Card%20Blendshape%20V2.pdf",
+    "type": "model-card",
+    "accessed": "2026-12-02",
+    "notes": "MLP-Mixer on 146 2D landmarks; 52 coefficients in [0,1]; trained on GHUM-based synthetic data; evaluated on 511 lab subjects, 18,199 high-activation (>0.25) items: overall MAD ~0.199 (SD 0.237); gender/skin-tone subgroups 0.192-0.210."
+  },
+  {
+    "id": "mediapipe_iris_blog",
+    "authors": [
+      "Andrey Vakunov",
+      "Dmitry Lagun"
+    ],
+    "year": 2020,
+    "title": "MediaPipe Iris: Real-time Iris Tracking & Depth Estimation",
+    "venue": "Google Research Blog (6 Aug 2020)",
+    "doi": null,
+    "url": "https://research.google/blog/mediapipe-iris-real-time-iris-tracking-depth-estimation/",
+    "type": "blog",
+    "accessed": "2026-12-02",
+    "notes": "Horizontal iris diameter ~11.7 +- 0.5 mm across a wide population; metric depth via pinhole similar triangles requires focal length (capture API or EXIF). Evaluated vs iPhone 11 depth sensor on 200+ participants: mean relative depth error 4.3% (SD 2.4%), with eyeglasses 4.8% (SD 3.1%). Not tested with eye diseases; contact lenses not accounted for."
+  },
+  {
+    "id": "apple_iphone16pro_specs",
+    "authors": [
+      "Apple Inc."
+    ],
+    "year": 2024,
+    "title": "iPhone 16 Pro - Technical Specifications",
+    "venue": "Apple Support",
+    "doi": null,
+    "url": "https://support.apple.com/en-us/121031",
+    "type": "manufacturer-spec",
+    "accessed": "2026-12-02",
+    "notes": "Rear: 48MP Fusion 24 mm f/1.78; 2x option 48 mm (sensor crop); 48MP Ultra Wide 13 mm f/2.2 120 deg FOV; 12MP 5x Telephoto 120 mm f/2.8 20 deg FOV. Front TrueDepth 12MP f/1.9 autofocus (no focal length/FOV listed). 'Lens correction' listed for Ultra Wide and for TrueDepth."
+  },
+  {
+    "id": "google_pixel_specs",
+    "authors": [
+      "Google"
+    ],
+    "year": null,
+    "title": "Pixel phone hardware tech specs",
+    "venue": "Pixel Phone Help",
+    "doi": null,
+    "url": "https://support.google.com/pixelphone/answer/7158570?hl=en",
+    "type": "manufacturer-spec",
+    "accessed": "2026-12-02",
+    "notes": "Front cameras: Pixel 10 95 deg, Pixel 10a 96.1 deg, Pixel 10 Pro 103 deg, Pixel 9 Pro Fold 87 deg FOV; rear wide 82 deg; 5x telephoto 22-23 deg FOV. FOV convention (diagonal assumed) not stated on page."
+  },
+  {
+    "id": "exiftool_exif_tags",
+    "authors": [
+      "Phil Harvey"
+    ],
+    "year": null,
+    "title": "ExifTool Tag Names: EXIF tags",
+    "venue": "exiftool.org",
+    "doi": null,
+    "url": "https://exiftool.org/TagNames/EXIF.html",
+    "type": "documentation",
+    "accessed": "2026-12-02",
+    "notes": "FocalLength 0x920a (rational); FocalLengthIn35mmFormat 0xa405 (int16u; called FocalLengthIn35mmFilm by the EXIF spec); SubjectDistance 0x9206; SubjectDistanceRange 0xa40c (0 unknown,1 macro,2 close,3 distant); LensMake 0xa433, LensModel 0xa434; DigitalZoomRatio 0xa404; FocalPlaneX/YResolution, FocalPlaneResolutionUnit; SubjectArea 0x9214."
+  },
+  {
+    "id": "exiftool_apple_tags",
+    "authors": [
+      "Phil Harvey"
+    ],
+    "year": null,
+    "title": "ExifTool Tag Names: Apple MakerNotes",
+    "venue": "exiftool.org",
+    "doi": null,
+    "url": "https://exiftool.org/TagNames/Apple.html",
+    "type": "documentation",
+    "accessed": "2026-12-02",
+    "notes": "Reverse-engineered Apple MakerNote tags: FocusDistanceRange (0x000c), AFMeasuredDepth (0x0038, time-of-flight-assisted AF), AFConfidence, CameraType (0x002e: 0 back wide-angle, 1 back normal, 6 front), HDRImageType, ImageCaptureType (1 ProRAW, 2 Portrait, 10 Photo...), SemanticStyle. Undocumented by Apple; treat as hints."
+  },
+  {
+    "id": "apple_avcameracalibrationdata",
+    "authors": [
+      "Apple Inc."
+    ],
+    "year": null,
+    "title": "AVCameraCalibrationData (AVFoundation) and AVCapturePhotoOutput.isCameraCalibrationDataDeliverySupported",
+    "venue": "Apple Developer Documentation",
+    "doi": null,
+    "url": "https://developer.apple.com/documentation/avfoundation/avcameracalibrationdata",
+    "type": "documentation",
+    "accessed": "2026-12-02",
+    "notes": "Class (iOS 11+, macOS 10.13+) exposing intrinsicMatrix, intrinsicMatrixReferenceDimensions, extrinsicMatrix, lensDistortionLookupTable, inverseLensDistortionLookupTable, lensDistortionCenter, pixelSize. Photo-output calibration delivery support is listed for iOS/iPadOS/Mac Catalyst/tvOS (not native macOS) and requires virtual-device constituent delivery / no geometric distortion correction - availability on the user's Mac capture path must be verified."
+  },
+  {
+    "id": "apple_arkit_blendshapes",
+    "authors": [
+      "Apple Inc."
+    ],
+    "year": null,
+    "title": "ARFaceAnchor.BlendShapeLocation",
+    "venue": "Apple Developer Documentation (ARKit)",
+    "doi": null,
+    "url": "https://developer.apple.com/documentation/arkit/arfaceanchor/blendshapelocation",
+    "type": "documentation",
+    "accessed": "2026-12-02",
+    "notes": "Definitions of the 52 ARKit blendshapes (e.g., eyeSquint* = contraction of the face around the eye; cheekSquint* = upward movement of the cheek around and below the eye; browInnerUp; jawOpen; mouthSmile*). MediaPipe uses the same names."
+  },
+  {
+    "id": "apple_selfie_mirror",
+    "authors": [
+      "Apple Inc."
+    ],
+    "year": null,
+    "title": "Take a selfie with the iPhone camera (iPhone User Guide)",
+    "venue": "Apple Support",
+    "doi": null,
+    "url": "https://support.apple.com/guide/iphone/take-a-selfie-iph1b88429a6/ios",
+    "type": "documentation",
+    "accessed": "2026-12-02",
+    "notes": "Settings > Camera > Mirror Front Camera: when on, the saved selfie matches the (mirrored) preview. Whether a selfie is mirrored is therefore user-setting dependent and not reliably recorded."
+  },
+  {
+    "id": "google_2020_retouching",
+    "authors": [
+      "Google"
+    ],
+    "year": 2020,
+    "title": "More controls and transparency for your selfies",
+    "venue": "The Keyword (Google blog), Digital Wellbeing, Oct 2020",
+    "doi": null,
+    "url": "https://blog.google/outreach-initiatives/digital-wellbeing/more-controls-selfie-filters",
+    "type": "blog",
+    "accessed": "2026-12-02",
+    "notes": "Face retouching off by default in Pixel camera (Pixel 4a/4a 5G/5 at the time); neutral labels instead of 'beauty'; filters should be clearly indicated when on. Implies retouching defaults vary by vendor and over time (status on other brands not verified)."
+  },
+  {
+    "id": "ofiq",
+    "authors": [
+      "BSI (German Federal Office for Information Security) / OFIQ project"
+    ],
+    "year": null,
+    "title": "OFIQ - Open Source Face Image Quality (reference implementation of ISO/IEC 29794-5)",
+    "venue": "GitHub BSI-OFIQ/OFIQ-Project",
+    "doi": null,
+    "url": "https://github.com/BSI-OFIQ/OFIQ-Project",
+    "type": "software",
+    "accessed": "2026-12-02",
+    "notes": "Measures: HeadPose, InterEyeDistance, BackgroundUniformity, DynamicRange, ExpressionNeutrality, EyesOpen, EyesVisible, FaceOcclusionPrevention, CropOfTheFaceImage, IlluminationUniformity, MouthOcclusion, MouthClosed, Over/UnderExposurePrevention, Sharpness, NaturalColour, CompressionArtifacts, Luminance, HeadSize, UnifiedQualityScore. Default config maps IED with a sigmoid centred at 70 px (width 20)."
+  },
+  {
+    "id": "iso_39794_5_2019",
+    "authors": [
+      "ISO/IEC JTC 1/SC 37"
+    ],
+    "year": 2019,
+    "title": "ISO/IEC 39794-5:2019 Information technology - Extensible biometric data interchange formats - Part 5: Face image data",
+    "venue": "ISO/IEC standard",
+    "doi": null,
+    "url": "https://standards.iteh.ai/catalog/standards/iso/1b0fc469-1e6c-454d-a7cb-df3cae12b28f/iso-iec-39794-5-2019",
+    "type": "standard",
+    "accessed": "2026-12-02",
+    "notes": "NOT read directly (paywalled); URL is a catalogue/preview page found via web search. Values used (IED >= 90 px; camera-subject distance 0.7-4 m) are taken from the summary in merkle_2022."
+  },
+  {
+    "id": "ekman_friesen_1978",
+    "authors": [
+      "Paul Ekman",
+      "Wallace V. Friesen"
+    ],
+    "year": 1978,
+    "title": "Facial Action Coding System",
+    "venue": "Consulting Psychologists Press (PsycTESTS record)",
+    "doi": "10.1037/t27734-000",
+    "url": "https://doi.org/10.1037/t27734-000",
+    "type": "manual",
+    "accessed": "2026-12-02",
+    "notes": "FACS action units (e.g., AU6 cheek raiser, AU12 lip corner puller, AU1/AU2 brow raisers, AU26 jaw drop). Located via OpenAlex; manual itself not read here - used only for AU naming."
+  },
+  {
+    "id": "wozniak_2012",
+    "authors": [
+      "Krzysztof Woźniak",
+      "Dagmara Piątkowska",
+      "Mariusz Lipski"
+    ],
+    "year": 2012,
+    "title": "The influence of natural head position on the assessment of facial morphology",
+    "venue": "Advances in Clinical and Experimental Medicine (vol 21, no 6, pp 743-749)",
+    "doi": null,
+    "url": "https://pubmed.ncbi.nlm.nih.gov/23457132/",
+    "type": "journal-article",
+    "accessed": "2026-12-02",
+    "notes": "200 young adults, lateral photos in natural head position: angle between Frankfort horizontal and true horizontal ranged -7.1 to +5.6 deg (mean -1.20 deg); FH inclination correlated with sagittal and vertical profile measures. Abstract read (PMID 23457132)."
+  }
+]

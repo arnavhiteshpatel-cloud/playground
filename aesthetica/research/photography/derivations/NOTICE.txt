@@ -1,0 +1,1 @@
+canonical_face_model.obj is copied unmodified from https://github.com/google-ai-edge/mediapipe (mediapipe/modules/face_geometry/data/), Copyright The MediaPipe Authors, licensed under the Apache License 2.0 (http://www.apache.org/licenses/LICENSE-2.0). sensitivity_sim.py and sensitivity_sim_output.txt are T6 derivations (DERIVED, not empirical).

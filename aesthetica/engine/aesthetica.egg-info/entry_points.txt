@@ -1,0 +1,2 @@
+[console_scripts]
+aesthetica = aesthetica.cli:main

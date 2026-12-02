@@ -1,0 +1,708 @@
+# Aesthetica model registry (Team 15 - Data, Models & Licensing)
+# Last updated: 2026-12-02.
+# Every licence statement was read from the primary source (repo LICENSE/README, model card, HF API cardData,
+# vendor docs) on 2026-12-02. "unknown"/"not published" = not found. Accuracy numbers are as reported by the
+# authors (not reproduced here unless stated). sha256 is given only for files actually downloaded and hashed.
+# Use-licence tiers used in notes:
+#   PERMISSIVE  = Apache-2.0 / MIT / BSD / CC0 / CC-BY (code AND weights)
+#   NC-PERSONAL = non-commercial licence whose text explicitly covers personal/hobby use (PolyForm NC, FLUX dev, LaPa)
+#   NC-RESEARCH = non-commercial *research/academic* only (personal app use is a grey zone; validation-only)
+#   BLOCKED     = registration/agreement needed or terms conflict with this project
+
+schema_version: 1
+models:
+
+  # ------------------------------------------------------------------ core runtime (downloaded) ----
+  - id: mediapipe_face_landmarker
+    purpose: "Face detection + 478 3D landmarks (incl. 10 iris) + 52 ARKit-style blendshapes + facial transformation matrix (head pose)"
+    source_url: https://huggingface.co/litert-community/MediaPipe-FaceLandmarker/resolve/main/face_landmarker.task
+    source_url_alt: https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task
+    docs_url: https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker
+    license_code: Apache-2.0 (MediaPipe framework)
+    license_weights: "Apache-2.0 (stated 'LICENSED UNDER Apache License, Version 2.0' in the Face Mesh V2, Blendshape V2 and BlazeFace model-card PDFs)"
+    version: "float16 bundle; GCS generation 1683136941468629 (Last-Modified 2023-05-03); Face Mesh V2 model card dated 2022-09-15; Blendshape V2 card 2022-11-11"
+    file_name: models/mediapipe/face_landmarker.task
+    file_size: 3758596
+    sha256: 64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff
+    bundle_members_sha256:
+      face_detector.tflite: b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f
+      face_landmarks_detector.tflite: c7d54204ce0448474c7f3fa9af494787c0965cbdd6f20fc72867e43046bd43d5
+      face_blendshapes.tflite: 4f36dded049db18d76048567439b2a7f58f1daabc00d78bfe8f3ad396a2d2082
+      geometry_pipeline_metadata_landmarks.binarypb: bdbcda96dfcb7da883da124aaa2c55dee49770d934f0fcc71747f8c21bdc75b4
+    integrity_check: "Byte-identical from HF litert-community and storage.googleapis.com (same SHA-256); all 3 sub-models load and invoke in ai-edge-litert on Linux x86_64"
+    hardware: CPU (XNNPACK) or GPU delegate; runs on Apple Silicon via MediaPipe Tasks (Python wheel for macOS arm64, iOS/Swift Tasks SDK)
+    runtime: [python, swift(mediapipe-tasks-vision iOS/macOS-catalyst), tflite]
+    landmark_semantics: "478 points: 468 face-mesh surface vertices of the canonical face mesh + 10 iris; x,y normalised image coords, z relative depth scaled like x (not metric)"
+    accuracy_reported: >-
+      Face Mesh V2 card: 2D IOD-normalised MAE on 1,700 smartphone selfies (17 regions x 100): 2.62% tracking mode,
+      3.24% reacquisition (first frame, BlazeFace crop); human inter-annotator baseline 2.56%. Region range 2.06-3.27%
+      (tracking). Blendshape V2 card: MAD 0.199 (SD 0.237) on 511 lab subjects / 18,199 items.
+      No 300W/WFLW/COFW NME published (different landmark scheme).
+    pose_robustness: "Model card: not suitable for faces looking away > 80 deg, inclined > 8 deg roll from vertical (crop must be roll-aligned; the Tasks pipeline does this), < 50% visible"
+    known_limitations: >-
+      Designed for AR/selfie video; z is not metric; dense mesh is a statistical fit, so 'anatomical' points (e.g.
+      gonion, menton under soft tissue) are approximations; accuracy degrades with extreme light/blur/occlusion.
+      Python wheel on this Linux container needs system libEGL.so.1 (missing here) - see REPORT blockers.
+    demographic_evaluation: >-
+      Yes - 17 UN geographic subregions; perceived gender (M 2.61% / F 2.62% tracking MAE); Fitzpatrick 1-6
+      (2.49-2.90%). No age-group evaluation reported. Blendshapes: gender MAD 0.196-0.203, Monk skin tone 1-10
+      MAD 0.192-0.210.
+    model_cards_local: models/mediapipe/model_cards/ (facemesh_v2.pdf, blendshape_v2.pdf, blazeface_short.pdf + .txt extracts)
+    recommended: true
+    notes: "PRIMARY landmark/pose engine. Out-of-scope per card: surveillance/identity recognition; 'not intended for human life-critical decisions'."
+
+  - id: mediapipe_blazeface_short_range
+    purpose: Face detection (bbox + 6 keypoints), quality gating (face size / count)
+    source_url: https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range/resolve/main/blaze_face_short_range.tflite
+    source_url_alt: https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite
+    license_code: Apache-2.0
+    license_weights: Apache-2.0 (BlazeFace short-range model card)
+    version: "float16; GCS generation 1682480001393569 (2023-04-26); model card 2021-06-09"
+    file_name: models/mediapipe/blaze_face_short_range.tflite
+    file_size: 229746
+    sha256: b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f
+    hardware: CPU/GPU
+    runtime: [python, swift, tflite]
+    accuracy_reported: "Model card: 17-subregion average recall 99.1% (range 92.5-100%), precision 95.1%; gender recall 98.4% / precision 99.9%; 5 Fitzpatrick groups recall 98.1% (94.7-100%), precision 99.7%"
+    pose_robustness: "Operating envelope: faces within ~2 m, bbox >= 20% of image dimension, >= 70% of face in frame, roll/pitch within +/-45 deg, yaw within +/-90 deg"
+    known_limitations: "Short-range only; identical to the detector embedded in face_landmarker.task (same SHA-256)"
+    demographic_evaluation: "Yes (regions, perceived gender, Fitzpatrick); no age evaluation"
+    recommended: true
+    notes: "Byte-identical to face_landmarker.task/face_detector.tflite."
+
+  - id: mediapipe_selfie_multiclass_256
+    purpose: "Per-pixel 6-class segmentation: 0 background, 1 hair, 2 body-skin, 3 face-skin, 4 clothes, 5 others (accessories)"
+    source_url: https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Selfie-Multiclass/resolve/main/selfie_multiclass_256x256.tflite
+    source_url_alt: https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
+    license_code: Apache-2.0
+    license_weights: Apache-2.0 (Multiclass Segmentation model card, 2023-05-10)
+    version: "float32; GCS generation 1682480017063560 (2023-04-26)"
+    file_name: models/mediapipe/selfie_multiclass_256x256.tflite
+    file_size: 16371837
+    sha256: c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0
+    hardware: "CPU/GPU (Pixel 6: 217.76 ms CPU / 71.24 ms GPU per docs)"
+    runtime: [python, swift, tflite]
+    accuracy_reported: "Model card (256x256): mean IoU 77.23% (SD 11.14) on 918 images / 1,902 subjects; 512x512 variant 81.10%"
+    known_limitations: "Vision-transformer at 256x256 -> coarse boundaries (hairline, beard edges); 'not ... applications that require pixel perfect masks'"
+    demographic_evaluation: "Yes: perceived gender M 77.10% / F 77.32%; Monk skin tone 1-10: 68.25% (tones 9+10, only 1.6% of eval set) to 79.18% (tone 6) - darkest tones measurably worse"
+    recommended: true
+    notes: "Use for skin/hair/clothes regions; refine edges with landmark polygons and guided filtering. Darkest-skin IoU gap must be disclosed in skin-texture features."
+
+  - id: mediapipe_hair_segmenter
+    purpose: "Binary hair mask (0 background, 1 hair) at 512x512"
+    source_url: https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Hair/resolve/main/hair_segmenter.tflite
+    source_url_alt: https://storage.googleapis.com/mediapipe-models/image_segmenter/hair_segmenter/float32/latest/hair_segmenter.tflite
+    license_code: Apache-2.0
+    license_weights: "Apache-2.0 (Hair Segmentation model card, version 2019-01-14)"
+    version: "float32"
+    file_name: models/mediapipe/hair_segmenter.tflite
+    file_size: 781618
+    sha256: 2628cf3ce5f695f604cbea2841e00befcaa3624bf80caf3664bef2656d59bf84
+    hardware: "CPU/GPU (Pixel 6: 57.90 ms CPU / 52.14 ms GPU per docs)"
+    runtime: [python, swift, tflite]
+    accuracy_reported: "Model card: mean IoU 81.5% (SD 16.3%) on 1,445 selfies (85 per region)"
+    known_limitations: "Model card: 'Hairstyles with thin and long pieces, such as mohawks ... elongated braids, may not be reliably segmented'; headwear occlusion; > 1.5 m; single person. Input has a 4th (prior) channel filled by the MediaPipe ImageSegmenter."
+    demographic_evaluation: "17 subregions: 75.2% (Western Africa) to 86.9% (Southern Asia) IoU - textured/coily hair regions score lowest"
+    recommended: true
+    notes: "Use for hairline/hair-volume features; cross-check with multiclass hair class. Report uncertainty for coily/braided hair."
+
+  # ------------------------------------------------------------------ Apple-native (Mac runtime) ----
+  - id: apple_vision_face_landmarks
+    purpose: "VNDetectFaceLandmarksRequest (rev3, constellation76Points or 65) + VNDetectFaceRectanglesRequest (rev3: roll, yaw, pitch) + VNDetectFaceCaptureQualityRequest"
+    source_url: https://developer.apple.com/documentation/vision/vndetectfacelandmarksrequest
+    license_code: "Apple SDK (macOS system framework; no separate model file)"
+    license_weights: "Apple SDK licence (bundled with macOS); not redistributable separately - not needed"
+    version: "VNDetectFaceLandmarksRequestRevision3 (macOS 10.15+); VNDetectFaceRectanglesRequestRevision3 (macOS 12+); VNFaceObservation.pitch macOS 12+; yaw/roll macOS 10.14+; Swift DetectFaceLandmarksRequest macOS 15+"
+    file_name: null
+    file_size: null
+    sha256: null
+    hardware: Apple Neural Engine / GPU / CPU (system-managed)
+    runtime: [swift-vision]
+    landmark_semantics: "76-point constellation (or 65-point); grouped regions (faceContour, eyes, brows, nose, noseCrest, medianLine, lips, pupils); coordinates normalised to the face bounding box, origin lower-left"
+    accuracy_reported: "not published by Apple"
+    pose_robustness: "Angles in radians; not documented quantitatively"
+    known_limitations: "Sparse (76 pts), no 3D, no published accuracy or demographic evaluation; behaviour can change with OS updates (pin revision constants). Cannot be validated in this Linux container."
+    demographic_evaluation: not published
+    recommended: true
+    notes: >-
+      Recommended as an on-device CROSS-CHECK for pose (yaw/pitch/roll) and capture quality (faceCaptureQuality 0-1:
+      'better lit, sharper, and more centrally positioned'), and as fallback detector. Also relevant on macOS 15+:
+      VNCalculateImageAestheticsScoresRequest (overallScore -1..1, general photo aesthetics - NOT facial attractiveness)
+      and VNGeneratePersonSegmentationRequest (person matte, macOS 12+).
+
+  # ------------------------------------------------------------------ alternative landmarkers (validation only) ----
+  - id: dlib_shape_predictor_68
+    purpose: 68-point iBUG-300W landmarks (legacy baseline)
+    source_url: https://github.com/davisking/dlib-models
+    license_code: Boost Software License 1.0 (dlib)
+    license_weights: >-
+      Restricted: dlib-models README - "This is trained on the ibug 300-W dataset ... The license for this dataset
+      excludes commercial use and Stefanos Zafeiriou, one of the creators of the dataset, asked me to include a note
+      here saying that the trained model therefore can't be used in a commercial product."
+    version: shape_predictor_68_face_landmarks.dat
+    file_name: null
+    file_size: "~100 MB uncompressed (not downloaded; size not verified)"
+    sha256: null
+    hardware: CPU
+    runtime: [python, c++]
+    accuracy_reported: not re-verified (ERT, Kazemi & Sullivan 2014)
+    known_limitations: "Expects dlib HOG detector boxes; weak at large pose; 300-W NC data restriction"
+    demographic_evaluation: none published
+    recommended: false
+    notes: "NC-RESEARCH weights. Superseded by MediaPipe/SPIGA. Keep only as a literature-comparison baseline if ever needed."
+
+  - id: face_alignment_fan
+    purpose: 2D/3D 68-point landmarks (FAN, Bulat & Tzimiropoulos 2017)
+    source_url: https://github.com/1adrianb/face-alignment
+    license_code: BSD-3-Clause
+    license_weights: "Not separately stated in README (weights trained on 300W-LP/300-W family data whose terms are non-commercial) - treat as NC-RESEARCH"
+    version: pip face-alignment
+    file_name: null
+    file_size: unknown
+    sha256: null
+    hardware: CPU (slow) / CUDA / MPS
+    runtime: [python]
+    accuracy_reported: "3D-FAN on AFLW2000-3D (68 pts, NME% by bbox): 3.15/3.53/4.60, mean 3.76 for yaw [0,30]/[30,60]/[60,90] - as tabulated in 3DDFA-V2 paper Table 1"
+    known_limitations: "Heavy hourglass model; README advises the Lua version for exact paper numbers"
+    demographic_evaluation: none published
+    recommended: false
+    notes: "Validation cross-check only."
+
+  - id: spiga
+    purpose: "Landmarks (WFLW 98 / 300W 68 / MERL-RAV / COFW) + head pose (CNN+GNN cascade)"
+    source_url: https://github.com/andresprados/SPIGA
+    license_code: BSD-3-Clause
+    license_weights: "Not separately stated; weights trained per dataset (WFLW, 300W, MERL-RAV, COFW) - inherit those datasets' NC terms -> NC-RESEARCH"
+    version: "BMVC 2022 (arXiv:2210.07233)"
+    file_name: null
+    file_size: unknown
+    sha256: null
+    hardware: CPU/GPU (PyTorch)
+    runtime: [python]
+    accuracy_reported: >-
+      Paper Table 2 (WFLW, NME inter-ocular %): full 4.06, pose 7.14, expression 4.46, illumination 4.00, make-up 3.81,
+      occlusion 4.95, blur 4.65. Table 4: 300W private NME_box 2.03; COFW-68 NME_box 2.52 / NME inter-ocular 3.93.
+      Table 1: head-pose MAE reported for 300W, WFLW, MERL-RAV.
+    pose_robustness: "Designed for strong appearance/pose changes; MERL-RAV results per pose bin in paper Table 3"
+    known_limitations: "PyTorch; no official ONNX/Core ML"
+    demographic_evaluation: none published
+    recommended: false
+    notes: "Best-documented accuracy among open landmarkers here; use as offline validation reference for MediaPipe on the London/3DSK sets."
+
+  - id: pipnet
+    purpose: "Landmarks (300W 68, WFLW 98, COFW 29, AFLW 19) - pixel-in-pixel regression, fast"
+    source_url: https://github.com/jhb86253817/PIPNet
+    license_code: MIT
+    license_weights: "Not separately stated; trained on 300W/WFLW/COFW/AFLW (+CelebA for GSSL) - NC-RESEARCH"
+    version: "IJCV 2021 (arXiv:2003.03771)"
+    file_name: null
+    file_size: unknown
+    sha256: null
+    hardware: "CPU 35.7 FPS / GPU 200 FPS for ResNet-18 (paper abstract)"
+    runtime: [python, onnx(community)]
+    accuracy_reported: >-
+      Paper Table 3 (NME %, inter-ocular): ResNet-18 300W full 3.36 (common 2.91, challenging 5.18), COFW 3.31, AFLW 1.48;
+      ResNet-101 300W full 3.19, COFW 3.08. Table 4 WFLW full: ResNet-18 4.57, ResNet-101 4.31 (pose subset 8.02 / 7.51).
+    known_limitations: "Weights on Google Drive"
+    demographic_evaluation: none published
+    recommended: false
+    notes: "Validation only."
+
+  - id: hrnet_facial_landmarks
+    purpose: "Landmarks via HRNetV2-W18 (300W/COFW/AFLW/WFLW)"
+    source_url: https://github.com/HRNet/HRNet-Facial-Landmark-Detection
+    license_code: "unknown (no LICENSE file at repo root on 2026-12-02; README has no licence statement)"
+    license_weights: "unknown; OneDrive-hosted"
+    version: HRNetV2-W18
+    file_name: null
+    file_size: unknown
+    sha256: null
+    hardware: GPU-oriented
+    runtime: [python]
+    accuracy_reported: "README: 300W common/challenge/full/test 2.91/5.11/3.34/3.85; COFW 3.45; AFLW full 1.57; WFLW test 4.60 (pose 7.86)"
+    known_limitations: "No licence found -> do not use"
+    demographic_evaluation: none published
+    recommended: false
+    notes: BLOCKED (licence unknown)
+
+  - id: insightface_2d106_3d68
+    purpose: "2d106det landmarks (106 pts) and 3d68 landmarks; part of buffalo_* packs"
+    source_url: https://github.com/deepinsight/insightface/tree/master/alignment/coordinate_reg
+    license_code: MIT
+    license_weights: >-
+      Non-commercial research only - README: "The training data containing the annotation (and the models trained with
+      these data) are available for non-commercial research purposes only." model_zoo: "ALL models are available for
+      non-commercial research purposes only."
+    version: "2d106det (MobileNet-0.5, 5 MB, 192x192 input per alignment README); buffalo_l pack 326 MB"
+    file_name: null
+    file_size: "2d106det ~5 MB (README)"
+    sha256: null
+    hardware: CPU/GPU (ONNX)
+    runtime: [onnx, python]
+    accuracy_reported: not published for 2d106
+    known_limitations: "Packs bundle face recognition models (identity embeddings) - unnecessary biometric capability"
+    demographic_evaluation: none published
+    recommended: false
+    notes: "NC-RESEARCH and ships identity recognition; avoid."
+
+  - id: 3ddfa_v2
+    purpose: "3DMM (BFM) parameter regression -> 68 sparse + ~38k dense vertices, pose; very fast"
+    source_url: https://github.com/cleardusk/3DDFA_V2
+    license_code: MIT
+    license_weights: >-
+      Network weights in repo (weights/mb1_120x120.pth, 13.76 MB via raw.githubusercontent.com, licence not separately
+      stated). BFM: bfm/readme.md - "The modified BFM2009 face model in ../configs/bfm_noneck_v3.pkl is only for
+      academic use. For commercial use, you need to apply for the commercial license".
+    version: "ECCV 2020 (arXiv:2009.09960); MobileNet-V1 120x120 (3.27M params)"
+    file_name: null
+    file_size: "mb1_120x120.pth 13,755,269 B; bfm_noneck_v3.pkl 24,393,598 B (HTTP HEAD; not downloaded)"
+    sha256: null
+    hardware: "CPU: ~1.35 ms/face 3DMM regression with onnxruntime, 4 threads, i5-8259U MBP (README)"
+    runtime: [python, onnx]
+    accuracy_reported: "Paper Table 1, AFLW2000-3D 68-pt NME%: 2.63/3.42/4.48 (yaw 0-30/30-60/60-90), mean 3.51 (M+R+S)"
+    known_limitations: "BFM academic-only; 120x120 input -> coarse; shape space from 200 Basel scans (European bias)"
+    demographic_evaluation: none
+    recommended: false
+    notes: "NC-RESEARCH (BFM). Possible offline pose cross-check only."
+
+  - id: openface_2
+    purpose: "Landmarks (68), head pose, AUs, gaze (C++)"
+    source_url: https://github.com/TadasBaltrusaitis/OpenFace
+    license_code: "CMU academic licence: 'ACADEMIC OR NON-PROFIT ORGANIZATION NONCOMMERCIAL RESEARCH USE ONLY'"
+    license_weights: same + third-party (dlib/300W) terms
+    version: 2.x
+    file_name: null
+    file_size: unknown
+    sha256: null
+    hardware: CPU
+    runtime: [c++]
+    accuracy_reported: not re-verified
+    known_limitations: "Licence grants Licensee 'a personal, non-exclusive, non-transferable license to use the Software for noncommercial research purposes'"
+    demographic_evaluation: none published
+    recommended: false
+    notes: NC-RESEARCH
+
+  - id: openface_3
+    purpose: "RetinaFace detection + STAR landmarks (68/98) + multitask AU/emotion/gaze (PyTorch)"
+    source_url: https://github.com/CMU-MultiComp-Lab/OpenFace-3.0
+    license_code: "OPENFACE 3.0 SOFTWARE LICENSE AGREEMENT - 'ACADEMIC OR NON-PROFIT ORGANIZATION NONCOMMERCIAL RESEARCH USE ONLY'"
+    license_weights: "same; README: weights via 'openface download' (Hugging Face nutPace/openface_weights) or Google Drive; third-party materials under own licences"
+    version: "3.0 (2025)"
+    file_name: null
+    file_size: unknown
+    sha256: null
+    hardware: CPU/GPU
+    runtime: [python]
+    accuracy_reported: not re-verified
+    known_limitations: NC research licence
+    demographic_evaluation: unknown
+    recommended: false
+    notes: NC-RESEARCH
+
+  # ------------------------------------------------------------------ face parsing ----
+  - id: farl_facer_lapa_parser
+    purpose: "Fine-grained face parsing (LaPa 11 classes: skin, brows, eyes, nose, upper/lower lip, inner mouth, hair) via FaRL backbone"
+    source_url: https://github.com/FacePerceiver/facer
+    license_code: "MIT (facer) / MIT (FaRL, Microsoft)"
+    license_weights: >-
+      Not separately stated. Backbone pre-trained on LAION-Face (web images); parser head trained on LaPa whose README
+      licence reads: "made freely available to academic and non-academic entities for non-commercial purposes such as
+      academic research, teaching, scientific publications, or personal experimentation." -> NC-PERSONAL (weights' own
+      terms unconfirmed)
+    version: "facer 'farl/lapa/448' (also 'farl/celebm/448' = CelebAMask-HQ, NC research/education)"
+    file_name: null
+    file_size: unknown
+    sha256: null
+    hardware: GPU preferred; ViT-B at 448 px - slow on CPU
+    runtime: [python]
+    accuracy_reported: "FaRL README: LaPa F1-mean 93.88 (ep16, paper) / 94.04 (ep64); CelebAMask-HQ F1-mean 89.56 / 89.57"
+    known_limitations: "Heavy; no official Core ML; weights licence not explicit"
+    demographic_evaluation: none published
+    recommended: false
+    notes: "Optional offline validation of brow/lip masks derived from MediaPipe landmarks. Prefer landmark polygons in the app."
+
+  - id: bisenet_face_parsing_celebamaskhq
+    purpose: "19-class CelebAMask-HQ face parsing (incl. eyeglasses, ears, earrings, hat, neck, cloth)"
+    source_url: https://github.com/zllrunning/face-parsing.PyTorch
+    license_code: MIT
+    license_weights: >-
+      Trained on CelebAMask-HQ - dataset README: "available for non-commercial research purposes only" and "The use of
+      this software is RESTRICTED to non-commercial research and educational purposes." -> NC-RESEARCH
+    version: "79999_iter.pth (Google Drive)"
+    file_name: null
+    file_size: unknown
+    sha256: null
+    hardware: CPU/GPU, 512x512
+    runtime: [python, onnx(community)]
+    accuracy_reported: "not reported in README"
+    known_limitations: "CelebA-HQ celebrity bias; NC"
+    demographic_evaluation: none
+    recommended: false
+    notes: NC-RESEARCH
+
+  - id: segformer_face_parsing_jonathandinu
+    purpose: "19-class CelebAMask-HQ parsing (SegFormer mit-b5), ONNX available"
+    source_url: https://huggingface.co/jonathandinu/face-parsing
+    license_code: "Card: terms compatible with SegFormer research code AND CelebAMask-HQ"
+    license_weights: "'The use of this software is RESTRICTED to non-commercial research and educational purposes.'"
+    version: main
+    file_name: null
+    file_size: "model.safetensors 338,580,732 B; onnx/model.onnx 340,316,611 B; onnx/model_quantized.onnx 89,439,678 B (HF API)"
+    sha256: null
+    hardware: CPU/GPU; ONNX -> Core ML conversion plausible
+    runtime: [python, onnx, transformers.js]
+    accuracy_reported: not reported
+    known_limitations: NC; large
+    demographic_evaluation: none
+    recommended: false
+    notes: "NC-RESEARCH. Labels: background, skin, nose, eye_g, l_eye, r_eye, l_brow, r_brow, l_ear, r_ear, mouth, u_lip, l_lip, hair, hat, ear_r, neck_l, neck, cloth."
+
+  - id: segface
+    purpose: "Face segmentation with per-class tokens (AAAI 2025), strong on rare classes"
+    source_url: https://github.com/Kartik-3004/SegFace
+    license_code: MIT
+    license_weights: "Trained on CelebAMask-HQ / LaPa / Helen -> inherits NC dataset terms"
+    version: 2024/2025
+    file_name: null
+    file_size: unknown
+    sha256: null
+    hardware: GPU; MobileNetV3 variant 95.96 FPS (README)
+    runtime: [python]
+    accuracy_reported: "README: LaPa mean F1 93.03; CelebAMask-HQ mean F1 88.96; MobileNetV3 variant 87.91 on CelebAMask-HQ"
+    known_limitations: NC data
+    demographic_evaluation: none
+    recommended: false
+    notes: NC-RESEARCH
+
+  # ------------------------------------------------------------------ 3D reconstruction ----
+  - id: flame_family_deca_emoca_mica_smirk
+    purpose: "Monocular 3D face reconstruction with FLAME (DECA, EMOCA, MICA metric shape, SMIRK)"
+    source_url: https://flame.is.tue.mpg.de/modellicense.html
+    license_code: "DECA / EMOCA / MICA: MPI 'Software Copyright License for non-commercial scientific research purposes'; SMIRK code: MIT"
+    license_weights: >-
+      FLAME model licence: "Licensor grants you (Licensee) personally a single-user, non-exclusive, non-transferable,
+      free of charge right: To use the Data & Software for the sole purpose of performing non-commercial scientific
+      research, non-commercial education, or non-commercial artistic projects." "Any other use, in particular any use
+      for commercial, pornographic, military, or surveillance, purposes is prohibited." FLAME files require an account
+      on flame.is.tue.mpg.de. Exception: "FLAME 2023 Open" model under CC BY 4.0 (also behind the site's sign-in).
+    version: n/a
+    file_name: null
+    file_size: unknown
+    sha256: null
+    hardware: GPU-oriented PyTorch (PyTorch3D for some)
+    runtime: [python]
+    accuracy_reported: not re-verified this session
+    known_limitations: "Registration needed; reconstruction from one photo is ill-posed (scale/depth ambiguity), unsuitable as 'ground truth' for measurements"
+    demographic_evaluation: unknown
+    recommended: false
+    notes: "BLOCKED for now (account registration is the user's decision). FLAME 2023 Open (CC BY 4.0) is the only licence-clean option if the user registers."
+
+  - id: deep3dfacerecon_pytorch
+    purpose: "BFM09-based 3D face reconstruction (Deng et al.)"
+    source_url: https://github.com/sicxu/Deep3DFaceRecon_pytorch
+    license_code: MIT
+    license_weights: "Requires BFM09 '01_MorphableModel.mat' obtained by registering at the Basel Face Model site (academic licence)"
+    version: n/a
+    file_name: null
+    file_size: unknown
+    sha256: null
+    hardware: GPU (nvdiffrast)
+    runtime: [python]
+    accuracy_reported: not re-verified
+    known_limitations: BFM registration; nvdiffrast/CUDA dependency
+    demographic_evaluation: none
+    recommended: false
+    notes: BLOCKED (BFM registration)
+
+  - id: mediapipe_canonical_face_geometry
+    purpose: "Metric-ish 3D: facial transformation matrix + canonical face model from face_landmarker.task (geometry_pipeline_metadata)"
+    source_url: https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker
+    license_code: Apache-2.0
+    license_weights: Apache-2.0
+    version: same bundle as mediapipe_face_landmarker
+    file_name: models/mediapipe/face_landmarker.task (member geometry_pipeline_metadata_landmarks.binarypb)
+    file_size: 19376
+    sha256: bdbcda96dfcb7da883da124aaa2c55dee49770d934f0fcc71747f8c21bdc75b4
+    hardware: CPU
+    runtime: [python, swift]
+    accuracy_reported: "not published (statistical canonical model; pose from Procrustes fit)"
+    known_limitations: "Shape is a fitted mean-face deformation, not a true per-person 3D reconstruction; depth (z) not metric"
+    demographic_evaluation: n/a
+    recommended: true
+    notes: "Use for head-pose normalisation only; never report 3D anatomical measurements from it."
+
+  # ------------------------------------------------------------------ embeddings ----
+  - id: dinov2_small
+    purpose: "Self-supervised image embeddings for appearance similarity / probe regressors"
+    source_url: https://huggingface.co/facebook/dinov2-small
+    license_code: Apache-2.0 (facebookresearch/dinov2 LICENSE)
+    license_weights: Apache-2.0 (HF cardData)
+    version: dinov2-small (also -base 693 MB)
+    file_name: null
+    file_size: "~177 MB total weight files on HF (safetensors + bin; API sizes)"
+    sha256: null
+    hardware: CPU/ANE via Core ML conversion
+    runtime: [python, coreml(convertible)]
+    accuracy_reported: n/a for faces
+    known_limitations: "Generic features; any attractiveness probe trained on them inherits rater/dataset bias and tiny-N overfitting risk"
+    demographic_evaluation: none for faces
+    recommended: true
+    notes: "PERMISSIVE. Preferred embedding if an embedding probe is built (calibrated on London+3DSK only, cross-validated)."
+
+  - id: siglip_base_patch16_224
+    purpose: Image-text embeddings (zero-shot attribute prompts)
+    source_url: https://huggingface.co/google/siglip-base-patch16-224
+    license_code: Apache-2.0
+    license_weights: Apache-2.0 (HF cardData); SigLIP 2 base also Apache-2.0
+    version: base-patch16-224
+    file_name: null
+    file_size: "~1.6 GB total weight files on HF (multiple formats)"
+    sha256: null
+    hardware: CPU/GPU
+    runtime: [python, coreml(convertible)]
+    accuracy_reported: n/a
+    known_limitations: "Web-trained (WebLI); text prompts about appearance encode stereotypes"
+    demographic_evaluation: not for this task
+    recommended: true
+    notes: "PERMISSIVE alternative to OpenAI CLIP without the 'deployment out of scope' model-card restriction."
+
+  - id: openai_clip
+    purpose: Image-text embeddings
+    source_url: https://github.com/openai/CLIP
+    license_code: MIT
+    license_weights: >-
+      MIT (repo), but model card: "**Any** deployed use case of the model - whether commercial or not - is currently out
+      of scope." and "Certain use cases which would fall under the domain of surveillance and facial recognition are
+      always out-of-scope". Card reports ~63% age classification accuracy on FairFace.
+    version: ViT-B/32, ViT-L/14
+    file_name: null
+    file_size: "HF openai/clip-vit-base-patch32 ~605 MB of weight files (all formats)"
+    sha256: null
+    hardware: CPU/GPU
+    runtime: [python, coreml(convertible)]
+    accuracy_reported: n/a
+    known_limitations: "Card explicitly scopes out deployment; documented demographic biases"
+    demographic_evaluation: "FairFace gender >96% all races; race ~93%; age ~63% (card)"
+    recommended: false
+    notes: "Licence-permissive but use-scope conflict; prefer SigLIP/DINOv2. open_clip (MIT code; e.g. laion/CLIP-ViT-B-32-laion2B-s34B-b79K tagged MIT on HF) is an acceptable alternative."
+
+  - id: apple_mobileclip_dfn
+    purpose: Image-text embeddings (Apple)
+    source_url: https://huggingface.co/apple/MobileCLIP-S2
+    license_code: "apple-amlr / apple-ascl (HF cardData)"
+    license_weights: "Apple Machine Learning Research Model licence (research) - not reviewed in full"
+    version: MobileCLIP-S2; DFN2B-CLIP-ViT-L-14
+    file_name: null
+    file_size: "MobileCLIP-S2 ~398 MB weight files (HF API)"
+    sha256: null
+    hardware: Apple Silicon optimised
+    runtime: [python, coreml]
+    accuracy_reported: n/a
+    known_limitations: research licence
+    demographic_evaluation: none
+    recommended: false
+    notes: "Licence text not reviewed in full; treat as NC-RESEARCH until reviewed."
+
+  # ------------------------------------------------------------------ IQA ----
+  - id: opencv_brisque
+    purpose: "No-reference image quality (BRISQUE) for capture gating"
+    source_url: https://github.com/opencv/opencv_contrib/tree/4.x/modules/quality
+    license_code: Apache-2.0 (opencv_contrib)
+    license_weights: "BRISQUE model/range YAML files shipped in opencv_contrib (Apache-2.0 repo)"
+    version: opencv-contrib quality module
+    file_name: null
+    file_size: small
+    sha256: null
+    hardware: CPU
+    runtime: [python, c++]
+    accuracy_reported: n/a (classic NSS method)
+    known_limitations: "Generic natural-image quality; does not know faces; prefer explicit metrics (Laplacian sharpness on face ROI, exposure clipping, noise) + Apple faceCaptureQuality"
+    demographic_evaluation: none
+    recommended: true
+    notes: "PERMISSIVE. Use alongside deterministic sharpness/exposure checks."
+
+  - id: pyiqa_toolbox
+    purpose: "IQA-PyTorch toolbox (MUSIQ, NIQE, BRISQUE, TOPIQ, etc.)"
+    source_url: https://github.com/chaofengc/IQA-PyTorch
+    license_code: >-
+      PolyForm Noncommercial 1.0.0 (+ NTU S-Lab licence for some components). PolyForm 'Personal Uses': "Personal use
+      for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment,
+      hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use
+      for a permitted purpose."
+    license_weights: "per-model; trained on KonIQ/SPAQ/AVA etc. with their own terms"
+    version: n/a
+    file_name: null
+    file_size: unknown
+    sha256: null
+    hardware: CPU/GPU
+    runtime: [python]
+    accuracy_reported: per metric (not re-verified)
+    known_limitations: NC licence; dataset-specific weights
+    demographic_evaluation: none
+    recommended: false
+    notes: "NC-PERSONAL. Fine for offline validation experiments; not for shipping. MUSIQ itself: google-research (Apache-2.0 repo) checkpoints for AVA/KonIQ/SPAQ."
+
+  # ------------------------------------------------------------------ age estimation ----
+  - id: mivolo_v2
+    purpose: "Age (regression) + gender from face/body crops - candidate 'likely minor' guard"
+    source_url: https://huggingface.co/iitolstykh/mivolo_v2
+    license_code: "MiVOLO repo (licence not reviewed this session)"
+    license_weights: CC BY-NC 4.0 (HF cardData)
+    version: mivolo_v2 (384x384)
+    file_name: null
+    file_size: "~115 MB weight files (HF API)"
+    sha256: null
+    hardware: CPU/GPU, transformers
+    runtime: [python]
+    accuracy_reported: "Card: Adience age accuracy 70.2 (bins), gender 97.3. 'trained on proprietary and open-source datasets'"
+    known_limitations: "Age error of several years is typical for all apparent-age models; an 18-year threshold cannot be enforced reliably from a face"
+    demographic_evaluation: not on card
+    recommended: false
+    notes: "NC. Only relevant if a non-age-labelled dataset is ever considered; current calibration sets have self-reported ages so no estimator is needed."
+
+  - id: vit_age_classifier_fairface
+    purpose: Age-bin classifier fine-tuned on FairFace
+    source_url: https://huggingface.co/nateraw/vit-age-classifier
+    license_code: "none declared in HF cardData"
+    license_weights: "none declared (dataset FairFace CC BY 4.0)"
+    version: main
+    file_name: null
+    file_size: "~687 MB weight files (HF API)"
+    sha256: null
+    hardware: CPU
+    runtime: [python]
+    accuracy_reported: not on card
+    known_limitations: "Binned output; bins straddle 18; licence missing"
+    demographic_evaluation: none
+    recommended: false
+    notes: "Licence missing -> do not use."
+
+  # ------------------------------------------------------------------ inpainting / generative ----
+  - id: lama_big
+    purpose: "Inpainting (object/blemish removal, background clean-up) for simulations"
+    source_url: https://github.com/advimman/lama
+    license_code: Apache-2.0
+    license_weights: >-
+      HF smartywu/big-lama (big-lama.zip ~381 MB) tagged apache-2.0; HF Carve/LaMa-ONNX (lama_fp32.onnx ~208 MB) tagged
+      apache-2.0. Big-LaMa trained on Places2 (Places dataset terms are research-oriented; not re-verified).
+    version: big-lama
+    file_name: null
+    file_size: "big-lama.zip ~381 MB; LaMa-ONNX ~208 MB (HF API)"
+    sha256: null
+    hardware: CPU feasible at 512 px; GPU/ANE faster
+    runtime: [python, onnx, coreml(convertible)]
+    accuracy_reported: n/a
+    known_limitations: "Texture hallucination; not identity-preserving on large facial regions"
+    demographic_evaluation: none
+    recommended: true
+    notes: "PERMISSIVE (code + declared weights). Best first choice for small, local edits (stray hair, blemish removal previews)."
+
+  - id: sd15_inpainting
+    purpose: "Diffusion inpainting for hairstyle/grooming simulation"
+    source_url: https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-inpainting
+    license_code: "diffusers Apache-2.0"
+    license_weights: "CreativeML OpenRAIL-M (HF cardData) - use-based restrictions (Attachment A)"
+    version: sd-v1-5-inpainting
+    file_name: null
+    file_size: "sd-v1-5-inpainting.ckpt 4.27 GB; fp16 UNet 1.72 GB (HF API)"
+    sha256: null
+    hardware: "Apple Silicon via Core ML (apple/ml-stable-diffusion, MIT) or PyTorch MPS"
+    runtime: [python, coreml]
+    accuracy_reported: n/a
+    known_limitations: >-
+      Identity drift; skin-tone/feature bias from LAION. OpenRAIL use restrictions include "To provide medical advice and
+      medical results interpretation" and exploiting vulnerabilities based on age/physical characteristics causing
+      "physical or psychological harm" - simulations must be framed as illustrative, non-medical.
+    demographic_evaluation: none
+    recommended: true
+    notes: "Acceptable licence for personal use with restrictions honoured. Original runwayml repo removed; stable-diffusion-v1-5 org is a re-host."
+
+  - id: sdxl_inpainting_0_1
+    purpose: Higher-quality diffusion inpainting (1024 px)
+    source_url: https://huggingface.co/diffusers/stable-diffusion-xl-1.0-inpainting-0.1
+    license_code: Apache-2.0 (diffusers)
+    license_weights: "CreativeML OpenRAIL++-M (HF 'openrail++'); same Attachment A restrictions incl. no medical advice"
+    version: 0.1
+    file_name: null
+    file_size: "UNet fp16 5.14 GB; full fp32 10.27 GB (HF API)"
+    sha256: null
+    hardware: "M4 with >= 16 GB RAM; Apple Core ML SDXL base benchmark: 46 s (M1 Max) / 37 s (M2 Max) end-to-end 1024x1024, 0.46/0.57 it/s (ml-stable-diffusion README) - M4 not benchmarked there"
+    runtime: [python, coreml]
+    accuracy_reported: n/a
+    known_limitations: "Large; ControlNet for SDXL not supported in apple/ml-stable-diffusion (README)"
+    demographic_evaluation: none
+    recommended: false
+    notes: "Optional quality tier after SD1.5/LaMa prototype."
+
+  - id: controlnet_sd15
+    purpose: "Structure-preserving conditioning (canny/depth/inpaint) for edits"
+    source_url: https://huggingface.co/lllyasviel/control_v11p_sd15_inpaint
+    license_code: Apache-2.0 (diffusers)
+    license_weights: "openrail (HF cardData)"
+    version: v1.1
+    file_name: null
+    file_size: "~1.45 GB fp32 / 0.72 GB fp16 (HF API)"
+    sha256: null
+    hardware: Apple Silicon via Core ML (ml-stable-diffusion supports ControlNet for SD 1.x/2.x, not SDXL)
+    runtime: [python, coreml]
+    accuracy_reported: n/a
+    known_limitations: as SD1.5
+    demographic_evaluation: none
+    recommended: true
+    notes: "Use with SD1.5 inpainting to keep facial geometry fixed when simulating hair/beard/brow grooming."
+
+  - id: apple_ml_stable_diffusion
+    purpose: "Core ML conversion + Swift pipeline for SD on Apple Silicon"
+    source_url: https://github.com/apple/ml-stable-diffusion
+    license_code: MIT (Copyright 2024 Apple Inc.)
+    license_weights: "per converted model (e.g. apple/coreml-stable-diffusion-2-1-base openrail++; coreml-stable-diffusion-v1-5 'other')"
+    version: main
+    file_name: null
+    file_size: "SD2.1-base UNet ~1.73 GB; SDXL UNet ~5.1 GB (HF API)"
+    sha256: null
+    hardware: "Requires macOS 13.1+ (14.0+ for compressed-weight memory improvements); M1 or newer"
+    runtime: [coreml, swift]
+    accuracy_reported: n/a
+    known_limitations: "README documents txt2img, image2image, ControlNet (SD1.x/2.x); inpainting not documented in README (unverified)"
+    demographic_evaluation: n/a
+    recommended: true
+    notes: "Runtime path for on-device generation on the M4."
+
+  - id: flux1_dev_family
+    purpose: "FLUX.1 [dev] / Fill [dev] / Kontext [dev] - high-quality editing"
+    source_url: https://github.com/black-forest-labs/flux/blob/main/model_licenses/LICENSE-FLUX1-dev
+    license_code: Apache-2.0 (inference code)
+    license_weights: >-
+      FLUX.1 [dev] Non-Commercial License v1.1.1. Restrictions clause: may not use the model or its outputs "(iii) purposes
+      of surveillance ... (iv) biometric processing, (v) in any manner that infringes ... rights of publicity or 'digital
+      replica' rights". Non-Commercial Purpose covers "personal use for research, experiment, and testing ... private
+      entertainment, hobby projects" but the definition also says use "(b) in direct interactions with or that has impact
+      on end users" is not non-commercial-research use. HF repos gated (auto).
+    version: v1.1.1 licence
+    file_name: null
+    file_size: "~23.8 GB per checkpoint (HF API)"
+    sha256: null
+    hardware: "Too large for comfortable on-device use; ~24 GB bf16"
+    runtime: [python]
+    accuracy_reported: n/a
+    known_limitations: "Explicit 'biometric processing' prohibition is in direct tension with a face-analysis app"
+    demographic_evaluation: none
+    recommended: false
+    notes: "BLOCKED. FLUX.1 [schnell] is Apache-2.0 (HF cardData) but text-to-image only (no Fill variant) and also ~23.8 GB."
+
+  - id: hairclip
+    purpose: "Text/reference-driven hairstyle editing via StyleGAN2 latent space"
+    source_url: https://github.com/wty-ustc/HairCLIP
+    license_code: LGPL-2.1
+    license_weights: "Depends on FFHQ StyleGAN2 (rosinality port of NVIDIA model; NVIDIA/FFHQ terms are non-commercial) + e4e inversion on CelebA-HQ"
+    version: HairCLIP (CVPR 2022), HairCLIPv2 (ICCV 2023)
+    file_name: null
+    file_size: unknown
+    sha256: null
+    hardware: GPU
+    runtime: [python]
+    accuracy_reported: n/a
+    known_limitations: "GAN inversion changes identity and background; requires FFHQ alignment at 1024 px"
+    demographic_evaluation: none
+    recommended: false
+    notes: "NC-RESEARCH and poor identity fidelity for a personal before/after tool."

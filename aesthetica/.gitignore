@@ -1,0 +1,20 @@
+.venv/
+__pycache__/
+*.pyc
+models/*
+!models/README.md
+data/*
+!data/README.md
+validation/renders/
+validation/out/
+.build/
+build/
+dist/
+*.app
+.DS_Store
+.pytest_cache/
+
+# never publish caches of fetched papers/pages
+research/**/_cache/
+research/**/cache/
+research/anatomy/empirical/_mp_cache.npz

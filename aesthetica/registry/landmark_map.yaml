@@ -1,0 +1,515 @@
+# Anatomical soft-tissue landmark -> MediaPipe Face Landmarker (478-point) correspondence.
+# Owner: Team 3 (Anatomy & Measurement). Methodology data (no code). Consumed by aesthetica.measure.landmarks.
+#
+# Conventions
+#  * Landmark ids follow Farkas soft-tissue abbreviations where one exists (Farkas 1994, "Anthropometry of the
+#    Head and Face", 2nd ed.); "_r"/"_l" = the SUBJECT's right/left (image left/right in an unmirrored frontal photo).
+#  * Constructions are evaluated in the measurement module's ALIGNED FACE FRAME: x = subject's right->left
+#    transverse axis (mean direction of bilateral landmark pairs), y = downward (perpendicular to x in the
+#    image plane, or nasion->menton orthogonalised in 3D), z = depth away from camera (MediaPipe convention:
+#    smaller = more anterior). Directions in `extreme` constructions refer to this frame:
+#      "-x" = toward subject's right, "+x" = toward subject's left, "-y" = up, "+y" = down, "-z" = anterior.
+#  * construction types:
+#      index        {index: i}
+#      midpoint     {indices: [a, b]}
+#      mean         {indices: [...]}
+#      extreme      {indices: [...], direction: "-x"|"+x"|"-y"|"+y"|"-z"|"+z"}  (point of the set that is most
+#                   extreme along the direction; evaluated per landmark sample)
+#      widest_pair  {indices: [subject-right candidates], side: r|l}  (the bilateral candidate PAIR with the largest
+#                   transverse width is chosen, so right and left points always come from the same mesh level)
+#      contour_at   {contour: [...ordered polyline...], at: <landmark id>, axis: x}  (linear interpolation of the
+#                   polyline at the `axis` coordinate of landmark `at`)
+#      not_available {reason, external_source (optional: an upstream output that could supply it)}
+#  * fidelity: good = MediaPipe point is placed on the same anatomical feature, visually verified;
+#              approximate = same region, systematic offset of a few mm possible or definition differs
+#              (e.g. soft-tissue proxy for a bony/palpated point); poor = only a crude proxy;
+#              not_available = no MediaPipe correspondence.
+#  * verification: overlays rendered on (a) validation-harness renders of the Lee Perry-Smith head scan
+#    (CC BY 3.0; eyes closed, bald) at yaw 0/±30/±45/60 and (b) 34 synthetic StyleGAN2 faces
+#    (data/dev_faces/, data/dev_faces/team3_anatomy/; see data/dev_faces/SOURCES.md). PNGs:
+#    validation/out/anatomy_dev/ (git-ignored); representative figures: research/anatomy/figures/.
+#  * Depth (z) of MediaPipe landmarks is a learned estimate from a single image, not an observation; any
+#    landmark whose definition is a depth extremum (pronasale, pogonion, nasion depth) is only "approximate"
+#    in frontal photos and its depth must be treated as estimated.
+schema_version: 1
+registry_id: landmark_map
+version: 0.1.0
+updated: '2026-12-02'
+
+landmarks:
+  # ------------------------------------------------------------------ midline
+  tr:
+    name: Trichion
+    side: midline
+    definition: Point on the hairline in the midline of the forehead (Farkas).
+    mediapipe_construction: {type: not_available, reason: "MediaPipe mesh ends below the hairline on most faces (index 10 is an upper-forehead mesh point, not the hairline); hairline requires hair segmentation", external_source: "segment hair mask -> topmost face-skin pixel on the facial midline above landmark 10 (proposed QualityReport.metrics['hairline.trichion_px'])"}
+    fidelity: not_available
+    notes: Undefined for receding/bald hairlines and when fringe/bangs cover the forehead; any upper-third or forehead-height measurement is not_measurable unless an upstream hairline estimate is supplied.
+  ftop:
+    name: MediaPipe forehead-top mesh point (not an anatomical landmark)
+    side: midline
+    definition: Topmost midline vertex of the MediaPipe face oval.
+    mediapipe_construction: {type: index, index: 10}
+    fidelity: poor
+    notes: Verified on renders and synthetic faces - lies on the upper forehead roughly 2/3 of the way from glabella to a typical hairline; position is mesh-template driven. Must NOT be used as trichion.
+  g:
+    name: Glabella
+    side: midline
+    definition: Most prominent midline point between the eyebrows (Farkas g).
+    mediapipe_construction: {type: index, index: 9}
+    alternatives: [{type: extreme, indices: [151, 9, 8], direction: "-z"}]
+    fidelity: approximate
+    notes: Index 9 was the most anterior (min z) of midline points 151/9/8 on 28/34 synthetic faces and the render; it sits at the level of the upper margin of the brow heads. Frontal-photo position is reliable to a few mm vertically; its anteroposterior prominence is a model estimate.
+  n:
+    name: Nasion (soft tissue)
+    side: midline
+    definition: Point in the midline of both the nasal root and the nasofrontal suture; in soft-tissue photogrammetry usually taken as the deepest point of the nasofrontal concavity (sellion/soft-tissue nasion).
+    mediapipe_construction: {type: index, index: 168}
+    alternatives: [{type: extreme, indices: [8, 168, 6], direction: "+z"}]
+    fidelity: approximate
+    notes: 168 was the deepest midline point (max z) between glabella and nasal dorsum on 23/34 synthetic faces (8 on the rest) and on the render; it lies at about the level of the upper-eyelid crease. The bony nasion (suture) cannot be located from photographs.
+  prn:
+    name: Pronasale
+    side: midline
+    definition: Most protruded point of the nasal tip (Farkas prn).
+    mediapipe_construction: {type: index, index: 4}
+    alternatives: [{type: extreme, indices: [5, 4, 1, 19], direction: "-z"}]
+    fidelity: approximate
+    notes: Index 4 was the most anterior nasal point on all 34 synthetic faces and the render (index 1, often called "nose tip", lies lower on the lobule near the infratip). In frontal view, the 2D projection of prn is reliable; its projection (depth) is estimated.
+  c_prime:
+    name: Columella point (c')
+    side: midline
+    definition: Most anterior point of the columella (used as the upper arm of the nasolabial angle).
+    mediapipe_construction: {type: index, index: 19}
+    fidelity: approximate
+    notes: 19 lies on the columella between the infratip (1) and the columella base (94). Columella shape is barely constrained in a frontal image; nasolabial-angle work needs lateral views.
+  sn:
+    name: Subnasale
+    side: midline
+    definition: Point where the nasal septum (columella) merges with the upper cutaneous lip in the midsagittal plane.
+    mediapipe_construction: {type: index, index: 2}
+    alternatives: [{type: index, index: 94}]
+    fidelity: good
+    notes: Visually verified on renders and synthetic faces (2 = columella-lip junction; 94 = columella base slightly higher).
+  ls:
+    name: Labrale superius
+    side: midline
+    definition: Midpoint of the upper vermilion line (upper lip border in the midline).
+    mediapipe_construction: {type: index, index: 0}
+    fidelity: good
+    notes: Verified; 0 sits on the vermilion border at the trough of Cupid's bow.
+  sto:
+    name: Stomion
+    side: midline
+    definition: Imaginary point at the crossing of the vertical facial midline and the horizontal labial fissure between gently closed lips.
+    mediapipe_construction: {type: midpoint, indices: [13, 14]}
+    fidelity: good
+    notes: 13/14 are the inner upper/lower lip midline points; with lips closed they coincide. With parted lips the midpoint is used and lip measurements are gated by jawOpen/mouth blendshapes.
+  li:
+    name: Labrale inferius
+    side: midline
+    definition: Midpoint of the lower vermilion line (lower lip border in the midline).
+    mediapipe_construction: {type: index, index: 17}
+    fidelity: approximate
+    notes: On the render, 17 sat on or slightly below the visible lower vermilion border; the lower vermilion border has low contrast in many photos.
+  sl:
+    name: Sublabiale
+    side: midline
+    definition: Lower border of the lower lip / deepest point of the labiomental sulcus in the midline (Farkas sl).
+    mediapipe_construction: {type: index, index: 18}
+    fidelity: approximate
+    notes: 18 lies in the labiomental region below the lower lip. MediaPipe depth there is unreliable (18 was estimated MORE anterior than the soft-tissue chin on 23/34 faces, which is anatomically implausible for most adults), so profile constructions using sl/pg depth are poor.
+  pg:
+    name: Pogonion (soft tissue)
+    side: midline
+    definition: Most anterior midpoint of the chin (Farkas pg).
+    mediapipe_construction: {type: index, index: 199}
+    fidelity: approximate
+    notes: Frontal 2D position approximate (199 is on the midline of the soft-tissue chin). Depth (anterior projection) is poor - see sl. True pogonion is defined in profile.
+  gn:
+    name: Gnathion (soft tissue)
+    side: midline
+    definition: Lowest median landmark on the lower border of the mandible / midpoint between pogonion and menton on the chin contour (Farkas gn).
+    mediapipe_construction: {type: index, index: 175}
+    fidelity: approximate
+    notes: In frontal photographs gn and me project close together; Farkas face height n-gn is approximated with n-me (152) in this registry (see face measurements).
+  me:
+    name: Menton (soft tissue)
+    side: midline
+    definition: Lowest point on the soft-tissue chin outline (frontal view).
+    mediapipe_construction: {type: index, index: 152}
+    fidelity: approximate
+    notes: Verified at the lower chin outline on renders and synthetic faces; can ride on the submental shadow/double-chin edge; head pitch moves it substantially.
+
+  # ------------------------------------------------------------------ eyes / orbit
+  en_r: &en
+    name: Endocanthion (right)
+    side: right
+    definition: Point at the inner commissure of the eye fissure (Farkas en).
+    mediapipe_construction: {type: index, index: 133}
+    fidelity: good
+    notes: Verified; robust to eye closure. Caruncle/epicanthal fold can make the visible commissure ambiguous.
+  en_l:
+    <<: *en
+    name: Endocanthion (left)
+    side: left
+    mediapipe_construction: {type: index, index: 362}
+  ex_r: &ex
+    name: Exocanthion (right)
+    side: right
+    definition: Point at the outer commissure of the eye fissure (Farkas ex).
+    mediapipe_construction: {type: index, index: 33}
+    fidelity: good
+    notes: Verified. With lateral hooding or crow's-feet (smile/squint) the visible outer commissure moves; gated by eyeSquint/smile blendshapes.
+  ex_l:
+    <<: *ex
+    name: Exocanthion (left)
+    side: left
+    mediapipe_construction: {type: index, index: 263}
+  ps_r: &ps
+    name: Palpebrale superius (right)
+    side: right
+    definition: Highest point in the middle of the free margin of the upper eyelid (Farkas ps).
+    mediapipe_construction: {type: index, index: 159}
+    alternatives: [{type: extreme, indices: [160, 159, 158], direction: "-y"}]
+    fidelity: approximate
+    notes: 159 is the mid upper-lid margin vertex; the true highest point moves with gaze and lid shape. Invalid with blink/squint.
+  ps_l:
+    <<: *ps
+    name: Palpebrale superius (left)
+    side: left
+    mediapipe_construction: {type: index, index: 386}
+    alternatives: [{type: extreme, indices: [387, 386, 385], direction: "-y"}]
+  pi_r: &pi
+    name: Palpebrale inferius (right)
+    side: right
+    definition: Lowest point in the middle of the margin of the lower eyelid (Farkas pi).
+    mediapipe_construction: {type: index, index: 145}
+    fidelity: approximate
+    notes: Mid lower-lid margin vertex.
+  pi_l:
+    <<: *pi
+    name: Palpebrale inferius (left)
+    side: left
+    mediapipe_construction: {type: index, index: 374}
+  p_r: &p
+    name: Pupil centre / iris centre (right)
+    side: right
+    definition: Centre of the pupil (Farkas p); approximated by the centre of the fitted iris circle.
+    mediapipe_construction: {type: index, index: 468}
+    fidelity: good
+    notes: Iris model output (468-472 = subject's right iris). Undefined with closed eyes (MediaPipe still returns hallucinated points - gate by eyeBlink). Gaze direction moves the iris relative to the canthi; pupil-based measurements are gaze sensitive.
+  p_l:
+    <<: *p
+    name: Pupil centre / iris centre (left)
+    side: left
+    mediapipe_construction: {type: index, index: 473}
+  iris_lat_r: &irl
+    name: Lateral iris edge (right)
+    side: right
+    definition: Lateral limbus (corneoscleral junction) on the horizontal iris diameter.
+    mediapipe_construction: {type: index, index: 471}
+    fidelity: good
+    notes: Used for horizontal visible iris diameter (absolute-scale prior 11.7 +/- 0.5 mm, see research/photography).
+  iris_lat_l:
+    <<: *irl
+    name: Lateral iris edge (left)
+    side: left
+    mediapipe_construction: {type: index, index: 474}
+  iris_med_r: &irm
+    name: Medial iris edge (right)
+    side: right
+    definition: Medial limbus on the horizontal iris diameter.
+    mediapipe_construction: {type: index, index: 469}
+    fidelity: good
+    notes: See iris_lat_r.
+  iris_med_l:
+    <<: *irm
+    name: Medial iris edge (left)
+    side: left
+    mediapipe_construction: {type: index, index: 476}
+  iris_inf_r: &iri
+    name: Inferior iris edge (right)
+    side: right
+    definition: Lowest point of the (fitted) iris circle (inferior limbus).
+    mediapipe_construction: {type: index, index: 472}
+    fidelity: approximate
+    notes: Fitted circle point; the true inferior limbus is often covered by the lower lid, in which case the point is extrapolated.
+  iris_inf_l:
+    <<: *iri
+    name: Inferior iris edge (left)
+    side: left
+    mediapipe_construction: {type: index, index: 477}
+  or_r: &or
+    name: Orbitale (soft tissue, right)
+    side: right
+    definition: Lowest point on the lower margin of the orbit, palpated through soft tissue (Farkas or).
+    mediapipe_construction: {type: index, index: 230}
+    fidelity: poor
+    notes: Bony landmark located by palpation; MediaPipe 230 lies on the infraorbital skin roughly over the rim. Not used for scored measurements.
+  or_l:
+    <<: *or
+    name: Orbitale (soft tissue, left)
+    side: left
+    mediapipe_construction: {type: index, index: 450}
+
+  # ------------------------------------------------------------------ brows
+  sci_r: &sci
+    name: Superciliare / brow apex (right)
+    side: right
+    definition: Highest point on the upper margin of the eyebrow (Farkas sci).
+    mediapipe_construction: {type: extreme, indices: [70, 63, 105, 66, 107], direction: "-y"}
+    fidelity: approximate
+    notes: Brow contour points are placed on the brow hair; thin, plucked, pencilled or very light brows reduce fidelity. Apex selection is discrete (one of 5 contour vertices).
+  sci_l:
+    <<: *sci
+    name: Superciliare / brow apex (left)
+    side: left
+    mediapipe_construction: {type: extreme, indices: [300, 293, 334, 296, 336], direction: "-y"}
+  brow_med_r: &bm
+    name: Brow head / medial brow end (right)
+    side: right
+    definition: Medial end of the eyebrow (midpoint of its upper and lower margins). Aesthetic-literature landmark, no Farkas equivalent.
+    mediapipe_construction: {type: midpoint, indices: [107, 55]}
+    fidelity: approximate
+    notes: Verified on synthetic faces with visible brows. Grooming changes this point.
+  brow_med_l:
+    <<: *bm
+    name: Brow head / medial brow end (left)
+    side: left
+    mediapipe_construction: {type: midpoint, indices: [336, 285]}
+  brow_lat_r: &bl
+    name: Brow tail / lateral brow end (right)
+    side: right
+    definition: Lateral end of the eyebrow (midpoint of upper and lower margins).
+    mediapipe_construction: {type: midpoint, indices: [70, 46]}
+    fidelity: approximate
+    notes: The visible tail often fades; MediaPipe places it on the template's tail position. Grooming dependent.
+  brow_lat_l:
+    <<: *bl
+    name: Brow tail / lateral brow end (left)
+    side: left
+    mediapipe_construction: {type: midpoint, indices: [300, 276]}
+  brow_low_at_pupil_r: &blp
+    name: Lower brow margin above the pupil (right)
+    side: right
+    definition: Point on the lower margin of the eyebrow vertically above the pupil centre.
+    mediapipe_construction: {type: contour_at, contour: [46, 53, 52, 65, 55], at: p_r, axis: x}
+    fidelity: approximate
+    notes: Interpolated along the lower brow contour at the pupil's x.
+  brow_low_at_pupil_l:
+    <<: *blp
+    name: Lower brow margin above the pupil (left)
+    side: left
+    mediapipe_construction: {type: contour_at, contour: [276, 283, 282, 295, 285], at: p_l, axis: x}
+  brow_up_at_pupil_r: &bup
+    name: Upper brow margin above the pupil (right)
+    side: right
+    definition: Point on the upper margin of the eyebrow vertically above the pupil centre.
+    mediapipe_construction: {type: contour_at, contour: [70, 63, 105, 66, 107], at: p_r, axis: x}
+    fidelity: approximate
+    notes: Interpolated along the upper brow contour.
+  brow_up_at_pupil_l:
+    <<: *bup
+    name: Upper brow margin above the pupil (left)
+    side: left
+    mediapipe_construction: {type: contour_at, contour: [300, 293, 334, 296, 336], at: p_l, axis: x}
+
+  # ------------------------------------------------------------------ upper face width / temples
+  ft_r: &ft
+    name: Frontotemporale proxy (right)
+    side: right
+    definition: Farkas ft = most medial point on the temporal crest of the frontal bone (palpated). Here proxied by the face-oval point at the lateral forehead.
+    mediapipe_construction: {type: index, index: 54}
+    fidelity: poor
+    notes: The temporal crest is not visible in photographs; 54/284 lie on the lateral forehead contour of the mesh, which follows the visible face silhouette or hair boundary. Forehead width results are descriptive only.
+  ft_l:
+    <<: *ft
+    name: Frontotemporale proxy (left)
+    side: left
+    mediapipe_construction: {type: index, index: 284}
+  temple_r: &tp
+    name: Temporal contour point at brow-tail level (right)
+    side: right
+    definition: Lateral face-silhouette point at the level of the lateral brow (no Farkas equivalent).
+    mediapipe_construction: {type: index, index: 21}
+    fidelity: approximate
+    notes: Verified on the render (bald) - at the temple silhouette. On faces with hair over the temples the mesh contour sits on the hair boundary or is extrapolated.
+  temple_l:
+    <<: *tp
+    name: Temporal contour point at brow-tail level (left)
+    side: left
+    mediapipe_construction: {type: index, index: 251}
+
+  # ------------------------------------------------------------------ midface / cheeks
+  zy_r: &zy
+    name: Zygion proxy (right)
+    side: right
+    definition: Farkas zy = most lateral point of the zygomatic arch (palpated). Proxied by the most lateral face-oval vertex at cheekbone level.
+    mediapipe_construction: {type: widest_pair, indices: [127, 234, 93], side: r}
+    fidelity: approximate
+    notes: Widest face-oval PAIR among 127/234/93 (mirrors 356/454/323) - an earlier per-side 'extreme' construction picked different mesh levels on the two sides under slight yaw (overlay check), so the pair rule is used. The face oval at this level follows the visible facial silhouette just in front of the ear, which includes soft tissue over the arch; widths are typically larger than palpated zy-zy and are affected by hair over the cheeks, adiposity and yaw (the far-side silhouette is the occluding contour).
+  zy_l:
+    <<: *zy
+    name: Zygion proxy (left)
+    side: left
+    mediapipe_construction: {type: widest_pair, indices: [127, 234, 93], side: l}
+  t_r: &tr_
+    name: Tragion (right)
+    side: right
+    definition: Notch at the upper margin of the tragus (Farkas t).
+    mediapipe_construction: {type: not_available, reason: "MediaPipe face mesh does not cover the ears; 234/454 lie anterior to the tragus"}
+    fidelity: not_available
+    notes: Ear and true lateral-profile measures (e.g. Frankfort horizontal) need an ear/profile landmark model.
+  t_l:
+    <<: *tr_
+    name: Tragion (left)
+    side: left
+
+  # ------------------------------------------------------------------ jaw / chin
+  go_r: &go
+    name: Gonion proxy (right)
+    side: right
+    definition: Farkas go = most lateral point at the angle of the mandible (palpated). Proxied by the face-oval vertex at the visible soft-tissue jaw angle.
+    mediapipe_construction: {type: index, index: 172}
+    alternatives: [{type: index, index: 58}, {type: index, index: 136}]
+    fidelity: approximate
+    notes: On the render 172 sat at the visible inflection of the jaw silhouette; on synthetic faces the jaw angle was often hidden by hair or soft tissue and the point is template-extrapolated. Bigonial width from photographs is a soft-tissue silhouette width, not bony go-go; masseter hypertrophy, adiposity and hair change it.
+  go_l:
+    <<: *go
+    name: Gonion proxy (left)
+    side: left
+    mediapipe_construction: {type: index, index: 397}
+    alternatives: [{type: index, index: 288}, {type: index, index: 365}]
+  jaw_ramus_r: &jr
+    name: Ramus contour point (right)
+    side: right
+    definition: Face-oval point on the posterior (ascending) jaw contour above the jaw angle.
+    mediapipe_construction: {type: index, index: 132}
+    fidelity: approximate
+    notes: Used only to define the ramus direction of the frontal jaw-contour angle.
+  jaw_ramus_l:
+    <<: *jr
+    name: Ramus contour point (left)
+    side: left
+    mediapipe_construction: {type: index, index: 361}
+  jaw_body_r: &jb
+    name: Mandibular-border contour point (right)
+    side: right
+    definition: Face-oval point on the lower jaw border between gonion and chin.
+    mediapipe_construction: {type: index, index: 150}
+    fidelity: approximate
+    notes: Defines the mandibular-border direction for the frontal jaw-contour angle.
+  jaw_body_l:
+    <<: *jb
+    name: Mandibular-border contour point (left)
+    side: left
+    mediapipe_construction: {type: index, index: 379}
+  chin_lat_r: &cl
+    name: Lateral chin contour point (right)
+    side: right
+    definition: Face-oval point on the chin/jaw contour approximately below the oral commissure (no Farkas equivalent).
+    mediapipe_construction: {type: index, index: 176}
+    fidelity: approximate
+    notes: Verified to lie on the lower face contour roughly below the cheilion on synthetic faces.
+  chin_lat_l:
+    <<: *cl
+    name: Lateral chin contour point (left)
+    side: left
+    mediapipe_construction: {type: index, index: 400}
+  chin_low_r: &cw
+    name: Lower chin contour point (right)
+    side: right
+    definition: Face-oval point adjacent to menton on the chin contour.
+    mediapipe_construction: {type: index, index: 148}
+    fidelity: approximate
+    notes: Used for the chin-contour angle at menton.
+  chin_low_l:
+    <<: *cw
+    name: Lower chin contour point (left)
+    side: left
+    mediapipe_construction: {type: index, index: 377}
+
+  # ------------------------------------------------------------------ nose
+  al_r: &al
+    name: Alare (right)
+    side: right
+    definition: Most lateral point on the alar contour (Farkas al).
+    mediapipe_construction: {type: widest_pair, indices: [129, 102, 49, 48, 64], side: r}
+    fidelity: good
+    notes: Verified on synthetic faces - 129/102 usually mark the lateral alar extreme (widest bilateral pair among the candidates is used). Perspective at short distance enlarges nasal width relative to face width (Ward et al. 2018).
+  al_l:
+    <<: *al
+    name: Alare (left)
+    side: left
+    mediapipe_construction: {type: widest_pair, indices: [129, 102, 49, 48, 64], side: l}
+  ac_r: &ac
+    name: Alar curvature point (right)
+    side: right
+    definition: Most lateral point in the curved base line of each ala, at the alar-facial groove (Farkas ac).
+    mediapipe_construction: {type: index, index: 64}
+    fidelity: approximate
+    notes: 64/294 lie on the lower-lateral ala near the alar crease.
+  ac_l:
+    <<: *ac
+    name: Alar curvature point (left)
+    side: left
+    mediapipe_construction: {type: index, index: 294}
+  sbal_r: &sb
+    name: Subalare (right)
+    side: right
+    definition: Point at which the alar base disappears into the skin of the upper lip (Farkas sbal).
+    mediapipe_construction: {type: index, index: 98}
+    fidelity: approximate
+    notes: 98/327 lie at the lower alar base where it meets the lip.
+  sbal_l:
+    <<: *sb
+    name: Subalare (left)
+    side: left
+    mediapipe_construction: {type: index, index: 327}
+
+  # ------------------------------------------------------------------ lips / mouth
+  ch_r: &ch
+    name: Cheilion (right)
+    side: right
+    definition: Point located at each labial commissure (Farkas ch).
+    mediapipe_construction: {type: index, index: 61}
+    fidelity: good
+    notes: Verified. Smiling, lip pursing or mouth opening move the commissures (gated by blendshapes).
+  ch_l:
+    <<: *ch
+    name: Cheilion (left)
+    side: left
+    mediapipe_construction: {type: index, index: 291}
+  cph_r: &cph
+    name: Crista philtri / Cupid's bow peak (right)
+    side: right
+    definition: Point on each elevated margin of the philtrum just above the vermilion line (Farkas cph).
+    mediapipe_construction: {type: index, index: 37}
+    fidelity: approximate
+    notes: 37/267 sit near the peaks of Cupid's bow; a flat bow makes the peaks ill defined.
+  cph_l:
+    <<: *cph
+    name: Crista philtri / Cupid's bow peak (left)
+    side: left
+    mediapipe_construction: {type: index, index: 267}
+
+  # ------------------------------------------------------------------ not available from MediaPipe
+  v:
+    name: Vertex
+    side: midline
+    definition: Highest point of the head in the midsagittal plane with the head in Frankfort horizontal (Farkas v).
+    mediapipe_construction: {type: not_available, reason: "Mesh does not cover the cranial vault; needs head/hair segmentation and profile view"}
+    fidelity: not_available
+    notes: ''
+  eyelid_crease_r: &crease
+    name: Upper eyelid crease (right)
+    side: right
+    definition: Superior palpebral sulcus / supratarsal crease above the mid-pupil.
+    mediapipe_construction: {type: not_available, reason: "MediaPipe topology has no eyelid-crease vertices (lid points lie on the lid margin)", external_source: "would need a periocular segmentation model"}
+    fidelity: not_available
+    notes: Pretarsal show / tarsal platform show cannot be measured.
+  eyelid_crease_l:
+    <<: *crease
+    name: Upper eyelid crease (left)
+    side: left

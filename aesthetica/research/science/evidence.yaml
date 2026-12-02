@@ -1,0 +1,1713 @@
+# evidence.yaml - Aesthetica Team 2 (Scientific Research)
+# Machine-readable findings from the peer-reviewed literature on facial attractiveness.
+# Generated 2026-12-02. Every source_id resolves to an entry in sources.json.
+# evidence_class uses exactly the five project classes:
+#   (1) directly measurable physical characteristic
+#   (2) statistically supported attractiveness association
+#   (3) subjective/variable human preference
+#   (4) community-specific convention
+#   (5) speculative/unsupported/contradicted
+# effect sizes: only values seen in an abstract or full text are recorded; 'not in abstract' means the value
+# was not accessible. 'photo_applicability' = can it realistically be measured/applied from ordinary
+# (frontal, smartphone-quality) photographs.
+schema_version: 1
+generated: '2026-12-02'
+n_findings: 63
+findings:
+- id: AVG-01
+  claim: Faces whose shape is closer to the population (same-sex, same-population) average are rated more attractive.
+  feature_family: averageness
+  evidence_class: (2) statistically supported attractiveness association
+  direction: positive for averageness (negative for distinctiveness = Procrustes distance from population mean shape)
+  effect_size:
+    metric: r (meta-analytic, Zr-based)
+    value: 0.40 normal faces; 0.37 best estimate (independent indices, real faces); 0.52 all incl. manipulated
+    ci_or_se: 95% CI .29-.51 (normal); .24-.49 (best estimate)
+    note: Rhodes 2006 Table 1/text; modern geometric-morphometric studies (Kleisner 2023, Lee 2025) find distinctiveness the
+      most consistent negative shape predictor in both sexes and all 10 sampled countries
+  study:
+    design: meta-analysis + multi-country cross-sectional GM studies
+    n_stimuli: 45 face samples (meta); 1550 faces/10 countries (Kleisner); 100 faces (Lee)
+    n_raters: varies; own-culture opposite-sex raters (Kleisner); 400 (Lee)
+    population: mostly Western young adults; Kleisner adds Brazil, Cameroon, Colombia, India, Namibia, Romania, Turkey, Vietnam
+    method: ratings or landmark-based Procrustes distance to population mean
+  replication: Replicated across many labs and cultures; slope SD across nations only ~0.1 (Kleisner 2023).
+  limitations: Older MEASURED-averageness studies gave much smaller effects (r .09, N=5) than RATED averageness (r .47); 'average'
+    depends on reference population and rater experience (Apicella 2007); averageness is necessary-ish but not sufficient
+    (most attractive faces are not average).
+  photo_applicability: high
+  applies_to_sex: both
+  source_ids:
+  - rhodes2006
+  - kleisner2023
+  - lee2025
+  - komori2009
+  - kocnar2019
+  - jones_jaeger2019
+  - langlois1990
+  status: supported
+- id: AVG-02
+  claim: 'The average face is attractive but not optimally attractive: specific non-average (e.g., sex-typical, youthful)
+    characteristics increase attractiveness further.'
+  feature_family: averageness
+  evidence_class: (2) statistically supported attractiveness association
+  direction: attractive composites exaggerated away from the sample mean become more attractive
+  effect_size:
+    metric: qualitative
+    value: n/a
+    ci_or_se: n/a
+    note: 'Perrett 1994 caricature effect; DeBruine 2007 adaptation experiments; Said & Todorov 2011 face-space model: averageness
+      attractive on some dimensions but not others'
+  study:
+    design: experiments with composites/adaptation; data-driven modelling
+    n_stimuli: composites; synthetic faces
+    n_raters: not in abstracts
+    population: UK/Japanese (Perrett); Western (DeBruine)
+    method: morphing, caricaturing, adaptation, regression in face space
+  replication: Consistent across several labs (Perrett, DeBruine, Said & Todorov, Zhan 2021).
+  limitations: Synthetic/composite stimuli; effect sizes not reported in abstracts.
+  photo_applicability: medium
+  applies_to_sex: both
+  source_ids:
+  - perrett1994
+  - debruine2007
+  - said_todorov2011
+  - zhan2021
+  status: supported
+- id: AVG-03
+  claim: Experimentally averaged (morphed toward the mean) faces are strongly preferred to their originals, but the absolute
+    rating gain is modest.
+  feature_family: averageness
+  evidence_class: (2) statistically supported attractiveness association
+  direction: positive
+  effect_size:
+    metric: Cohen's d; mixed-model b
+    value: 2AFC d = 1.45 (67% chosen); ratings d = 0.88; b = 0.39 on a 7-point scale
+    ci_or_se: n/a
+    note: 'Jones & Jaeger 2019: ''less than half a point along this seven-point scale'''
+  study:
+    design: 2AFC and between-subject rating experiments
+    n_stimuli: 109 female faces
+    n_raters: ~30-35 per task
+    population: young women (UK-based sample)
+    method: shape averaging toward a female average
+  replication: Consistent with large manipulated-face meta-analytic effect (r .67, Rhodes 2006).
+  limitations: Morph averaging also smooths texture; female faces only.
+  photo_applicability: medium
+  applies_to_sex: female
+  source_ids:
+  - jones_jaeger2019
+  - rhodes2006
+  status: supported
+- id: AVG-04
+  claim: 'What counts as ''average'' is learned: averageness preferences require experience with the relevant population.'
+  feature_family: averageness
+  evidence_class: (3) subjective/variable human preference
+  direction: preference for averageness weak/absent for unfamiliar populations
+  effect_size:
+    metric: qualitative
+    value: n/a
+    ci_or_se: n/a
+    note: Hadza showed no averageness preference for European faces
+  study:
+    design: cross-cultural experiment
+    n_stimuli: not in abstract
+    n_raters: Hadza and Western raters
+    population: Hadza (Tanzania), Western
+    method: composite/averageness preference tests
+  replication: Consistent with lower cross-cultural agreement for unfamiliar ethnicities (Coetzee 2014; Kočnar 2019).
+  limitations: Small samples; abstract-level evidence.
+  photo_applicability: high
+  applies_to_sex: both
+  source_ids:
+  - apicella2007
+  - coetzee2014
+  - kocnar2019
+  status: supported
+- id: SYM-01
+  claim: More symmetric faces are rated somewhat more attractive.
+  feature_family: symmetry
+  evidence_class: (2) statistically supported attractiveness association
+  direction: positive (weak)
+  effect_size:
+    metric: r (meta-analytic)
+    value: 0.25 all; 0.23 normal faces; measured 0.19 vs rated 0.30
+    ci_or_se: 95% CI .16-.33 (all); .17-.30 (normal)
+    note: Rhodes 2006; non-Western faces only .11
+  study:
+    design: meta-analysis
+    n_stimuli: 63 face samples
+    n_raters: varies
+    population: mostly Western
+    method: ratings or landmark asymmetry indices
+  replication: 'Effect shrinks under scrutiny: publication bias correction reduces effects 30-50% and studies with n > 100
+    show near-zero effects (Van Dongen 2011).'
+  limitations: Most 'FA' indices include directional asymmetry and pose/lighting artefacts; symmetry co-varies with averageness
+    and masculinity.
+  photo_applicability: medium
+  applies_to_sex: both
+  source_ids:
+  - rhodes2006
+  - vandongen2011
+  - scheib1999
+  status: disputed
+- id: SYM-02
+  claim: Symmetry has no independent effect on attractiveness once shape averageness (distinctiveness) is accounted for.
+  feature_family: symmetry
+  evidence_class: (2) statistically supported attractiveness association
+  direction: null (independent effect ~0)
+  effect_size:
+    metric: regression slope / mixed model / RF importance
+    value: 'Kleisner: raw r(asymmetry, attractiveness) ~ 0, slope centred near 0 (men); Lee 2025 ns; Jones & Jaeger shape-symmetry
+      RF importance .06 (lowest); symmetrisation in ratings d = .07 ns'
+    ci_or_se: 89% CIs overlap zero (Kleisner)
+    note: asymmetry-distinctiveness r .27-.29
+  study:
+    design: cross-sectional GM + experiments
+    n_stimuli: 1550 faces (Kleisner); 100 (Lee); 109 (Jones & Jaeger)
+    n_raters: own-culture raters; 400; ~30/task
+    population: 10 countries; white Western
+    method: geometric morphometric asymmetry (mirror Procrustes distance)
+  replication: Replicated in several recent independent datasets (Kleisner 2023, Lee 2025, Jones & Jaeger 2019, Bronstad 2008;
+    Komori 2009 for female faces). Komori 2009 found a symmetry effect for Japanese male faces.
+  limitations: Asymmetry remains a plausible cue at large magnitudes (deformity, palsy) not represented in these samples.
+  photo_applicability: high
+  applies_to_sex: both
+  source_ids:
+  - kleisner2023
+  - lee2025
+  - jones_jaeger2019
+  - bronstad2008
+  - komori2009
+  status: supported
+- id: SYM-03
+  claim: 'Popular claim: facial symmetry is a primary driver of beauty and an honest signal of genetic quality.'
+  feature_family: symmetry
+  evidence_class: (5) speculative/unsupported/contradicted
+  direction: claim overstated
+  effect_size:
+    metric: r
+    value: near zero in large studies
+    ci_or_se: n/a
+    note: 'Van Dongen 2011: bias-corrected effects 30-50% smaller; Rhodes 2007: symmetry''s appeal largely explained by perceived
+      health'
+  study:
+    design: meta-analysis
+    n_stimuli: not in abstract
+    n_raters: n/a
+    population: various
+    method: literature synthesis
+  replication: Multiple contradicting recent studies (see SYM-02).
+  limitations: n/a
+  photo_applicability: high
+  applies_to_sex: both
+  source_ids:
+  - vandongen2011
+  - rhodes2007
+  - kleisner2023
+  - foo2017
+  status: unsupported
+- id: DIM-01
+  claim: Feminine face shape (and feminine colour/contrast) in women is associated with higher attractiveness.
+  feature_family: dimorphism
+  evidence_class: (2) statistically supported attractiveness association
+  direction: positive (more feminine = more attractive), probably with diminishing returns at extremes
+  effect_size:
+    metric: r (meta); standardized b
+    value: meta r .64 (normal faces .64; independent indices .58); Foo 2017 rated femininity r .72; Kleisner measured b =
+      .24
+    ci_or_se: meta 95% CI .51-.74; Kleisner 89% CI .16-.32
+    note: 'Jones & Jaeger 2019: feminised-vs-natural ratings ns (d .11) and 2AFC slightly AGAINST extra feminisation (d .34)
+      -> extreme feminisation not better'
+  study:
+    design: meta-analysis; cross-sectional; manipulation
+    n_stimuli: 18 samples (meta); 80 (Foo); female subset of 1550 faces (Kleisner; sex split not recorded here)
+    n_raters: varies
+    population: Western + 10 countries; preference present in all 28 countries tested by Marcinkowska 2014
+    method: ratings, GM projection on male-female axis, sex-continuum morphs
+  replication: Robustly replicated across methods and cultures (Rhodes 2006; Kleisner 2023; Lee 2025; Kočnar 2019; Marcinkowska
+    2014).
+  limitations: Femininity overlaps with youthfulness and low adiposity; strength varies by country (national health explained
+    50.4% of between-country variance in preference strength).
+  photo_applicability: high
+  applies_to_sex: female
+  source_ids:
+  - rhodes2006
+  - foo2017
+  - kleisner2023
+  - lee2025
+  - marcinkowska2014
+  - kocnar2019
+  - jones_jaeger2019
+  status: supported
+- id: DIM-02
+  claim: Masculine face shape in men is associated with higher attractiveness.
+  feature_family: dimorphism
+  evidence_class: (3) subjective/variable human preference
+  direction: 'inconsistent: positive in rated natural faces, negative for morphed sex-continua, null for measured shape'
+  effect_size:
+    metric: r (meta); standardized b
+    value: 'meta overall r -.12 (CI -.35 to .14); normal faces +.35; sex-continuum manipulations -.47; Foo rated masculinity
+      r .41; Kleisner measured b = -.03 (CI -.10 to .05); Lee 2025 ns; Kočnar: feminine male faces more attractive'
+    ci_or_se: see value
+    note: method-dependent sign
+  study:
+    design: meta-analysis; cross-sectional; manipulation
+    n_stimuli: 22 samples (meta); male subset of 1550 faces (Kleisner; sex split not recorded here); 50 (Lee)
+    n_raters: varies
+    population: Western + 10 countries
+    method: ratings, GM, morphs
+  replication: 'Not consistently replicated; preferences vary with culture/development (Scott 2014; Marcinkowska 2019) and
+    mating context (Jones 2018: masculinised preferred in 2AFC, esp. short-term).'
+  limitations: Rated masculinity shares halo with attractiveness; morphs from composites lose masculine texture; publication
+    bias suspected for normal faces (Rhodes 2006).
+  photo_applicability: high
+  applies_to_sex: male
+  source_ids:
+  - rhodes2006
+  - foo2017
+  - kleisner2023
+  - lee2025
+  - kocnar2019
+  - jones2018ps
+  - scott2014
+  - marcinkowska2019
+  - perrett1998
+  status: disputed
+- id: DIM-03
+  claim: Strength of sexual-dimorphism preferences varies systematically across societies (stronger in more developed, healthier,
+    urban settings).
+  feature_family: dimorphism
+  evidence_class: (3) subjective/variable human preference
+  direction: moderator
+  effect_size:
+    metric: '% between-country variance; qualitative'
+    value: national health explained 50.4% of between-country variation in men's femininity preference (28 countries)
+    ci_or_se: n/a
+    note: 'Scott 2014: exaggerated sex-typicality preferred only in highly developed environments (12 populations)'
+  study:
+    design: cross-cultural surveys/experiments
+    n_stimuli: morph pairs
+    n_raters: 1,972 men (28 countries); 4,483 women (34 countries)
+    population: global
+    method: 2AFC between masculinised/feminised versions
+  replication: Several independent multi-country studies agree on moderation.
+  limitations: Country-level correlations; online samples.
+  photo_applicability: none
+  applies_to_sex: both
+  source_ids:
+  - marcinkowska2014
+  - marcinkowska2019
+  - scott2014
+  status: supported
+- id: DIM-04
+  claim: Women's preferences for facial masculinity shift with the menstrual cycle / hormonal status.
+  feature_family: dimorphism
+  evidence_class: (5) speculative/unsupported/contradicted
+  direction: disputed
+  effect_size:
+    metric: meta-analytic effects
+    value: conflicting meta-analyses; largest longitudinal study (N=584) found no compelling evidence
+    ci_or_se: n/a
+    note: rater-side effect, irrelevant to scoring a face
+  study:
+    design: meta-analyses + longitudinal study
+    n_stimuli: n/a
+    n_raters: 50 studies (Gildersleeve); 58 reports (Wood); 584 women (Jones)
+    population: mostly Western
+    method: cycle phase / hormone assays
+  replication: Gildersleeve 2014 supportive vs Wood 2014 nonsupportive; Jones 2018 null; Dixson 2018 null for beards.
+  limitations: Researcher degrees of freedom in fertile-window definitions.
+  photo_applicability: none
+  applies_to_sex: male
+  source_ids:
+  - gildersleeve2014
+  - wood2014
+  - jones2018ps
+  - dixson2018
+  status: disputed
+- id: DIM-05
+  claim: Facial masculinity signals immunocompetence/genetic quality.
+  feature_family: dimorphism
+  evidence_class: (5) speculative/unsupported/contradicted
+  direction: unsupported
+  effect_size:
+    metric: qualitative
+    value: masculinity unrelated to MHC heterozygosity; scales with height in both sexes
+    ci_or_se: n/a
+    note: 'Foo 2017: masculinity related to one semen-quality PC, not immune function'
+  study:
+    design: cross-sectional 3D
+    n_stimuli: 1,233 3D faces
+    n_raters: n/a
+    population: European ancestry
+    method: 3D masculinity score vs genotype
+  replication: Consistent with Foo 2017 weak health links.
+  limitations: Single genetic marker of immunity.
+  photo_applicability: none
+  applies_to_sex: male
+  source_ids:
+  - zaidi2019
+  - foo2017
+  status: unsupported
+- id: ADI-01
+  claim: Higher facial adiposity (apparent facial fat / BMI) is associated with lower attractiveness, with an inverted-U whose
+    optimum lies at low-normal BMI.
+  feature_family: adiposity
+  evidence_class: (2) statistically supported attractiveness association
+  direction: negative over most of the observed range; inverted U (very low adiposity also suboptimal)
+  effect_size:
+    metric: r; optimal BMI chosen in face-transform tasks
+    value: 'r from -.13 to -.59 across studies (Foo 2017: men -.50, women -.35 in its regression table); optimum BMI ~18-20
+      for female faces, ~22-24 for male faces'
+    ci_or_se: n/a
+    note: Kleisner 2023 measured BMI b = -.18 [-.29,-.08] for women (not African samples); Namibian men opposite
+  study:
+    design: cross-sectional + interactive transform experiments
+    n_stimuli: 45-101 faces per study; 1106 faces (Kleisner BMI subset)
+    n_raters: varies
+    population: mostly Western/UK, South African; 8 countries (Kleisner)
+    method: perceived adiposity ratings, BMI, 3D/2D adiposity transforms
+  replication: Replicated across many studies; review + meta-analysis (de Jager 2018).
+  limitations: Mostly young adult Western samples; optimum is culture- and media-exposure-dependent (higher female adiposity
+    preferred in rural Malaysia, El Salvador, no-internet groups); men's optimum higher than women's.
+  photo_applicability: medium
+  applies_to_sex: both
+  source_ids:
+  - dejager2018
+  - coetzee2009
+  - foo2017
+  - kleisner2023
+  - re_perrett2014
+  - coetzee2011
+  status: supported
+- id: ADI-02
+  claim: 'Facial adiposity is visible in 2D: perceived facial adiposity tracks measured BMI, and 2D landmark ratios (fWHR,
+    perimeter-to-area, cheek-to-jaw width) relate to BMI.'
+  feature_family: adiposity
+  evidence_class: (1) directly measurable physical characteristic
+  direction: measurement validity
+  effect_size:
+    metric: r (meta-analytic)
+    value: perceived facial adiposity vs BMI/%fat r = .71
+    ci_or_se: n = 458
+    note: fWHR-BMI r .31 (Geniole 2015 meta)
+  study:
+    design: meta-analysis + cross-sectional
+    n_stimuli: 458 (meta)
+    n_raters: varies
+    population: Caucasian and African samples (Coetzee 2010)
+    method: ratings and 2D landmark ratios
+  replication: Multiple samples.
+  limitations: 2D ratios are distorted by camera distance/focal length and head pitch (Bryan 2012; Třebický 2016); need standardized
+    capture.
+  photo_applicability: medium
+  applies_to_sex: both
+  source_ids:
+  - dejager2018
+  - coetzee2010
+  - geniole2015
+  status: supported
+- id: SKN-01
+  claim: Even, homogeneous skin colour and smooth texture are associated with higher attractiveness, perceived health and
+    youth.
+  feature_family: skin_homogeneity
+  evidence_class: (2) statistically supported attractiveness association
+  direction: positive
+  effect_size:
+    metric: r
+    value: all r > .40 for colour homogeneity vs attractiveness/health/youth (cheek skin images)
+    ci_or_se: n/a
+    note: cheek-skin-only ratings predict whole-face ratings in men (Fink 2012)
+  study:
+    design: cross-sectional
+    n_stimuli: 170 female cheek images (11-76 y); 160 male faces
+    n_raters: 353; 301
+    population: Caucasian (UK/Europe)
+    method: image analysis of melanin/haemoglobin distribution; co-occurrence texture metrics
+  replication: Consistent across Fink, Matts, Jones et al. lab series; mostly one research network.
+  limitations: Strongly confounded with age; requires high-resolution, evenly lit, unfiltered, makeup-free images; most data
+    are Caucasian.
+  photo_applicability: low
+  applies_to_sex: both
+  source_ids:
+  - matts2007
+  - fink2001
+  - fink2012
+  - jones2004
+  - fink2006
+  status: supported
+- id: SKN-02
+  claim: Skin yellowness (carotenoid) and redness (oxygenated blood) increase attractiveness/health judgments.
+  feature_family: skin_colour
+  evidence_class: (2) statistically supported attractiveness association
+  direction: positive in manipulation studies; weak/ns in natural variation
+  effect_size:
+    metric: r (natural variation)
+    value: 'Foo 2017: yellowness r .18 (men, p=.07), .10 (women, ns); redness ns'
+    ci_or_se: 95% CI men -.01 to .37
+    note: manipulation studies (Stephen 2009; Lefevre 2015) show consistent direction
+  study:
+    design: manipulation experiments + cross-sectional
+    n_stimuli: 101 men + 80 women (Foo)
+    n_raters: 16-31 per trait
+    population: Caucasian (Australia, UK)
+    method: CIELab from colour-calibrated photos
+  replication: Direction replicated in manipulations; natural-variation effect weak.
+  limitations: Requires colour calibration (ColorChecker in all studies); smartphone white balance/filters swamp the signal;
+    culturally loaded.
+  photo_applicability: low
+  applies_to_sex: both
+  source_ids:
+  - foo2017
+  - stephen2009ijp
+  - stephen2009plos
+  - lefevre2015
+  status: disputed
+- id: SKN-03
+  claim: Skin lightness/darkness preference is a universal attractiveness cue.
+  feature_family: skin_colour
+  evidence_class: (5) speculative/unsupported/contradicted
+  direction: inconsistent
+  effect_size:
+    metric: qualitative
+    value: Fink 2001 found darker skin most attractive; Stephen 2009 participants lightened Caucasian faces for health; Coetzee
+      2014 African raters relied more on colour cues for African faces
+    ci_or_se: n/a
+    note: culturally and ethnically loaded
+  study:
+    design: mixed
+    n_stimuli: various
+    n_raters: various
+    population: various
+    method: various
+  replication: Contradictory directions across studies/populations.
+  limitations: 'Ethical risk: scoring skin tone would encode colourism.'
+  photo_applicability: low
+  applies_to_sex: both
+  source_ids:
+  - fink2001
+  - stephen2009ijp
+  - coetzee2014
+  status: unsupported
+- id: SKN-04
+  claim: Facial contrast (luminance/colour contrast between eyes/lips/brows and surrounding skin) is higher in women, declines
+    with age, and increases perceived femininity and youth.
+  feature_family: skin_contrast
+  evidence_class: (2) statistically supported attractiveness association
+  direction: positive for femininity/youth (female faces); reduces masculinity in male faces
+  effect_size:
+    metric: qualitative
+    value: not in abstracts
+    ci_or_se: n/a
+    note: cosmetics increase contrast (Russell 2009); lip redness contrast enhances female attractiveness (Stephen & McKeegan
+      2010)
+  study:
+    design: cross-sectional + manipulation
+    n_stimuli: not in abstracts
+    n_raters: not in abstracts
+    population: Caucasian women (Porcheron)
+    method: calibrated luminance measurement
+  replication: Replicated in several Russell-lab and independent studies.
+  limitations: Makeup and lighting directly change the measure.
+  photo_applicability: medium
+  applies_to_sex: both
+  source_ids:
+  - russell2009
+  - porcheron2013
+  - stephen_mckeegan2010
+  status: supported
+- id: SKN-05
+  claim: Visible acne shifts social judgments negatively (first thing noticed; attributions shy/unhealthy).
+  feature_family: skin_texture
+  evidence_class: (2) statistically supported attractiveness association
+  direction: negative
+  effect_size:
+    metric: '% of responders'
+    value: skin first noticed by 65% (teens) / 75% (adults)
+    ci_or_se: n/a
+    note: trait attributions, not attractiveness ratings per se
+  study:
+    design: survey experiment with digitally altered photos
+    n_stimuli: not in abstract
+    n_raters: 1,002
+    population: US teens and adults
+    method: between-subject comparison clear vs acne
+  replication: Single industry-associated survey; direction plausible.
+  limitations: Attractiveness not directly rated.
+  photo_applicability: medium
+  applies_to_sex: both
+  source_ids:
+  - ritvo2011
+  status: supported
+- id: COS-01
+  claim: Makeup changes attractiveness much less than differences between individuals when self-applied; professional makeup
+    has larger but still smaller-than-identity effects, and helps less-attractive faces more.
+  feature_family: cosmetics
+  evidence_class: (2) statistically supported attractiveness association
+  direction: positive (increase), interacts with baseline attractiveness
+  effect_size:
+    metric: eta squared (share of total variance)
+    value: 'self-applied: cosmetics .02 vs identity .69; professional: cosmetics .33/.25 vs identity .45/.43; cosmetics x
+      identity .14/.23'
+    ci_or_se: n/a
+    note: gain negatively correlated with baseline attractiveness r -.53 (women raters), -.48 (men)
+  study:
+    design: within-identity experiments
+    n_stimuli: 33 YouTube models; 45 supermodels; student set
+    n_raters: online raters (not recorded)
+    population: mostly White female models
+    method: before/after photos
+  replication: Replicated across 3 stimulus sets by same authors.
+  limitations: Female faces only; models are a restricted range.
+  photo_applicability: high
+  applies_to_sex: female
+  source_ids:
+  - jones_kramer2016
+  - jones_kramer2015
+  status: supported
+- id: PROP-01
+  claim: The golden ratio (phi = 1.618) defines ideal facial proportions and predicts attractiveness.
+  feature_family: thirds_proportions
+  evidence_class: (5) speculative/unsupported/contradicted
+  direction: contradicted
+  effect_size:
+    metric: '% variance; counts of ratios'
+    value: 4/19 golden proportions related to ratings, together 16% (Kiekens 2008); 9/10 3D ratios unrelated to attractiveness
+      (Rossetti 2013); only 17.1% of Malaysians conform, no association (Alam 2015); 1/12 ratios near phi in professional
+      Black models (Mantelakis 2018)
+    ci_or_se: n/a
+    note: no ethnic/gender group consistently approximates phi or canon ideals (Khoshab 2022)
+  study:
+    design: cross-sectional studies + systematic raw-data analysis
+    n_stimuli: 64 adolescents; 400/60 adults (3D); 286; 40 models; 27 articles
+    n_raters: 76 lay raters; jury; 287 responses
+    population: white Dutch adolescents, Italian, Malaysian, Black models, 6 ethnic groups
+    method: landmark ratios vs ratings
+  replication: Repeatedly contradicted across populations and methods.
+  limitations: Some studies small; literature includes opinion pieces advocating phi without data (Prokopakis 2013); Marquardt
+    mask fits masculinised fashion-model faces (Holland 2008).
+  photo_applicability: high
+  applies_to_sex: both
+  source_ids:
+  - kiekens2008a
+  - rossetti2013
+  - alam2015
+  - mantelakis2018
+  - khoshab2022
+  - holland2008
+  - zwahlen2022
+  - londono2024
+  - prokopakis2013
+  - ricketts1982
+  status: unsupported
+- id: PROP-02
+  claim: Neoclassical canons (equal thirds, eye-width fifths, nose width = intercanthal width, etc.) describe ideal or typical
+    faces.
+  feature_family: thirds_proportions
+  evidence_class: (4) community-specific convention
+  direction: artistic/clinical convention; poor description of real faces
+  effect_size:
+    metric: '% conforming; % variance'
+    value: best canons hold in only 37-40% of young adults; vertical profile thirds rarely equal; 2/27 'ideal' frontal ratios
+      + 3/26 angles relate to ratings (28.7% variance together)
+    ci_or_se: n/a
+    note: Farkas 1985; Kiekens 2008b
+  study:
+    design: anthropometric cross-sectional + rating study
+    n_stimuli: 153 young adults; 64 adolescents
+    n_raters: 76 (Kiekens)
+    population: North American Caucasians; Dutch adolescents
+    method: direct anthropometry; photo landmarks
+  replication: Consistent with later multi-ethnic analyses (Khoshab 2022).
+  limitations: Canons are Renaissance artistic conventions; still taught in clinical aesthetics.
+  photo_applicability: high
+  applies_to_sex: both
+  source_ids:
+  - farkas1985
+  - kiekens2008b
+  - khoshab2022
+  status: unsupported
+- id: PROP-03
+  claim: For a given face, attractiveness peaks when vertical eye-mouth distance is ~36% of face length (hairline-chin) and
+    interpupillary distance ~46% of face width - i.e., at population-average spacing (inverted U).
+  feature_family: thirds_proportions
+  evidence_class: (2) statistically supported attractiveness association
+  direction: inverted U around population mean
+  effect_size:
+    metric: R2 of quadratic fit (within-face manipulations)
+    value: optimum .36 (length ratio) and .46 (width ratio); R2 = .83 for Thurstonian scores in Exp 1
+    ci_or_se: n/a
+    note: optimum equals mean of 40 Caucasian female faces (M .36, SD .017)
+  study:
+    design: paired-comparison experiments
+    n_stimuli: 10 Caucasian female faces x manipulated variants
+    n_raters: 20-42 per experiment (mostly female students)
+    population: US/Canada
+    method: Photoshop feature displacement
+  replication: Single lab; consistent with averageness literature.
+  limitations: Female Caucasian only; depends on hairline landmark (hairstyle) and ear landmarks; synthetic displacements.
+  photo_applicability: medium
+  applies_to_sex: female
+  source_ids:
+  - pallett2010
+  status: supported
+- id: PROP-04
+  claim: Univariate ratio/feature models explain little; multivariate and holistic (face-space) models explain substantially
+    more, and out-of-sample performance of theory-based geometric models can be near zero.
+  feature_family: thirds_proportions
+  evidence_class: (2) statistically supported attractiveness association
+  direction: methodological
+  effect_size:
+    metric: R2 / RMSE
+    value: 'Holzleitner: top-down combined 34.4%, face-space 55.6%, both 62.7% (in-sample), CV RMSE .47 vs .46; Said & Todorov:
+      female top-down .37 vs face-space .62, male .04 vs .71; Jones & Jaeger RF test R2 -0.01 vs train .31; Kleisner 33% incl.
+      nation intercepts'
+    ci_or_se: n/a
+    note: univariate theory-driven models performed relatively poorly
+  study:
+    design: cross-sectional modelling
+    n_stimuli: 594 women (Holzleitner); 109 (Jones & Jaeger); 1550 (Kleisner); synthetic (Said & Todorov)
+    n_raters: 32; ~30; own-culture panels
+    population: UK; 10 countries
+    method: GM + colour PCA; regression; random forest
+  replication: Pattern consistent across 4 independent groups.
+  limitations: In-sample R2 overstates; cross-validation essential.
+  photo_applicability: high
+  applies_to_sex: both
+  source_ids:
+  - holzleitner2019
+  - said_todorov2011
+  - jones_jaeger2019
+  - kleisner2023
+  status: supported
+- id: FWHR-01
+  claim: Wider faces relative to upper-face height (high fWHR) are rated slightly LESS attractive, especially by women, while
+    being rated more threatening/dominant.
+  feature_family: fwhr
+  evidence_class: (2) statistically supported attractiveness association
+  direction: negative for attractiveness; positive for perceived threat/dominance
+  effect_size:
+    metric: r (meta-analytic)
+    value: attractiveness r = -.26; perceived threat r = .46; perceived dominance r = .20; masculinity (men) r = .35; BMI
+      r = .31
+    ci_or_se: n faces 721 / observers 335 (attractiveness)
+    note: 'Valentine 2014: higher fWHR men more desired for short-term at speed dating'
+  study:
+    design: meta-analyses
+    n_stimuli: 721 faces (attractiveness)
+    n_raters: '335'
+    population: mostly young Western adults
+    method: 2D photo fWHR (bizygomatic width / upper-face height)
+  replication: Meta-analytic; moderate heterogeneity not verified here.
+  limitations: Strongly confounded with adiposity and with camera distance/focal length and head pitch.
+  photo_applicability: medium
+  applies_to_sex: male
+  source_ids:
+  - geniole2015
+  - valentine2014
+  - trebicky2016
+  status: supported
+- id: FWHR-02
+  claim: fWHR is a sexually dimorphic marker of masculinity/testosterone and predicts behaviour.
+  feature_family: fwhr
+  evidence_class: (5) speculative/unsupported/contradicted
+  direction: largely unsupported
+  effect_size:
+    metric: d; r
+    value: sex difference d = .11 (n = 10,853); no dimorphism in White European faces (Kramer 2012); no substantial links
+      with 55 behavioural scales (n = 137,163)
+    ci_or_se: n/a
+    note: 'Kramer 2017 meta: little evidence of dimorphism in faces'
+  study:
+    design: meta-analyses; large cross-sectional
+    n_stimuli: 10,853; 137,163
+    n_raters: n/a
+    population: various; online (Kosinski)
+    method: 2D/3D/anthropometric fWHR
+  replication: Multiple large null results.
+  limitations: n/a
+  photo_applicability: medium
+  applies_to_sex: both
+  source_ids:
+  - geniole2015
+  - kramer2012
+  - kramer2017
+  - kosinski2017
+  status: unsupported
+- id: EYE-01
+  claim: The eye region carries the most weight in whole-face attractiveness judgments and is fixated most.
+  feature_family: eye_region
+  evidence_class: (2) statistically supported attractiveness association
+  direction: eyes' attractiveness predicts whole-face attractiveness best
+  effect_size:
+    metric: qualitative (regression contributions)
+    value: not in abstracts
+    ci_or_se: n/a
+    note: eyes contribute even at 20 ms exposure (Saegusa 2016); eyes most significant part-predictor (Gao 2025); fixations
+      concentrate on eyes (Kwart 2012)
+  study:
+    design: experiments with part-based ratings; eye tracking
+    n_stimuli: not in abstracts; 128 faces (Kwart)
+    n_raters: not in abstracts
+    population: Japanese (Saegusa), Chinese (Gao), Canadian (Kwart)
+    method: separate ratings of parts vs whole
+  replication: Converging results from three independent groups.
+  limitations: Part ratings are not geometric measurements; holistic interactions apply.
+  photo_applicability: high
+  applies_to_sex: both
+  source_ids:
+  - saegusa2016
+  - gao2025
+  - kwart2012
+  status: supported
+- id: EYE-02
+  claim: A 'positive canthal tilt' (lateral canthus higher than medial) is an attractiveness ideal.
+  feature_family: eye_region
+  evidence_class: (4) community-specific convention
+  direction: weak/ethnicity-dependent support
+  effect_size:
+    metric: forced-choice %; composite comparison
+    value: accentuated medial canthal tilt preferred 93% in one forced-choice study; attractive Asian composites had LESS
+      steep slant than average Asian composites, attractive Caucasian/African composites steeper
+    ci_or_se: n/a
+    note: AI-score study in 3,517 SCUT faces found larger canthal tilt in higher-scoring group (Wang 2026)
+  study:
+    design: composite photogrammetry (n=7 composites); forced choice; AI-score correlation
+    n_stimuli: 7 composites; not in abstract; 3,517
+    n_raters: not in abstracts
+    population: Korean/Asian/Caucasian/African composites; Asian (SCUT)
+    method: landmark angles
+  replication: Not replicated with natural faces and human ratings at population level.
+  limitations: Popular looksmaxxing 'ideal' rests on tiny/composite or AI-label evidence; canthal tilt also changes with head
+    pitch, expression, age (lid laxity) and ethnicity.
+  photo_applicability: medium
+  applies_to_sex: both
+  source_ids:
+  - rhee2012
+  - bashour_geist2007
+  - wang2026
+  status: disputed
+- id: EYE-03
+  claim: Interocular spacing has an attractiveness optimum near the population average.
+  feature_family: eye_region
+  evidence_class: (2) statistically supported attractiveness association
+  direction: inverted U (Pallett) vs monotonic preference for slightly wider spacing (Naran)
+  effect_size:
+    metric: optimum ratio; paired t
+    value: IPD/face width optimum .46 (= average); +10% intercanthal width rated more attractive in 16 female faces (490 MTurk
+      raters)
+    ci_or_se: n/a
+    note: 'Rhee 2012 composites: attractive faces wide-set'
+  study:
+    design: manipulation experiments
+    n_stimuli: 10; 16 female faces
+    n_raters: 20-42; 490
+    population: US Caucasian female faces
+    method: Photoshop displacement
+  replication: Partially conflicting; both small stimulus sets.
+  limitations: Female faces only; manipulation-based.
+  photo_applicability: high
+  applies_to_sex: female
+  source_ids:
+  - pallett2010
+  - naran2018
+  - rhee2012
+  status: disputed
+- id: EYE-04
+  claim: Larger eyes (relative to face) are rated more attractive, mainly as a feminine/neotenous cue.
+  feature_family: eye_region
+  evidence_class: (2) statistically supported attractiveness association
+  direction: positive (stronger for female faces)
+  effect_size:
+    metric: qualitative
+    value: not in abstract
+    ci_or_se: n/a
+    note: 'data-driven East-Asian model: larger eyes, smaller nose, brighter skin more attractive in both sexes (Nakamura
+      2019); eye size less salient than brows/jaw in conjoint study (Mogilski 2018)'
+  study:
+    design: data-driven modelling; conjoint
+    n_stimuli: 400 synthetic East-Asian faces
+    n_raters: Japanese raters; 922 (Mogilski)
+    population: Japan; US
+    method: face-space modelling
+  replication: Moderate; direction consistent with femininity literature.
+  limitations: Apparent eye size depends on expression, eyelid show, camera distance, glasses.
+  photo_applicability: high
+  applies_to_sex: both
+  source_ids:
+  - nakamura2019
+  - mogilski_welling2018
+  status: supported
+- id: EYE-05
+  claim: Dark, distinct limbal rings increase facial attractiveness.
+  feature_family: eye_region
+  evidence_class: (2) statistically supported attractiveness association
+  direction: positive
+  effect_size:
+    metric: qualitative
+    value: not in abstracts
+    ci_or_se: n/a
+    note: effect also for inverted faces (local feature)
+  study:
+    design: manipulation experiments
+    n_stimuli: not in abstracts
+    n_raters: not in abstracts
+    population: US students
+    method: digital addition/removal of limbal ring
+  replication: Two labs (Peshek 2011; Brown & Sacco 2018); no large-scale natural-variation study found.
+  limitations: Not reliably measurable from ordinary photos (iris resolution, colour, lighting, contact lenses).
+  photo_applicability: low
+  applies_to_sex: both
+  source_ids:
+  - peshek2011
+  - brown_sacco2018
+  status: disputed
+- id: EYE-06
+  claim: Blue (or any particular) iris colour is more attractive.
+  feature_family: eye_region
+  evidence_class: (5) speculative/unsupported/contradicted
+  direction: no association
+  effect_size:
+    metric: correlation
+    value: no correlation between iris colour and eye-region attractiveness; whiter sclera and larger pupils associated with
+      younger look and higher attractiveness
+    ci_or_se: n/a
+    note: strong inverse correlation of eye-area attractiveness with age
+  study:
+    design: cross-sectional
+    n_stimuli: 60 women's eye regions (15-65 y)
+    n_raters: '80'
+    population: Germany
+    method: colour measurement + ratings
+  replication: Single study.
+  limitations: Cropped eye regions; female only.
+  photo_applicability: low
+  applies_to_sex: female
+  source_ids:
+  - grundl2012
+  status: unsupported
+- id: BROW-01
+  claim: There is a canonical 'ideal eyebrow' (start above ala, apex above lateral limbus, tail on ala-canthus line).
+  feature_family: eyebrows
+  evidence_class: (4) community-specific convention
+  direction: convention
+  effect_size:
+    metric: none
+    value: no attractiveness data
+    ci_or_se: n/a
+    note: narrative reviews; Level of Evidence V; origin in make-up artistry conventions
+  study:
+    design: narrative review
+    n_stimuli: n/a
+    n_raters: n/a
+    population: n/a
+    method: expert opinion
+  replication: n/a
+  limitations: Not tested against ratings; changes with fashion.
+  photo_applicability: medium
+  applies_to_sex: female
+  source_ids:
+  - ding2021
+  - yalcinkaya2016
+  status: unsupported
+- id: BROW-02
+  claim: 'Preferred eyebrow shape/position depends on the rater''s age (cohort/fashion): younger raters prefer lower, laterally
+    peaking brows; older raters prefer arched brows.'
+  feature_family: eyebrows
+  evidence_class: (3) subjective/variable human preference
+  direction: rater-dependent
+  effect_size:
+    metric: rank preference
+    value: no single ideal (at least three)
+    ci_or_se: n/a
+    note: ''
+  study:
+    design: ranking experiment
+    n_stimuli: 7 female portraits x 3 morphs
+    n_raters: 357 (12-85 y)
+    population: Germany
+    method: morphed brow variants
+  replication: Single study.
+  limitations: Small stimulus set.
+  photo_applicability: medium
+  applies_to_sex: female
+  source_ids:
+  - feser2007
+  status: supported
+- id: BROW-03
+  claim: Eyebrow thickness and lower brow position matter for attractiveness and masculinity judgments.
+  feature_family: eyebrows
+  evidence_class: (2) statistically supported attractiveness association
+  direction: thicker brows salient; lower brows in attractive composites
+  effect_size:
+    metric: conjoint importance
+    value: eyebrow thickness among the most salient of five features for attractiveness; effect sizes small-moderate
+    ci_or_se: n/a
+    note: attractive composites in all ethnicities had lower brows (Rhee 2012); head tilt creates illusory lowered brows (Witkower
+      2019)
+  study:
+    design: conjoint ranking; composites
+    n_stimuli: synthetic variants; 7 composites
+    n_raters: '922'
+    population: US; multi-ethnic composites
+    method: manipulated features
+  replication: Limited.
+  limitations: Brow position strongly altered by expression and head pitch; grooming/makeup modifiable.
+  photo_applicability: medium
+  applies_to_sex: both
+  source_ids:
+  - mogilski_welling2018
+  - rhee2012
+  - witkower_tracy2019
+  status: supported
+- id: LIP-01
+  claim: Fuller lips are more attractive in women (feminine cue); the 'ideal' amount and upper:lower ratio are culture- and
+    study-dependent.
+  feature_family: lips
+  evidence_class: (2) statistically supported attractiveness association
+  direction: positive for fullness (female) up to a point
+  effect_size:
+    metric: ranking optimum
+    value: 'most attractive: +53.5% lip area vs baseline; upper:lower 1:2 (2:1 least attractive); lip area ~9.6% of lower
+      face third'
+    ci_or_se: n/a
+    note: preferred fullness differs by country, ethnicity, profession (Heidekrueger 2017); lip height loss makes women look
+      older (Gunn 2009)
+  study:
+    design: morph ranking experiment; international survey
+    n_stimuli: 20 white female faces morphed; 1 model
+    n_raters: 150 + 428; 1,011
+    population: US; 35 countries
+    method: synthetic morphs; interactive slider
+  replication: Direction consistent with femininity literature; specific numeric ideals not independently replicated.
+  limitations: White female stimuli; ranking; 'ideal' ratio claims (e.g., 1:1.6) not supported by this study.
+  photo_applicability: high
+  applies_to_sex: female
+  source_ids:
+  - popenko2017
+  - heidekrueger2017
+  - gunn2009
+  - rhodes2006
+  status: supported
+- id: LIP-02
+  claim: Redder / higher-contrast lips increase attractiveness and femininity of female faces.
+  feature_family: lips
+  evidence_class: (2) statistically supported attractiveness association
+  direction: positive (female)
+  effect_size:
+    metric: qualitative
+    value: not in abstract
+    ci_or_se: n/a
+    note: increased lightness contrast enhanced attractiveness of both sexes
+  study:
+    design: interactive colour manipulation
+    n_stimuli: colour-calibrated Caucasian faces
+    n_raters: not in abstract
+    population: UK
+    method: CIELab manipulation
+  replication: Single study; consistent with facial-contrast literature.
+  limitations: Lipstick directly manipulates; colour calibration required.
+  photo_applicability: low
+  applies_to_sex: female
+  source_ids:
+  - stephen_mckeegan2010
+  - russell2009
+  status: supported
+- id: NOSE-01
+  claim: Smaller noses are rated more attractive (feminine cue); apparent nose size is strongly inflated by short camera distance.
+  feature_family: nose
+  evidence_class: (2) statistically supported attractiveness association
+  direction: negative for nose size (relative), especially female faces
+  effect_size:
+    metric: qualitative
+    value: not in abstracts
+    ci_or_se: n/a
+    note: East-Asian data-driven model (Nakamura 2019); selfie-distance nasal enlargement (Ward 2018)
+  study:
+    design: data-driven modelling; optics model
+    n_stimuli: 400 synthetic faces
+    n_raters: Japanese raters
+    population: Japan
+    method: face-space modelling
+  replication: Limited direct evidence on natural faces.
+  limitations: Nose width is strongly ethnicity-dependent; perspective distortion at < ~1 m.
+  photo_applicability: medium
+  applies_to_sex: both
+  source_ids:
+  - nakamura2019
+  - ward2018
+  - rezaei2021
+  status: supported
+- id: CHIN-01
+  claim: Sagittal chin prominence has an inverted-U relationship with attractiveness centred near the soft-tissue norm, with
+    a tolerance band of about +/-4 mm.
+  feature_family: chin_jaw
+  evidence_class: (2) statistically supported attractiveness association
+  direction: inverted U
+  effect_size:
+    metric: threshold (mm)
+    value: +/-4 mm essentially unnoticeable; surgery desired > 6 mm protrusion or > 10 mm retrusion
+    ci_or_se: n/a
+    note: chin protrusion judged worse than retrusion (Modarai 2013); lower-lip position modifies chin perception
+  study:
+    design: manipulation experiments on idealized profile silhouettes
+    n_stimuli: 1 profile (2 mm steps)
+    n_raters: patients, clinicians, laypeople (n not in abstract); 130
+    population: UK
+    method: silhouette manipulation
+  replication: Consistent across Naini-group studies and other single-model studies.
+  limitations: Profile view only; single idealized face; silhouettes remove texture.
+  photo_applicability: low
+  applies_to_sex: both
+  source_ids:
+  - naini2012
+  - modarai2013
+  - rezaei2021
+  status: supported
+- id: JAW-01
+  claim: A prominent (masculine) jaw is more attractive in male than female faces; a less prominent jaw is better in female
+    faces.
+  feature_family: chin_jaw
+  evidence_class: (2) statistically supported attractiveness association
+  direction: sex-specific direction
+  effect_size:
+    metric: conjoint importance
+    value: jawbone prominence among the most salient features; effect sizes small-moderate
+    ci_or_se: n/a
+    note: measured whole-face masculinity is null for male attractiveness in GM studies (Kleisner 2023) - local jaw effect
+      may not generalise
+  study:
+    design: conjoint ranking
+    n_stimuli: synthetic feature variants
+    n_raters: '922'
+    population: US online
+    method: feature manipulation
+  replication: Single conjoint study; partially conflicting with whole-face masculinity findings.
+  limitations: Jaw contour in frontal photos depends on adiposity, head pitch, lens distortion and facial hair.
+  photo_applicability: medium
+  applies_to_sex: both
+  source_ids:
+  - mogilski_welling2018
+  - kleisner2023
+  status: disputed
+- id: PROF-01
+  claim: 'Profile convexity / mandibular position: the population-normal profile is most attractive and attractiveness falls
+    with deviation in either direction.'
+  feature_family: profile
+  evidence_class: (2) statistically supported attractiveness association
+  direction: inverted U
+  effect_size:
+    metric: rank/score pattern
+    value: normal SNB (78 deg) most attractive; +5 deg (Class III) more attractive than -5 deg (Class II); ~74-78% would seek
+      treatment at +/-10 deg
+    ci_or_se: n/a
+    note: ''
+  study:
+    design: silhouette rating experiment
+    n_stimuli: 1 silhouette series
+    n_raters: 102 students
+    population: UK
+    method: cephalometric silhouettes
+  replication: Consistent with broader orthodontic literature.
+  limitations: Silhouettes; requires true lateral photos; cephalometric (hard-tissue) angles not measurable from photos.
+  photo_applicability: low
+  applies_to_sex: both
+  source_ids:
+  - johnston2005
+  - iared2017
+  status: supported
+- id: PROF-02
+  claim: Preferred lip position relative to Ricketts' E-line differs by rater (and target) ethnicity and has a broad acceptable
+    range.
+  feature_family: profile
+  evidence_class: (3) subjective/variable human preference
+  direction: rater-dependent; plateau
+  effect_size:
+    metric: mean preferred lip position (mm behind E-line)
+    value: -2.58 (European American), -3.28 (Hispanic American), -3.45 (Japanese), -2.13 (African judges); attractiveness
+      falls only beyond about -12/-14 mm or 0/+2 mm (Naini 2021)
+    ci_or_se: SD ~1.9-2.3 mm
+    note: Japanese norms differ from stated preferences (Bronfman 2015)
+  study:
+    design: silhouette preference experiments
+    n_stimuli: 30 patient silhouettes; 1 male silhouette
+    n_raters: 4 x 30 lay judges; 185
+    population: US, Japan, Kenya; UK
+    method: profile manipulation
+  replication: 'Consistent message: ethnicity-specific and wide tolerance.'
+  limitations: E-line depends on nose and chin projection; profile photos needed.
+  photo_applicability: low
+  applies_to_sex: both
+  source_ids:
+  - nomura2009
+  - naini2021
+  - bronfman2015
+  status: supported
+- id: DENT-01
+  claim: Lay observers detect dental/smile deviations only at fairly large magnitudes (e.g., midline deviation > 4 mm not
+    detected; incisal cant ~3 mm; gingiva-to-lip 4 mm).
+  feature_family: dental_smile
+  evidence_class: (2) statistically supported attractiveness association
+  direction: threshold effects
+  effect_size:
+    metric: detection thresholds (mm)
+    value: see claim
+    ci_or_se: n/a
+    note: orthodontists more sensitive than lay people
+  study:
+    design: survey experiment with altered smile photos
+    n_stimuli: 40 images
+    n_raters: 3 groups (~300 questionnaires)
+    population: US
+    method: digital alteration
+  replication: 'Consistent with systematic review (Janson 2011: midline 2.2 mm acceptable).'
+  limitations: Single smile images; close-up dental photos needed.
+  photo_applicability: low
+  applies_to_sex: both
+  source_ids:
+  - kokich1999
+  - janson2011
+  status: supported
+- id: DENT-02
+  claim: Narrow buccal corridors and a consonant smile arc are essential for an attractive smile.
+  feature_family: dental_smile
+  evidence_class: (5) speculative/unsupported/contradicted
+  direction: not supported for real smiles
+  effect_size:
+    metric: systematic review conclusion
+    value: with real smiles, buccal corridor size and smile arc alone do not seem to affect smile attractiveness; extraction
+      does not change esthetic scores or buccal corridor ratio (6-study meta-analysis)
+    ci_or_se: n/a
+    note: ''
+  study:
+    design: systematic review; meta-analysis
+    n_stimuli: 20 studies; 6 studies
+    n_raters: n/a
+    population: various
+    method: literature synthesis
+  replication: Two syntheses agree.
+  limitations: Manipulated single-smile studies sometimes find effects.
+  photo_applicability: low
+  applies_to_sex: both
+  source_ids:
+  - janson2011
+  - cheng2016
+  status: unsupported
+- id: DENT-03
+  claim: Gingival display > 2 mm at maximal smile is 'excessive'.
+  feature_family: dental_smile
+  evidence_class: (4) community-specific convention
+  direction: clinical convention
+  effect_size:
+    metric: threshold
+    value: 2 mm definition (clinical); lay people judged 4 mm gingiva-to-lip distance noticeably unattractive (Kokich 1999)
+    ci_or_se: n/a
+    note: ''
+  study:
+    design: clinical definition
+    n_stimuli: n/a
+    n_raters: n/a
+    population: n/a
+    method: n/a
+  replication: n/a
+  limitations: Definition, not a perceptual finding.
+  photo_applicability: low
+  applies_to_sex: both
+  source_ids:
+  - maleki2024
+  - kokich1999
+  status: supported
+- id: EXP-01
+  claim: Smiling increases rated attractiveness; smile intensity can compensate for lower structural attractiveness.
+  feature_family: expression
+  evidence_class: (2) statistically supported attractiveness association
+  direction: positive
+  effect_size:
+    metric: qualitative
+    value: not in abstract
+    ci_or_se: n/a
+    note: expression variance smaller than identity variance (Morrison 2013, via Jones & Jaeger 2019)
+  study:
+    design: 2AFC morph experiments
+    n_stimuli: morphs varying attractiveness x happiness
+    n_raters: not in abstract
+    population: Switzerland
+    method: forced choice
+  replication: Consistent with older 'smiling is beautiful' literature; direction robust.
+  limitations: For SEXUAL attractiveness, happy displays were attractive in women but not men (Tracy & Beall 2011, N = 1,041)
+    -> sex-dependent context.
+  photo_applicability: high
+  applies_to_sex: both
+  source_ids:
+  - golle2014
+  - morrison2013
+  - tracy_beall2011
+  status: supported
+- id: PHOTO-01
+  claim: Within-person variation across photographs can match or exceed between-person variation in rated attractiveness.
+  feature_family: photo_conditions
+  evidence_class: (2) statistically supported attractiveness association
+  direction: n/a (variance source)
+  effect_size:
+    metric: variance comparison
+    value: within-person variability exceeded between-person variability in attractiveness (Jenkins 2011 Exp 4); comparable
+      or exceeding for social judgments (Todorov & Porter 2014)
+    ci_or_se: n/a
+    note: ''
+  study:
+    design: ambient-image experiments
+    n_stimuli: internet images of same identities
+    n_raters: not in abstracts
+    population: UK; US
+    method: ratings of multiple images per identity
+  replication: Two independent labs.
+  limitations: Ambient images include expression/lighting/pose differences that a capture protocol can reduce.
+  photo_applicability: high
+  applies_to_sex: both
+  source_ids:
+  - jenkins2011
+  - todorov_porter2014
+  status: supported
+- id: PHOTO-02
+  claim: Photos taken from close range (or with short focal length) are rated less attractive and distort measured proportions
+    (fWHR, nose size, face shape).
+  feature_family: photo_conditions
+  evidence_class: (2) statistically supported attractiveness association
+  direction: negative for short distance / wide angle
+  effect_size:
+    metric: direction; significance
+    value: 45 cm vs 135 cm lowered attractiveness, trustworthiness, competence ratings; 50 mm vs 85/105 mm rated less attractive,
+      less sex-typical, smaller fWHR
+    ci_or_se: n/a
+    note: not explained by fWHR or explicit distance knowledge (Bryan 2012)
+  study:
+    design: within-identity experiments
+    n_stimuli: 18 men x 2 distances; 45 people x 3 focal lengths
+    n_raters: multiple samples up to 253; 369
+    population: US; Czech
+    method: simultaneous capture / standardized capture
+  replication: Two independent labs; geometric-optics consistent.
+  limitations: Male-only stimuli in Bryan 2012.
+  photo_applicability: high
+  applies_to_sex: both
+  source_ids:
+  - bryan2012
+  - trebicky2016
+  - ward2018
+  status: supported
+- id: PHOTO-03
+  claim: 'Head pitch changes apparent facial proportions and judgments: chin-down increases perceived femininity (female)
+    and dominance (illusory lowered brows); chin-up increases perceived masculinity.'
+  feature_family: photo_conditions
+  evidence_class: (2) statistically supported attractiveness association
+  direction: pose-dependent
+  effect_size:
+    metric: direction
+    value: 5 studies, total N = 1,517 (dominance); replicated cross-culturally
+    ci_or_se: n/a
+    note: 'Burke & Sulikowski: tilting female faces down increased perceived femininity and attractiveness'
+  study:
+    design: manipulation experiments
+    n_stimuli: not in abstracts
+    n_raters: 1,517 (Witkower & Tracy)
+    population: US/Canada; Nicaragua (Mayangna)
+    method: head-tilt photos / 3D rotations
+  replication: Replicated (Witkower 2022; Torrance 2020).
+  limitations: Effects on attractiveness less studied than dominance.
+  photo_applicability: high
+  applies_to_sex: both
+  source_ids:
+  - witkower_tracy2019
+  - witkower2022
+  - burke_sulikowski2010
+  - torrance2020
+  - main2010
+  status: supported
+- id: HAIR-01
+  claim: Beards make men look older, higher-status and more aggressive but are not consistently more attractive; their appeal
+    is frequency-dependent (more attractive when rare).
+  feature_family: hair_facial_hair
+  evidence_class: (3) subjective/variable human preference
+  direction: context/fashion-dependent
+  effect_size:
+    metric: qualitative
+    value: bearded not rated more attractive (NZ European and Samoan women); heavy stubble/full beards more attractive when
+      rare
+    ci_or_se: n/a
+    note: women's preferences ambiguous (Jach & Moroń 2020); no cycle effects (Dixson 2018)
+  study:
+    design: experiments
+    n_stimuli: not in abstracts
+    n_raters: not in abstracts
+    population: New Zealand, Samoa, Australia, Poland
+    method: same men bearded vs clean-shaven; frequency manipulation
+  replication: Multiple Dixson-lab studies plus independent.
+  limitations: Abstract-level; Dixson & Brooks 2013 numbers unavailable.
+  photo_applicability: high
+  applies_to_sex: male
+  source_ids:
+  - dixson_vasey2012
+  - janif2014
+  - dixson2018
+  - jach2020
+  - dixson_brooks2013
+  status: supported
+- id: HAIR-02
+  claim: Loss of scalp hair makes men look older and less attractive; head shaving increases perceived dominance.
+  feature_family: hair_facial_hair
+  evidence_class: (2) statistically supported attractiveness association
+  direction: negative (attractiveness), positive (dominance) for shaved heads
+  effect_size:
+    metric: Cohen's d
+    value: toupee vs bald d = 0.67 (13 men); qualitative in others
+    ci_or_se: n/a
+    note: 'Muscarella & Cunningham 1996: less cranial hair -> older, less attractive'
+  study:
+    design: within-identity experiments
+    n_stimuli: 13 men (Henss); not in abstracts
+    n_raters: not in abstracts
+    population: Germany; US
+    method: same men with/without hair
+  replication: Directionally consistent, small stimulus sets.
+  limitations: Henss 2024 on an open-review platform; age confound.
+  photo_applicability: high
+  applies_to_sex: male
+  source_ids:
+  - muscarella1996
+  - mannes2012
+  - henss2024
+  status: supported
+- id: HAIR-03
+  claim: Long or medium-length hair increases women's rated attractiveness relative to faces without visible hair.
+  feature_family: hair_facial_hair
+  evidence_class: (3) subjective/variable human preference
+  direction: positive (culture/fashion dependent)
+  effect_size:
+    metric: qualitative
+    value: not in abstract
+    ci_or_se: n/a
+    note: only long and medium styles had significant effects
+  study:
+    design: rating experiment
+    n_stimuli: female faces with 6 hairstyles vs no hair
+    n_raters: not in abstract
+    population: Hungary
+    method: hairstyle compositing
+  replication: Single study.
+  limitations: Most attractiveness research masks hair - scores from hair-visible photos are not comparable to that literature.
+  photo_applicability: high
+  applies_to_sex: female
+  source_ids:
+  - mesko2004
+  status: supported
+- id: YOUTH-01
+  claim: Perceived youthfulness is tightly bound to perceived attractiveness (one 'youthful-attractive' judgment dimension);
+    younger-looking faces are rated more attractive.
+  feature_family: youthfulness
+  evidence_class: (2) statistically supported attractiveness association
+  direction: positive for youthful appearance
+  effect_size:
+    metric: variance component / qualitative
+    value: 'youthful/attractive dimension: target 31.6% of rating variance (Hehman 2017); younger faces rated more attractive
+      and attractive faces judged younger (Kwart 2012)'
+    ci_or_se: n/a
+    note: female attractiveness declined with age in age-diverse samples (Kleisner 2023)
+  study:
+    design: large rating datasets; eye-tracking experiment
+    n_stimuli: 3,069 faces; 128 faces aged 20-89
+    n_raters: 6,985; not in abstract
+    population: US/UK online; Canada
+    method: ratings
+  replication: Robust.
+  limitations: Age must be controlled or referenced; scoring an older person against young-adult norms conflates age with
+    attractiveness.
+  photo_applicability: high
+  applies_to_sex: both
+  source_ids:
+  - hehman2017
+  - kwart2012
+  - kleisner2023
+  status: supported
+- id: YOUTH-02
+  claim: Visible markers of looking older for one's age include skin wrinkling, hair greying, reduced lip height, sun damage,
+    reduced facial contrast and uneven skin colour.
+  feature_family: youthfulness
+  evidence_class: (1) directly measurable physical characteristic
+  direction: markers of perceived age
+  effect_size:
+    metric: independent associations
+    value: wrinkling, greying, lip height significant and independent (Gunn 2009)
+    ci_or_se: n/a
+    note: considerable unexplained variance
+  study:
+    design: cross-sectional twin + population samples
+    n_stimuli: 102 twin pairs + 162 women
+    n_raters: not in abstract
+    population: Danish and British women 45-81
+    method: perceived age ratings + appearance grading
+  replication: Consistent with contrast (Porcheron 2013) and skin homogeneity (Matts 2007) work.
+  limitations: Older women only; photo resolution limits wrinkle detection.
+  photo_applicability: medium
+  applies_to_sex: female
+  source_ids:
+  - gunn2009
+  - porcheron2013
+  - matts2007
+  - coleman_grover2006
+  status: supported
+- id: AGREE-01
+  claim: At the level of group MEAN ratings, agreement on facial attractiveness is very high across rater sex and moderately
+    high across cultures.
+  feature_family: rater_agreement
+  evidence_class: (2) statistically supported attractiveness association
+  direction: n/a
+  effect_size:
+    metric: correlation of group means
+    value: male vs female raters r .99 (Germine), .87 (Holzleitner), ~.74-.80 (SCUT-FBP5500 table); cross-cultural group means
+      r .91-.94 (Cunningham 1995), .62 overall / .75 Scottish faces / .49 African faces (Coetzee 2014)
+    ci_or_se: n/a
+    note: group-mean correlations are inflated by aggregation (Spearman-Brown)
+  study:
+    design: cross-sectional rating studies
+    n_stimuli: 200; 594; 5,500; 179
+    n_raters: thousands; 32; 60; group panels
+    population: US, UK, China, South Africa
+    method: mean ratings
+  replication: Highly replicated.
+  limitations: Agreement lower for unfamiliar ethnicities and low-HDI rater groups (Kočnar 2019).
+  photo_applicability: none
+  applies_to_sex: both
+  source_ids:
+  - germine2015
+  - holzleitner2019
+  - liang2018
+  - cunningham1995
+  - coetzee2014
+  - langlois2000
+  - kocnar2019
+  status: supported
+- id: AGREE-02
+  claim: For an individual rater, shared ('consensus') taste accounts for only about a third of rating variance; stable private
+    taste is roughly as large as shared taste.
+  feature_family: rater_agreement
+  evidence_class: (3) subjective/variable human preference
+  direction: n/a
+  effect_size:
+    metric: variance components / ICC / beholder index
+    value: single-rater ICC .30 [.21,.43] (Holzleitner); target 31.6% vs perceiver x target 34.1%, residual 21.1%, perceiver
+      main effect ~13% (Hehman); private share of stable variance .31-.49 (Kramer .31; Hönekopp .49; Bronstad .41; Leder .36-.40);
+      two random raters 48% agreement vs 52% disagreement (Germine)
+    ci_or_se: see value
+    note: Cronbach alpha of mean ratings (.93-.99) does NOT indicate individual agreement
+  study:
+    design: variance decomposition studies
+    n_stimuli: 102-3,069 faces
+    n_raters: 10-6,985 raters
+    population: mostly Western online/lab
+    method: repeated ratings, mixed models, twin design
+  replication: Replicated across at least five independent datasets.
+  limitations: Share of target variance rises with heterogeneity of the face set (age range, ethnicity).
+  photo_applicability: none
+  applies_to_sex: both
+  source_ids:
+  - holzleitner2019
+  - hehman2017
+  - kramer2018
+  - honekopp2006
+  - bronstad_russell2007
+  - leder2016
+  - germine2015
+  - martinez2020
+  status: supported
+- id: AGREE-03
+  claim: Individual face preferences are mainly shaped by individual experience (unshared environment), not genes, and are
+    socially organised.
+  feature_family: rater_agreement
+  evidence_class: (3) subjective/variable human preference
+  direction: n/a
+  effect_size:
+    metric: variance components (ACE)
+    value: A 22%, C 0%, E 78% (incl. error) for face-specific individual preference scores
+    ci_or_se: MZ r .22 [.14,.29]; DZ r .09
+    note: close relations agree more than strangers (Bronstad & Russell 2007)
+  study:
+    design: twin study
+    n_stimuli: 200 faces
+    n_raters: 547 MZ + 214 DZ pairs
+    population: US online
+    method: individual-preference scores
+  replication: Single large twin study; consistent with social-organisation findings.
+  limitations: Online sample.
+  photo_applicability: none
+  applies_to_sex: both
+  source_ids:
+  - germine2015
+  - bronstad_russell2007
+  status: supported
+- id: AGREE-04
+  claim: Raters differ substantially in overall leniency (scale use), comparable to differences between faces.
+  feature_family: rating_scale
+  evidence_class: (3) subjective/variable human preference
+  direction: n/a
+  effect_size:
+    metric: SD on latent (log-odds) scale; variance share
+    value: SD rater 12.24 vs SD target 11.75 (ordered-logit, Kleisner 2023); perceiver main effect ~13% of variance (Hehman
+      2017 by subtraction); men rate lower than women (eta2 .02-.04, Jones & Kramer 2016)
+    ci_or_se: 89% CI rater 10.57-14.11
+    note: culture shifts intercepts (rating level) more than feature slopes
+  study:
+    design: multilevel modelling of individual ratings
+    n_stimuli: 1550 faces; 33-45 models
+    n_raters: own-culture panels
+    population: 10 countries
+    method: ordered-logit / ANOVA
+  replication: Consistent across datasets.
+  limitations: Absolute scale positions are not comparable across rater groups.
+  photo_applicability: none
+  applies_to_sex: both
+  source_ids:
+  - kleisner2023
+  - hehman2017
+  - jones_kramer2016
+  status: supported
+- id: SCALE-01
+  claim: 'Attractiveness rating distributions are scale- and sample-dependent: means can sit well below the scale midpoint
+    and distributions can be non-normal (e.g., two-component mixtures).'
+  feature_family: rating_scale
+  evidence_class: (3) subjective/variable human preference
+  direction: n/a
+  effect_size:
+    metric: distribution descriptors
+    value: SCUT-FBP5500 subsets fit by a 2-Gaussian mixture, per-face rater SD 0.6-0.7 on 1-5; mean ratings 2.64-2.71 on 1-7
+      scale anchored at 4 = average (Lee 2025); Coetzee 2014 mean ratings normally distributed
+    ci_or_se: n/a
+    note: ''
+  study:
+    design: descriptive
+    n_stimuli: 5,500; 100; 179
+    n_raters: 60; 400; group panels
+    population: China; UK; Scotland/South Africa
+    method: Likert scales
+  replication: n/a
+  limitations: Scores on different datasets are not interchangeable without calibration.
+  photo_applicability: none
+  applies_to_sex: both
+  source_ids:
+  - liang2018
+  - lee2025
+  - coetzee2014
+  status: supported
+- id: MODEL-01
+  claim: Image-based (appearance) models predict consensus ratings much better than landmark-geometry models; deep CNNs reach
+    r ~ .90 with a dataset's own consensus.
+  feature_family: computational
+  evidence_class: (2) statistically supported attractiveness association
+  direction: n/a
+  effect_size:
+    metric: Pearson r (5-fold CV)
+    value: ResNeXt-50 .90, ResNet-18 .89, AlexNet .86 vs geometric features + shallow regressors .59-.67 (whole set), .61-.73
+      (subsets)
+    ci_or_se: n/a
+    note: Eisenthal 2006 r .65; Peterson 2022 most attributes R2 .5-.8 near reliability ceilings
+  study:
+    design: benchmark modelling
+    n_stimuli: 5,500
+    n_raters: '60'
+    population: Asian & Caucasian faces; 60 raters aged 18-27 recruited by a Chinese university team (rater nationality not
+      stated in text read)
+    method: CNN regression vs landmark features
+  replication: Many follow-up papers report similar SCUT numbers (not reviewed here).
+  limitations: Predicts THAT dataset's rater consensus (60 young raters, specific culture); includes hair/makeup/expression/image-quality
+    cues; generalisation to new photo conditions unproven.
+  photo_applicability: high
+  applies_to_sex: both
+  source_ids:
+  - liang2018
+  - eisenthal2006
+  - peterson2022
+  - kagian2008
+  status: supported
+- id: MODEL-02
+  claim: Both shape and surface (reflectance/colour/texture) information contribute independently to attractiveness; their
+    relative weight differs by face sex and population.
+  feature_family: computational
+  evidence_class: (2) statistically supported attractiveness association
+  direction: both positive contributors
+  effect_size:
+    metric: correlation with full-information ratings
+    value: 'East-Asian synthetic faces: shape-only rho .93 (male) / .86 (female); reflectance-only .41 (male) / .81 (female);
+      Western faces: surface MORE important for male attractiveness (Torrance 2014); Holzleitner: 10 of 14 retained PCs were
+      colour PCs'
+    ci_or_se: 95% CrI reported (Nakamura)
+    note: direction of sex difference conflicts between studies
+  study:
+    design: experiments with shape-only / surface-only versions; PCA modelling
+    n_stimuli: 400 synthetic; not in abstract; 594
+    n_raters: Japanese raters; not in abstract; 32
+    population: Japan; UK
+    method: shape/texture standardization
+  replication: Partially conflicting.
+  limitations: Synthetic vs real faces; populations differ.
+  photo_applicability: medium
+  applies_to_sex: both
+  source_ids:
+  - nakamura2019
+  - torrance2014
+  - holzleitner2019
+  status: disputed
+- id: HOL-01
+  claim: 'Attractiveness is processed holistically: the contribution of a feature depends on the rest of the face.'
+  feature_family: holistic
+  evidence_class: (2) statistically supported attractiveness association
+  direction: interaction
+  effect_size:
+    metric: composite effect
+    value: attractive bottom halves raise ratings of aligned top halves; effect disappears when misaligned or inverted
+    ci_or_se: n/a
+    note: region informativeness depends on context (Santos & Young 2011); lower lip modifies chin perception (Modarai 2013);
+      cosmetics x identity interaction (Jones & Kramer 2016)
+  study:
+    design: composite-face experiments
+    n_stimuli: not in abstracts
+    n_raters: not in abstracts
+    population: Canada/UK
+    method: composite paradigm
+  replication: Converging evidence from several paradigms.
+  limitations: Magnitude of interactions for specific geometric features largely unquantified.
+  photo_applicability: high
+  applies_to_sex: both
+  source_ids:
+  - abbas_duchaine2008
+  - santos_young2011
+  - modarai2013
+  - jones_kramer2016
+  - ibanez2019
+  status: supported
+- id: HEALTH-01
+  claim: Attractive facial traits are reliable signals of actual health or genetic quality.
+  feature_family: health_signalling
+  evidence_class: (5) speculative/unsupported/contradicted
+  direction: weak / inconsistent
+  effect_size:
+    metric: regression results
+    value: 'Foo 2017: little evidence female appearance predicts health; male masculinity related to one semen PC, averageness
+      NEGATIVELY to another; no immune or oxidative-stress links'
+    ci_or_se: n/a
+    note: 'Zaidi 2019: masculinity unrelated to MHC heterozygosity; Van Dongen 2011: asymmetry effects inflated'
+  study:
+    design: cross-sectional
+    n_stimuli: 181 (Foo); 1,233 (Zaidi)
+    n_raters: 16-31 per trait
+    population: Australian Caucasian; European ancestry
+    method: health biomarkers vs facial traits
+  replication: Several independent null/weak results.
+  limitations: Health is multi-faceted; adiposity is the one cue with health links (de Jager 2018).
+  photo_applicability: none
+  applies_to_sex: both
+  source_ids:
+  - foo2017
+  - zaidi2019
+  - vandongen2011
+  - dejager2018
+  status: unsupported

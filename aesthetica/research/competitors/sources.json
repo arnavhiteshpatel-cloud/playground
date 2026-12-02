@@ -1,0 +1,695 @@
+[
+  {
+    "id": "S1",
+    "product": "QOVES",
+    "title": "QOVES homepage (product, FAQ, pricing section)",
+    "url": "https://www.qoves.com/",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "Annual membership; 6 photos; 'up to 28 days'; 521 vs 512 landmark figures both on page; 160+/100+ tests; price figure rendered client-side and not visible in fetched HTML."
+  },
+  {
+    "id": "S2",
+    "product": "QOVES",
+    "title": "QOVES Privacy Policy",
+    "url": "https://www.qoves.com/legal/privacy-policy",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "Facial images treated as special-category data; 2-year retention + 90-day grace; opt-in per-order AI-training consent (except US free hair analysis); EU/US hosting (Cloudflare, Hetzner); BIPA section."
+  },
+  {
+    "id": "S3",
+    "product": "QOVES",
+    "title": "QOVES Research page",
+    "url": "https://www.qoves.com/research",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "Lists 2026 studies (freckles, AI vs human ratings, LLM rating study) and Advarra IRB exempt determination."
+  },
+  {
+    "id": "S4",
+    "product": "QOVES",
+    "title": "Trustpilot reviews of qoves.com",
+    "url": "https://www.trustpilot.com/review/qoves.com",
+    "type": "review",
+    "accessed": "2026-12-02",
+    "notes": "TrustScore 4.6, 882 reviews at access; complaints re unrealistic visualizations, 'AI' feel, slow support; reviewer mentions ~$150."
+  },
+  {
+    "id": "S5",
+    "product": "Umax",
+    "title": "Umax - Become Hot (App Store, US)",
+    "url": "https://apps.apple.com/us/app/umax-become-hot/id6471026798",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Improvement Tech LLC; 4.6 (51.8K ratings); 17+ (lookup API) / 18+ (web page); last version 1.4.3 2024-06-28; 'analysis results require subscription. Additional scans require additional purchase.'"
+  },
+  {
+    "id": "S6",
+    "product": "LooksMax AI (Mnkybrain Labs)",
+    "title": "LooksMax AI (App Store, US)",
+    "url": "https://apps.apple.com/us/app/looksmax-ai/id6474518292",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "4.5 (42.9K); last update 2024-04-04; male-focused; reviews cite $4/month."
+  },
+  {
+    "id": "S7",
+    "product": "LooxUP",
+    "title": "LooksMax Face Rating AI - LooxUP (App Store, US)",
+    "url": "https://apps.apple.com/us/app/looksmax-face-rating-ai-looxup/id6478697267",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "DIALIGHT INTERNATIONAL LP; 4.5 (37.1K); weekly plan w/ 3-day trial + monthly; 'ranking of men in your area'; review: same pose 6.7-8.4."
+  },
+  {
+    "id": "S8",
+    "product": "UCHAD",
+    "title": "UCHAD: See Your Potential (App Store, US)",
+    "url": "https://apps.apple.com/us/app/uchad-see-your-potential/id6751680266",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Promi LLC; 4.7 (13.3K); claims 5M+ scans/100,000+ users; AI portrait generation; 'CHAD Mode'; score paywalled."
+  },
+  {
+    "id": "S9",
+    "product": "PSL (IQ Labs)",
+    "title": "PSL - Looksmax & Ascend (App Store, US)",
+    "url": "https://apps.apple.com/us/app/psl-looksmax-ascend/id6753061455",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "IQ Labs LLC; 4.7 (12.8K); front+side photo; 4 pillars; 30+ measurements; PSL 1-8 scale; AI previews (haircut, beard, leaner build); community; privacy label lists Sensitive Info & Health linked to identity."
+  },
+  {
+    "id": "S10",
+    "product": "Ascension",
+    "title": "Ascension - Facial Analysis (App Store, US)",
+    "url": "https://apps.apple.com/us/app/ascension-facial-analysis/id6751127924",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Ascension Tech LLC; 4.8 (5.4K); 28 metrics Excellent-Poor drawn on face; tier + percentile; claims on-device scan; 3D TrueDepth scan; review: percentile 80th->20th->65th across scans."
+  },
+  {
+    "id": "S11",
+    "product": "Ascension",
+    "title": "Ascension website",
+    "url": "https://ascensionapp.org",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "528 landmarks, 28 metrics; 'calibrated on real human rater judgments'; 'Photos are encrypted in transit'; 'Every scan sharpens the model'; no pricing."
+  },
+  {
+    "id": "S12",
+    "product": "JawMax",
+    "title": "JawMax (App Store, US)",
+    "url": "https://apps.apple.com/us/app/jawmax/id6742196713",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Amethyst AI LLC; 4.7 (15.2K); jaw scan + exercises (mewing, chewing); privacy label 'Data Not Collected'."
+  },
+  {
+    "id": "S13",
+    "product": "Moggr",
+    "title": "Moggr - Haircut & Looksmax AI (App Store, US)",
+    "url": "https://apps.apple.com/us/app/moggr-haircut-looksmax-ai/id1620869433",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Funny Media Labs; 4.8 (4.1K); 50 hairstyles try-on ('8 advanced AI models'); symmetry %, golden ratio thirds, 'most photogenic side'."
+  },
+  {
+    "id": "S14",
+    "product": "Symme",
+    "title": "Symme: Facial Analysis (App Store, US)",
+    "url": "https://apps.apple.com/us/app/symme-facial-analysis/id6746138536",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "4.8 (1.7K); '100+ facial traits from 60+ measurements, grounded in 90+ peer-reviewed studies'; TrueDepth 3D scan."
+  },
+  {
+    "id": "S15",
+    "product": "Symme",
+    "title": "Symme website & FAQ",
+    "url": "https://www.symme.app/",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "SYM-01 engine; 76 measurements; fixed formulas; sex-specific ideal ranges (Farkas, Ricketts E-line, Goode); unreliable measurements 'held back rather than guessed'; photos sent to hosting provider then deleted; fal.ai for optional potential image."
+  },
+  {
+    "id": "S16",
+    "product": "FaceKit",
+    "title": "FaceKit: Analyze & Improve (App Store, US)",
+    "url": "https://apps.apple.com/us/app/facekit-analyze-improve/id6756392359",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Kramer Ventures GmbH; 4.7 (1.6K); 3D face scan; privacy label lists Body/Head and Environment Scanning linked to identity; review: update removed breakdown, only score /100."
+  },
+  {
+    "id": "S17",
+    "product": "Milly (Measure Face Offline)",
+    "title": "Measure Face Offline - Milly (App Store, US)",
+    "url": "https://apps.apple.com/us/app/measure-face-offline-milly/id6657992911",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Offline on-device ML; 45+ measurements w/ description & ideal reference; custom measurement editor; does not rate beauty; 'Data Not Collected'; monthly/annual/lifetime."
+  },
+  {
+    "id": "S18",
+    "product": "Symmi Face",
+    "title": "Symmi Face: 3D Facial Analysis (App Store, US)",
+    "url": "https://apps.apple.com/us/app/symmi-face-3d-facial-analysis/id6746069631",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "TidalAurum LLC; 41 ratings; 'Privacy-first - all analysis happens on your device'."
+  },
+  {
+    "id": "S19",
+    "product": "MeshScore",
+    "title": "MeshScore: Face Proportions (App Store, US)",
+    "url": "https://apps.apple.com/us/app/meshscore-face-proportions/id6757316268",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "15 measurements; reference profiles by age/ethnicity; on-device, never uploaded; explicit caveat 'results vary with lighting, angle and expression'; review: '$6 just to get a scan'."
+  },
+  {
+    "id": "S20",
+    "product": "Areum",
+    "title": "Areum: Facial Aesthetics Scan (App Store, US)",
+    "url": "https://apps.apple.com/us/app/areum-facial-aesthetics-scan/id6756916007",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Bounty Studio; 3.6 (159); pairwise-comparison (Elo) model 'Seonho-1' trained on 10M+ votes; demographic breakdown; reviewers report ~$34-35 per report + weekly plan."
+  },
+  {
+    "id": "S21",
+    "product": "FaceRate",
+    "title": "FaceRate: AI Looksmax Score (App Store, US)",
+    "url": "https://apps.apple.com/us/app/facerate-ai-looksmax-score/id1407944779",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Renaissance Apps; 3.7 (486); one-time lifetime purchase; photos sent to cloud AI, 'not retained'; reviews: flipped image gives different score; scores cluster ~7."
+  },
+  {
+    "id": "S22",
+    "product": "BeautyScan",
+    "title": "BeautyScan - AI Beauty Scanner (App Store, US)",
+    "url": "https://apps.apple.com/us/app/beautyscan-ai-beauty-scanner/id1249757954",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "MAXLABS; 4.2 (1.2K); golden ratio mask; face reading (personality/wealth); review: only female golden-ratio mask used for men."
+  },
+  {
+    "id": "S23",
+    "product": "FaceTag",
+    "title": "FaceTag - Face Ratio Analysis (App Store, US)",
+    "url": "https://apps.apple.com/us/app/facetag-face-ratio-analysis/id1519268181",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "minical Inc.; 4.4 (905); compares to 'average face'; reviews: same selfie 86 vs 77; pre-surgery photo scored higher than post."
+  },
+  {
+    "id": "S24",
+    "product": "FaceScore (Golden Ratio Face Analyzer AI)",
+    "title": "Golden Ratio Face Analyzer AI (App Store, US)",
+    "url": "https://apps.apple.com/us/app/golden-ratio-face-analyzer-ai/id1535773011",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "ai ito / facescore.net; golden ratio score, personal color, celebrity lookalike, AI chat; notes results vary with expression/makeup."
+  },
+  {
+    "id": "S25",
+    "product": "Miroir",
+    "title": "Golden Ratio Face - Miroir (App Store, US)",
+    "url": "https://apps.apple.com/us/app/golden-ratio-face-miroir/id1660808548",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Same developer as Milly; on-device; 'Auto-rotates and aligns your face'; 'Data Not Collected'; switched from ads to paid."
+  },
+  {
+    "id": "S26",
+    "product": "Face Symmetry: nobody's perfect",
+    "title": "Face Symmetry: nobody's perfect (App Store, US)",
+    "url": "https://apps.apple.com/us/app/face-symmetry-nobodys-perfect/id737311714",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Mirror-half symmetric composites; reviews note head tilt produces 'wonky' results."
+  },
+  {
+    "id": "S27",
+    "product": "Looksmaxxing - PSL Face Rating (ProdigyAI)",
+    "title": "Looksmaxxing - PSL Face Rating (App Store, US)",
+    "url": "https://apps.apple.com/us/app/looksmaxxing-psl-face-rating/id6477295133",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Results require subscription; review alleges billing after cancellation."
+  },
+  {
+    "id": "S28",
+    "product": "Facemetrics AI",
+    "title": "Facemetrics AI - Face Analysis (App Store, US)",
+    "url": "https://apps.apple.com/us/app/facemetrics-ai-face-analysis/id6748883621",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "'uses 468 points' (468 = MediaPipe Face Mesh landmark count; inference, not stated by developer)."
+  },
+  {
+    "id": "S29",
+    "product": "FaceApp",
+    "title": "FaceApp: Perfect Face Editor (App Store, US)",
+    "url": "https://apps.apple.com/us/app/faceapp-perfect-face-editor/id1180884341",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "4.7 (1.79M); 60+ photorealistic filters; beard/mustache, hairstyle & color, feature resizing, before/after compare."
+  },
+  {
+    "id": "S30",
+    "product": "YouCam Makeup (Perfect Corp.)",
+    "title": "YouCam Makeup: Face Editor (App Store, US)",
+    "url": "https://apps.apple.com/us/app/youcam-makeup-face-editor/id863844475",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "4.7 (156K); live makeup try-on, face shaper, AI facelift, hair; skin score mentioned in reviews; tracking incl. location."
+  },
+  {
+    "id": "S31",
+    "product": "Hairstyle Try On (KBMSoft)",
+    "title": "Hairstyle Try On (App Store, US)",
+    "url": "https://apps.apple.com/us/app/hairstyle-try-on/id295436048",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Template overlay (33 free/750+ paid styles, 50+ colors); manual fit by finger; 'Data Not Collected'; review praises no face distortion & privacy."
+  },
+  {
+    "id": "S32",
+    "product": "Warby Parker",
+    "title": "Warby Parker (App Store, US)",
+    "url": "https://apps.apple.com/us/app/warby-parker/id1107693363",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Virtual try-on via TrueDepth; 'We do not save or store any face scan data'; PD measurement; frame-width finder."
+  },
+  {
+    "id": "S33",
+    "product": "Zenni",
+    "title": "Zenni | Try On & Buy Glasses (App Store, US)",
+    "url": "https://apps.apple.com/us/app/zenni-try-on-buy-glasses/id1524212453",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Enhanced 3D virtual try-on; frames from $6.95."
+  },
+  {
+    "id": "S34",
+    "product": "Glowify",
+    "title": "Glowify - AI Hairstyle Try On (App Store, US)",
+    "url": "https://apps.apple.com/us/app/glowify-ai-hairstyle-try-on/id6751491972",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Generative hairstyle/color/makeup/glasses; reviews: half of outputs unchanged, can't combine style+color, no face-shape analysis, trial exhausted after a few renders."
+  },
+  {
+    "id": "S35",
+    "product": "Category landscape",
+    "title": "iTunes Search API queries (looksmaxxing, face rating, golden ratio face, face symmetry, facial analysis, jawline, hairstyle try on, beard, glasses virtual try on, skin analysis)",
+    "url": "https://itunes.apple.com/search?term=looksmaxxing&country=us&entity=software",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Used to enumerate apps, rating counts and release dates (US storefront); also queried 'aesthetica' and 'Aesthetica face' (found 'Aesthetica: AI Face Analysis' id6747686989, 'Aesthetica AI' id6752387680, 'Aesthetica: AI Photo Curator' id6751021990, Aesthetica Magazine id888670809). Rating counts are as returned on access date."
+  },
+  {
+    "id": "S36",
+    "product": "Perfect Corp (YouCam / AI Skin Diagnostic)",
+    "title": "AI Skin Diagnostic product page",
+    "url": "https://www.perfectcorp.com/business/products/ai-skin-diagnostic",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "15+ concerns incl. wrinkle subtypes, skin type, skin age; '95% clinical accuracy' and '95% test-retest reliability' used interchangeably; '80% correlation with physician evaluations'; cloud API/SDK; front/left/right capture."
+  },
+  {
+    "id": "S37",
+    "product": "Perfect Corp web tools",
+    "title": "PSL Scale Calculator (web demo)",
+    "url": "https://www.perfectcorp.com/business/showcase/content/psl-scale-calculator",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "Ratios vs 'Golden Ratio' targets with Short/Balanced/Long labels; capture tips (eye level, soft even light, neutral expression, hair back); 'PSL scale is built on forum consensus'."
+  },
+  {
+    "id": "S38",
+    "product": "Perfect Corp web tools",
+    "title": "Facial Harmony Test (web demo)",
+    "url": "https://www.perfectcorp.com/business/showcase/content/facial-harmony-test",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "Harmony score + zone breakdown; 'Avoid heavy filters, angled shots, or accessories'; storage not stated."
+  },
+  {
+    "id": "S39",
+    "product": "FaceApp",
+    "title": "FaceApp Privacy Policy",
+    "url": "https://www.faceapp.com/privacy",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "Cloud processing on Google Cloud Platform / AWS; photos deleted 'within 24 to 48 hours after the photograph or video was last edited'; last updated Nov 4, 2024."
+  },
+  {
+    "id": "S40",
+    "product": "Canfield VECTRA H2",
+    "title": "VECTRA H2 3D Imaging System",
+    "url": "https://www.canfieldsci.com/imaging-systems/vectra-h2-3d-imaging-system/",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "Stereophotogrammetry, 2.0 ms capture, 1.2 mm resolution; 3D skin analysis; Face Sculptor simulation (rhinoplasty, chin, injectables, lifts, lips); quote-based pricing."
+  },
+  {
+    "id": "S41",
+    "product": "Canfield VISIA",
+    "title": "VISIA (3D) Complexion Analysis",
+    "url": "https://www.canfieldsci.com/imaging-systems/visia-complexion-analysis/",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "Standard/cross-polarized/UV lighting; headrest & chinrest; spots, wrinkles, texture, pores, UV spots, brown/red areas, porphyrins; TruSkin Age; printed reports; 200+ product library."
+  },
+  {
+    "id": "S42",
+    "product": "Crisalix",
+    "title": "Crisalix homepage",
+    "url": "https://www.crisalix.com/en",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "3D simulation from 3 phone photos; 'one-off payment from only 44 USD'; 'visualization and illustrative purposes only'."
+  },
+  {
+    "id": "S43",
+    "product": "Dolphin Imaging",
+    "title": "Dolphin Imaging product brochure (rev. 07/2020, PDF)",
+    "url": "https://www.dolphinimaging.com/Areas/Product/Documents/Imaging/20200710_Imaging%201195.pdf",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "'More than 400 lateral analyses'; overlay tracings on lateral photograph; calibration; Treatment Simulation incl. soft-tissue profile; Movie Morphing. Brochure is from 2020 and may be outdated."
+  },
+  {
+    "id": "S44",
+    "product": "OpenFace",
+    "title": "OpenFace GitHub repository (CMU MultiComp Lab)",
+    "url": "https://github.com/TadasBaltrusaitis/OpenFace",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "Landmarks, head pose, action units, gaze; commercial licensing via CMU."
+  },
+  {
+    "id": "S45",
+    "product": "OpenFace",
+    "title": "OpenFace license file",
+    "url": "https://raw.githubusercontent.com/TadasBaltrusaitis/OpenFace/master/OpenFace-license.txt",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "'ACADEMIC OR NON-PROFIT ORGANIZATION NONCOMMERCIAL RESEARCH USE ONLY'."
+  },
+  {
+    "id": "S46",
+    "product": "Face++ (Megvii)",
+    "title": "Face++ Beauty Score product page",
+    "url": "https://www.faceplusplus.com/beauty/",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "'Compute beauty scores for detected faces from both male's and female's perspective'; free use + pay-as-you-go; no method/validation published on page."
+  },
+  {
+    "id": "S47",
+    "product": "Betaface",
+    "title": "Betaface official site (unreachable)",
+    "url": "https://www.betaface.com/wpa/",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "Connection failed / HTTP 503 at access date; no claims about Betaface are made in the report beyond its unavailability."
+  },
+  {
+    "id": "S48",
+    "product": "PrettyScale",
+    "title": "PrettyScale homepage",
+    "url": "https://www.prettyscale.com/",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "'Rate my face 1-100'; 'Your information and uploaded photos are not saved or shared'; warns people with low self-esteem not to take the test."
+  },
+  {
+    "id": "S49",
+    "product": "Photofeeler / PrettyScale / hotness.ai",
+    "title": "Kalra & Peterson, 'Photofeeler-D3: A Neural Network with Voter Modeling for Dating Photo Impression Prediction' (arXiv:1904.07435)",
+    "url": "https://arxiv.org/abs/1904.07435",
+    "type": "press",
+    "accessed": "2026-12-02",
+    "notes": "Company-authored paper. Table 4: Pearson correlation on London Faces: prettyscale.com 53%, hotness.ai 52%, Photofeeler-D3 81% (OAIP figures taken from a third-party online study). States PrettyScale uses user-specified key-points and hand-crafted rules (0-100)."
+  },
+  {
+    "id": "S50",
+    "product": "Photofeeler",
+    "title": "Photofeeler homepage",
+    "url": "https://www.photofeeler.com/",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "Human voters rate dating (smart/trustworthy/attractive), business, social photos; vote for free or buy credits."
+  },
+  {
+    "id": "S51",
+    "product": "Photofeeler",
+    "title": "Photofeeler Help - Test Results",
+    "url": "https://photofeeler.com/help/results",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "Scores standardized 1-10; voter-style adjustment; confidence intervals shown; low-vote tests labeled 'Rough'."
+  },
+  {
+    "id": "S52",
+    "product": "Photofeeler / PrettyScale",
+    "title": "Photofeeler blog: 'The Truth About Prettyscale: Is It Accurate?'",
+    "url": "https://blog.photofeeler.com/prettyscale/amp/",
+    "type": "review",
+    "accessed": "2026-12-02",
+    "notes": "Competitor-authored critique: too few points, overweights symmetry."
+  },
+  {
+    "id": "S53",
+    "product": "FACESTAT",
+    "title": "Corona Insights blog, 'Market research for the individual' (2008-06-30)",
+    "url": "https://www.coronainsights.com/2008/06/market-research-for-the-individual/",
+    "type": "press",
+    "accessed": "2026-12-02",
+    "notes": "Describes FaceStat as crowd rating of attractiveness, occupation, political leanings. facestat.com unreachable at access date (TLS/403)."
+  },
+  {
+    "id": "S54",
+    "product": "Category (looksmaxxing apps)",
+    "title": "The Conversation: 'How looksmaxxing self-improvement apps are marketing misogyny to young men' (2026-03-09)",
+    "url": "https://theconversation.com/how-looksmaxxing-self-improvement-apps-are-marketing-misogyny-to-young-men-276174",
+    "type": "press",
+    "accessed": "2026-12-02",
+    "notes": "Academic authors (Univ. of Queensland; Neu-Ulm UAS); weekly subscriptions ~A$6; PSL 1-8; radicalisation-pipeline concern."
+  },
+  {
+    "id": "S55",
+    "product": "Category (AI face rating)",
+    "title": "CU Anschutz News: 'Why Are Teens Asking AI to Rate Their Faces?' (2026-08-11)",
+    "url": "https://news.cuanschutz.edu/news-stories/why-are-teens-asking-ai-to-rate-their-faces",
+    "type": "press",
+    "accessed": "2026-12-02",
+    "notes": "Psychiatry faculty: 'AI face-rating tools may increase appearance anxiety.'"
+  },
+  {
+    "id": "S56",
+    "product": "Category (privacy labels)",
+    "title": "Real World Appeal: 'We read the App Store privacy labels of 24 face-rating apps' (2026-09-04, upd. 2026-10-14)",
+    "url": "https://realworldappeal.com/en/blog/face-rating-app-privacy-audit",
+    "type": "review",
+    "accessed": "2026-12-02",
+    "notes": "Competitor-authored audit; 19/24 declare tracking; 15/24 declare Photos or Videos; table has internal inconsistencies."
+  },
+  {
+    "id": "S57",
+    "product": "Umax",
+    "title": "Umax Privacy Policy (umaxapp.com/privacy -> umaxapp.wordpress.com/privacy)",
+    "url": "https://umaxapp.wordpress.com/privacy",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "Last updated Oct 16, 2023; servers in US; 'keep your face scans for a maximum of one year' vs biometric data kept 'As long as the user has an account'; not for under-18s."
+  },
+  {
+    "id": "S58",
+    "product": "Ascension",
+    "title": "Ascension Privacy Policy (last updated 2026-04-22)",
+    "url": "https://ascensionapp.org/privacy-policy",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "Front profile photos transmitted to GCP Cloud Functions; side photos on-device; derived metrics may go to OpenAI; 18+."
+  },
+  {
+    "id": "S59",
+    "product": "PSL (IQ Labs)",
+    "title": "PSL Privacy Policy",
+    "url": "https://getpsl.app/privacy",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "Photos stored in Google Firebase; OpenAI receives face photos/ratios; retained while account exists, destroyed no later than 3 years after last use; 13+; no date shown. (Read via WebFetch; page is script-rendered.)"
+  },
+  {
+    "id": "S60",
+    "product": "Umax",
+    "title": "Umax - Become Hot (Google Play)",
+    "url": "https://play.google.com/store/apps/details?id=com.umax.tech&hl=en_US&gl=US",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "10M+ downloads; 4.5 (402K reviews); reviews: double charges, '10/10' image never generated."
+  },
+  {
+    "id": "S61",
+    "product": "Ascension",
+    "title": "Ascension - Facial Analysis (Google Play)",
+    "url": "https://play.google.com/store/apps/details?id=com.ascension.facialanalysis&hl=en_US&gl=US",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "50K+ downloads; 4.3; 'Morph Visualization'; review: male analysis applied to female face; data-safety says data may be shared with third parties."
+  },
+  {
+    "id": "S62",
+    "product": "UCHAD",
+    "title": "UCHAD AI Face Rating & Glow Up (Google Play)",
+    "url": "https://play.google.com/store/apps/details?id=com.uchad.ai&hl=en_US&gl=US",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Developer shown as 'Mavtao' (iOS: Promi LLC); 500K+ downloads; reviews: ~$11.50 to see result; forced rating before opening."
+  },
+  {
+    "id": "S63",
+    "product": "PSL (IQ Labs)",
+    "title": "PSL - Looksmax & Ascend (Google Play)",
+    "url": "https://play.google.com/store/apps/details?id=com.iqlabs.PSL&hl=en_US&gl=US",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "1M+ downloads; 4.4 (60.7K reviews)."
+  },
+  {
+    "id": "S64",
+    "product": "FaceApp",
+    "title": "FaceApp (Google Play)",
+    "url": "https://play.google.com/store/apps/details?id=io.faceapp&hl=en_US&gl=US",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "500M+ downloads; 4.3 (5.36M reviews)."
+  },
+  {
+    "id": "S65",
+    "product": "YouCam Makeup (Perfect Corp.)",
+    "title": "YouCam Makeup (Google Play)",
+    "url": "https://play.google.com/store/apps/details?id=com.cyberlink.youcammakeup&hl=en_US&gl=US",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "100M+ downloads; 4.0 (4.07M reviews)."
+  },
+  {
+    "id": "S66",
+    "product": "FaceLab",
+    "title": "FaceLab - Face Age, AI Haircut (Google Play)",
+    "url": "https://play.google.com/store/apps/details?id=com.lyrebirdstudio.facelab&hl=en_US&gl=US",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "50M+ downloads; data-safety: 'Data can't be deleted'."
+  },
+  {
+    "id": "S67",
+    "product": "Aesthetica: AI Face Analysis (name conflict)",
+    "title": "Aesthetica: AI Face Analysis (App Store, US)",
+    "url": "https://apps.apple.com/us/app/aesthetica-ai-face-analysis/id6747686989",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Talip Serhat Kildaci / aifacerating.com; released 2025-06-27; 4.4 (847); 1-10 score + 8 areas + potential; photo sent for cloud AI analysis; history on device. Same name as our product."
+  },
+  {
+    "id": "S68",
+    "product": "Caarisma",
+    "title": "Caarisma - Facial Analysis (App Store, US)",
+    "url": "https://apps.apple.com/us/app/caarisma-facial-analysis/id1586537276",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "ICA Aesthetic Navigation GmbH; '200 facial landmarks'; 'Facial Aesthetic Index'; expert/clinic network; precise location & sensitive info linked to identity."
+  },
+  {
+    "id": "S69",
+    "product": "LooksLab",
+    "title": "LooksLab - AI Glowup Kit (App Store, US)",
+    "url": "https://apps.apple.com/us/app/lookslab-ai-glowup-kit/id6753988917",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Reviews: '$20 a week', '$1 three day trial', extra $17 purchase after yearly subscription."
+  },
+  {
+    "id": "S70",
+    "product": "Zenni",
+    "title": "Zenni Help: Virtual Try-On",
+    "url": "https://www.zennioptical.com/help/frames-fitting/virtual-try-on",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "Real-time camera try-on; PD tool for scale; try-on media 'stored locally in your browser's cache' and 'will not be uploaded anywhere'."
+  },
+  {
+    "id": "S71",
+    "product": "Zenni (vendor Ditto)",
+    "title": "Top Class Actions: Cruz v. Ditto Technologies (2021-09-09)",
+    "url": "https://topclassactions.com/lawsuit-settlements/privacy/virtual-eyeglass-try-on-service-collects-consumers-biometric-info-illegally-claims-class-action",
+    "type": "press",
+    "accessed": "2026-12-02",
+    "notes": "BIPA class action alleging Ditto (Zenni's try-on vendor) 'lacks retention schedules'. Allegation only; outcome not verified."
+  },
+  {
+    "id": "S72",
+    "product": "Warby Parker",
+    "title": "TechCrunch: 'Warby Parker dips into AR with the launch of virtual try-on' (2019-02-04)",
+    "url": "https://techcrunch.com/2019/02/04/warby-parker-dips-into-ar-with-the-launch-of-virtual-try-on",
+    "type": "press",
+    "accessed": "2026-12-02",
+    "notes": "ARKit, iPhone X or later; proprietary placement algorithm matching facial curves, ears, eyes, nose."
+  },
+  {
+    "id": "S73",
+    "product": "Category landscape",
+    "title": "Google Play search 'looksmax'",
+    "url": "https://play.google.com/store/search?q=looksmax&c=apps&hl=en_US&gl=US",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "~28 distinct looksmaxxing packages returned at access date (e.g., com.iqlabs.PSL, com.chadme.app, com.umaxaijawmaxpsllooksmax)."
+  },
+  {
+    "id": "S74",
+    "product": "UMAX AI (Toon Tech, Android clone-name)",
+    "title": "UMAX AI: Face Harmony, Looksmax (Google Play)",
+    "url": "https://play.google.com/store/apps/details?id=com.umaxaijawmaxpsllooksmax&hl=en_US&gl=US",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Different developer from Improvement Tech's Umax; data-safety: 'Data isn't encrypted', shares data with third parties."
+  },
+  {
+    "id": "S75",
+    "product": "Category (reviews access)",
+    "title": "Reddit (r/looksmaxing, r/QOVESStudio) — not accessible",
+    "url": "https://www.reddit.com/r/looksmaxing/",
+    "type": "forum",
+    "accessed": "2026-12-02",
+    "notes": "HTTP 403 to automated access and search tool refused the domain on 2026-12-02; no Reddit content is quoted in this report."
+  },
+  {
+    "id": "S76",
+    "product": "Ascension / Symme / PSL / Umax / UCHAD / Areum",
+    "title": "App Store screenshot sets (viewed for UI description only)",
+    "url": "https://apps.apple.com/us/app/ascension-facial-analysis/id6751127924",
+    "type": "app store",
+    "accessed": "2026-12-02",
+    "notes": "Screenshots on each product's US App Store page (same URLs as S5, S8, S9, S10, S14, S20) were viewed to describe UI; marketing images, not verified product state."
+  },
+  {
+    "id": "S77",
+    "product": "Apple App Store (privacy labels)",
+    "title": "Apple Developer: App Privacy Details on the App Store",
+    "url": "https://developer.apple.com/app-store/app-privacy-details/",
+    "type": "official site",
+    "accessed": "2026-12-02",
+    "notes": "Defines 'collect' as transmitting data off device such that it is accessible 'for a period longer than what is necessary to service the transmitted request in real time' -> a cloud-processing app can truthfully label 'Data Not Collected'. App Store listing pages separately state labels are 'not verified by Apple' (seen on S5)."
+  }
+]

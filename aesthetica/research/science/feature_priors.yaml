@@ -1,0 +1,472 @@
+# feature_priors.yaml - Aesthetica Team 2 (Scientific Research)
+# Evidence-based priors for each feature family the engine might measure from photos.
+# 'magnitude' values are correlations/effects reported in the cited literature (see evidence.yaml ids)
+# and are NOT additive weights. Zero-order associations overlap heavily (femininity, youth, low adiposity,
+# averageness and skin quality co-vary), so they must not be summed.
+# recommendation: score | describe | score-with-conditions. relative_importance is an ordinal judgement
+# by Team 2 from the evidence, for a CONSENSUS-type estimate from a standardized frontal photo.
+# Generated 2026-12-02.
+schema_version: 1
+generated: '2026-12-02'
+global_notes:
+- Effects are for consensus (panel-mean) ratings; an individual rater shares only ~30% of variance with consensus (see REPORT.md
+  section 13).
+- Holistic/data-driven appearance models outperform sums of feature terms; use feature priors mainly for explanation, sanity
+  checks and as a transparent fallback model.
+- All geometric families require pose, distance and expression gating; measurement uncertainty must be propagated separately
+  from aesthetic (rater) uncertainty.
+- Reference norms must be sex- and population-specific; sexual dimorphism direction differs by face sex.
+families:
+  averageness:
+    what_to_measure: Procrustes distance of the landmark configuration from a SEX- and POPULATION-specific reference mean
+      shape (distinctiveness); optionally texture/colour distance from a reference mean appearance.
+    direction: more average (lower distinctiveness) -> more attractive
+    nonlinearity: monotonic decline with distinctiveness over the natural range; the mean is attractive but not the optimum
+      (attractive faces deviate in sex-typical/youthful directions), so do not reward 'exact average' beyond the natural range.
+    magnitude: 'r ~ .37-.40 for real faces (Rhodes 2006 meta, rated/independent); measured landmark averageness weaker in
+      older work (r .09, N=5) but consistently significant in modern GM studies (Kleisner 2023 all 10 countries; Lee 2025).
+      Manipulated: d .88 (ratings) / 1.45 (2AFC) but < 0.5 point on a 7-point scale (Jones & Jaeger 2019).'
+    sex_dependence: both sexes (no significant difference in meta-analysis)
+    population_dependence: reference mean MUST match the target population; preference depends on rater experience (Apicella
+      2007)
+    photo_requirements: frontal, neutral, pose |yaw|,|pitch| small, camera >= ~1 m equivalent (perspective changes shape);
+      landmark noise inflates distinctiveness - correct for expected landmark error.
+    recommendation: score
+    relative_importance: high (most consistent shape predictor)
+    evidence_ids:
+    - AVG-01
+    - AVG-02
+    - AVG-03
+    - AVG-04
+    sources:
+    - rhodes2006
+    - kleisner2023
+    - lee2025
+    - jones_jaeger2019
+    - apicella2007
+    - perrett1994
+  symmetry:
+    what_to_measure: Bilateral shape asymmetry = Procrustes distance between landmark configuration and its relabelled mirror
+      image; separate pose-induced asymmetry (estimate head yaw/roll first).
+    direction: nominally less asymmetry -> slightly more attractive
+    nonlinearity: 'likely threshold-like: only large asymmetries (clinically visible) matter; within normal range effect ~0
+      once averageness is controlled'
+    magnitude: meta r .25 (normal faces .23) but inflated by publication bias (bias-corrected 30-50% smaller; n>100 studies
+      ~0, Van Dongen 2011); independent effect ~0 in Kleisner 2023, Lee 2025, Jones & Jaeger 2019.
+    sex_dependence: 'no consistent difference (meta: female .17, male .26; Komori 2009 found effect only in Japanese male
+      faces)'
+    population_dependence: 'meta: Western .32 vs non-Western .11'
+    photo_requirements: extremely sensitive to yaw/roll, lens distortion off-axis, lighting and expression asymmetry; measurement
+      error is of the same order as natural fluctuating asymmetry.
+    recommendation: describe (report asymmetry index with measurement uncertainty); do NOT add a separate symmetry bonus to
+      the score beyond what averageness/holistic models capture; flag only large asymmetries
+    relative_importance: low
+    evidence_ids:
+    - SYM-01
+    - SYM-02
+    - SYM-03
+    sources:
+    - rhodes2006
+    - vandongen2011
+    - kleisner2023
+    - lee2025
+    - jones_jaeger2019
+    - komori2009
+    - scheib1999
+  dimorphism:
+    what_to_measure: Projection of shape onto a population-specific male-female mean axis (sex-typicality); optional colour/contrast
+      sex-typicality.
+    direction: 'FEMALE faces: more feminine -> more attractive. MALE faces: no consistent direction (rated masculinity positive,
+      measured shape null, morphed masculinity negative).'
+    nonlinearity: 'female: diminishing returns / possible downturn at extreme feminisation (Jones & Jaeger: extra feminisation
+      not preferred over natural). male: plausibly inverted U around moderate masculinity (Rhodes 2006 citing Cunningham 1990).'
+    magnitude: 'female: meta r .64 (rated, independent .58); measured GM b .24 (Kleisner 2023); Foo 2017 rated r .72. male:
+      meta overall -.12 (CI -.35 to .14); normal faces +.35; measured b -.03 (CI -.10 to .05).'
+    sex_dependence: strongly sex-specific
+    population_dependence: preference strength varies with national health/development (Marcinkowska 2014, 2019; Scott 2014)
+    photo_requirements: needs sex-specific reference axis per population; adiposity, age and head pitch shift apparent sex-typicality;
+      male facial hair hides jaw.
+    recommendation: score for female faces (moderate weight, saturating); describe-only (or very low weight with wide uncertainty)
+      for male faces
+    relative_importance: high for female faces; low/uncertain for male faces
+    evidence_ids:
+    - DIM-01
+    - DIM-02
+    - DIM-03
+    - DIM-04
+    - DIM-05
+    sources:
+    - rhodes2006
+    - kleisner2023
+    - lee2025
+    - foo2017
+    - jones_jaeger2019
+    - marcinkowska2014
+    - marcinkowska2019
+    - scott2014
+    - jones2018ps
+    - zaidi2019
+  adiposity:
+    what_to_measure: 'Facial adiposity proxies from 2D: face width-to-height ratio, perimeter-to-area ratio, cheek-to-jaw-width
+      ratio (Coetzee 2010); or a learned facial-BMI estimate.'
+    direction: lower adiposity -> more attractive over most of the range
+    nonlinearity: 'inverted U: optimum near low-normal BMI (female faces ~18-20, male faces ~22-24 kg/m2 in transform tasks);
+      very low adiposity also suboptimal'
+    magnitude: r -.13 to -.59 across studies (de Jager 2018 table; Foo 2017 men -.50, women -.35); measured BMI b -.18 (women,
+      Kleisner 2023). Perceived facial adiposity vs BMI r .71 (meta).
+    sex_dependence: both; optimum higher for male faces; preference for thinness stronger for female faces
+    population_dependence: higher female adiposity preferred in some rural/low-media populations; African samples showed no
+      BMI effect for women (Kleisner 2023)
+    photo_requirements: strongly affected by camera distance/focal length (wide-angle widens face), head pitch, double chin
+      from posture; require >= ~1 m capture and pitch gating.
+    recommendation: score (with inverted-U, sex-specific optimum and culture caveat); never present as health or weight advice
+    relative_importance: high
+    evidence_ids:
+    - ADI-01
+    - ADI-02
+    sources:
+    - dejager2018
+    - coetzee2009
+    - coetzee2010
+    - foo2017
+    - kleisner2023
+    - re_perrett2014
+    - coetzee2011
+  skin_homogeneity:
+    what_to_measure: Colour evenness of facial skin (variance of melanin/haemoglobin proxies or of a*/b* across cheek/forehead
+      patches), excluding specular highlights and shadows.
+    direction: more homogeneous -> more attractive, healthier, younger looking
+    nonlinearity: approximately monotonic
+    magnitude: r > .40 with attractiveness for female cheek-skin images (Matts 2007); cheek-only ratings predict male whole-face
+      ratings (Fink 2012)
+    sex_dependence: both
+    population_dependence: largely Caucasian evidence base
+    photo_requirements: high resolution, diffuse even lighting, no beauty filters/compression, no makeup; colour reference
+      card recommended. Most consumer photos are processed (skin smoothing) -> low reliability.
+    recommendation: score only when an image-quality gate passes (else report 'not assessable'); weight moderately; strongly
+      age-confounded
+    relative_importance: moderate (high when measurable)
+    evidence_ids:
+    - SKN-01
+    - SKN-04
+    sources:
+    - matts2007
+    - fink2001
+    - fink2012
+    - jones2004
+    - porcheron2013
+    - russell2009
+  skin_texture:
+    what_to_measure: Fine texture (wrinkles, pores, blemishes/acne) via high-frequency energy / co-occurrence metrics on skin
+      regions.
+    direction: smoother, fewer blemishes -> more attractive
+    nonlinearity: monotonic within natural range
+    magnitude: co-occurrence homogeneity correlated positively with attractiveness (Fink 2001, value not in abstract); acne
+      is the first thing noticed by 65-75% (Ritvo 2011)
+    sex_dependence: both
+    population_dependence: unknown outside Western samples
+    photo_requirements: very sensitive to resolution, focus, compression, smoothing filters, lighting angle; videos/selfies
+      often unusable
+    recommendation: describe (with assessability flag); include in score only under strict capture QA
+    relative_importance: moderate when measurable; often not measurable
+    evidence_ids:
+    - SKN-01
+    - SKN-05
+    - YOUTH-02
+    sources:
+    - fink2001
+    - jones2004
+    - ritvo2011
+    - gunn2009
+  skin_colour:
+    what_to_measure: CIELab of calibrated skin patches.
+    direction: 'manipulation studies: more yellow/red (carotenoid/blood) -> healthier/more attractive; natural variation effects
+      weak'
+    nonlinearity: unknown
+    magnitude: 'natural variation: yellowness r .18 (men, ns), .10 (women) (Foo 2017)'
+    sex_dependence: carotenoid preference stronger for female faces (Lefevre 2015)
+    population_dependence: lightness/tone preferences culturally loaded and contradictory
+    photo_requirements: requires colour calibration; uncontrolled white balance invalidates
+    recommendation: do NOT score skin tone or lightness (ethical + evidential reasons); optionally describe redness/evenness
+      only
+    relative_importance: none (excluded from score)
+    evidence_ids:
+    - SKN-02
+    - SKN-03
+    sources:
+    - foo2017
+    - stephen2009ijp
+    - stephen2009plos
+    - lefevre2015
+    - fink2001
+    - coetzee2014
+  eye_region_metrics:
+    what_to_measure: Palpebral fissure height/width relative to face, eye openness, intercanthal and interpupillary distance
+      relative to face width, canthal tilt, brow-to-lid distance, scleral show, eyelid exposure.
+    direction: relatively larger/more open eyes and near-average spacing -> more attractive (feminine/youthful cue); whiter
+      sclera -> younger/more attractive
+    nonlinearity: 'spacing: inverted U around population mean (Pallett .46 IPD/face width) - though one study found +10% wider
+      preferred; canthal tilt: unknown, ethnicity-dependent'
+    magnitude: eye region is the strongest single part-predictor of whole-face attractiveness (Saegusa 2016; Gao 2025) but
+      no validated population effect size for specific eye metrics; canthal tilt evidence = 7 composites / forced choice /
+      AI-score correlation
+    sex_dependence: larger eyes stronger cue for female faces; brow-eye distance dimorphic (lower brows in men)
+    population_dependence: palpebral slant 'ideal' differs by ethnicity (Rhee 2012); eyelid morphology (epicanthus, fold)
+      ethnic
+    photo_requirements: eye metrics change with expression (smile narrows eyes), head pitch (tilt changes apparent canthal
+      angle and brow height), glasses, lens distortion; need neutral, level, distant capture
+    recommendation: describe all metrics; contribute to score only via the holistic/data-driven model or as a weak, population-referenced
+      typicality term; do not score canthal tilt against a fixed 'positive tilt' ideal
+    relative_importance: moderate (as a region), low for any single metric
+    evidence_ids:
+    - EYE-01
+    - EYE-02
+    - EYE-03
+    - EYE-04
+    - EYE-05
+    - EYE-06
+    sources:
+    - saegusa2016
+    - gao2025
+    - pallett2010
+    - naran2018
+    - rhee2012
+    - bashour_geist2007
+    - wang2026
+    - nakamura2019
+    - grundl2012
+    - peshek2011
+  eyebrows:
+    what_to_measure: Brow thickness, brow height relative to eye, brow arch position.
+    direction: thicker brows and lower brow position associated with attractiveness in limited studies; shape preferences
+      fashion/age-dependent
+    nonlinearity: unknown
+    magnitude: 'conjoint: eyebrow thickness among most salient features (small-moderate effects; Mogilski 2018)'
+    sex_dependence: brow height/thickness dimorphic
+    population_dependence: cohort/fashion dependent (Feser 2007)
+    photo_requirements: brow height affected by expression and head pitch; grooming/makeup
+    recommendation: describe only (grooming-modifiable, convention-driven)
+    relative_importance: low
+    evidence_ids:
+    - BROW-01
+    - BROW-02
+    - BROW-03
+    sources:
+    - mogilski_welling2018
+    - feser2007
+    - ding2021
+    - yalcinkaya2016
+    - rhee2012
+  lips:
+    what_to_measure: Vermilion height/area relative to lower-face third; upper:lower vermilion ratio; mouth width; lip contrast.
+    direction: fuller lips more attractive in female faces (feminine/youthful cue); lip height declines with age
+    nonlinearity: inverted U (over-augmentation not preferred; Popenko optimum +53.5% area from baseline morph)
+    magnitude: no population effect size; ranking optimum upper:lower 1:2 in one morph study (Popenko 2017); preferred fullness
+      varies by country/ethnicity (Heidekrueger 2017)
+    sex_dependence: mainly female faces
+    population_dependence: substantial
+    photo_requirements: neutral closed mouth; lipstick changes apparent vermilion border and contrast
+    recommendation: describe; optional weak female-specific term with wide uncertainty; never present a single 'ideal ratio'
+    relative_importance: low-moderate (female)
+    evidence_ids:
+    - LIP-01
+    - LIP-02
+    sources:
+    - popenko2017
+    - heidekrueger2017
+    - stephen_mckeegan2010
+    - gunn2009
+  nose:
+    what_to_measure: Alar width relative to intercanthal distance/face width; nose length relative to midface; (profile) nasolabial
+      angle, tip projection - lateral view only.
+    direction: 'relatively smaller nose more attractive (feminine cue); profile angles: inverted U around ethnic norm'
+    nonlinearity: inverted U / tolerance band
+    magnitude: no validated population effect size; data-driven East-Asian model favours smaller nose (Nakamura 2019); single-model
+      manipulations show tolerance bands
+    sex_dependence: stronger for female faces
+    population_dependence: nose width strongly ethnicity-dependent; must be population-referenced
+    photo_requirements: selfie distance strongly enlarges the nose (Ward 2018); require >= ~1 m
+    recommendation: describe only (population-referenced percentile)
+    relative_importance: low
+    evidence_ids:
+    - NOSE-01
+    sources:
+    - nakamura2019
+    - ward2018
+    - rezaei2021
+    - farkas1985
+  chin_jaw:
+    what_to_measure: 'Frontal: jaw width relative to cheek width (cheek-to-jaw ratio), chin width/height, lower-face height;
+      lateral (if available): chin projection relative to true vertical through subnasale, gonial angle.'
+    direction: 'sex-specific: prominent jaw better in male faces, less prominent in female (conjoint); sagittal chin projection
+      inverted U around norm'
+    nonlinearity: inverted U with +/-4 mm tolerance (profile)
+    magnitude: no validated population effect for frontal jaw metrics; whole-face measured masculinity null for men (Kleisner
+      2023), so jaw effects may be small
+    sex_dependence: strong
+    population_dependence: moderate
+    photo_requirements: jaw contour confounded with adiposity, facial hair, head pitch, lens distortion; gonial angle requires
+      true lateral view and is unreliable from frontal photos
+    recommendation: describe; gonial angle descriptive only when lateral photo available
+    relative_importance: low-moderate (male)
+    evidence_ids:
+    - CHIN-01
+    - JAW-01
+    sources:
+    - naini2012
+    - modarai2013
+    - mogilski_welling2018
+    - kleisner2023
+    - coetzee2010
+  profile:
+    what_to_measure: 'From a TRUE lateral photo in natural head position: facial convexity, lip position relative to E-line
+      (Ricketts), chin projection, nasolabial angle.'
+    direction: population-normal profile most attractive; deviations in either direction less attractive
+    nonlinearity: inverted U with broad plateau
+    magnitude: threshold-type (e.g., lips acceptable over roughly -12 to 0 mm from E-line; mandibular +/-5 deg noticeable)
+    sex_dependence: some
+    population_dependence: rater and target ethnicity change preferred lip position (Nomura 2009)
+    photo_requirements: lateral photo required; frontal photos cannot measure; head pitch and lens distortion bias angles;
+      cephalometric hard-tissue norms not measurable
+    recommendation: describe only (and only from lateral capture)
+    relative_importance: unknown for overall attractiveness; low for the engine
+    evidence_ids:
+    - PROF-01
+    - PROF-02
+    - CHIN-01
+    sources:
+    - johnston2005
+    - nomura2009
+    - naini2021
+    - naini2012
+    - bronfman2015
+  thirds_proportions:
+    what_to_measure: Vertical thirds (hairline-glabella-subnasale-menton), horizontal fifths, eye-mouth/face-length ratio,
+      IPD/face-width ratio, golden-ratio sets.
+    direction: closer to population AVERAGE proportions -> more attractive (inverted U); no evidence for fixed ideals (1.618,
+      equal thirds)
+    nonlinearity: inverted U around population mean (Pallett 2010)
+    magnitude: 'golden proportions: 16% variance from 4/19 ratios in one study, none in others; ''ideal'' ratios/angles 28.7%
+      (in-sample); Pallett optimum .36/.46 equals population mean'
+    sex_dependence: limited evidence (female faces)
+    population_dependence: canons/phi vary across ethnic groups (Khoshab 2022)
+    photo_requirements: hairline-based measures depend on hairstyle/hair loss; vertical proportions sensitive to pitch
+    recommendation: describe as population percentiles; fold into averageness/holistic model; NEVER score against golden ratio
+      or neoclassical canons
+    relative_importance: captured by averageness; no independent weight
+    evidence_ids:
+    - PROP-01
+    - PROP-02
+    - PROP-03
+    - PROP-04
+    sources:
+    - pallett2010
+    - kiekens2008a
+    - kiekens2008b
+    - farkas1985
+    - rossetti2013
+    - khoshab2022
+    - holland2008
+    - alam2015
+  fwhr:
+    what_to_measure: Bizygomatic width / upper-face height (brow or upper lid to upper lip).
+    direction: higher fWHR -> slightly LESS attractive (more threatening/dominant)
+    nonlinearity: unknown
+    magnitude: meta r -.26 with attractiveness; r .46 with perceived threat; r .31 with BMI; sex difference d .11
+    sex_dependence: studied mainly in male faces
+    population_dependence: possibly dimorphic only in East Asians (Kramer 2017)
+    photo_requirements: changes with focal length/camera distance and head pitch (Třebický 2016)
+    recommendation: describe only (largely redundant with adiposity; popular 'high fWHR = attractive' claim not supported)
+    relative_importance: none independent of adiposity
+    evidence_ids:
+    - FWHR-01
+    - FWHR-02
+    sources:
+    - geniole2015
+    - kramer2012
+    - kramer2017
+    - kosinski2017
+    - trebicky2016
+  expression:
+    what_to_measure: Facial action/expression state (smile intensity, eye closure, brow raise) - as a capture-state variable.
+    direction: genuine smiling increases rated attractiveness
+    nonlinearity: unknown; large within-person effect
+    magnitude: smile can compensate for lower structural attractiveness (Golle 2014); expression variance smaller than identity
+      variance (Morrison 2013)
+    sex_dependence: for SEXUAL attractiveness, smiling helps female more than male faces (Tracy & Beall 2011)
+    population_dependence: some
+    photo_requirements: expression distorts every geometric metric (eyes, lips, cheeks, jaw)
+    recommendation: do not score; standardize capture (neutral for structure; optional separate smiling capture reported descriptively)
+    relative_importance: state modifier (exclude from trait score)
+    evidence_ids:
+    - EXP-01
+    sources:
+    - golle2014
+    - morrison2013
+    - tracy_beall2011
+  hair_facial_hair:
+    what_to_measure: Presence/extent of beard/stubble, scalp hair coverage/recession, hairstyle length; occlusion of facial
+      landmarks.
+    direction: 'context/fashion dependent (beards: frequency-dependent; baldness: older/less attractive; long/medium hair:
+      positive for women)'
+    nonlinearity: n/a
+    magnitude: toupee vs bald d .67 (13 men); others qualitative
+    sex_dependence: strong
+    population_dependence: strong (fashion, frequency)
+    photo_requirements: occludes jaw/chin/forehead landmarks; most research stimuli mask hair
+    recommendation: describe and use for occlusion-aware uncertainty; exclude from structural score (or mask hair before scoring)
+    relative_importance: large in real-world judgments but modifiable and culture-bound; excluded from trait score
+    evidence_ids:
+    - HAIR-01
+    - HAIR-02
+    - HAIR-03
+    sources:
+    - dixson_vasey2012
+    - janif2014
+    - muscarella1996
+    - mannes2012
+    - henss2024
+    - mesko2004
+  youthfulness_cues:
+    what_to_measure: 'Estimated apparent age vs chronological age (if provided); markers: wrinkles, lip height, facial contrast,
+      skin evenness, scleral whiteness, hair greying.'
+    direction: younger-looking (for age) -> more attractive
+    nonlinearity: monotonic within adult range in most data
+    magnitude: youthful/attractive form one judgment dimension (target 31.6% of rating variance, Hehman 2017); wrinkling,
+      greying, lip height independently predict looking older (Gunn 2009)
+    sex_dependence: age decline stronger for female attractiveness in age-diverse samples (Kleisner 2023)
+    population_dependence: moderate
+    photo_requirements: wrinkle detection needs resolution; lighting angle exaggerates texture
+    recommendation: 'report age-referenced: compare to same-sex, same-age-band reference; describe markers; do not silently
+      penalise age'
+    relative_importance: high (but must be age-referenced to be fair)
+    evidence_ids:
+    - YOUTH-01
+    - YOUTH-02
+    sources:
+    - hehman2017
+    - gunn2009
+    - kwart2012
+    - porcheron2013
+    - matts2007
+    - kleisner2023
+  dental_smile:
+    what_to_measure: Gingival display, dental midline, smile symmetry (smiling capture only).
+    direction: threshold effects only at large deviations
+    nonlinearity: threshold
+    magnitude: 'lay thresholds: midline > 4 mm undetected; cant ~3 mm; gingiva-to-lip ~4 mm (Kokich 1999); buccal corridor/smile
+      arc alone no effect on real smiles (Janson 2011)'
+    sex_dependence: unknown
+    population_dependence: unknown
+    photo_requirements: needs smiling close-up; frontal neutral capture cannot assess
+    recommendation: describe only
+    relative_importance: low
+    evidence_ids:
+    - DENT-01
+    - DENT-02
+    - DENT-03
+    sources:
+    - kokich1999
+    - janson2011
+    - cheng2016
+    - maleki2024

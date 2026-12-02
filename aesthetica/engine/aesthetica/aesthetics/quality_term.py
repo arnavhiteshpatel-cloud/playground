@@ -19,9 +19,11 @@ FEATURES = {
     # frame highlights, NOT skin lightness: skin_L_median of darker-skinned reference faces overlaps darkened copies
     # (fairness), whereas the frame's 99th-percentile luminance separates under-exposure from skin tone
     "dark": (("exposure", "image_p99_Y"), "low", "x10"),
-    "overexposed": (("exposure", "skin_clip_high_frac"), "high", "lin100"),   # clipped skin: information lost
+    "overexposed": (("exposure", "skin_Y_p95"), "high", "x10"),       # skin highlights near clipping: information lost
     "light_asym": (("lighting", "lr_asymmetry_stops"), "high_abs", "lin"),
-    "colour_cast": (("lighting", "cast_magnitude"), "high", "lin10"),
+    "cast_cool": (("lighting", "cast_b"), "low", "lin10"),            # signed casts (blue / yellow) - the unsigned
+    "cast_warm": (("lighting", "cast_b"), "high", "lin10"),           # magnitude missed cool casts
+    "cast_tint": (("lighting", "cast_a"), "high_abs", "lin10"),
 }
 RETAKE = {
     "blur": "the photo is blurred: hold the camera steady, tap to focus on the face and use more light",
@@ -31,7 +33,9 @@ RETAKE = {
     "dark": "the face is under-exposed: face a window or a bright, diffuse light",
     "overexposed": "parts of the face are over-exposed (clipped): avoid direct sun or flash, use softer light",
     "light_asym": "the lighting is uneven across the face: face the light source so both sides are evenly lit",
-    "colour_cast": "the photo has a strong colour cast: use daylight and avoid coloured lights or filters",
+    "cast_cool": "the photo has a strong blue colour cast: use daylight and avoid coloured lights or filters",
+    "cast_warm": "the photo has a strong yellow/orange colour cast: use daylight and avoid warm artificial light or filters",
+    "cast_tint": "the photo has a green/magenta tint: use daylight and avoid coloured lights or filters",
 }
 
 

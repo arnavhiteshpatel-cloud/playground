@@ -444,3 +444,16 @@ def test_expression_explicit_in_basis(reg):
     assert "smiling" in r["overall"]["basis"].lower() or "smile" in r["overall"]["basis"].lower()
     assert r["overall"]["expression"]["smiling"] is True
     assert r["overall"]["uncertainty"]["components_sd"]["photo_conditions"] > 0
+
+
+def test_exposure_normalisation_removes_global_gain():
+    from aesthetica.aesthetics import appearance as A
+    rng = np.random.default_rng(0)
+    L = canonical_landmarks(scale=20.0, cx=450, cy=450)
+    img = np.clip(rng.normal(150, 20, (900, 900, 3)), 0, 255).astype(np.uint8)
+    lin = A._srgb_to_lin(img.astype(np.float64) / 255.0)
+    dark = (np.round(A._lin_to_srgb(lin * 0.3) * 255)).astype(np.uint8)
+    c1, g1 = A.exposure_normalise(A.aligned_crop(img, L), L)
+    c2, g2 = A.exposure_normalise(A.aligned_crop(dark, L), L)
+    assert g2 > 2.5 * g1                                                # darker input -> larger gain
+    assert np.median(np.abs(c1.astype(int) - c2.astype(int))) <= 3       # same normalised crop up to quantisation

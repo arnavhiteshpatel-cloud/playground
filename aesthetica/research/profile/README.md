@@ -212,7 +212,8 @@ A second failure (whole nasal tip dropped by the crop-pass segmentation on down-
 by fusing the crop pass with the global pass (per pixel, the more confident "person" estimate).
 
 ### 4.2 Landmarks — nominal-like conditions (`results/eval_main_t1_summary.json`)
-40 renders: yaw 85–95°, |pitch| ≤ 10°, six lighting set-ups, 4 identities; `tta=1`. Error = image distance to the
+39 renders (one back-lit render refused by the gate): yaw 85–95°, |pitch| ≤ 10°, six lighting set-ups, 4 identities;
+`tta=1`. Error = image distance to the
 projected GT point, converted to mm at the midsagittal plane (3.8 px/mm).
 
 | landmark | median (mm) | p90 (mm) | fidelity label |
@@ -222,13 +223,13 @@ projected GT point, converted to mm at the midsagittal plane (3.8 px/mm).
 | n | 0.31 | 1.01 | good |
 | sto | 0.43 | 0.90 | good |
 | pg | 0.54 | 0.84 | good |
-| sn | 0.64 | 1.00 | good |
+| sn | 0.60 | 1.00 | good |
 | li | 0.66 | 1.17 | good |
 | sl | 0.99 | 2.54 | approximate |
 | c | 1.03 | 1.55 | approximate |
 | g | 1.15 | 1.66 | approximate |
 | gn | 1.26 | 3.50 | approximate |
-| cer | 1.72 | 3.73 | approximate |
+| cer | 2.75 | 3.74 | approximate |
 | me | 4.07 | 4.66 | poor (systematic: curvature turning point of a rounded chin; GT flatness ±5 mm) |
 | nk | 7.29 | 9.83 | poor (tangent point on a nearly straight neck; only its direction matters) |
 
@@ -259,7 +260,7 @@ behave the same (median landmark error 0.89 / 0.53 / 1.99 mm); facing direction 
 | distance 0.45 m | 1.07 | 1.9 | 5.4 | 1.1 | 1.4 | 3.2 |
 | distance 0.8–3 m | 0.48–0.55 | 0.1–1.3 | 0.8–3.2 | 0.2–0.7 | 0.6–1.6 | 2.9–3.1 |
 | lighting: soft/hard/top/dim/warm | 0.53–0.76 | 0.6–0.8 | 2.2–3.2 | 0.4–0.8 | 0.4–0.7 | 2.6–2.9 |
-| lighting: rim light from behind | 0.92 | 0.4 | 3.4 | 0.9 | **16.4** | 5.3 |
+| lighting: rim light from behind | 0.92 (1 of 2 refused by the gate: face skin not one-sided) | 0.4 | 3.4 | 0.9 | **16.4** | 5.3 |
 | background dark / white / skin-coloured | 0.80 / 0.86 / 1.09 | 0.7–0.9 | 1.7–3.1 | 0.9–1.5 | 0.8–1.2 | 2.9–3.5 |
 | background synthetic clutter (3 seeds) | 0.82–0.94 | 0.6–0.7 | 2.6–2.7 | 0.8–1.4 | 0.9–1.1 | 2.1–3.1 |
 | resolution n′–me′ ≈ 250 / 166 / 104 px | 0.91 / 1.00 / 1.05 | 0.2 / 0.4 / 1.2 | 1.2 / 0.9 / 3.8 | 0.5 / 0.8 / 0.8 | 0.4 / 3.3 / 1.7 | 3.2 / 2.8 / 2.2 |
@@ -284,6 +285,9 @@ sensitive measure; profile photos should be taken from ≥ 0.8 m (telephoto / 2�
 | forehead inclination (°) | 0.96 | +0.72 | 1.33 | | nasal_tip_projection_sn_ratio | 0.01 | −0.01 | 0.02 |
 | nasal_dorsum_convexity (%) | 0.22 | −0.09 | 0.47 | | lower_vertical_height_depth_ratio | 0.04 | −0.01 | 0.07 |
 
+With the shipped SD calibration, 95 % CI coverage on these renders is 0.82–1.00 for 15 of the 22 measures,
+0.59–0.77 for lower face–throat, height–depth ratio, nasolabial and S-line upper lip, and 0.18 for the nasal dorsum
+convexity (its SD is far too small; treat as descriptive).
 Biases come mostly from definitional sensitivity of the silhouette versus the midsagittal curve (next section) and
 from the rounded-chin menton (chin_height_proportion −0.07 ≈ −20 % relative: treat proportions using `me` as
 low-precision). With a known scale (`mm_per_px` = true value, fixture test) the E-line distances are reported in mm
@@ -343,53 +347,66 @@ bias in §4.5 is this effect; the rest is perspective at 1.2 m.
 ### 4.9 Real photographs: London set profiles (no landmark ground truth)
 50 subjects (26 male / 24 female as labelled in the dataset), left and right profile, neutral and smiling = 200
 photos, `tta=1` (`results/london_summary.json`; per-image numbers stay in the git-ignored `validation/out`).
-* Facing direction correct **200/200**. Status: 145 analyzed, 55 partial, 0 refused/failed.
-* Landmark found rate: g 100 %, n 97 %, prn 100 %, c 99 %, sn 99 %, ls 100 %, sto 100 %, li 99.5 %, **sl / pg
-  80–80.5 %**, gn/me 80 %, cer/nk 77.5 %. Missing chins are flat or retruded lower faces where neither the
-  alternating-extremum rule nor the n′-tangent fallback finds a chin prominence (reported `not_measurable`, never
-  guessed).
+* Facing direction correct **200/200**. Status: 145 analyzed, 46 partial, **9 refused** by the profile gate
+  (`not_a_profile`, §4.10): 7 because n′ or sn was not found (mostly smiling photos), 1 implausible pitch (38°),
+  1 by the three-quarter rule (protrusion 11.1 mm, ear ratio 3.5) — i.e. 4.5 % false refusals of true profiles.
+* Landmark found rate (all 200): g, n, prn, c, sn, ls, sto, li 95.5 %; sl 78.5 %; pg, gn, me 78 %; cer, nk 76 %.
+  Missing chins are flat or retruded lower faces where neither the alternating-extremum rule nor the n′-tangent
+  fallback finds a chin prominence (reported `not_measurable`, never guessed).
 * Flags: open mouth 0–5 % neutral vs 32–44 % smiling (threshold 0.06 on the lip-gap index; neutral p95 0.041);
-  fringe/hair over forehead 4–10 %; head pitch > 10° 2–17 %; background clutter 0–12 % (studio background; hair
+  fringe/hair over forehead 4–9 %; head pitch > 10° 0–15 %; background clutter 0–13 % (studio background; hair
   strands and stubble near the outline); glasses 0 %; **beard 0 %** — no full beards among these subjects, and the
   hair segmenter did not label the short beard of one subject as hair (P 0.1–0.3), so short beards/stubble are not
   flagged (they change the outline by at most a few mm; not quantified). Beard detection is therefore unvalidated.
-* Head pitch (facial-line prior): median 1.1°, 5–95 % range −6.5…+10.0°.
+* Head pitch (facial-line prior): median 1.1°, 5–95 % range −6.5…+9.4°.
 * **Left–right agreement** (same person, same session, neutral; the per-photo SD below is SD(L−R)/√2 and also
   contains true facial asymmetry and posture changes between the two photos, i.e. it is an upper bound of
   measurement noise; R = 1 − per-photo var / between-subject var):
 
 | measurement | pairs | median abs L−R | per-photo SD | between-subject SD | R |
 |---|---|---|---|---|---|
-| nasolabial_angle_deg | 49 | 1.45° | 1.96° | 10.55° | 0.97 |
+| e_line_lower_lip_ratio | 39 | 0.54 % | 0.60 % | 5.24 % | 0.99 |
+| e_line_upper_lip_ratio | 39 | 0.49 % | 0.50 % | 4.51 % | 0.99 |
 | nasomental_angle_deg | 39 | 0.69° | 0.80° | 4.33° | 0.97 |
-| nasofacial_angle_deg | 37 | 0.39° | 0.55° | 2.80° | 0.96 |
-| total_facial_convexity_angle_deg | 38 | 0.92° | 1.30° | 5.10° | 0.93 |
+| facial_convexity_angle_deg | 37 | 0.89° | 1.05° | 5.52° | 0.96 |
+| nasolabial_angle_deg | 48 | 1.38° | 1.98° | 10.45° | 0.96 |
+| nasofacial_angle_deg | 37 | 0.39° | 0.56° | 2.80° | 0.96 |
+| total_facial_convexity_angle_deg | 37 | 0.91° | 1.10° | 5.15° | 0.95 |
+| s_line_lower_lip_ratio | 39 | 1.12 % | 1.44 % | 6.29 % | 0.95 |
 | nasal_tip_projection_sn_ratio | 48 | 0.01 | 0.01 | 0.05 | 0.93 |
-| nasal_dorsum_convexity_ratio | 49 | 0.54 % | 0.60 % | 1.81 % | 0.89 |
-| e_line_upper_lip_ratio | 40 | 0.48 % | 1.58 % | 4.52 % | 0.88 |
-| facial_convexity_angle_deg | 38 | 0.89° | 2.15° | 5.61° | 0.85 |
-| mentolabial_angle_deg | 40 | 2.23° | 4.19° | 10.56° | 0.84 |
-| forehead_inclination_deg | 47 | 1.53° | 2.70° | 6.51° | 0.83 |
-| nasofrontal_angle_deg | 47 | 2.31° | 4.27° | 10.05° | 0.82 |
-| s_line_lower_lip_ratio | 40 | 1.19 % | 2.76 % | 6.28 % | 0.81 |
-| e_line_lower_lip_ratio | 40 | 0.56 % | 2.38 % | 5.29 % | 0.80 |
-| s_line_upper_lip_ratio | 40 | 1.06 % | 2.54 % | 5.72 % | 0.80 |
+| lower_face_throat_angle_deg | 38 | 1.86° | 1.95° | 6.36° | 0.91 |
+| nasal_dorsum_convexity_ratio | 48 | 0.50 % | 0.59 % | 1.81 % | 0.89 |
+| mentolabial_angle_deg | 39 | 2.19° | 3.65° | 10.47° | 0.88 |
+| s_line_upper_lip_ratio | 39 | 1.03 % | 2.20 % | 5.79 % | 0.86 |
+| forehead_inclination_deg | 45 | 1.33° | 2.53° | 6.62° | 0.85 |
+| cervicomental_angle | 38 | 4.88° | 5.51° | 13.61° | 0.84 |
+| nasofrontal_angle_deg | 46 | 2.36° | 4.32° | 10.17° | 0.82 |
+| lower_vertical_height_depth_ratio | 38 | 0.08 | 0.08 | 0.19 | 0.81 |
 | lower_face_proportion | 39 | 0.02 | 0.02 | 0.03 | 0.67 |
-| nasal_height_proportion | 39 | 0.02 | 0.02 | 0.03 | 0.65 |
-| thirds_mid_to_lower_ratio | 38 | 0.08 | 0.11 | 0.17 | 0.62 |
-| cervicomental_angle | 39 | 5.19° | 9.91° | 13.44° | 0.46 |
-| lower_face_throat_angle_deg | 39 | 1.90° | 7.22° | 8.10° | 0.21 |
-| chin_height_proportion | 40 | 0.04 | 0.05 | 0.05 | 0.15 |
-| lower_third_lip_chin_ratio | 40 | 0.03 | 0.07 | 0.08 | 0.10 |
-| lower_vertical_height_depth_ratio | 39 | 0.08 | 0.45 | 0.40 | 0.00 |
+| nasal_height_proportion | 39 | 0.02 | 0.02 | 0.03 | 0.66 |
+| thirds_mid_to_lower_ratio | 37 | 0.07 | 0.10 | 0.17 | 0.64 |
+| lower_third_lip_chin_ratio | 39 | 0.03 | 0.06 | 0.07 | 0.39 |
+| chin_height_proportion | 39 | 0.04 | 0.04 | 0.05 | 0.37 |
 
-  Neck-related measures (cervicomental, Legan lower-face–throat, height–depth ratio) and the chin/lower-lip vertical
-  proportions are **not reproducible between two photos of the same person** (posture of the neck, menton
-  definition on rounded chins); they should be treated as descriptive/low reliability. The nasal and lip-line
-  angles are reproducible.
-* Neutral → smiling (same side; median change): nasolabial −2.2°, mentolabial +5.8°, E-line upper lip −4.4 %,
-  lower lip −2.8 %, facial convexity +2.6°, cervicomental −3.3°. A small nasolabial change is consistent with
+  The vertical proportions that use the profile menton (chin height, lower-third split) are not reproducible between
+  two photos of the same person (menton definition on rounded chins); the cervicomental angle varies by ~5° per photo
+  (neck posture). The nasal and lip-line angles are reproducible. (An earlier version had a contour-label orientation
+  bug on photos whose body touches the image border; fixing it reduced the per-photo SD of e.g. the cervicomental
+  angle from 9.9° to 5.5° and of the E-line ratios from 1.6–2.4 % to 0.5–0.6 %.)
+* Neutral → smiling (same side; median change): nasolabial −2.5°, mentolabial +5.8°, E-line upper lip −4.5 %,
+  lower lip −2.8 %, facial convexity +2.6°, cervicomental −4.7°. A small nasolabial change is consistent with
   Parra et al. 2019 (104.6° vs 105.4°); lip and chin measures need a neutral, closed-mouth photo.
+
+### 4.10 Profile gate: negatives and false refusals (`results/gate_eval.json`)
+165 negative images, `tta=1`: upside-down / 90°-rotated frontal faces (self-test face, 11 dev GAN faces × 2, 20
+London frontal photos upright and upside down), upside-down / flipped / rotated profiles (CC-BY fixture × 4, 20
+London profiles × rot180 / rot90), 40 London three-quarter photos, renders at 45/50/55° (2 identities) and 135/160/180°
+(back of head), 7 synthetic objects (shapes, a skin-coloured vase with a spout). **All 165 were refused with no
+measurements** (before the gate: the upside-down profile fixture gave 5 measured values and 2 upright London frontal
+photos 2–3). True profiles: 9/200 London photos (4.5 %) refused (above); renders: 1/130 true-profile renders refused
+(back-lit, face skin not one-sided), 4 more `failed` for size (n′–me′ ≈ 75 px); renders at 60–75° are NOT refused.
+True-profile accuracy is unchanged by the gate (§4.2–4.5 regenerated after it). The rules
+were tuned on these same development images (no held-out negatives) — expect some leakage on unusual inputs.
 
 ## 5. Limitations (read before using the numbers)
 * **Soft tissue only.** All landmarks are soft-tissue outline points; no skeletal inference (no bony nasion,
@@ -401,8 +418,8 @@ photos, `tta=1` (`results/london_summary.json`; per-image numbers stay in the gi
 * **Pitch prior.** The scan's soft-tissue facial angle is 91.2° (≈ the Holdaway norm 91°), so the render pitch
   errors (< 1°) understate real-world error; expect SD ≈ 4–5° from between-person variation alone. Measurements that
   need a true vertical (chin projection vs. a nasion/subnasale vertical) are therefore withheld by default.
-* **Oblique views are not reliably rejected.** 45° (three-quarter) views are refused (nasal protrusion gate:
-  London 3/4 views 3.6–8.2 mm vs profiles 12.3–22 mm), but 60–75° views still look like profiles to the silhouette
+* **Oblique views are only partly rejected.** 45–55° views are refused by the profile gate (§4.10), but 60–75°
+  views still look like profiles to the silhouette
   and produce biased values (see the yaw table: convexity +4–9°, mentolabial +4–17°, cervicomental −12 to −37° at
   60–75°). MediaPipe cannot help: it saturates at ~45° and fits spurious faces on real profiles. Capture guidance must
   enforce a true profile (rotate the body/chair; camera at the subject's eye height; ear canal and lower orbital rim
@@ -422,8 +439,9 @@ photos, `tta=1` (`results/london_summary.json`; per-image numbers stay in the gi
   variants are provided.
 * **Expression**: open mouth / smiling changes lip, labiomental and chin measures (flagged); nasolabial angle is
   expected to change little with a smile (Parra 2019: 104.6° vs 105.4°).
-* **Thresholds** for flags and gates were set on development renders and the London photos (both dev data) and are
-  provisional.
+* **Thresholds** for flags and the profile gate were set on development renders and the London photos (both dev
+  data, no held-out negatives) and are provisional; the gate refuses 4.5 % of true London profiles (mostly smiling
+  photos without a detectable nasion/subnasale).
 
 
 ## 6. Literature sources for the measurement definitions (`sources.json`; records verified, full texts not read unless stated)
@@ -449,17 +467,19 @@ photos, `tta=1` (`results/london_summary.json`; per-image numbers stay in the gi
   local); Lee Perry-Smith head scan (CC BY 3.0; Infinite-Realities) for renders and the fixture.
 
 ## 7. Files
-* Engine: `engine/aesthetica/profile/{__init__,analyze,silhouette,landmarks,measures,flags,ear,curve,result}.py`,
+* Engine: `engine/aesthetica/profile/{__init__,analyze,silhouette,landmarks,measures,flags,gates,ear,curve,result}.py`,
   `sd_calibration.json` (per-measure SD factors; `ear_yaw` reference kept for the disabled experimental cue).
-* Tests: `engine/tests/test_profile.py` (13 tests: geometry helpers, synthetic-profile landmarking, rotation
+* Tests: `engine/tests/test_profile.py` (18 tests: geometry helpers, synthetic-profile landmarking, rotation
   invariance, plausibility gate, formulas, registry-id consistency, flag logic, end-to-end on the CC-BY fixture,
-  mirrored image + known scale, MediaPipe-disagreement handling, frontal photo refusal).
+  mirrored image + known scale, MediaPipe-disagreement handling; profile gate: upright/upside-down/rotated frontal
+  face, upside-down/flipped/rotated profile, back of head (180°), 55° three-quarter render, non-face images).
 * Requirements: `engine/REQUIREMENTS_profile.txt` (no new packages). **Packaging note for the coordinator**:
   `engine/pyproject.toml` declares no package data, so `aesthetica/profile/sd_calibration.json` (like
   `quality/thresholds.yaml`) is only present in editable installs; without it the module runs with SD factor 1
   (under-covering intervals). Add `[tool.setuptools.package-data] aesthetica = ["**/*.json", "**/*.yaml"]` or embed.
 * Research: `tools/profile_gt.py` (GT), `tools/eval_renders.py` (render suite), `tools/eval_silhouette.py`,
-  `tools/eval_london.py`, `tools/report.py` (tables + SD calibration), `tools/figure_overlay.py`;
+  `tools/eval_london.py`, `tools/eval_gate.py` (negatives), `tools/report.py` (tables + SD calibration),
+  `tools/figure_overlay.py`;
   `results/` (summaries), `figures/annotated_render_base_yaw90.jpg` (CC-BY render), `fixtures/` (CC-BY render + GT),
   `proposed_registry_entries.yaml`, `sources.json`.
 * Git-ignored working data: `validation/out/profile_dev/` (renders, per-item JSONL, logs).

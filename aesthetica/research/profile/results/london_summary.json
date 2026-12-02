@@ -2,9 +2,9 @@
  "n_images": 200,
  "n_subjects": 50,
  "status": {
-  "partial": 46,
+  "analyzed": 145,
   "not_a_profile": 9,
-  "analyzed": 145
+  "partial": 46
  },
  "facing_correct": 1.0,
  "facing_wrong_examples": 0,

@@ -595,7 +595,7 @@ def provenance() -> dict:
         import yaml
         for f in sorted(registry_dir().glob("*.yaml")):
             try:
-                d = yaml.safe_load(f.read_text()) or {}
+                d = yaml.load(f.read_text(), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}
                 reg[f.stem] = d.get("version") or d.get("schema_version") or d.get("registry_version")
             except Exception:
                 reg[f.stem] = None
@@ -776,6 +776,11 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
             cancel_token: Any = None) -> dict:
     """Run the full analysis on image/video paths. Returns the §4 result dict (JSON-serialisable)."""
     t_start = time.perf_counter()
+    try:   # once per process: cap BLAS (and optionally OpenCV) pools - oversubscription cost 2-10x (docs/PERFORMANCE.md)
+        from .perf import apply_runtime
+        apply_runtime()
+    except Exception:  # noqa: BLE001 - performance settings must never break an analysis
+        pass
     if isinstance(paths, (str, os.PathLike)):
         paths = [str(paths)]
     paths = [str(p) for p in paths]

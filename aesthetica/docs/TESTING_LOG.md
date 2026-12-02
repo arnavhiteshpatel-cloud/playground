@@ -13,3 +13,6 @@ Local (Linux): non-editable install via scripts/install_engine.sh → selftest P
 
 ## 2026-12-02 ~07:00 UTC — same-subject check (D-020)
 London pairwise (in-sample): frontal–frontal FRR 2.9% / FAR 6.5%; frontal–¾ FRR 1.5% / FAR 24.6%; ¾–¾ 2.9% / 6.5%. Sets: two people separated 97/102; intruder excluded 98/102; single person kept together 99/102. Video identity cut at 5.0 s detected at 5.2 s; 0 false splits on 4 single-person clips. Limitation: a safeguard against accidental mix-ups, not a guarantee (documented in fusion/README and result limitations).
+
+## 2026-12-02 ~07:40 UTC — macOS network-isolation verified (run 46831115085, engine job)
+On GitHub macOS (Apple Silicon): pytest 622 passed / 0 failed; engine launched under `sandbox-exec (deny network*)`: selftest PASS, real analyze PASS (complete, 108 measurements, 23 attenuated flags), manual-landmark recompute PASS (44 measurements changed); Swift `EngineIntegrationTests.testEngineRunsWithNetworkDenied` PASS. Swift app job not acquired by a runner (capacity) → re-run requested.

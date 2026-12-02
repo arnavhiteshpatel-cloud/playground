@@ -96,7 +96,7 @@ def run_selftest() -> dict:
     add("face_landmarker_present", lm_path.exists(), str(lm_path.name))
     try:
         import yaml
-        reg = yaml.safe_load((registry_dir() / "models.yaml").read_text()) or {}
+        reg = yaml.load((registry_dir() / "models.yaml").read_text(), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}
         for m in reg.get("models", []) or []:
             fn, sha = m.get("file_name"), m.get("sha256")
             if not fn or not sha:
@@ -157,6 +157,10 @@ def cmd_selftest(a) -> int:
 
 
 def main(argv=None) -> int:
+    # Thread pools sized for the machine (Apple Silicon: performance cores only) BEFORE numpy/scipy/onnxruntime load
+    # their BLAS / thread pools (aesthetica/perf.py, docs/PERFORMANCE.md). Explicit environment values win.
+    from .perf import apply_env
+    apply_env()
     ap = argparse.ArgumentParser(prog="aesthetica", description="Aesthetica local analysis engine")
     ap.add_argument("--log-level", default=os.environ.get("AESTHETICA_LOG_LEVEL", "WARNING"))
     sub = ap.add_subparsers(dest="cmd", required=True)

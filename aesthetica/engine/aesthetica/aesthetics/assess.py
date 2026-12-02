@@ -46,7 +46,7 @@ def _registry_dir() -> Path:
 @lru_cache(maxsize=4)
 def _load_cached(reg: str):
     import yaml
-    cfg = yaml.safe_load((Path(reg) / "aesthetic_model.yaml").read_text())
+    cfg = yaml.load((Path(reg) / "aesthetic_model.yaml").read_text(), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     pfile = Path(reg) / cfg.get("params_file", "aesthetic_model_params.json")
     params = json.loads(pfile.read_text()) if pfile.exists() else None
     if params is not None:
@@ -538,7 +538,7 @@ def assess(measurements, inputs_summary, options) -> dict:  # noqa: C901
         top = [k for k, _ in sorted(q_contrib.items(), key=lambda kv: -kv[1]) if q_contrib[k] > 0][:3]
         tips = "; ".join(QT.RETAKE.get(k, k) for k in top) or "retake a sharper, evenly lit, uncompressed photo"
         reason = (f"Photo quality too low for a numeric estimate: the measured degradation ({', '.join(top) or 'several metrics'}) "
-                  f"could move the estimate by about ±{Z80 * sd_quality:.1f} points on its own (limit ±{Z80 * qmax:.1f}). "
+                  f"could move the estimate by about ±{Z80 * sd_quality:.2f} points on its own (limit ±{Z80 * qmax:.2f}). "
                   f"Retake: {tips}.")
         weaker = weaker + [{"title": "Photo quality limits the estimate", "category": "photography", "basis": [f"quality:{k}" for k in top],
                             "evidence_class": 1, "confidence": "moderate", "explanation": reason}]

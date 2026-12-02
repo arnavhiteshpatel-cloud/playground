@@ -43,8 +43,8 @@ QUERY_WINDOWS = [(0.0, 0.0, 1.0, 1.0), (0.075, 0.075, 0.925, 0.925), (0.15, 0.15
 HASH_RADIUS = 10          # max Hamming distance (of 64) for a window match
 EDIT_MIN_SEPARATION = 0.08  # simulation vs original edit-signature distance needed to decide
 EDIT_MARGIN = 0.03        # query must be this much closer to the simulation than to the original ...
-EDIT_MAX_DIST = 0.2       # ... and close to the simulation in absolute terms ...
-EDIT_MAX_RATIO = 0.6      # ... and relative to its distance from the original
+EDIT_MAX_DIST = 0.15      # ... and close to the simulation in absolute terms (0.2 let 1/1359 real photos through)
+EDIT_MAX_RATIO = 0.5      # ... and relative to its distance from the original
 BADGE_THRESHOLD = 0.58    # normalised cross-correlation (real photos <= 0.49, labelled + re-encoded >= 0.64)
 BADGE_NORM_SIDE = 512
 _LOCK = threading.Lock()

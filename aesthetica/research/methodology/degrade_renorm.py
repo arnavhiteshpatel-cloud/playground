@@ -26,15 +26,16 @@ def main():
     done = set()
     if outp.exists():
         done = {(d["key"], d["cond"]) for d in map(json.loads, outp.read_text().splitlines())}
+    shard, nshard = (int(x) for x in (sys.argv[1].split("/") if len(sys.argv) > 1 else ("0", "1")))
     for i, r in enumerate(rows):
-        if (r["key"], r["cond"]) in done:
+        if (r["key"], r["cond"]) in done or i % nshard != shard:
             continue
         if r["cond"] == "orig":
             js, _ = load_feature(r["key"])
             path = ROOT / js["path"]
         else:
-            base = DERIVED / "degraded" / f"{r['key']}__{r['cond']}"
-            path = base.with_suffix(".jpg") if base.with_suffix(".jpg").exists() else base.with_suffix(".png")
+            base = str(DERIVED / "degraded" / f"{r['key']}__{r['cond']}")
+            path = base + ".jpg" if __import__("os").path.exists(base + ".jpg") else base + ".png"
         img = load_image(str(path))
         faces = detect_faces(img, tta=4)
         if not faces:

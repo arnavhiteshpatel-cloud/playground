@@ -1,0 +1,337 @@
+{
+ "n_sim_images": 151,
+ "detection": {
+  "png_copy": {
+   "png_metadata": 151,
+   "visible_badge": 151,
+   "registry_match": 123,
+   "any": 151,
+   "badge_or_hash": 151,
+   "n": 151
+  },
+  "jpeg_q70": {
+   "visible_badge": 151,
+   "registry_match": 125,
+   "any": 151,
+   "badge_or_hash": 151,
+   "n": 151
+  },
+  "resize50": {
+   "visible_badge": 151,
+   "registry_match": 124,
+   "any": 151,
+   "badge_or_hash": 151,
+   "n": 151
+  },
+  "screenshot": {
+   "visible_badge": 151,
+   "registry_match": 120,
+   "any": 151,
+   "badge_or_hash": 151,
+   "n": 151
+  },
+  "crop5": {
+   "any": 61,
+   "badge_or_hash": 61,
+   "registry_match": 61,
+   "n": 151
+  },
+  "crop10": {
+   "any": 57,
+   "badge_or_hash": 57,
+   "registry_match": 57,
+   "n": 151
+  },
+  "crop_badge_off": {
+   "any": 55,
+   "badge_or_hash": 55,
+   "registry_match": 55,
+   "n": 151
+  }
+ },
+ "per_kind": {
+  "hair_colour|png_copy": {
+   "n": 37,
+   "hit": 37
+  },
+  "hair_colour|jpeg_q70": {
+   "n": 37,
+   "hit": 37
+  },
+  "hair_colour|resize50": {
+   "n": 37,
+   "hit": 37
+  },
+  "hair_colour|screenshot": {
+   "n": 37,
+   "hit": 37
+  },
+  "hair_colour|crop5": {
+   "n": 37,
+   "hit": 18
+  },
+  "hair_colour|crop10": {
+   "n": 37,
+   "hit": 14
+  },
+  "hair_colour|crop_badge_off": {
+   "n": 37,
+   "hit": 18
+  },
+  "glasses|png_copy": {
+   "n": 37,
+   "hit": 37
+  },
+  "glasses|jpeg_q70": {
+   "n": 37,
+   "hit": 37
+  },
+  "glasses|resize50": {
+   "n": 37,
+   "hit": 37
+  },
+  "glasses|screenshot": {
+   "n": 37,
+   "hit": 37
+  },
+  "glasses|crop5": {
+   "n": 37,
+   "hit": 33
+  },
+  "glasses|crop10": {
+   "n": 37,
+   "hit": 37
+  },
+  "glasses|crop_badge_off": {
+   "n": 37,
+   "hit": 35
+  },
+  "facial_hair|png_copy": {
+   "n": 22,
+   "hit": 22
+  },
+  "facial_hair|jpeg_q70": {
+   "n": 22,
+   "hit": 22
+  },
+  "facial_hair|resize50": {
+   "n": 22,
+   "hit": 22
+  },
+  "facial_hair|screenshot": {
+   "n": 22,
+   "hit": 22
+  },
+  "facial_hair|crop5": {
+   "n": 22,
+   "hit": 9
+  },
+  "facial_hair|crop10": {
+   "n": 22,
+   "hit": 5
+  },
+  "facial_hair|crop_badge_off": {
+   "n": 22,
+   "hit": 2
+  },
+  "brows|png_copy": {
+   "n": 11,
+   "hit": 11
+  },
+  "brows|jpeg_q70": {
+   "n": 11,
+   "hit": 11
+  },
+  "brows|resize50": {
+   "n": 11,
+   "hit": 11
+  },
+  "brows|screenshot": {
+   "n": 11,
+   "hit": 11
+  },
+  "brows|crop5": {
+   "n": 11,
+   "hit": 0
+  },
+  "brows|crop10": {
+   "n": 11,
+   "hit": 0
+  },
+  "brows|crop_badge_off": {
+   "n": 11,
+   "hit": 0
+  },
+  "makeup|png_copy": {
+   "n": 11,
+   "hit": 11
+  },
+  "makeup|jpeg_q70": {
+   "n": 11,
+   "hit": 11
+  },
+  "makeup|resize50": {
+   "n": 11,
+   "hit": 11
+  },
+  "makeup|screenshot": {
+   "n": 11,
+   "hit": 11
+  },
+  "makeup|crop5": {
+   "n": 11,
+   "hit": 0
+  },
+  "makeup|crop10": {
+   "n": 11,
+   "hit": 0
+  },
+  "makeup|crop_badge_off": {
+   "n": 11,
+   "hit": 0
+  },
+  "geometry_warp|png_copy": {
+   "n": 33,
+   "hit": 33
+  },
+  "geometry_warp|jpeg_q70": {
+   "n": 33,
+   "hit": 33
+  },
+  "geometry_warp|resize50": {
+   "n": 33,
+   "hit": 33
+  },
+  "geometry_warp|screenshot": {
+   "n": 33,
+   "hit": 33
+  },
+  "geometry_warp|crop5": {
+   "n": 33,
+   "hit": 1
+  },
+  "geometry_warp|crop10": {
+   "n": 33,
+   "hit": 1
+  },
+  "geometry_warp|crop_badge_off": {
+   "n": 33,
+   "hit": 0
+  }
+ },
+ "false_positives": {
+  "london_all": {
+   "registry_match": 1,
+   "any": 1,
+   "n": 1020
+  },
+  "3dsk": {
+   "registry_match": 1,
+   "any": 1,
+   "n": 100
+  },
+  "dev_faces": {
+   "n": 57
+  },
+  "originals_of_simulated": {
+   "n": 26
+  },
+  "originals_jpeg_q70": {
+   "n": 26
+  },
+  "originals_resize50": {
+   "n": 26
+  },
+  "originals_screenshot": {
+   "n": 26
+  },
+  "originals_crop5": {
+   "n": 26
+  },
+  "originals_crop10": {
+   "n": 26
+  },
+  "originals_crop_badge_off": {
+   "n": 26
+  }
+ },
+ "badge_score_sim_min": 0.6708,
+ "badge_score_sim_p05": 0.7396,
+ "badge_score_real_max": 0.4851,
+ "badge_score_real_p99": 0.4404200000000001,
+ "fp_examples": [
+  {
+   "group": "london_all",
+   "file": "140_07.jpg",
+   "reasons": [
+    "registry_match"
+   ],
+   "registry": {
+    "file": "img0__hair_colour__192860bbcbe1.png",
+    "kind": "hair_colour",
+    "separation": 0.3507,
+    "d_sim": 0.1722,
+    "d_orig": 0.3642,
+    "decided": true,
+    "match": true,
+    "hamming": 10,
+    "n_candidates": 4
+   }
+  },
+  {
+   "group": "3dsk",
+   "file": "arpad.jpg",
+   "reasons": [
+    "registry_match"
+   ],
+   "registry": {
+    "file": "img0__hair_colour__29588cff77a0.png",
+    "kind": "hair_colour",
+    "separation": 0.2102,
+    "d_sim": 0.196,
+    "d_orig": 0.3327,
+    "decided": true,
+    "match": true,
+    "hamming": 6,
+    "n_candidates": 3
+   }
+  }
+ ],
+ "final_thresholds": {
+  "hash_radius": 10,
+  "edit_max_dist": 0.15,
+  "edit_max_ratio": 0.5,
+  "edit_margin": 0.03,
+  "badge_threshold": 0.58
+ },
+ "final_crop_detection": {
+  "crop5": "55/151",
+  "crop10": "56/151",
+  "crop_badge_off": "47/151"
+ },
+ "final_crop_detection_per_kind": {
+  "brows|crop10": "0/11",
+  "brows|crop5": "0/11",
+  "brows|crop_badge_off": "0/11",
+  "facial_hair|crop10": "4/22",
+  "facial_hair|crop5": "6/22",
+  "facial_hair|crop_badge_off": "2/22",
+  "geometry_warp|crop10": "2/33",
+  "geometry_warp|crop5": "1/33",
+  "geometry_warp|crop_badge_off": "0/33",
+  "glasses|crop10": "37/37",
+  "glasses|crop5": "33/37",
+  "glasses|crop_badge_off": "31/37",
+  "hair_colour|crop10": "13/37",
+  "hair_colour|crop5": "15/37",
+  "hair_colour|crop_badge_off": "14/37",
+  "makeup|crop10": "0/11",
+  "makeup|crop5": "0/11",
+  "makeup|crop_badge_off": "0/11"
+ },
+ "final_registry_false_positives": {
+  "n_real_queries": 1359,
+  "flagged": []
+ },
+ "note": "detection/false_positives = first full run (registry thresholds dist 0.2 / ratio 0.6); final_* = registry stage re-evaluated at the shipped thresholds on the same queries (badge stage unchanged)"
+}

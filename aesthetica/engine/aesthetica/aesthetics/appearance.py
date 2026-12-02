@@ -1,5 +1,5 @@
-"""Holistic appearance features: image embedding of a landmark-aligned face crop, run with onnxruntime (CPU;
-macOS arm64 wheels available).  Identical crop/pre-processing to the methodology experiments
+"""Holistic appearance features: image embedding of a landmark-aligned face crop, run with onnxruntime (CPU by
+default; Core ML on Apple Silicon only after a per-machine equivalence + speed calibration, see aesthetica/perf.py).  Identical crop/pre-processing to the methodology experiments
 (research/methodology/embed.py; verified to reproduce the cached research embeddings exactly).
 
 Selected model (research/methodology, docs/METHODOLOGY.md §6): SigLIP-B/16 vision tower (google/siglip-base-
@@ -70,19 +70,42 @@ def available(model_id: str = MODEL_ID) -> bool:
     return model_path(model_id) is not None
 
 
-def _session(threads: int = 2, model_id: str = MODEL_ID):
+_STATIC_BATCH: dict = {}        # id(session) -> fixed batch size (Core ML sessions are built with static shapes)
+SESSION_INFO: dict = {}         # model path -> {"provider", "config", "reason", "load_s"} (diagnostics/benchmark)
+
+
+def _session(threads: int | None = None, model_id: str = MODEL_ID):
+    """Cached onnxruntime session. Threads follow aesthetica.perf.thread_plan (explicit ``threads`` wins).
+    Execution provider: CPU, or Core ML on macOS arm64 only when this machine's calibration record says it
+    reproduces the CPU embeddings and is faster (aesthetica.perf.providers_for); Core ML failures fall back to CPU."""
     p = model_path(model_id)
     if p is None:
         raise FileNotFoundError(f"appearance model file not installed (models/aesthetics/{MODELS[model_id]['file']})")
     key = str(p)
     if key not in _SESSION:
+        import time as _time
         if _sha256(p) != MODELS[model_id]["sha256"]:
             raise ValueError(f"appearance model checksum mismatch: {p}")
         import onnxruntime as ort
-        so = ort.SessionOptions()
-        so.intra_op_num_threads = threads
-        so.inter_op_num_threads = 1
-        _SESSION[key] = ort.InferenceSession(str(p), so, providers=["CPUExecutionProvider"])
+        from .. import perf
+        t0 = _time.perf_counter()
+        providers, info = perf.providers_for(model_id, MODELS[model_id]["sha256"])
+        sess = None
+        if info["provider"] == "CoreMLExecutionProvider":
+            static = {"batch_size": 2, "num_channels": 3, "height": OUT_SIZE, "width": OUT_SIZE}
+            try:
+                sess = ort.InferenceSession(str(p), perf.session_options(threads, static_shapes=static),
+                                            providers=providers)
+                _STATIC_BATCH[id(sess)] = 2
+            except Exception as e:  # noqa: BLE001 - Core ML is an optimisation, never a requirement
+                info = dict(info, provider="CPUExecutionProvider", reason=f"Core ML session failed ({type(e).__name__}); CPU")
+                sess = None
+        if sess is None:
+            sess = ort.InferenceSession(str(p), perf.session_options(threads), providers=["CPUExecutionProvider"])
+        info["load_s"] = round(_time.perf_counter() - t0, 3)
+        info["providers"] = sess.get_providers()
+        SESSION_INFO[key] = info
+        _SESSION[key] = sess
     return _SESSION[key]
 
 
@@ -162,7 +185,18 @@ def embed_crops(crops: np.ndarray, session=None, model_id: str = MODEL_ID) -> np
     x = (crops.astype(np.float32) / 255.0 - np.array(cfg["mean"], np.float32)) / np.array(cfg["std"], np.float32)
     x = np.ascontiguousarray(np.transpose(x, (0, 3, 1, 2)))
     names = [o.name for o in sess.get_outputs()]
-    res = dict(zip(names, sess.run(None, {sess.get_inputs()[0].name: x})))
+    nb = _STATIC_BATCH.get(id(sess))
+    if nb and x.shape[0] != nb:          # static-shape (Core ML) session: run in chunks of nb, pad the last one
+        parts = []
+        for i in range(0, x.shape[0], nb):
+            xb = x[i:i + nb]
+            k = xb.shape[0]
+            if k < nb:
+                xb = np.concatenate([xb, np.repeat(xb[-1:], nb - k, 0)], 0)
+            parts.append([o[:k] for o in sess.run(None, {sess.get_inputs()[0].name: xb})])
+        res = dict(zip(names, [np.concatenate([p[j] for p in parts], 0) for j in range(len(names))]))
+    else:
+        res = dict(zip(names, sess.run(None, {sess.get_inputs()[0].name: x})))
     if cfg["pool"] == "pooler_output":
         return res["pooler_output"]
     h = res[names[0]]

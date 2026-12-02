@@ -118,7 +118,7 @@ def validate_registry(doc: dict, lmap: Optional[dict] = None) -> list[str]:
 @lru_cache(maxsize=4)
 def _load_cached(path_str: str, mtime: float) -> dict:
     with open(path_str, "r", encoding="utf-8") as f:
-        doc = yaml.safe_load(f)
+        doc = yaml.load(f, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     errs = validate_registry(doc)
     if errs:
         raise RegistryError("measurements.yaml failed validation:\n  " + "\n  ".join(errs[:50]))

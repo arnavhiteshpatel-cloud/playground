@@ -20,7 +20,7 @@ def config() -> dict:
     global _CFG
     if _CFG is None:
         with open(Path(__file__).with_name("thresholds.yaml")) as fh:
-            _CFG = yaml.safe_load(fh)
+            _CFG = yaml.load(fh, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     return _CFG
 
 

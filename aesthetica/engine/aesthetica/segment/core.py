@@ -35,6 +35,8 @@ TIGHT_FACTOR = 2.2
 CONTEXT_FACTOR = 3.5
 HAIR_FACTOR = 2.6
 GLOBAL_MAX_SIDE = 512
+SEG_INPUT_MAX_SIDE = 1024   # crops are area-downscaled to this before the segmenters (models work at 256/512 px);
+                            # no effect for crops <= 1024 px. None = previous behaviour (full-resolution crops).
 
 SEG_CLASSES = models.MULTICLASS_LABELS
 
@@ -132,7 +134,7 @@ def _rgb(img) -> np.ndarray:
     a = img.rgb if isinstance(img, ImageInput) else np.asarray(img)
     if a.ndim == 2:
         a = np.repeat(a[..., None], 3, axis=2)
-    return np.ascontiguousarray(a[..., :3]).astype(np.uint8)
+    return np.ascontiguousarray(a[..., :3], dtype=np.uint8)    # no copy when already contiguous uint8 RGB
 
 
 def _box(cx, cy, side, W, H):
@@ -256,7 +258,7 @@ def segment(img, face: Optional[FaceObservation] = None) -> MaskSet:
         crop = rgb[box[1]:box[3], box[0]:box[2]]
         if min(crop.shape[:2]) < 8:
             continue
-        p = models.run(models.MULTICLASS_MODEL, crop)
+        p = models.run(models.MULTICLASS_MODEL, crop, max_side=SEG_INPUT_MAX_SIDE)
         g, cov = _crop_on_grid(p, box, roi, scale, grid)
         fw = _crop_on_grid(_feather(box, W, H)[..., None], box, roi, scale, grid)[0][..., 0] * cov
         acc = acc * (1 - fw[..., None]) + g * fw[..., None]
@@ -270,7 +272,7 @@ def segment(img, face: Optional[FaceObservation] = None) -> MaskSet:
     t2 = time.time()
     try:
         hbox = _box(cx, cy, HAIR_FACTOR * S, W, H)
-        hp = models.run(models.HAIR_MODEL, rgb[hbox[1]:hbox[3], hbox[0]:hbox[2]])
+        hp = models.run(models.HAIR_MODEL, rgb[hbox[1]:hbox[3], hbox[0]:hbox[2]], max_side=SEG_INPUT_MAX_SIDE)
         hg, hcov = _crop_on_grid(hp[..., 1:2], hbox, roi, scale, grid)
         roi_masks["hair_segmenter"] = (hg[..., 0] * hcov).astype(np.float16)
         mask_kind["hair_segmenter"] = "model_probability"

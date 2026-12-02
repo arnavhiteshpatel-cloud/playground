@@ -30,6 +30,35 @@
     "r_neutral_front_vs_panel_z_same_people": 0.31223589810292207
    }
   },
+  "d_siglipn_loose_pooled": {
+   "sf": {
+    "n": 100,
+    "r_same_person_vs_neutral_front": 0.9132107760873394,
+    "mean_abs_shift": 0.2142071724772311,
+    "mean_shift": 0.07274122227297362,
+    "rms_shift": 0.2790157688336032,
+    "r_vs_panel_z": 0.6512536784357833,
+    "r_neutral_front_vs_panel_z_same_people": 0.6706237366646294
+   },
+   "nl3": {
+    "n": 100,
+    "r_same_person_vs_neutral_front": 0.7809863552587079,
+    "mean_abs_shift": 0.49631722286016094,
+    "mean_shift": 0.40099923224080947,
+    "rms_shift": 0.5901607949604927,
+    "r_vs_panel_z": 0.5857351289413731,
+    "r_neutral_front_vs_panel_z_same_people": 0.6706237366646294
+   },
+   "nr3": {
+    "n": 100,
+    "r_same_person_vs_neutral_front": 0.7387305102012861,
+    "mean_abs_shift": 0.5102598282971974,
+    "mean_shift": 0.39346470297202174,
+    "rms_shift": 0.6130695884326404,
+    "r_vs_panel_z": 0.5854434847598211,
+    "r_neutral_front_vs_panel_z_same_people": 0.6706237366646294
+   }
+  },
   "d_siglip_loose_pooled": {
    "sf": {
     "n": 100,
@@ -58,38 +87,8 @@
     "r_vs_panel_z": 0.5502474843622819,
     "r_neutral_front_vs_panel_z_same_people": 0.6004783359187048
    }
-  },
-  "e_hybrid_elig_siglip": {
-   "sf": {
-    "n": 100,
-    "r_same_person_vs_neutral_front": 0.8880186710136618,
-    "mean_abs_shift": 0.2877463729897778,
-    "mean_shift": 0.06774849399232505,
-    "rms_shift": 0.3733936178474278,
-    "r_vs_panel_z": 0.6027944134048444,
-    "r_neutral_front_vs_panel_z_same_people": 0.603682633707048
-   },
-   "nl3": {
-    "n": 100,
-    "r_same_person_vs_neutral_front": 0.6451943019894425,
-    "mean_abs_shift": 0.5241136979357879,
-    "mean_shift": -0.22302507016538667,
-    "rms_shift": 0.7341931009140236,
-    "r_vs_panel_z": 0.5147998566490367,
-    "r_neutral_front_vs_panel_z_same_people": 0.603682633707048
-   },
-   "nr3": {
-    "n": 100,
-    "r_same_person_vs_neutral_front": 0.5930123913325499,
-    "mean_abs_shift": 0.6096111159692305,
-    "mean_shift": -0.40208289410358544,
-    "rms_shift": 0.88477360212883,
-    "r_vs_panel_z": 0.4653619596141907,
-    "r_neutral_front_vs_panel_z_same_people": 0.603682633707048
-   }
   }
  },
  "smiling_extra_sd_geometry": 0.5796274166742776,
- "smiling_extra_sd_hybrid": 0.3733936178474278,
  "smiling_extra_sd": 0.5796274166742776
 }

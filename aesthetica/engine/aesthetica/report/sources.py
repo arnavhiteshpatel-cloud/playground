@@ -125,7 +125,7 @@ def _registry_anchor(ref: str) -> Optional[dict]:
     if anchor:
         try:
             import yaml
-            d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+            d = yaml.load(p.read_text(encoding="utf-8"), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}
         except Exception:
             return None
         ids = set()

@@ -2,6 +2,11 @@
  "london_female": {
   "n_raters": 2300,
   "ceiling_mean_r": 0.6068154671250863,
+  "d_siglipn_loose_pooled": {
+   "mean_r_with_individual_raters": 0.4576573278831945,
+   "share_of_ceiling": 0.7541952251999124,
+   "r_with_panel_mean": 0.756771900195396
+  },
   "d_siglip_loose_pooled": {
    "mean_r_with_individual_raters": 0.4360812564525328,
    "share_of_ceiling": 0.7186389933640913,
@@ -26,6 +31,11 @@
  "3dsk_female": {
   "n_raters": 200,
   "ceiling_mean_r": 0.5405574154760513,
+  "d_siglipn_loose_pooled": {
+   "mean_r_with_individual_raters": 0.40757999435770276,
+   "share_of_ceiling": 0.7539994507313535,
+   "r_with_panel_mean": 0.7533562893419508
+  },
   "d_siglip_loose_pooled": {
    "mean_r_with_individual_raters": 0.4237257311425735,
    "share_of_ceiling": 0.7838681313240556,
@@ -50,6 +60,11 @@
  "london_male": {
   "n_raters": 2242,
   "ceiling_mean_r": 0.5156956219030728,
+  "d_siglipn_loose_pooled": {
+   "mean_r_with_individual_raters": 0.2959899595556431,
+   "share_of_ceiling": 0.5739625216583197,
+   "r_with_panel_mean": 0.5783370338713422
+  },
   "d_siglip_loose_pooled": {
    "mean_r_with_individual_raters": 0.27049993078081597,
    "share_of_ceiling": 0.5245340842386628,
@@ -74,6 +89,11 @@
  "3dsk_male": {
   "n_raters": 200,
   "ceiling_mean_r": 0.5289124213383728,
+  "d_siglipn_loose_pooled": {
+   "mean_r_with_individual_raters": 0.3043824736454063,
+   "share_of_ceiling": 0.5754874746091037,
+   "r_with_panel_mean": 0.5699825567778479
+  },
   "d_siglip_loose_pooled": {
    "mean_r_with_individual_raters": 0.3080617238876625,
    "share_of_ceiling": 0.5824437306806591,

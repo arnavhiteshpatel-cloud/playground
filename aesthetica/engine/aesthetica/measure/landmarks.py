@@ -43,7 +43,7 @@ def landmark_map_path() -> Path:
 @lru_cache(maxsize=4)
 def _load_map_cached(path_str: str, mtime: float) -> dict:
     with open(path_str, "r", encoding="utf-8") as f:
-        data = yaml.safe_load(f)
+        data = yaml.load(f, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     lms = data.get("landmarks") or {}
     validate_landmark_map(lms)
     return lms

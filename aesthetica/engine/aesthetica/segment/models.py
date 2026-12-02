@@ -26,9 +26,20 @@ def find_model(name: str) -> Path:
                             "Download from https://storage.googleapis.com/mediapipe-models/ (see quality/README.md).")
 
 
+_INFO_CACHE: dict = {}
+
+
 def model_info(name: str) -> dict:
+    """Model id, path and SHA-256. The hash is cached per (path, size, mtime): it used to be recomputed for every
+    segment() call (16 MB multiclass model: ~30 ms per input, twice per input with the hair model)."""
     p = find_model(name)
-    return {"id": name, "path": str(p), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
+    st = p.stat()
+    key = (str(p), st.st_size, st.st_mtime_ns)
+    with _LOCK:
+        if key not in _INFO_CACHE:
+            _INFO_CACHE[key] = hashlib.sha256(p.read_bytes()).hexdigest()
+        sha = _INFO_CACHE[key]
+    return {"id": name, "path": str(p), "sha256": sha}
 
 
 def _get(name: str):
@@ -41,9 +52,17 @@ def _get(name: str):
         return _SEGMENTERS[name]
 
 
-def run(name: str, rgb: np.ndarray) -> np.ndarray:
-    """Run a segmenter on an RGB uint8 image; returns HxWxC float32 confidence maps at the input resolution."""
+def run(name: str, rgb: np.ndarray, max_side: int | None = None) -> np.ndarray:
+    """Run a segmenter on an RGB uint8 image; returns HxWxC float32 confidence maps at the input resolution, or -
+    with ``max_side`` - at the input area-downscaled so that its long side is <= max_side. The models work at
+    256 / 512 px internally and MediaPipe returns one float32 map per class at the input size, so a 12 MP crop used
+    to cost ~6 x 48 MB of maps (+0.7 GB peak RSS, ~1 s) for no gain in precision (docs/PERFORMANCE.md)."""
     import mediapipe as mp
+    if max_side and max(rgb.shape[:2]) > max_side and rgb.dtype == np.uint8 and rgb.ndim == 3:
+        import cv2      # resize straight from the (possibly strided) crop view: no full-size contiguous copy
+        h, w = rgb.shape[:2]
+        k = max_side / max(h, w)
+        rgb = cv2.resize(rgb[..., :3], (max(1, round(w * k)), max(1, round(h * k))), interpolation=cv2.INTER_AREA)
     rgb = np.ascontiguousarray(rgb[..., :3], dtype=np.uint8)
     with _LOCK:
         res = _get(name).segment(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb))

@@ -156,7 +156,7 @@ def _registry_meta() -> dict:
     try:
         import yaml
         from aesthetica import paths
-        doc = yaml.safe_load((paths.registry_dir() / "measurements.yaml").read_text())
+        doc = yaml.load((paths.registry_dir() / "measurements.yaml").read_text(), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
         return {m["id"]: {"name": m.get("name"), "region": m.get("region"), "role": m.get("role"), "unit": m.get("unit")}
                 for m in doc.get("measurements", [])}
     except Exception:

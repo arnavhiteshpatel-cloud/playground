@@ -18,6 +18,7 @@
 | `d_dinov2_tight_pooled` | 0.50 [0.38, 0.60] | 0.47 | 0.69 | 0.97 | 0.81 | 0.63 [0.50, 0.73] | 0.34 [0.16, 0.51] | 0.41 | 0.26 |
 | `d_siglip_loose_pooled` | 0.65 [0.56, 0.72] | 0.64 | 0.60 | 0.98 | 0.80 | 0.74 [0.65, 0.81] | 0.55 [0.40, 0.67] | 0.55 | 0.63 |
 | `d_siglip_tight_pooled` | 0.63 [0.54, 0.71] | 0.61 | 0.61 | 1.08 | 0.82 | 0.75 [0.66, 0.82] | 0.51 [0.36, 0.64] | 0.57 | 0.57 |
+| `d_siglipn_loose_pooled` | 0.66 [0.58, 0.73] | 0.65 | 0.59 | 1.12 | 0.80 | 0.74 [0.66, 0.81] | 0.57 [0.44, 0.69] | 0.59 | 0.60 |
 | `e_hybrid_elig_siglip` | 0.64 [0.56, 0.71] | 0.63 | 0.60 | 0.95 | 0.79 | 0.74 [0.65, 0.81] | 0.54 [0.39, 0.67] | 0.57 | 0.62 |
 
 ## Univariate
@@ -48,44 +49,35 @@
 | `c_elig_geometry_3d` | sf | 0.78 | -0.44 | 0.58 | 0.30 (neutral front: 0.31) |
 | `c_elig_geometry_3d` | nl3 | 0.72 | -0.76 | 0.81 | 0.27 (neutral front: 0.31) |
 | `c_elig_geometry_3d` | nr3 | 0.75 | -0.80 | 0.85 | 0.20 (neutral front: 0.31) |
+| `d_siglipn_loose_pooled` | sf | 0.91 | +0.07 | 0.28 | 0.65 (neutral front: 0.67) |
+| `d_siglipn_loose_pooled` | nl3 | 0.78 | +0.40 | 0.59 | 0.59 (neutral front: 0.67) |
+| `d_siglipn_loose_pooled` | nr3 | 0.74 | +0.39 | 0.61 | 0.59 (neutral front: 0.67) |
 | `d_siglip_loose_pooled` | sf | 0.88 | +0.10 | 0.39 | 0.59 (neutral front: 0.60) |
 | `d_siglip_loose_pooled` | nl3 | 0.75 | +0.19 | 0.59 | 0.57 (neutral front: 0.60) |
 | `d_siglip_loose_pooled` | nr3 | 0.72 | +0.15 | 0.62 | 0.55 (neutral front: 0.60) |
-| `e_hybrid_elig_siglip` | sf | 0.89 | +0.07 | 0.37 | 0.60 (neutral front: 0.60) |
-| `e_hybrid_elig_siglip` | nl3 | 0.65 | -0.22 | 0.73 | 0.51 (neutral front: 0.60) |
-| `e_hybrid_elig_siglip` | nr3 | 0.59 | -0.40 | 0.88 | 0.47 (neutral front: 0.60) |
 
 ## Audit
 
 | Model | grouping | group: n, mean residual [95 % CI] | Kruskal–Wallis p |
 |---|---|---|---|
-| `e_hybrid_elig_siglip` | dataset | 3dsk: 100, +0.00 [-0.15, +0.13]; london: 100, +0.01 [-0.15, +0.16] | 0.89 |
-| `e_hybrid_elig_siglip` | sex | female: 98, +0.01 [-0.13, +0.14]; male: 102, +0.00 [-0.17, +0.16] | 0.75 |
-| `e_hybrid_elig_siglip` | age_band | 18-24: 98, -0.06 [-0.21, +0.09]; 25-34: 85, +0.10 [-0.06, +0.25]; 35+: 17, -0.08 [-0.48, +0.32] | 0.27 |
-| `e_hybrid_elig_siglip` | eth_group | 3dsk (no labels): 100, +0.00 [-0.15, +0.13]; london non-white: 32, +0.09 [-0.18, +0.37]; london white: 68, -0.02 [-0.22, +0.17] | 0.92 |
-| `e_hybrid_elig_siglip` | eth | black: 13, +0.13 [-0.30, +0.55]; east_asian: 9, -0.03 [-0.49, +0.47]; east_asian/white: 1, -0.23 [+nan, +nan]; west_asian: 9, +0.18 [-0.29, +0.63]; white: 68, -0.02 [-0.22, +0.17] | 0.85 |
-| `e_hybrid_elig_siglip` | residual vs audit-only skin colour stats | mean_L_female: ρ +0.01 (p 0.89); mean_L_male: ρ -0.09 (p 0.38); mean_a_female: ρ -0.06 (p 0.56); mean_a_male: ρ -0.02 (p 0.82); mean_b_female: ρ -0.12 (p 0.22); mean_b_male: ρ +0.03 (p 0.74) | |
-| `c_elig_geometry_3d` | dataset | 3dsk: 100, +0.04 [-0.15, +0.21]; london: 100, -0.06 [-0.24, +0.12] | 0.43 |
-| `c_elig_geometry_3d` | sex | female: 98, -0.01 [-0.19, +0.16]; male: 102, -0.01 [-0.18, +0.18] | 0.99 |
-| `c_elig_geometry_3d` | age_band | 18-24: 98, -0.17 [-0.34, -0.01]; 25-34: 85, +0.09 [-0.11, +0.29]; 35+: 17, +0.46 [+0.04, +0.88] | 0.01 |
-| `c_elig_geometry_3d` | eth_group | 3dsk (no labels): 100, +0.04 [-0.15, +0.21]; london non-white: 32, +0.14 [-0.16, +0.43]; london white: 68, -0.15 [-0.37, +0.07] | 0.33 |
-| `c_elig_geometry_3d` | eth | black: 13, -0.11 [-0.54, +0.30]; east_asian: 9, +0.38 [-0.22, +0.97]; east_asian/white: 1, -1.17 [+nan, +nan]; west_asian: 9, +0.41 [-0.10, +0.89]; white: 68, -0.15 [-0.37, +0.07] | 0.22 |
-| `c_elig_geometry_3d` | residual vs audit-only skin colour stats | mean_L_female: ρ -0.10 (p 0.31); mean_L_male: ρ +0.03 (p 0.74); mean_a_female: ρ +0.06 (p 0.54); mean_a_male: ρ +0.03 (p 0.73); mean_b_female: ρ -0.11 (p 0.30); mean_b_male: ρ -0.01 (p 0.89) | |
+| `d_siglipn_loose_pooled` | dataset | 3dsk: 100, +0.00 [-0.15, +0.14]; london: 100, +0.01 [-0.14, +0.14] | 0.95 |
+| `d_siglipn_loose_pooled` | sex | female: 98, +0.01 [-0.12, +0.14]; male: 102, -0.00 [-0.16, +0.16] | 0.77 |
+| `d_siglipn_loose_pooled` | age_band | 18-24: 98, -0.05 [-0.20, +0.10]; 25-34: 85, +0.07 [-0.08, +0.23]; 35+: 17, -0.01 [-0.39, +0.34] | 0.46 |
+| `d_siglipn_loose_pooled` | eth_group | 3dsk (no labels): 100, +0.00 [-0.15, +0.14]; london non-white: 32, +0.06 [-0.17, +0.31]; london white: 68, -0.02 [-0.20, +0.16] | 0.97 |
+| `d_siglipn_loose_pooled` | eth | black: 13, +0.07 [-0.26, +0.37]; east_asian: 9, -0.11 [-0.55, +0.40]; east_asian/white: 1, -0.35 [+nan, +nan]; west_asian: 9, +0.28 [-0.18, +0.69]; white: 68, -0.02 [-0.20, +0.16] | 0.52 |
+| `d_siglipn_loose_pooled` | skin_L_tertile | darker third: 68, +0.06 [-0.09, +0.22]; lighter third: 66, +0.03 [-0.13, +0.20]; middle third: 66, -0.09 [-0.30, +0.12] | 0.37 |
+| `d_siglipn_loose_pooled` | residual vs audit-only skin colour stats | mean_L_female: ρ +0.02 (p 0.87); mean_L_male: ρ -0.05 (p 0.59); mean_a_female: ρ -0.01 (p 0.91); mean_a_male: ρ -0.03 (p 0.77); mean_b_female: ρ -0.12 (p 0.24); mean_b_male: ρ +0.02 (p 0.87) | |
 | `d_siglip_loose_pooled` | dataset | 3dsk: 100, +0.01 [-0.14, +0.15]; london: 100, +0.01 [-0.15, +0.16] | 0.96 |
 | `d_siglip_loose_pooled` | sex | female: 98, +0.01 [-0.12, +0.15]; male: 102, +0.00 [-0.17, +0.16] | 0.75 |
 | `d_siglip_loose_pooled` | age_band | 18-24: 98, -0.05 [-0.21, +0.10]; 25-34: 85, +0.09 [-0.07, +0.25]; 35+: 17, -0.05 [-0.44, +0.33] | 0.29 |
 | `d_siglip_loose_pooled` | eth_group | 3dsk (no labels): 100, +0.01 [-0.14, +0.15]; london non-white: 32, +0.10 [-0.15, +0.37]; london white: 68, -0.04 [-0.23, +0.15] | 0.84 |
 | `d_siglip_loose_pooled` | eth | black: 13, +0.16 [-0.28, +0.56]; east_asian: 9, -0.07 [-0.52, +0.43]; east_asian/white: 1, -0.33 [+nan, +nan]; west_asian: 9, +0.24 [-0.18, +0.66]; white: 68, -0.04 [-0.23, +0.15] | 0.70 |
+| `d_siglip_loose_pooled` | skin_L_tertile | darker third: 68, +0.15 [-0.01, +0.30]; lighter third: 66, +0.01 [-0.16, +0.19]; middle third: 66, -0.14 [-0.36, +0.06] | 0.07 |
 | `d_siglip_loose_pooled` | residual vs audit-only skin colour stats | mean_L_female: ρ -0.07 (p 0.51); mean_L_male: ρ -0.10 (p 0.33); mean_a_female: ρ +0.01 (p 0.95); mean_a_male: ρ -0.03 (p 0.74); mean_b_female: ρ -0.11 (p 0.28); mean_b_male: ρ +0.04 (p 0.68) | |
-| `d_dinov2_loose_pooled` | dataset | 3dsk: 100, +0.02 [-0.15, +0.16]; london: 100, +0.01 [-0.14, +0.17] | 0.97 |
-| `d_dinov2_loose_pooled` | sex | female: 98, +0.02 [-0.14, +0.16]; male: 102, +0.01 [-0.16, +0.18] | 0.86 |
-| `d_dinov2_loose_pooled` | age_band | 18-24: 98, -0.05 [-0.20, +0.09]; 25-34: 85, +0.08 [-0.11, +0.27]; 35+: 17, +0.11 [-0.27, +0.49] | 0.45 |
-| `d_dinov2_loose_pooled` | eth_group | 3dsk (no labels): 100, +0.02 [-0.15, +0.16]; london non-white: 32, +0.18 [-0.11, +0.48]; london white: 68, -0.06 [-0.26, +0.13] | 0.47 |
-| `d_dinov2_loose_pooled` | eth | black: 13, +0.06 [-0.34, +0.41]; east_asian: 9, +0.02 [-0.53, +0.55]; east_asian/white: 1, -0.56 [+nan, +nan]; west_asian: 9, +0.61 [+0.02, +1.14]; white: 68, -0.06 [-0.26, +0.13] | 0.27 |
-| `d_dinov2_loose_pooled` | residual vs audit-only skin colour stats | mean_L_female: ρ -0.00 (p 0.99); mean_L_male: ρ -0.04 (p 0.72); mean_a_female: ρ -0.08 (p 0.46); mean_a_male: ρ -0.04 (p 0.72); mean_b_female: ρ -0.12 (p 0.25); mean_b_male: ρ +0.02 (p 0.88) | |
-| `c_elig_with_skin` | dataset | 3dsk: 100, +0.03 [-0.16, +0.21]; london: 100, -0.04 [-0.22, +0.15] | 0.62 |
-| `c_elig_with_skin` | sex | female: 98, -0.01 [-0.18, +0.15]; male: 102, +0.00 [-0.18, +0.20] | 0.93 |
-| `c_elig_with_skin` | age_band | 18-24: 98, -0.13 [-0.31, +0.03]; 25-34: 85, +0.07 [-0.13, +0.29]; 35+: 17, +0.37 [-0.06, +0.78] | 0.04 |
-| `c_elig_with_skin` | eth_group | 3dsk (no labels): 100, +0.03 [-0.16, +0.21]; london non-white: 32, +0.13 [-0.18, +0.43]; london white: 68, -0.12 [-0.34, +0.10] | 0.52 |
-| `c_elig_with_skin` | eth | black: 13, -0.08 [-0.49, +0.32]; east_asian: 9, +0.37 [-0.21, +0.95]; east_asian/white: 1, -1.33 [+nan, +nan]; west_asian: 9, +0.36 [-0.15, +0.84]; white: 68, -0.12 [-0.34, +0.10] | 0.33 |
-| `c_elig_with_skin` | residual vs audit-only skin colour stats | mean_L_female: ρ +0.10 (p 0.35); mean_L_male: ρ -0.02 (p 0.83); mean_a_female: ρ -0.11 (p 0.28); mean_a_male: ρ +0.03 (p 0.75); mean_b_female: ρ -0.16 (p 0.11); mean_b_male: ρ -0.01 (p 0.93) | |
+| `c_elig_geometry_3d` | dataset | 3dsk: 100, +0.04 [-0.15, +0.21]; london: 100, -0.06 [-0.24, +0.12] | 0.43 |
+| `c_elig_geometry_3d` | sex | female: 98, -0.01 [-0.19, +0.16]; male: 102, -0.01 [-0.18, +0.18] | 0.99 |
+| `c_elig_geometry_3d` | age_band | 18-24: 98, -0.17 [-0.34, -0.01]; 25-34: 85, +0.09 [-0.11, +0.29]; 35+: 17, +0.46 [+0.04, +0.88] | 0.01 |
+| `c_elig_geometry_3d` | eth_group | 3dsk (no labels): 100, +0.04 [-0.15, +0.21]; london non-white: 32, +0.14 [-0.16, +0.43]; london white: 68, -0.15 [-0.37, +0.07] | 0.33 |
+| `c_elig_geometry_3d` | eth | black: 13, -0.11 [-0.54, +0.30]; east_asian: 9, +0.38 [-0.22, +0.97]; east_asian/white: 1, -1.17 [+nan, +nan]; west_asian: 9, +0.41 [-0.10, +0.89]; white: 68, -0.15 [-0.37, +0.07] | 0.22 |
+| `c_elig_geometry_3d` | skin_L_tertile | darker third: 68, +0.07 [-0.15, +0.27]; lighter third: 66, -0.01 [-0.23, +0.20]; middle third: 66, -0.08 [-0.31, +0.15] | 0.61 |
+| `c_elig_geometry_3d` | residual vs audit-only skin colour stats | mean_L_female: ρ -0.10 (p 0.31); mean_L_male: ρ +0.03 (p 0.74); mean_a_female: ρ +0.06 (p 0.54); mean_a_male: ρ +0.03 (p 0.73); mean_b_female: ρ -0.11 (p 0.30); mean_b_male: ρ -0.01 (p 0.89) | |

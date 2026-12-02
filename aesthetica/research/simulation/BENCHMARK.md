@@ -38,9 +38,9 @@ teams' jobs); they are upper bounds. Apple M4: not measured; an idle M4 is expec
   JSON sidecar with the same plus notes, warnings, preservation statistics, creation time.
 * Outputs go only to `<analysis_dir>/simulations/`. Tests hash `result.json`, `inputs/`, `artifacts/` before and
   after all simulations: unchanged. The original photo is only read.
-* Simulated images are refused as sources (`SimulationInputError simulation_as_source`), also when renamed/moved
-  (PNG chunk). `aesthetica.simulate.is_simulation(path)` is exported - **proposal to Core Engine**: call it in
-  `io.load_image` / `pipeline.analyze` to reject simulated images as analysis input.
+* Simulated images are refused as sources and as analysis input (`aesthetica.io.load_image` calls
+  `simulate.is_simulation`), also after re-encoding, resizing, screenshots and small crops: PNG metadata/folder,
+  visible-badge template matching and a perceptual-hash registry (section 13; adversarial audit B-03).
 
 ## 3. Preservation of the original and of unaffected regions
 `results/bench.json`, 18 dev images x 20 configurations = 326 runs (bald closed-eye renders skip hair/makeup).
@@ -182,12 +182,56 @@ bald heads and for warps that would fold. New cuts, fringes and shorter/shaved l
 * The Style Lab's `full_beard` choice and `clean_shaven` on bearded photos return "not available"; the geometry
   slider (+-10 %) exceeds the jaw (8 %), face width (6 %) and eye spacing (6 %) bounds - read bounds from
   `capabilities`. Extra kinds not yet in the app: `makeup`, `hairstyle` (experimental), `combo`, `sunglasses`.
-* Proposal to Core Engine: reject `is_simulation()` files in `io.load_image` (defence in depth).
+* `io.load_image` already calls `simulate.is_simulation()` (robust check, section 13).
 * Proposal to Team 15: registry entries in `MODELS.md`.
 
 ## 12. Files
 `engine/aesthetica/simulate/{__init__,dispatch,params,errors,context,label,colour,raster,warp,hair_colour,glasses,
-facial_hair,inpaint,brows,makeup,geometry_warp,hairstyle,sd_coreml}.py`, `engine/tests/test_simulate.py`,
+facial_hair,inpaint,brows,makeup,geometry_warp,hairstyle,sd_coreml,fingerprint}.py`, `engine/tests/test_simulate.py`,
 `engine/REQUIREMENTS_simulate.txt`, `research/simulation/{BENCHMARK.md,MODELS.md,bench_simulate.py,
-summarize_bench.py,make_showcase.py,results/bench.json,showcase/*.jpg}`.
+summarize_bench.py,make_showcase.py,bench_fingerprint.py,results/{bench,fingerprint}.json,showcase/*.jpg}`.
 
+## 13. Recognising re-encoded / resized / screenshotted / cropped simulations (audit B-03)
+`engine/aesthetica/simulate/fingerprint.py`; `is_simulation(path)` (called by `aesthetica.io.load_image`) = any of
+(1) PNG metadata or `simulations/` folder, (2) visible badge, (3) perceptual-hash registry.
+* **Badge**: normalised cross-correlation of the badge's top band (orange bar + "SIMULATION") rendered natively and
+  3x-supersampled, in four overlapping corner zones, on a geometric ladder of badge sizes (7 px to short side / 8
+  after normalising to a 512-px short side). Threshold 0.58: highest score on 1,279 real photos (London 1,122 incl.
+  3/4 and profile, 3DSK 100, dev faces) was 0.485 (p99 0.44); labelled images after JPEG/resize/screenshot >= 0.67
+  (synthetic test, label_scale 0.5-2.5, all four corners, JPEG q70 + 50 %: >= 0.64). Requires the badge to stay in
+  the picture and its text to be >= ~7 px high.
+* **Registry** (hashes only, `<analysis>/simulations/registry.json`, ~10 kB per image, deleted with the analysis;
+  `<app-support>/simulation_index.json` lists analysis folders, pruned when they disappear): 64-bit DCT pHash of
+  the frame and 26 sub-windows (85 %/70 % crops on a 3x3 grid, one-sided 88 %/78 % crops) + edit signature (63-bit
+  DCT hash + 4x4 chroma code of the edited region) of the simulation AND the original. Match = a window within
+  Hamming 10 and, after a coarse-to-fine alignment search, edit signature <= 0.15 from the simulation, < 0.5 x its
+  distance to the original and 0.03 closer than the original. The original photo itself therefore never matches.
+  Edits whose simulation/original signatures differ by < 0.08 (subtle makeup, brows, warps) are left to the badge.
+
+Detection (`results/fingerprint.json`; 151 simulation images: 11 dev faces/renders x 10 configurations, 15 London
+faces x 2, compare images):
+
+| copy of a simulation | detected (any check) | badge | registry |
+|---|---|---|---|
+| PNG copy elsewhere (metadata kept) | 151/151 | 151 | 123 |
+| JPEG q70 | **151/151** | 151 | 125 |
+| resized 50 % (+ JPEG q85) | **151/151** | 151 | 124 |
+| screenshot-like (shown at 80 % in window chrome, gamma, PNG->JPEG q90) | **151/151** | 151 | 120 |
+| crop 5 % / 3 % sides (badge partly cut) | **55/151** | 0 | 55 |
+| crop 10 % all sides | **56/151** | 0 | 56 |
+| bottom 15 % cut (badge removed) | **47/151** | 0 | 47 |
+
+Crops by kind (5 % / 10 % / badge band removed): glasses 33/37, 37/37, 31/37; hair colour 15/37, 13/37, 14/37;
+facial hair 6/22, 4/22, 2/22; geometry warps 1/33, 2/33, 0/33; brows 0/11 and makeup 0/11 (too subtle to separate
+from the original by hashes - only the badge protects them, so a crop that removes the badge defeats detection).
+Crop numbers use the shipped registry thresholds re-evaluated on the same queries (the first full run used looser
+thresholds, see the JSON note).
+
+**False positives: 0** - registry and badge - on 1,359 real queries: all 1,122 London images, 100 3DSK, 57 dev faces
+and the 26 originals of the simulated photos as-is and after JPEG q70, 50 % resize, screenshot and the three crops
+(the hardest case: the original shares its global hash with its simulations). The looser thresholds of the first
+run (edit distance <= 0.2, ratio 0.6) flagged 2/1,359 (a London face of identical framing and a 3DSK face) - hence
+0.15/0.5. Cost: ~0.3 s per real photo (badge search dominates; up to ~2 s on a loaded host).
+Limitations: heavy crops (> ~20 %), rotations, mirroring, strong filters and re-photographing a screen are not
+covered; registries only know simulations made on this device; an invisible watermark would add crop robustness
+but would modify pixels outside the edit (rejected: unaffected regions stay bit-identical).

@@ -26,6 +26,9 @@ final class ResultDecodingTests: XCTestCase {
         XCTAssertEqual(i0.regionReliability["nose"]?.label, .moderate)
         XCTAssertNotNil(i0.landmarkRadiusSD(0))
         XCTAssertEqual(r.inputs[1].faceDetected, false)
+        let withError = try AnalysisResult.decode(from: Data(#"{"inputs":[{"input_id":"img0","error":{"code":"corrupted","message":"bad marker"},"reasons":["corrupted: bad marker"]}]}"#.utf8))
+        XCTAssertEqual(withError.inputs.first?.errorText, "corrupted: bad marker")
+        XCTAssertEqual(withError.inputs.first?.reasons, ["corrupted: bad marker"])
         XCTAssertTrue(r.inputs[1].landmarks.isEmpty)
 
         XCTAssertEqual(r.measurements.count, 3)

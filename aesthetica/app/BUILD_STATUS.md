@@ -1,0 +1,81 @@
+# Build status (2026-12-02)
+
+Environment used: Linux x86_64 (Ubuntu 24.04) container, **no Xcode / macOS SDK**. Swift **6.1.3**
+(swift.org Ubuntu 24.04 tarball, GPG signature verified, installed under `/opt/swift`), package compiled in
+Swift 5 language mode (tools-version 5.9). Nothing here has been built on macOS yet; the coordinator's
+GitHub `macos-15` run (`.github/workflows/macos.yml`) is the first real compile of the UI target.
+
+## Compiled and tested on Linux ✅
+
+| What | Result |
+|---|---|
+| `AestheticaCore` (all 17 source files) | `swift build`: **0 errors, 0 warnings** |
+| `AestheticaCoreTests` | **92 tests: 89 passed, 3 skipped** (env-gated, see below), 0 failures; full suite re-run 10× with no flakes |
+| Subprocess tests (`ProcessEngineTests`, Python test double) | real `Process`+`Pipe` transport: ping, analyze + progress, concurrent multiplexing, stray stdout, unknown method, crash → recovery with new PID, cooperative cancel, hard-cancel restart of an unresponsive engine, inactivity timeout, missing executable, ProcessRunner |
+| **Real engine** (`EngineIntegrationTests`, opt-in) | **passed** against the current `engine/aesthetica/server.py` (`python -m aesthetica serve`) with real face photos: ping, analyze (status `partial`, 94 measurements, 478 landmarks, 13 progress stages), contract rules (withheld score never displayed, not-measurable has no value), **no element dropped by tolerant decoding** (decoded counts == raw counts), `-32601` → "feature unavailable" |
+| Full methodology registry (`FullRegistryTests`, opt-in) | real `registry/*.yaml` exported to JSON by the installer: 94 measurements load; 74 of 84 landmark-based ones yield overlay geometry on real landmarks |
+| `AppModel.swift` (app logic hub) | **type-checked** against the real Core module and real `Observation`/`@Observable` macro with AppKit/UTType stand-ins, `-strict-concurrency=complete`: **0 diagnostics** (`Tools/linux_typecheck_appmodel.sh`) |
+| App ↔ Core API surface | `AppFacingAPITests` calls every Core API the views use, with the same labels/optional chains → compile-verified |
+| `scripts/install_engine.sh` | full run in a scratch `AESTHETICA_HOME`: Python discovery, venv, `pip install engine/` (2 m 18 s), registries + JSON export, knowledge base, models from the **real** `registry/models.yaml` (4 runtime MediaPipe files verified by SHA-256; 32 doc/research-only entries skipped); idempotent re-run in 6 s; edge cases verified (alternate-URL fallback, `sha256:`-prefixed upper-case hashes, mismatch rejected & deleted, unhashed required entry refused → exit 3) |
+| `scripts/build_app.sh` | assembly-only mode (`SKIP_BUILD=1 BINARY=<dummy>`) on Linux: bundle layout, Info.plist (`app.aesthetica.Aesthetica`, `LSMinimumSystemVersion 14.0`, `NSCameraUsageDescription`), engine/registry/knowledge/installer resources, zip |
+| `.github/workflows/macos.yml` | YAML parsed/validated; not executed |
+
+Opt-in test variables: `AESTHETICA_ENGINE_PYTHON` (+ `AESTHETICA_DEV_ROOT`, `AESTHETICA_TEST_IMAGE`) for
+`EngineIntegrationTests`; `AESTHETICA_REGISTRY_DIR` for `FullRegistryTests`. CI sets the former.
+
+## Syntax-checked only (`swiftc -parse`) — NOT compiled ⚠️
+
+All 18 Swift files of `Sources/AestheticaApp` parse cleanly; none has been type-checked against the macOS SDK
+(except `AppModel.swift`, above):
+
+```
+AestheticaApp.swift            Support/ImageLoader.swift            Preview/PreviewData.swift (DEBUG only)
+Views/RootView.swift           Views/Components/Components.swift    Views/Analyze/AnalyzeView.swift
+Views/Library/LibraryView.swift
+Views/Report/ReportView.swift  Views/Report/ReportSections.swift    Views/Report/TechnicalAppendixView.swift
+Views/Explorer/MeasurementExplorerView.swift                        Views/Explorer/MeshViewerView.swift
+Views/Capture/CameraController.swift                                Views/Capture/CaptureView.swift
+Views/Labs/LabViews.swift      Views/Encyclopedia/EncyclopediaView.swift   Views/Settings/SettingsView.swift
+```
+
+Not run anywhere: codesign / ditto / plutil / sips / iconutil paths of `build_app.sh`, the uv-provisioning
+path of `install_engine.sh`, and the app itself (UI behaviour, camera, Vision, SceneKit).
+
+## APIs to double-check on the first macOS compile/run
+
+* **Toolchain assumption**: Xcode 16+ (macOS 15 SDK), where SwiftUI `View`/`PreviewProvider` are
+  `@MainActor`; view helper methods call `@MainActor` model APIs. On Xcode 15 these would need `@MainActor`
+  annotations.
+* **Name collisions** (already mitigated): Core types renamed to avoid Foundation `Measurement`,
+  `MeasurementFormatter`, the `Observation` module (breaks `@Observable` expansion), and the macOS 15 Vision
+  Swift API's `NormalizedRect` (`FaceMeasurement`, `ValueFormatter`, `RegionObservation`, `CaptureRect`, …).
+  A collision with another SDK symbol would surface as "ambiguous type" — qualify with `AestheticaCore.`.
+* `Table` + `TableColumn(_:value:content:)` with `KeyPathComparator` sorting (all columns sortable by design),
+  `.inspector(isPresented:)`, `.inspectorColumnWidth`, `MagnifyGesture`, `ContentUnavailableView`,
+  zero-argument `.onChange(of:)` (all macOS 14).
+* Charts: `RuleMark(xStart:xEnd:y:)`, `RuleMark(x:)`, `if let` inside `Chart {}` / `ForEach` (ChartContentBuilder
+  optionals), `.annotation(position:)`.
+* `Canvas` drawing (`GraphicsContext.draw(Image(decorative:scale:), in:)`, `draw(Text, at:anchor:)`) and
+  `DragGesture(minimumDistance: 0)` combined with `.simultaneousGesture(MagnifyGesture())` for pan vs. landmark drag.
+* SceneKit: `SCNGeometrySource(data:semantic:.color…)` with Float RGBA, `SCNGeometryElement(indices: [UInt32])`,
+  `SceneView(scene:pointOfView:options:)`; the default "Flip vertical" assumes y-down mesh coordinates.
+* AVFoundation on macOS: `DiscoverySession` device types `.external`/`.continuityCamera` (macOS 14),
+  `AVCapturePhotoOutput` + `AVCaptureMovieFileOutput` + `AVCaptureVideoDataOutput` on one session,
+  preview-layer mirroring via `connection.isVideoMirrored`.
+* **Vision conventions (runtime)**: yaw direction is derived from landmark geometry (sign-independent), roll
+  from pupils; **pitch uses `VNFaceObservation.pitch` with an unverified sign** — Capture has an
+  "Invert up/down guidance" toggle and a "Show sensor values" overlay to verify on a real Mac.
+  Vision `leftPupil`/`rightPupil` are disambiguated by image x, not by name.
+* Drag & drop: `onDrop(of: [.fileURL])` + `NSItemProvider.loadItem` → `URL(dataRepresentation:)`.
+* `NSSavePanel.runModal()` / `NSOpenPanel.runModal()` called from `@MainActor` async contexts.
+* `AttributedString(markdown:options: .inlineOnlyPreservingWhitespace)` for Encyclopedia inline text.
+* `MainActor.assumeIsolated` in `applicationWillTerminate` and drop handling.
+
+## Known gaps / next steps
+
+* The engine does not yet emit `measurements[].geometry`; overlay lines are derived from the registry and
+  labelled approximate (proposal in README). `recompute`, `simulate`, `export` currently answer `-32004`
+  in the engine; the app shows "not available yet" (JSON export falls back to an app-side export).
+* No app icon asset exists yet (`app/Resources/AppIcon.icns|png` is picked up automatically when added).
+* Capture thresholds (`CaptureCriteria`) are provisional engineering defaults pending the photography
+  team's capture protocol.

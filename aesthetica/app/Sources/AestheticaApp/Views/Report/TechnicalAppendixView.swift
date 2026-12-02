@@ -185,10 +185,13 @@ struct ProvenanceView: View {
 
 /// Detail panel for one measurement (definition, formula, sources, values, inclusion reasons).
 struct MeasurementDetailView: View {
+    @Environment(AppModel.self) private var model
     let measurement: FaceMeasurement
     let document: AnalysisDocument
 
     private var original: FaceMeasurement? { document.original.measurement(measurement.id) }
+    /// Methodology-registry entry (definitions, formulas, sources) when the result itself lacks them.
+    private var entry: MeasurementRegistry.Entry? { model.registry?.entry(measurement.id) }
 
     var body: some View {
         let m = measurement
@@ -213,8 +216,25 @@ struct MeasurementDetailView: View {
             if !m.reasons.isEmpty {
                 section("Why this status") { Text(m.reasons.joined(separator: "\n")) }
             }
-            if let d = m.definition { section("Definition") { Text(d) } }
-            if let f = m.formula { section("Formula") { Text(f).font(.callout.monospaced()).textSelection(.enabled) } }
+            if let d = m.definition ?? entry?.definition { section("Definition") { Text(d) } }
+            if let f = m.formula ?? entry?.formula { section("Formula") { Text(f).font(.callout.monospaced()).textSelection(.enabled) } }
+            if let e = entry, !e.anatomicalLandmarks.isEmpty {
+                section("Landmarks") {
+                    Text(e.anatomicalLandmarks.map { id in model.registry?.landmarkName(id).map { "\(id) (\($0))" } ?? id }
+                        .joined(separator: ", "))
+                }
+            }
+            if let e = entry, !e.sources.isEmpty, (m.reference?.sourceIDs.isEmpty ?? true) {
+                section("Sources") {
+                    ForEach(Array(e.sources.prefix(8).enumerated()), id: \.offset) { _, src in
+                        Text(src).font(.caption).textSelection(.enabled)
+                    }
+                }
+            }
+            if entry != nil && m.definition == nil {
+                Text("Definition and formula from the methodology registry (\(m.id)).")
+                    .font(.caption2).foregroundStyle(.tertiary)
+            }
             if let i = m.interpretation {
                 section("Interpretation") {
                     if let t = i.text { Text(t) }

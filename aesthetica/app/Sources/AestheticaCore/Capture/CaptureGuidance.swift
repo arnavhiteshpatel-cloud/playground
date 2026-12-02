@@ -13,7 +13,7 @@ import Foundation
 // Thresholds are provisional engineering defaults (see app/README.md); they should be aligned with
 // the photography team's capture protocol (research/photography) once it is finalised.
 
-public struct NormalizedRect: Equatable, Sendable {
+public struct CaptureRect: Equatable, Sendable {
     public var x: Double, y: Double, width: Double, height: Double
     public init(x: Double, y: Double, width: Double, height: Double) {
         self.x = x; self.y = y; self.width = width; self.height = height
@@ -25,7 +25,7 @@ public struct NormalizedRect: Equatable, Sendable {
 public struct CaptureFrameSample: Equatable, Sendable {
     public var timestamp: TimeInterval
     public var faceCount: Int
-    public var faceRect: NormalizedRect?
+    public var faceRect: CaptureRect?
     public var yaw: Double?
     public var pitch: Double?
     public var roll: Double?
@@ -41,7 +41,7 @@ public struct CaptureFrameSample: Equatable, Sendable {
     public var imageWidthPixels: Double
     public var imageHeightPixels: Double
 
-    public init(timestamp: TimeInterval, faceCount: Int, faceRect: NormalizedRect?, yaw: Double?, pitch: Double?,
+    public init(timestamp: TimeInterval, faceCount: Int, faceRect: CaptureRect?, yaw: Double?, pitch: Double?,
                 roll: Double?, captureQuality: Double? = nil, faceLuma: Double? = nil,
                 faceLumaSubjectLeft: Double? = nil, faceLumaSubjectRight: Double? = nil,
                 interPupilPixels: Double? = nil, imageWidthPixels: Double, imageHeightPixels: Double) {

@@ -54,7 +54,7 @@ final class AppFacingAPITests: XCTestCase {
 
         // Photo section
         for input in result.inputs {
-            _ = (input.displayName, input.isVideoFrame, input.faceDetected, input.selectionReason, input.selected)
+            _ = (input.displayName, input.isVideoFrame, input.faceDetected, input.selectionReason, input.selected, input.errorText, input.reasons)
             _ = (input.width, input.height, input.pose?.yaw, input.pose?.pitch, input.camera?.f35, input.camera?.f35Source)
             _ = (input.camera?.noseMagnificationPct, input.expression?.state)
             for issue in (input.quality?.issues ?? []).sorted(by: { $0.severity > $1.severity }) {
@@ -133,7 +133,7 @@ final class AppFacingAPITests: XCTestCase {
         guide.reset()
         var sample = CaptureFrameSample(timestamp: 0, faceCount: 1, faceRect: nil, yaw: nil, pitch: nil, roll: nil,
                                         imageWidthPixels: 1280, imageHeightPixels: 720)
-        sample.faceRect = NormalizedRect(x: Double(0.3), y: Double(1 - 0.7), width: Double(0.3), height: Double(0.4))
+        sample.faceRect = CaptureRect(x: Double(0.3), y: Double(1 - 0.7), width: Double(0.3), height: Double(0.4))
         sample.pitch = Optional(3.0).map { $0 * 1 }
         sample.interPupilPixels = hypot(10.0, 2.0)
         let r = (x: 100.0, y: 100.0), l = (x: 160.0, y: 101.0)

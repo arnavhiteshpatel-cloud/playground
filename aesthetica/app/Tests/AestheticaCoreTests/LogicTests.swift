@@ -110,7 +110,7 @@ final class MarkdownTests: XCTestCase {
 
 final class CaptureGuidanceTests: XCTestCase {
     private func sample(t: TimeInterval = 0, yaw: Double = 0, pitch: Double = 0, roll: Double = 0,
-                        rect: NormalizedRect = NormalizedRect(x: 0.35, y: 0.25, width: 0.3, height: 0.4),
+                        rect: CaptureRect = CaptureRect(x: 0.35, y: 0.25, width: 0.3, height: 0.4),
                         luma: Double = 0.5, ipd: Double = 60, faces: Int = 1) -> CaptureFrameSample {
         CaptureFrameSample(timestamp: t, faceCount: faces, faceRect: faces > 0 ? rect : nil, yaw: yaw, pitch: pitch, roll: roll,
                            captureQuality: 0.6, faceLuma: luma, faceLumaSubjectLeft: luma, faceLumaSubjectRight: luma,
@@ -147,7 +147,7 @@ final class CaptureGuidanceTests: XCTestCase {
     }
 
     func testPitchRollLightAndCentering() {
-        let e = CaptureGuide().evaluate(sample(pitch: 15, roll: -6, rect: NormalizedRect(x: 0.0, y: 0.6, width: 0.3, height: 0.4), luma: 0.1),
+        let e = CaptureGuide().evaluate(sample(pitch: 15, roll: -6, rect: CaptureRect(x: 0.0, y: 0.6, width: 0.3, height: 0.4), luma: 0.1),
                                         target: .frontal, autoCaptureEnabled: false)
         let kinds = Set(e.adjustments.map { $0.kind })
         XCTAssertTrue(kinds.isSuperset(of: [.chinDown, .tiltLeft, .tooDark, .moveLeft, .cameraDown]), "\(kinds)")
@@ -174,7 +174,7 @@ final class CaptureGuidanceTests: XCTestCase {
         // Disabled auto-capture never triggers.
         XCTAssertFalse(g.evaluate(sample(t: 2.1), target: .frontal, autoCaptureEnabled: false).shouldAutoCapture)
         // Movement breaks stillness and resets the dwell.
-        let moved = g.evaluate(sample(t: 2.2, rect: NormalizedRect(x: 0.4, y: 0.25, width: 0.3, height: 0.4)), target: .frontal, autoCaptureEnabled: true)
+        let moved = g.evaluate(sample(t: 2.2, rect: CaptureRect(x: 0.4, y: 0.25, width: 0.3, height: 0.4)), target: .frontal, autoCaptureEnabled: true)
         XCTAssertFalse(moved.isReady)
         XCTAssertEqual(moved.readyDuration, 0)
     }

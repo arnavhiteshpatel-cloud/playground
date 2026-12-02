@@ -106,7 +106,7 @@ struct PhotoLabResultView: View {
             if let summary = (result["summary"] ?? result["recommendation"])?.stringValue {
                 CaveatBanner(title: "Summary", message: summary, systemImage: "text.badge.checkmark", tint: .blue)
             }
-            if let items = (result["photos"] ?? result["results"])?.arrayValue {
+            if let items = (result["photos"] ?? result["results"] ?? result["inputs"])?.arrayValue {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 14)], spacing: 14) {
                     ForEach(Array(items.enumerated()), id: \.offset) { i, item in
                         photoCard(item, index: i)
@@ -115,7 +115,23 @@ struct PhotoLabResultView: View {
             } else {
                 GroupBox { JSONTreeView(value: result, label: "Photo Lab result") }
             }
+            let limitations = (result["limitations"]?.arrayValue ?? []).compactMap { $0.stringValue }
+            if !limitations.isEmpty {
+                SectionCard(title: "Limitations", systemImage: "exclamationmark.bubble") {
+                    ForEach(limitations, id: \.self) { l in Text(l).font(.caption) }
+                }
+            }
         }
+    }
+
+    private func captureLine(_ item: JSONValue) -> String {
+        var parts: [String] = []
+        if let v = item["pose"]?["view_class"]?.stringValue { parts.append(v.humanized) }
+        if let y = item["pose"]?["yaw"]?.doubleValue { parts.append(String(format: "yaw %.0f°", y)) }
+        if let d = item["camera"]?["distance_m"]?["est"]?.doubleValue { parts.append(String(format: "≈ %.2f m", d)) }
+        if let f = item["camera"]?["f35"]?.doubleValue { parts.append(String(format: "%.0f mm eq.", f)) }
+        if let e = item["expression"]?["state"]?.stringValue { parts.append(e) }
+        return parts.joined(separator: " · ")
     }
 
     private func photoCard(_ item: JSONValue, index: Int) -> some View {
@@ -127,12 +143,16 @@ struct PhotoLabResultView: View {
             VStack(alignment: .leading, spacing: 6) {
                 AsyncLocalImage(url: url, maxPixel: 600).frame(height: 180)
                 HStack {
-                    Text(url?.lastPathComponent ?? "Photo \(index + 1)").font(.headline).lineLimit(1)
+                    Text(item["source_name"]?.stringValue ?? url?.lastPathComponent ?? "Photo \(index + 1)").font(.headline).lineLimit(1)
                     Spacer()
                     if let label = (item["overall_label"] ?? item["quality"]?["overall_label"])?.stringValue {
                         Badge(text: label.humanized)
                     }
                     if let rank = item["rank"]?.intValue { Badge(text: "#\(rank)", color: .blue) }
+                }
+                Text(captureLine(item)).font(.caption).foregroundStyle(.secondary)
+                if item["face_detected"]?.boolValue == false {
+                    Label("No face detected", systemImage: "person.crop.circle.badge.xmark").font(.caption).foregroundStyle(.orange)
                 }
                 ForEach(issues.prefix(5)) { issue in
                     HStack {

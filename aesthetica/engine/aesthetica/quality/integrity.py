@@ -92,7 +92,10 @@ def assess_integrity(ctx: Context, sharp_values: dict | None = None, noise_value
         if np.isfinite(vals["skin_texture_rel"]) and vals["skin_texture_rel"] <= cfg["smoothing_rel_sd"]:
             cues.append(f"relative skin texture {vals['skin_texture_rel']:.4f} is very low for this resolution")
         vals["smoothing_cues"] = cues
-        if sharp_ok and len(cues) >= cfg["smoothing_min_cues"]:
+        # primary cue = skin cleaner than non-skin areas of the same photo (retouch sweep: ratio falls from ~1.5-1.9
+        # to 0.4-0.7 with skin-only smoothing and stays >= ~1 with global denoising); the others are supporting
+        primary = np.isfinite(r_ns) and r_ns <= cfg["smoothing_skin_nonskin_ratio"] and e_bg >= cfg["smoothing_min_nonskin_sd"]
+        if sharp_ok and primary and len(cues) >= cfg["smoothing_min_cues"]:
             res.add_issue(id="integrity.skin_smoothing", type="integrity.retouch", detection="suspected",
                           penalty_by_region={"skin": 0.55},
                           evidence={"cues": cues, "skin_texture_sd": e_skin, "nonskin_texture_sd": e_bg,

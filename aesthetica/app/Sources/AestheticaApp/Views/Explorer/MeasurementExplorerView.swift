@@ -49,11 +49,21 @@ struct MeasurementExplorerView: View {
         Array(Set(result.measurements.map { $0.displayCategory })).sorted()
     }
 
-    /// Measurements drawn on the canvas (have geometry, category enabled, not individually hidden).
+    /// Ids that can be drawn: engine-provided geometry, or geometry derived from the methodology registry.
+    private var drawableIDs: Set<String> {
+        var ids = Set(result.measurements.filter { $0.geometry?.isEmpty == false }.map { $0.id })
+        if let reg = model.registry, let input = currentInput {
+            let missing = result.measurements.filter { $0.geometry?.isEmpty != false }.map { $0.id }
+            ids.formUnion(reg.geometries(for: missing, landmarks: input.landmarks).geometries.keys)
+        }
+        return ids
+    }
+
+    /// Measurements drawn on the canvas (drawable, category enabled, not individually hidden).
     private var visibleMeasurements: [FaceMeasurement] {
-        result.measurements.filter { m in
-            guard let g = m.geometry, !g.isEmpty else { return false }
-            return !disabledCategories.contains(m.displayCategory) && !hiddenMeasurements.contains(m.id)
+        let drawable = drawableIDs
+        return result.measurements.filter { m in
+            drawable.contains(m.id) && !disabledCategories.contains(m.displayCategory) && !hiddenMeasurements.contains(m.id)
         }
     }
 
@@ -94,11 +104,13 @@ struct MeasurementExplorerView: View {
             selectedMeasurementID = id
             if id != nil { showInspector = true }
         })) {
+            let drawable = drawableIDs
             ForEach(categories, id: \.self) { cat in
                 Section {
                     ForEach(result.measurements.filter { $0.displayCategory == cat }) { m in
                         ExplorerMeasurementRow(
                             measurement: m,
+                            isDrawable: drawable.contains(m.id),
                             isVisible: !hiddenMeasurements.contains(m.id),
                             isModified: document.modifiedMeasurementIDs.contains(m.id) || m.manualOverride,
                             toggle: {
@@ -208,7 +220,16 @@ struct MeasurementExplorerView: View {
         let overridden = Set(document.overrides.indices(for: input.inputID))
         let selected = selectedMeasurementID
         let visible = visibleMeasurements
-        let highlighted: Set<Int> = Set(visible.flatMap { $0.geometry?.allIndices ?? [] })
+        // Engine geometry wins; otherwise approximate geometry from the methodology registry,
+        // recomputed from the current (possibly corrected) landmarks so lines follow your edits.
+        let derived = model.registry?.geometries(for: visible.filter { $0.geometry?.isEmpty != false }.map { $0.id },
+                                                 landmarks: landmarks)
+        var merged: [String: MeasurementGeometry] = derived?.geometries ?? [:]
+        for m in visible { if let g = m.geometry, !g.isEmpty { merged[m.id] = g } }
+        let geometries = merged
+        let points = landmarks + (derived?.extraPoints ?? [])
+        let usesApproximate = !(derived?.geometries.isEmpty ?? true)
+        let highlighted: Set<Int> = Set(geometries.values.flatMap { $0.allIndices }.filter { $0 < landmarks.count })
         let modified = document.modifiedMeasurementIDs
         let options = OverlayOptions(showContours: showContours, showUncertainty: showUncertainty,
                                      showAllPoints: showAllPoints || editMode, editMode: editMode)
@@ -222,7 +243,8 @@ struct MeasurementExplorerView: View {
                 if let img {
                     ctx.draw(Image(decorative: img.cgImage, scale: 1), in: transform.rect(for: frameSize))
                 }
-                OverlayRenderer.draw(in: &ctx, transform: transform, landmarks: landmarks, originals: originals,
+                OverlayRenderer.draw(in: &ctx, transform: transform, landmarks: landmarks, geometryPoints: points,
+                                     geometries: geometries, originals: originals,
                                      input: input, measurements: visible, selectedID: selected,
                                      highlighted: highlighted, overridden: overridden, modified: modified, options: options)
             }
@@ -240,7 +262,17 @@ struct MeasurementExplorerView: View {
                         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 6)).padding(8)
                 }
             }
-            .overlay(alignment: .bottomTrailing) { legend.padding(8) }
+            .overlay(alignment: .bottomTrailing) {
+                VStack(alignment: .trailing, spacing: 4) {
+                    if usesApproximate {
+                        Text("Some lines are approximate (derived from the methodology registry)")
+                            .font(.caption2).padding(4)
+                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 4))
+                    }
+                    legend
+                }
+                .padding(8)
+            }
             .accessibilityElement()
             .accessibilityLabel("Photo with \(landmarks.count) facial landmarks and \(visible.count) measurement overlays")
             .accessibilityHint(editMode ? "Drag a landmark to correct its position." : "Drag to pan; pinch to zoom.")
@@ -330,6 +362,7 @@ struct MeasurementExplorerView: View {
 
 private struct ExplorerMeasurementRow: View {
     let measurement: FaceMeasurement
+    let isDrawable: Bool
     let isVisible: Bool
     let isModified: Bool
     let toggle: () -> Void
@@ -338,11 +371,11 @@ private struct ExplorerMeasurementRow: View {
         HStack(spacing: 6) {
             Button(action: toggle) {
                 Image(systemName: isVisible ? "eye" : "eye.slash")
-                    .foregroundStyle(measurement.geometry?.isEmpty == false ? Color.primary : Color.secondary.opacity(0.4))
+                    .foregroundStyle(isDrawable ? Color.primary : Color.secondary.opacity(0.4))
             }
             .buttonStyle(.plain)
-            .disabled(measurement.geometry?.isEmpty != false)
-            .help(measurement.geometry?.isEmpty == false ? "Show or hide this measurement's geometry" : "No drawable geometry provided by the engine")
+            .disabled(!isDrawable)
+            .help(isDrawable ? "Show or hide this measurement's geometry" : "No drawable geometry for this measurement")
             .accessibilityLabel(isVisible ? "Hide \(measurement.name)" : "Show \(measurement.name)")
             Circle().fill(Palette.reliability(measurement.reliability)).frame(width: 7, height: 7)
                 .accessibilityHidden(true)
@@ -445,9 +478,11 @@ struct OverlayOptions {
 
 enum OverlayRenderer {
     static func draw(in ctx: inout GraphicsContext, transform t: CanvasTransform, landmarks: [LandmarkPoint],
+                     geometryPoints: [LandmarkPoint], geometries: [String: MeasurementGeometry],
                      originals: [LandmarkPoint], input: InputSummary, measurements: [FaceMeasurement], selectedID: String?,
                      highlighted: Set<Int>, overridden: Set<Int>, modified: Set<String>, options: OverlayOptions) {
         func valid(_ i: Int) -> Bool { i >= 0 && i < landmarks.count }
+        func gvalid(_ i: Int) -> Bool { i >= 0 && i < geometryPoints.count }
 
         // Face-mesh contours.
         if options.showContours {
@@ -463,42 +498,42 @@ enum OverlayRenderer {
 
         // Measurement geometry, coloured by reliability.
         for m in measurements {
-            guard let g = m.geometry else { continue }
+            guard let g = geometries[m.id] else { continue }
             let isSelected = m.id == selectedID
             let color = modified.contains(m.id) ? Palette.override : Palette.reliability(m.reliability)
             let width: CGFloat = isSelected ? 3 : 1.6
             var path = Path()
-            for s in g.segments where valid(s[0]) && valid(s[1]) {
-                path.move(to: t.toView(landmarks[s[0]]))
-                path.addLine(to: t.toView(landmarks[s[1]]))
+            for s in g.segments where gvalid(s[0]) && gvalid(s[1]) {
+                path.move(to: t.toView(geometryPoints[s[0]]))
+                path.addLine(to: t.toView(geometryPoints[s[1]]))
             }
             for line in g.polylines {
-                let pts = line.filter(valid).map { t.toView(landmarks[$0]) }
+                let pts = line.filter(gvalid).map { t.toView(geometryPoints[$0]) }
                 if let first = pts.first {
                     path.move(to: first)
                     for p in pts.dropFirst() { path.addLine(to: p) }
                 }
             }
-            for a in g.angles where a.allSatisfy(valid) {
-                let pa = t.toView(landmarks[a[0]]), pv = t.toView(landmarks[a[1]]), pb = t.toView(landmarks[a[2]])
+            for a in g.angles where a.allSatisfy(gvalid) {
+                let pa = t.toView(geometryPoints[a[0]]), pv = t.toView(geometryPoints[a[1]]), pb = t.toView(geometryPoints[a[2]])
                 path.move(to: pa); path.addLine(to: pv); path.addLine(to: pb)
                 let a1 = atan2(Double(pa.y - pv.y), Double(pa.x - pv.x))
                 let a2 = atan2(Double(pb.y - pv.y), Double(pb.x - pv.x))
                 var arc = Path()
                 arc.addArc(center: pv, radius: 18, startAngle: .radians(a1), endAngle: .radians(a2), clockwise: shortestClockwise(a1, a2))
                 ctx.stroke(arc, with: .color(color), lineWidth: 1.2)
-                if isSelected, let deg = OverlayGeometry.angle(a: landmarks[a[0]], vertex: landmarks[a[1]], b: landmarks[a[2]]) {
+                if isSelected, let deg = OverlayGeometry.angle(a: geometryPoints[a[0]], vertex: geometryPoints[a[1]], b: geometryPoints[a[2]]) {
                     ctx.draw(Text(String(format: "%.1f°", deg)).font(.caption.bold()).foregroundColor(.white),
                              at: CGPoint(x: pv.x + 22, y: pv.y - 14), anchor: .leading)
                 }
             }
             ctx.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
-            for i in g.points where valid(i) {
-                let p = t.toView(landmarks[i])
+            for i in g.points where gvalid(i) {
+                let p = t.toView(geometryPoints[i])
                 ctx.fill(Path(ellipseIn: CGRect(x: p.x - 2.5, y: p.y - 2.5, width: 5, height: 5)), with: .color(color))
             }
-            if isSelected, let anchor = (g.segments.first ?? g.angles.first)?.first, valid(anchor) {
-                let p = t.toView(landmarks[anchor])
+            if isSelected, let anchor = (g.segments.first ?? g.angles.first)?.first, gvalid(anchor) {
+                let p = t.toView(geometryPoints[anchor])
                 ctx.draw(Text("\(m.name): \(m.formattedValue)").font(.caption.bold()).foregroundColor(.white),
                          at: CGPoint(x: p.x, y: p.y - 12), anchor: .bottom)
             }

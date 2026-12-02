@@ -302,7 +302,7 @@ final class CameraController: NSObject, ObservableObject {
         var diag = CaptureDiagnostics(fps: fps)
         if let face {
             let bb = face.boundingBox   // normalised, origin bottom-left
-            let rect = NormalizedRect(x: Double(bb.minX), y: Double(1 - bb.maxY), width: Double(bb.width), height: Double(bb.height))
+            let rect = CaptureRect(x: Double(bb.minX), y: Double(1 - bb.maxY), width: Double(bb.width), height: Double(bb.height))
             sample.faceRect = rect
             let visionYaw = face.yaw.map { $0.doubleValue * 180 / .pi }
             let visionPitch = face.pitch.map { $0.doubleValue * 180 / .pi }
@@ -365,7 +365,7 @@ final class CameraController: NSObject, ObservableObject {
     }
 
     /// Mean luma (0…1) of the face box and of its image-left / image-right halves (BGRA buffers).
-    private static func faceLuma(_ pb: CVPixelBuffer, rect: NormalizedRect) -> (all: Double, imageLeft: Double, imageRight: Double)? {
+    private static func faceLuma(_ pb: CVPixelBuffer, rect: CaptureRect) -> (all: Double, imageLeft: Double, imageRight: Double)? {
         CVPixelBufferLockBaseAddress(pb, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(pb, .readOnly) }
         guard CVPixelBufferGetPixelFormatType(pb) == kCVPixelFormatType_32BGRA,

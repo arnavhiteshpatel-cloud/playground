@@ -1,17 +1,19 @@
-name: macOS — app build, core tests, engine tests
+# Generated from aesthetica/.github/workflows/macos.yml for the playground repo layout (project lives in aesthetica/).
+name: Aesthetica macOS — app build, core tests, engine tests
 
 on:
   push:
-    branches: [main]
-  pull_request:
+    branches: ["claude/determined-ritchie-z0eaa9"]
+    paths: ["aesthetica/**", ".github/workflows/aesthetica-macos.yml"]
   workflow_dispatch:
 
 concurrency:
-  group: macos-${{ github.ref }}
+  group: aesthetica-macos-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
   run:
+    working-directory: aesthetica
     # Explicit bash => `bash --noprofile --norc -eo pipefail`, so `| tee` cannot hide failures.
     shell: bash
 
@@ -32,11 +34,11 @@ jobs:
           swift --version
 
       - name: Build (release)
-        working-directory: app
+        working-directory: aesthetica/app
         run: swift build -c release 2>&1 | tee ../swift-build.log
 
       - name: Core tests
-        working-directory: app
+        working-directory: aesthetica/app
         run: swift test 2>&1 | tee ../swift-test.log
 
       - name: Assemble Aesthetica.app
@@ -57,7 +59,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Aesthetica-app
-          path: dist/Aesthetica.zip
+          path: aesthetica/dist/Aesthetica.zip
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
@@ -65,8 +67,8 @@ jobs:
         with:
           name: swift-logs
           path: |
-            swift-build.log
-            swift-test.log
+            aesthetica/swift-build.log
+            aesthetica/swift-test.log
           if-no-files-found: ignore
 
   engine:
@@ -103,7 +105,7 @@ jobs:
           if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE/Contents/Developer"; fi
 
       - name: Swift ↔ engine integration test (JSON-RPC over stdio)
-        working-directory: app
+        working-directory: aesthetica/app
         env:
           AESTHETICA_ENGINE_PYTHON: ${{ github.workspace }}/.aesthetica-home/engine/venv/bin/python
           AESTHETICA_ROOT: ${{ github.workspace }}/.aesthetica-home/engine

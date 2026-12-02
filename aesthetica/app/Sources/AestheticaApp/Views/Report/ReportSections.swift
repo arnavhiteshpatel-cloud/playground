@@ -296,6 +296,12 @@ struct InputCaptureSummary: View {
         if let reason = input.selectionReason {
             Text((input.selected == true ? "Used: " : "Not used: ") + reason).font(.caption)
         }
+        if let err = input.errorText, !err.isEmpty {
+            Label(err, systemImage: "xmark.octagon").font(.caption).foregroundStyle(.red)
+        }
+        ForEach(input.reasons, id: \.self) { r in
+            Text(r).font(.caption2).foregroundStyle(.secondary)
+        }
     }
 }
 

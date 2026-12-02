@@ -119,6 +119,9 @@ public struct InputSummary: Decodable, Equatable, Sendable, Identifiable {
     public var usedFor: [String]
     public var selected: Bool?
     public var selectionReason: String?
+    /// Why the input was (partly) unusable, and the decode/detection error if any.
+    public var reasons: [String]
+    public var errorText: String?
 
     public var id: String { inputID }
 
@@ -150,6 +153,12 @@ public struct InputSummary: Decodable, Equatable, Sendable, Identifiable {
         usedFor = c.strings("used_for")
         selected = c.bool("selected")
         selectionReason = c.string("selection_reason")
+        reasons = c.strings("reasons")
+        if let e = c.json("error") {
+            errorText = e.stringValue ?? [e["code"]?.stringValue, e["message"]?.stringValue].compactMap { $0 }.joined(separator: ": ")
+        } else {
+            errorText = nil
+        }
     }
 
     public var displayName: String { sourceName ?? inputID }

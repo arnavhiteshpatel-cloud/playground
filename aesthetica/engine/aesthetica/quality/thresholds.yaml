@@ -180,7 +180,7 @@ integrity:
   smoothing_min_nonskin_sd: 0.8      # [heuristic]
   smoothing_skin_brow_ratio: 0.15    # [heuristic]
   smoothing_rel_sd: 0.004            # [heuristic]
-  smoothing_min_cues: 2              # [heuristic]
+  smoothing_min_cues: 1              # [calibrated] the 2-cue rule never fired in the retouch sweep (brow cue ~0.3-0.4 always)
   skin_chroma_high: 40         # [heuristic] CIELAB C*ab of skin
   skin_chroma_low: 6           # [heuristic]
   warp_ring_rel: 0.8           # [heuristic] background ring around the face (x face size)

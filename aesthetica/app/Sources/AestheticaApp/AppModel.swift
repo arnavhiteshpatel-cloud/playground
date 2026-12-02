@@ -157,6 +157,8 @@ final class AppModel {
     var alert: AppAlert?
     var encyclopedia: [EncyclopediaArticle] = []
     var encyclopediaLoaded = false
+    /// Methodology registry (definitions, formulas, landmark constructions) for explorer/detail views.
+    var registry: MeasurementRegistry?
 
     init() {
         let rootPaths = AppPaths.standard(settings: nil)
@@ -171,6 +173,23 @@ final class AppModel {
         maintenance = loaded.maintenance
         try? p.ensureDirectories()
         entries = library.entries()
+        loadRegistry()
+    }
+
+    /// Loads the registry JSON exported by install_engine.sh (installed engine, app bundle or dev checkout).
+    func loadRegistry() {
+        var candidates: [URL] = [paths.registryDir]
+        if let r = Bundle.main.resourceURL { candidates.append(r.appendingPathComponent("registry", isDirectory: true)) }
+        if let dev = ProcessInfo.processInfo.environment["AESTHETICA_DEV_ROOT"] {
+            candidates.append(URL(fileURLWithPath: dev).appendingPathComponent("registry", isDirectory: true))
+        }
+        Task {
+            let loaded = await Task.detached(priority: .utility) { () -> MeasurementRegistry? in
+                for c in candidates { if let r = MeasurementRegistry.load(registryDirectory: c) { return r } }
+                return nil
+            }.value
+            self.registry = loaded
+        }
     }
 
     // MARK: Settings
@@ -283,6 +302,7 @@ final class AppModel {
             installerLog.append("✗ \(error.localizedDescription)")
         }
         resetEngine()
+        loadRegistry()
         await refreshEngineStatus()
     }
 

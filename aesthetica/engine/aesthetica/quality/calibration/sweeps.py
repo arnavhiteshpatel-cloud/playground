@@ -657,7 +657,7 @@ def _radial_warp(img, centre, radius, strength):
     f = strength * np.exp(-(r / radius) ** 2)
     mapx = xx + dx / r * f * radius
     mapy = yy + dy / r * f * radius * 0.3
-    return cv2.remap(img, mapx, mapy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    return cv2.remap(img, mapx.astype(np.float32), mapy.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
 
 
 def exp_warp(_sources=None):

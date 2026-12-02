@@ -45,7 +45,7 @@ Started: 2026-12-02. Deadline for Claude-assisted work: 2026-12-05.
 - Save work incrementally so another agent can resume.
 
 ## Integration TODO (coordinator)
-- [ ] pipeline: copy original inputs to `<analysis_dir>/inputs/<input_id>.<ext>` (report export + library need them).
+- [x] Original inputs: the app LibraryStore copies them to `<analysis_dir>/inputs/<original name>`; report/images.py resolves `inputs/<source_name>` (CLI runs fall back to the annotated image).
 - [ ] Rebuild knowledge base (`scripts/build_knowledge.py`) after science/registry/methodology changes; `--check` in CI.
 - [ ] Wire aesthetics.assess() result into report (pending methodology team).
 - [ ] Wire profile.analyze_profile() for lateral inputs (core team routing profile-classified inputs).
@@ -53,7 +53,7 @@ Started: 2026-12-02. Deadline for Claude-assisted work: 2026-12-05.
 - [ ] Quality: warp detector redesign-or-disable; smoothing FP on real photos (in progress).
 - [x] App: first green macOS build (run 46808255588). Remaining: Vision pitch sign on a real Mac (user check).
 - [x] pyproject package-data (thresholds/policies/calibration shipped in wheels) — verified via `uv build --wheel`.
-- [ ] End-to-end test of a NON-editable install (fresh venv, AESTHETICA_ROOT=install dir): selftest, analyze image + video, export PDF; add to CI (CI currently uses --dev editable install).
+- [x] End-to-end NON-editable install (scripts/install_engine.sh without --dev into a fresh home): selftest PASS, analyze (score 5.7 [4.1,7.0]) PASS, PDF export (20 pages) PASS — 2026-12-02. Dependency fix: opencv-contrib-python (MediaPipe's own) instead of a second cv2 distribution.
 - [ ] Merge profile team's 14 proposed registry ids (research/profile/proposed_registry_entries.yaml) — measurement team.
 - [ ] Profile gate for 60–75° views (not refused today).
 - [ ] VALIDATION v2: landmark "gain" calibration — MediaPipe compresses individual shape differences (sim team: +8% nose-width warp detected as +1–7%; chin height ~0; validation v1: jaw differences 35–84% captured). Measure per-measurement gain with known warps on real London faces + harness identities; report, and either correct (if stable) or widen uncertainty / downgrade affected measurements.

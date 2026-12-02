@@ -138,7 +138,91 @@ public struct CaptureCriteria: Equatable, Sendable {
     public var maxAngularMotion: Double = 3
     public var autoCaptureDwell: TimeInterval = 1.0
     public var assumedInterPupilMillimetres: Double = 63
+    /// Advisory: below this distance a "move back if you can" hint is shown (blocking below `minDistanceMeters`).
+    public var warnDistanceMeters: Double? = nil
+    /// Inter-pupil distance in pixels: advisory below `preferred`, blocking below `hard`.
+    public var minInterPupilPixelsPreferred: Double? = nil
+    public var minInterPupilPixelsHard: Double? = nil
     public init() {}
+
+    /// Applies the engine's capture-plan gates (guidance `capture_plan.gates`); missing gates keep defaults.
+    public mutating func apply(_ plan: CapturePlan) {
+        if let r = plan.rollMax { rollTolerance = r }
+        if let b = plan.distanceBlockBelow { minDistanceMeters = b }
+        if let w = plan.distanceOKMin { warnDistanceMeters = w }
+        if let p = plan.ipdPreferredMin { minInterPupilPixelsPreferred = p }
+        if let h = plan.ipdHardMin { minInterPupilPixelsHard = h }
+        if let hold = plan.holdSeconds, hold > 0 { autoCaptureDwell = hold }
+        if let range = plan.lightingRatioRange, range.lo > 0 { maxSideLumaRatio = max(range.hi, 1 / range.lo) }
+    }
+}
+
+/// One step of the guided capture sequence: the built-in defaults or a view of the engine's capture plan.
+public struct CaptureStep: Identifiable, Equatable, Sendable {
+    public var id: String
+    public var title: String
+    public var instruction: String
+    /// + = subject turned to THEIR left (engine convention).
+    public var targetYaw: Double
+    public var yawTolerance: Double
+    public var pitchTolerance: Double?
+    public var required: Bool
+    /// Engine status for this view ("have", "retake", "recommended", …) and why.
+    public var status: String?
+    public var reason: String?
+    public var burst: Int?
+    public var fileStem: String
+
+    public var isProfile: Bool { abs(targetYaw) >= 60 }
+
+    public init(target: CaptureTarget) {
+        id = target.rawValue
+        title = target.title
+        instruction = target.instruction
+        targetYaw = target.targetYaw
+        yawTolerance = target.yawTolerance
+        pitchTolerance = nil
+        required = target == .frontal
+        status = nil
+        reason = nil
+        burst = nil
+        fileStem = target.fileStem
+    }
+
+    public init(planView v: CapturePlanView, rotateWholeBody: Bool = false) {
+        id = v.id
+        title = v.title
+        targetYaw = v.targetYaw
+        // Accept within the plan's accept tolerance (the tighter yaw_tol is the aim).
+        yawTolerance = max(v.acceptTolerance ?? v.yawTolerance, v.yawTolerance)
+        pitchTolerance = v.pitchTolerance
+        required = v.required
+        status = v.status
+        reason = v.reason
+        burst = v.burst
+        fileStem = v.id.filter { $0.isLetter || $0.isNumber || $0 == "_" }
+        let turn = rotateWholeBody ? "Turn your whole body" : "Turn your head"
+        let degrees = Int(abs(v.targetYaw).rounded())
+        let side = v.targetYaw > 0 ? "left" : "right"
+        var text: String
+        switch abs(v.targetYaw) {
+        case ..<10: text = "Face the camera squarely, eyes on the lens."
+        case ..<60: text = "\(turn) about \(degrees)° to your \(side)."
+        default: text = "\(turn) to your \(side) until the camera sees your profile (about \(degrees)°)."
+        }
+        if let e = v.expression { text += " Expression: \(e)." } else if abs(v.targetYaw) < 10 { text += " Relaxed, neutral expression." }
+        instruction = text
+    }
+
+    /// Steps from the engine's capture plan (required first, then by expected value as listed), or the defaults.
+    public static func steps(from plan: CapturePlan?) -> [CaptureStep] {
+        guard let plan, !plan.views.isEmpty else { return CaptureTarget.allCases.map { CaptureStep(target: $0) } }
+        let views = plan.views.enumerated().sorted { a, b in
+            if a.element.required != b.element.required { return a.element.required }
+            return a.offset < b.offset
+        }.map { $0.element }
+        return views.map { CaptureStep(planView: $0, rotateWholeBody: plan.rotateWholeBody ?? false) }
+    }
 }
 
 public struct CaptureAdjustment: Identifiable, Equatable, Sendable {
@@ -223,6 +307,10 @@ public final class CaptureGuide {
     }
 
     public func evaluate(_ s: CaptureFrameSample, target: CaptureTarget, autoCaptureEnabled: Bool) -> CaptureEvaluation {
+        evaluate(s, step: CaptureStep(target: target), autoCaptureEnabled: autoCaptureEnabled)
+    }
+
+    public func evaluate(_ s: CaptureFrameSample, step target: CaptureStep, autoCaptureEnabled: Bool) -> CaptureEvaluation {
         history.append(s)
         history.removeAll { s.timestamp - $0.timestamp > max(criteria.stillnessWindow, 0.1) * 2 }
         var adj: [CaptureAdjustment] = []
@@ -276,8 +364,19 @@ public final class CaptureGuide {
                 ? String(format: "Move back (or move the camera further away): about %.1f m now, at least %.1f m reduces close-range distortion.", distance ?? 0, c.minDistanceMeters)
                 : "Move back — your face fills too much of the frame."
             adj.append(.init(kind: .moveBack, message: msg, blocking: true))
+        } else if let warn = c.warnDistanceMeters, let d = distance, d < warn, !target.isProfile {
+            adj.append(.init(kind: .moveBack,
+                             message: String(format: "If you can, move back to about %.1f m and zoom in (now ≈ %.1f m): less nose/midface enlargement.", warn, d),
+                             blocking: false))
         }
         check(!(tooCloseByDistance || tooCloseByFraming))
+        if let ipd = s.interPupilPixels, !target.isProfile {
+            if let hard = c.minInterPupilPixelsHard, ipd < hard {
+                adj.append(.init(kind: .lowResolution, message: "Your face is too small in the image for reliable landmarks. Move closer or use a higher-resolution camera.", blocking: true))
+            } else if let pref = c.minInterPupilPixelsPreferred, ipd < pref {
+                adj.append(.init(kind: .lowResolution, message: "Your eyes span fewer pixels than recommended. A higher-resolution camera (e.g. iPhone via Continuity Camera) or zoom improves precision.", blocking: false))
+            }
+        }
         let faceWidthPx = rect.width * s.imageWidthPixels
         if faceWidthPx < c.minFaceWidthPixels && !tooCloseByDistance {
             let canMoveCloser = distance.map { $0 > c.minDistanceMeters * 1.3 } ?? true
@@ -317,13 +416,14 @@ public final class CaptureGuide {
             }
             check(abs(err) <= target.yawTolerance)
         }
+        let pitchTolerance = target.pitchTolerance.map { max($0, 2) } ?? c.pitchTolerance
         if let pitch = s.pitch {
-            if pitch > c.pitchTolerance {
+            if pitch > pitchTolerance {
                 adj.append(.init(kind: .chinDown, message: "Lower your chin slightly (or raise the camera to eye level).", blocking: true))
-            } else if pitch < -c.pitchTolerance {
+            } else if pitch < -pitchTolerance {
                 adj.append(.init(kind: .chinUp, message: "Raise your chin slightly (or lower the camera to eye level).", blocking: true))
             }
-            check(abs(pitch) <= c.pitchTolerance)
+            check(abs(pitch) <= pitchTolerance)
         }
         if let roll = s.roll {
             if roll > c.rollTolerance {

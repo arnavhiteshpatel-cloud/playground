@@ -21,6 +21,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import re
 import threading
 from collections import OrderedDict
 from dataclasses import dataclass, field
@@ -35,6 +36,7 @@ log = logging.getLogger("aesthetica.simulate")
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp", ".tif", ".tiff", ".bmp", ".gif"}
 VIDEO_SUFFIXES = {".mov", ".mp4", ".m4v", ".avi", ".mkv", ".webm"}
+_SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_\-]{0,63}")   # engine input ids (A-04)
 
 
 # ------------------------------------------------------------------------------------------------ camera
@@ -377,6 +379,12 @@ def load_context(analysis_dir, input_id: Optional[str], source_path: Optional[st
         input_id = sel[0]["input_id"] if sel else "img0"
     if not isinstance(input_id, str):
         raise SimulationParamError("input_id must be a string", param="input_id")
+    # Adversarial audit A-04: input_id becomes part of the output file name (<dir>/simulations/<input_id>__...png);
+    # "../../x" or "/abs/x" wrote simulations (and their JSON sidecars) outside the analysis folder whenever
+    # result.json listed no inputs. Engine input ids are "img0", "vid0_f00012", ...
+    if not _SAFE_ID.fullmatch(input_id):
+        raise SimulationParamError(f"invalid input_id {input_id[:40]!r} (letters, digits, '_' and '-' only)",
+                                   param="input_id")
     entry = next((e for e in entries if e.get("input_id") == input_id), None)
     if entries and entry is None:
         raise SimulationParamError(f"unknown input_id '{input_id}'. Inputs in this analysis: "

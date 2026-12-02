@@ -7,9 +7,9 @@ import AestheticaCore
 struct CaptureView: View {
     @Environment(AppModel.self) private var model
     @StateObject private var camera = CameraController()
-    @State private var target: CaptureTarget = .frontal
-    @State private var captures: [CaptureTarget: URL] = [:]
-    @State private var quickChecks: [CaptureTarget: QuickCheckResult] = [:]
+    @State private var stepID: String = CaptureTarget.frontal.rawValue
+    @State private var captures: [String: URL] = [:]
+    @State private var quickChecks: [String: QuickCheckResult] = [:]
     @State private var headTurnVideo: URL?
     @State private var countdown: Int?
     @State private var isCapturing = false
@@ -17,6 +17,17 @@ struct CaptureView: View {
     @State private var invertPitch = false
     @State private var sessionFolder: URL?
     @State private var flash = false
+
+    /// Steps from the engine's capture plan (latest analysis) or the built-in sequence.
+    private var steps: [CaptureStep] { CaptureStep.steps(from: model.capturePlan) }
+    private var target: CaptureStep {
+        steps.first { $0.id == stepID } ?? steps.first ?? CaptureStep(target: .frontal)
+    }
+    private var criteria: CaptureCriteria {
+        var c = CaptureCriteria()
+        if let plan = model.capturePlan { c.apply(plan) }
+        return c
+    }
 
     var body: some View {
         Group {
@@ -51,17 +62,24 @@ struct CaptureView: View {
             camera.setAutoCapture(model.settings.autoCaptureEnabled)
             camera.setFieldOfView(model.settings.cameraHorizontalFOVDegrees)
             camera.setPitchInverted(invertPitch)
-            camera.setTarget(target)
+            model.loadLatestCapturePlan()
+            camera.setCriteria(criteria)
+            camera.setStep(target)
         }
         .onDisappear { camera.stop() }
         .onChange(of: camera.authorization) {
             if camera.authorization == .authorized { camera.start() }
         }
-        .onChange(of: target) { camera.setTarget(target) }
+        .onChange(of: stepID) { camera.setStep(target) }
+        .onChange(of: model.capturePlan) {
+            camera.setCriteria(criteria)
+            if !steps.contains(where: { $0.id == stepID }) { stepID = steps.first?.id ?? CaptureTarget.frontal.rawValue }
+            camera.setStep(target)
+        }
         .onChange(of: model.settings.autoCaptureEnabled) { camera.setAutoCapture(model.settings.autoCaptureEnabled) }
         .onChange(of: invertPitch) { camera.setPitchInverted(invertPitch) }
         .onChange(of: camera.evaluation?.shouldAutoCapture ?? false) {
-            if camera.evaluation?.shouldAutoCapture == true, !isCapturing, captures[target] == nil {
+            if camera.evaluation?.shouldAutoCapture == true, !isCapturing, captures[target.id] == nil {
                 Task { await capture() }
             }
         }
@@ -197,12 +215,23 @@ struct CaptureView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Capture sequence").font(.title3.bold())
-                Text("Use even, frontal light (face a window), a neutral expression, hair off the face, and keep the camera at eye level about 1–1.5 m away.")
-                    .font(.caption).foregroundStyle(.secondary)
-                ForEach(CaptureTarget.allCases) { t in
+                if let plan = model.capturePlan {
+                    Label("Personalised plan from your latest analysis", systemImage: "list.bullet.clipboard")
+                        .font(.caption.weight(.semibold))
+                    ForEach(plan.checklist, id: \.self) { item in
+                        Label(item, systemImage: "checkmark.square").font(.caption2).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Button("Use the standard sequence instead") { model.capturePlan = nil }
+                        .buttonStyle(.link).font(.caption)
+                } else {
+                    Text("Use even, frontal light (face a window), a neutral expression, hair off the face, and keep the camera at eye level about 1–1.5 m away.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                ForEach(steps) { t in
                     stepRow(t)
                 }
-                if model.settings.captureIncludeHeadTurnVideo {
+                if model.settings.captureIncludeHeadTurnVideo || model.capturePlan?.videoRecommended == true {
                     headTurnRow
                 }
                 Divider()
@@ -252,7 +281,7 @@ struct CaptureView: View {
                     captures.removeAll(); quickChecks.removeAll(); headTurnVideo = nil
                     if let f = sessionFolder { try? FileManager.default.removeItem(at: f) }
                     sessionFolder = nil
-                    target = .frontal
+                    stepID = steps.first?.id ?? CaptureTarget.frontal.rawValue
                 }
                 .disabled(urls.isEmpty)
             }
@@ -261,16 +290,16 @@ struct CaptureView: View {
     }
 
     private var capturedURLs: [URL] {
-        CaptureTarget.allCases.compactMap { captures[$0] } + (headTurnVideo.map { [$0] } ?? [])
+        steps.compactMap { captures[$0.id] } + (headTurnVideo.map { [$0] } ?? [])
     }
 
-    private func stepRow(_ t: CaptureTarget) -> some View {
+    private func stepRow(_ t: CaptureStep) -> some View {
         Button {
-            target = t
+            stepID = t.id
         } label: {
             HStack(spacing: 10) {
                 ZStack {
-                    if let url = captures[t] {
+                    if let url = captures[t.id] {
                         AsyncLocalImage(url: url, maxPixel: 120, contentMode: .fill)
                     } else {
                         Image(systemName: t.isProfile ? "person.crop.square.filled.and.at.rectangle" : "person.crop.square")
@@ -280,30 +309,47 @@ struct CaptureView: View {
                 .frame(width: 44, height: 44)
                 .clipShape(RoundedRectangle(cornerRadius: 6))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(t.title).font(.callout.weight(t == target ? .bold : .regular))
-                    if let qc = quickChecks[t], !qc.issues.isEmpty {
+                    Text(t.title).font(.callout.weight(t.id == target.id ? .bold : .regular))
+                    if let status = t.status, captures[t.id] == nil {
+                        Text(stepStatusText(t, status)).font(.caption2).foregroundStyle(status == "retake" ? Color.orange : Color.secondary)
+                            .lineLimit(2)
+                    }
+                    if let qc = quickChecks[t.id], !qc.issues.isEmpty {
                         Text("\(qc.issues.count) quality note(s): " + qc.issues.prefix(2).map { $0.title }.joined(separator: ", "))
                             .font(.caption2).foregroundStyle(.orange).lineLimit(2)
-                    } else if captures[t] != nil {
+                    } else if captures[t.id] != nil {
                         Text("Captured").font(.caption2).foregroundStyle(.green)
                     } else if t.isProfile {
-                        Text("Optional · use the timer").font(.caption2).foregroundStyle(.secondary)
+                        Text((t.required ? "Required" : "Optional") + " · use the timer").font(.caption2).foregroundStyle(.secondary)
                     }
                 }
                 Spacer()
-                if captures[t] != nil { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
+                if captures[t.id] != nil { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
             }
             .padding(6)
-            .background(t == target ? Color.accentColor.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+            .background(t.id == target.id ? Color.accentColor.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(t.title)\(captures[t] != nil ? ", captured" : "")")
+        .accessibilityLabel("\(t.title)\(captures[t.id] != nil ? ", captured" : "")")
+    }
+
+    private func stepStatusText(_ t: CaptureStep, _ status: String) -> String {
+        var text: String
+        switch status {
+        case "have": text = "Already have a good one"
+        case "retake": text = "Retake recommended"
+        case "recommended": text = t.required ? "Required" : "Recommended"
+        default: text = status.humanized
+        }
+        if let r = t.reason { text += " — " + r }
+        return text
     }
 
     private var headTurnRow: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Head-turn video (optional)").font(.callout.weight(.semibold))
-            Text("Slowly turn from your left profile to your right profile over about 6 seconds.").font(.caption).foregroundStyle(.secondary)
+            Text(model.capturePlan?.videoProtocol ?? "Slowly turn from your left profile to your right profile over about 6 seconds.")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
                 if camera.isRecording {
                     Button("Stop") { camera.stopRecording() }
@@ -352,22 +398,22 @@ struct CaptureView: View {
             withAnimation(.easeOut(duration: 0.25)) { flash = true }
             try? await Task.sleep(nanoseconds: 150_000_000)
             withAnimation { flash = false }
-            captures[current] = url
-            quickChecks[current] = nil
+            captures[current.id] = url
+            quickChecks[current.id] = nil
             camera.resetGuide()
             advance(from: current)
             // Optional engine check of the saved still (graceful if unavailable).
-            if let qc = try? await model.quickCheck(url) { quickChecks[current] = qc }
+            if let qc = try? await model.quickCheck(url) { quickChecks[current.id] = qc }
         } catch {
             camera.errorMessage = error.localizedDescription
         }
     }
 
-    private func advance(from current: CaptureTarget) {
-        let all = CaptureTarget.allCases
-        guard let i = all.firstIndex(of: current) else { return }
-        if let next = all[(i + 1)...].first(where: { captures[$0] == nil }) ?? all.first(where: { captures[$0] == nil }) {
-            target = next
+    private func advance(from current: CaptureStep) {
+        let all = steps
+        guard let i = all.firstIndex(where: { $0.id == current.id }) else { return }
+        if let next = all[(i + 1)...].first(where: { captures[$0.id] == nil }) ?? all.first(where: { captures[$0.id] == nil }) {
+            stepID = next.id
         }
     }
 
@@ -376,8 +422,10 @@ struct CaptureView: View {
         camera.startRecording(to: url) { result in
             headTurnVideo = result
         }
+        // The engine's protocol asks for a slow 12–18 s turn; the default sequence uses ~6 s.
+        let seconds: UInt64 = model.capturePlan?.videoProtocol != nil ? 18 : 7
         Task {
-            try? await Task.sleep(nanoseconds: 6_500_000_000)
+            try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
             camera.stopRecording()
         }
     }

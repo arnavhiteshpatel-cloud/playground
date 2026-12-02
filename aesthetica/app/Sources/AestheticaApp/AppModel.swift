@@ -164,6 +164,14 @@ final class AppModel {
     var encyclopediaLoaded = false
     /// Methodology registry (definitions, formulas, landmark constructions) for explorer/detail views.
     var registry: MeasurementRegistry?
+    /// Prebuilt knowledge base (knowledge/index.json); nil → Markdown fallback (`encyclopedia`).
+    var knowledge: KnowledgeBase?
+    /// Article to show in the Encyclopedia (set by "Read more" links).
+    var encyclopediaSelection: String?
+    /// Capture plan from the most recent analysis (drives the guided capture targets).
+    var capturePlan: CapturePlan?
+    var simulationCapabilities: SimulationCapabilities?
+    var simulationCapabilitiesError: String?
 
     init() {
         let rootPaths = AppPaths.standard(settings: nil)
@@ -339,6 +347,7 @@ final class AppModel {
                 guard self.selectedEntryID == id else { return }
                 self.openDocument = AnalysisDocument(entry: entry, directory: lib.directoryURL(for: id), original: loaded.0,
                                                      corrected: loaded.1, overrides: loaded.2 ?? LandmarkOverrides())
+                if let plan = loaded.0.capturePlan { self.capturePlan = plan }
             } catch {
                 if self.selectedEntryID == id {
                     self.openDocument = nil
@@ -501,6 +510,7 @@ final class AppModel {
             }
             job.phase = .done
             job.fraction = 1
+            if let plan = response.result.capturePlan { capturePlan = plan }
             pendingInputs = []
             refreshEntries()
             selection = .library
@@ -572,7 +582,13 @@ final class AppModel {
             var produced: URL
             do {
                 let client = try engineClient()
-                let path = try await client.export(analysisDirectory: doc.directory, format: format, privacy: privacy)
+                var photos: [String: URL] = [:]
+                if privacy.includePhotos {
+                    for input in doc.result.inputs {
+                        if let url = library.imageURL(for: input, in: doc.id) { photos[input.inputID] = url }
+                    }
+                }
+                let path = try await client.export(analysisDirectory: doc.directory, format: format, privacy: privacy, photos: photos)
                 produced = library.resolve(path, in: doc.id)
             } catch let e as EngineError where e.isFeatureUnavailable && format == .json {
                 // App-side JSON export with the same privacy rules.
@@ -638,10 +654,62 @@ final class AppModel {
     func loadEncyclopediaIfNeeded() {
         guard !encyclopediaLoaded else { return }
         encyclopediaLoaded = true
+        let dirs = KnowledgeBase.defaultDirectories(bundleResources: Bundle.main.resourceURL, paths: paths)
         let roots = EncyclopediaIndex.defaultRoots(bundleResources: Bundle.main.resourceURL, paths: paths)
         Task {
-            let articles = await Task.detached(priority: .utility) { EncyclopediaIndex.load(roots: roots) }.value
-            self.encyclopedia = articles
+            let kb = await Task.detached(priority: .utility) { () -> KnowledgeBase? in
+                for d in dirs { if let k = KnowledgeBase.load(directory: d) { return k } }
+                return nil
+            }.value
+            if let kb {
+                self.knowledge = kb
+            } else {
+                let articles = await Task.detached(priority: .utility) { EncyclopediaIndex.load(roots: roots) }.value
+                self.encyclopedia = articles
+            }
+        }
+    }
+
+    /// Opens an Encyclopedia article (id or slug), e.g. from a measurement or recommendation.
+    func openArticle(_ id: String) {
+        loadEncyclopediaIfNeeded()
+        encyclopediaSelection = knowledge?.article(id)?.id ?? id
+        selection = .encyclopedia
+    }
+
+    // MARK: Capture plan & simulation capabilities
+
+    /// Uses the capture plan of the most recent completed analysis when none is loaded yet.
+    func loadLatestCapturePlan() {
+        guard capturePlan == nil else { return }
+        guard let latest = entries.first(where: { $0.state == .complete }) else { return }
+        let lib = library
+        let id = latest.id
+        Task {
+            let plan = await Task.detached(priority: .utility) { () -> CapturePlan? in
+                (try? lib.loadResult(id))?.capturePlan
+            }.value
+            if self.capturePlan == nil { self.capturePlan = plan }
+        }
+    }
+
+    /// Asks the engine for simulation kinds/bounds; falls back to the bundled / installed snapshot.
+    func loadSimulationCapabilities() async {
+        if simulationCapabilities != nil { return }
+        do {
+            simulationCapabilities = try await engineClient().simulationCapabilities()
+            simulationCapabilitiesError = nil
+            return
+        } catch {
+            simulationCapabilitiesError = Self.describe(error)
+        }
+        var files: [URL] = [paths.engineDir.appendingPathComponent("simulate_capabilities.json")]
+        if let r = Bundle.main.resourceURL { files.insert(r.appendingPathComponent("simulate_capabilities.json"), at: 0) }
+        for f in files {
+            if let data = try? Data(contentsOf: f), let caps = try? SimulationCapabilities.decode(from: data) {
+                simulationCapabilities = caps
+                return
+            }
         }
     }
 

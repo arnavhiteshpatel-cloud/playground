@@ -56,7 +56,7 @@ final class CameraController: NSObject, ObservableObject {
 
     // Accessed only on videoQueue.
     private let guide = CaptureGuide()
-    private var target: CaptureTarget = .frontal
+    private var step = CaptureStep(target: .frontal)
     private var autoCapture = false
     private var pitchSign: Double = 1
     private var lastProcessed: TimeInterval = 0
@@ -179,9 +179,17 @@ final class CameraController: NSObject, ObservableObject {
 
     // MARK: Guidance parameters
 
-    func setTarget(_ t: CaptureTarget) {
+    func setStep(_ s: CaptureStep) {
         videoQueue.async {
-            self.target = t
+            self.step = s
+            self.guide.reset()
+        }
+    }
+
+    /// Applies capture-plan gates (distance, roll, resolution, hold time) to the live guidance.
+    func setCriteria(_ c: CaptureCriteria) {
+        videoQueue.async {
+            self.guide.criteria = c
             self.guide.reset()
         }
     }
@@ -348,7 +356,7 @@ final class CameraController: NSObject, ObservableObject {
                 diag.luma = luma.all
             }
         }
-        let eval = guide.evaluate(sample, target: target, autoCaptureEnabled: autoCapture)
+        let eval = guide.evaluate(sample, step: step, autoCaptureEnabled: autoCapture)
         DispatchQueue.main.async {
             self.sample = sample
             self.evaluation = eval

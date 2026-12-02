@@ -1,0 +1,20 @@
+# Validation v2 (2026-12-02): FRESH held-out views. The core team calibrated landmark-SD, pose-SD, iris and
+# distance constants on statistics from the v1 held-out report, so v1 held-out items are no longer independent for
+# those calibrations. These randomly drawn views of the held-out identities were generated only after the engine
+# calibration was frozen and are used to re-test calibration claims. Split: heldout_v2 (validation team only).
+experiments:
+  - name: fresh_random_views
+    kind: scenario
+    description: Random pose / distance / focal / camera height / lighting; light JPEG.
+    n: {heldout_v2: 30}
+    view: {W: 960, H: 1280, f35: 50, dist: 0.8, key_I: 2.0, amb_I: 0.6, shadow_radius: 2}
+    jitter: {yaw: [-55, 55], pitch: [-25, 25], roll: [-15, 15], dist: [0.3, 2.0], f35: [24, 85], cam_pitch: [-10, 10],
+             tx: [-0.03, 0.03], ty: [-0.03, 0.03], light_az: [-60, 60], light_el: [0, 50]}
+    ops: [{op: jpeg, q: 90}]
+  - name: fresh_random_degraded
+    kind: scenario
+    description: Random moderate pose/distance with blur + strong JPEG.
+    n: {heldout_v2: 10}
+    view: {W: 960, H: 1280, f35: 35, dist: 0.6, key_I: 2.0, amb_I: 0.6, shadow_radius: 2}
+    jitter: {yaw: [-30, 30], pitch: [-15, 15], roll: [-10, 10], dist: [0.35, 1.2], f35: [26, 70], light_az: [-60, 60], light_el: [10, 50]}
+    ops: [{op: gaussian_blur, sigma: 1.5}, {op: jpeg, q: 55}]

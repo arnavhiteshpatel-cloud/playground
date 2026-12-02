@@ -53,6 +53,7 @@ jobs:
           file "$APP/Contents/MacOS/Aesthetica"
           test -x "$APP/Contents/Resources/scripts/install_engine.sh"
           test -f "$APP/Contents/Resources/engine/pyproject.toml"
+          test -f "$APP/Contents/Resources/knowledge/index.json"
 
       - uses: actions/upload-artifact@v4
         with:

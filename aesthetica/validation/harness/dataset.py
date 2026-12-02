@@ -40,7 +40,7 @@ from .landmark_sets import NAMED
 EXP_DIR = VALIDATION_ROOT / "experiments"
 RENDER_ROOT = VALIDATION_ROOT / "renders"
 DATA_ROOT = OUT_DIR / "datasets"
-SPLITS = ("dev", "heldout")
+SPLITS = ("dev", "heldout", "heldout_v2")
 
 
 # ------------------------------------------------------------------------------------------------ suite expansion
@@ -48,7 +48,7 @@ SPLITS = ("dev", "heldout")
 def load_suite():
     common = yaml.safe_load((EXP_DIR / "common.yaml").read_text())
     exps = []
-    for f in ("pose.yaml", "distance_focal.yaml", "lighting.yaml", "degradations.yaml", "scenarios.yaml"):
+    for f in ("pose.yaml", "distance_focal.yaml", "lighting.yaml", "degradations.yaml", "scenarios.yaml", "fresh_v2.yaml"):
         d = yaml.safe_load((EXP_DIR / f).read_text())
         for e in d["experiments"]:
             e["_file"] = f
@@ -77,6 +77,10 @@ def build_items(split: str, common=None, exps=None, only_exps=None, only_ids=Non
     items = []
     for ei, e in enumerate(exps):
         if only_exps and e["name"] not in only_exps:
+            continue
+        if split not in (e.get("values") or e.get("conditions") or e.get("n") or {split: 1}) and e["kind"] != "render_degrade":
+            continue
+        if e["kind"] == "render_degrade" and split not in e.get("splits", ("dev", "heldout")):
             continue
         for ident in ids:
             if e["kind"] == "render":
@@ -290,7 +294,7 @@ class Dataset:
     def __init__(self, split: str = "dev"):
         if split not in SPLITS:
             raise ValueError(split)
-        if split == "heldout" and os.environ.get("AESTHETICA_VALIDATION_TEAM") != "1":
+        if split.startswith("heldout") and os.environ.get("AESTHETICA_VALIDATION_TEAM") != "1":
             raise PermissionError("The held-out split is reserved for the independent validation team "
                                   "(set AESTHETICA_VALIDATION_TEAM=1 only if you are Team 16).")
         self.split = split

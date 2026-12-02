@@ -212,6 +212,8 @@ def _write_outputs(ctx, kind: str, p: dict, common: dict, res: dict, t0: float) 
     extra = {"Source-SHA256": ctx.source_sha256, "Input-Id": ctx.input_id, "Educational": str(educational).lower()}
     md = lab.png_metadata(kind, full_params, extra)
     path = out_dir / f"{stem}.png"
+    if path.resolve().parent != out_dir.resolve():   # A-04: never write outside <analysis_dir>/simulations/
+        raise SimulationParamError(f"invalid input_id {ctx.input_id[:40]!r}", param="input_id")
     src = Path(ctx.source_path).resolve()
     if path.resolve() == src:  # pragma: no cover - impossible by construction, kept as a hard guard
         raise RuntimeError("refusing to overwrite the original photo")

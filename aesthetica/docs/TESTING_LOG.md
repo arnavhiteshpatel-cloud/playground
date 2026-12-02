@@ -6,3 +6,7 @@
   - Swift app job: **success** — release build, AestheticaCore tests, Aesthetica.app assembly, Info.plist lint, codesign --verify --deep --strict, artifact Aesthetica.zip (3.4 MB).
   - Engine job: install_engine.sh on macOS arm64 **success** (4 MediaPipe models SHA-256 verified); `python -m aesthetica selftest` **success**; Swift↔engine JSON-RPC integration tests **2/2 passed**; pytest 351 passed / 11 failed / 23 skipped — 9 failures in test_geometry (core team mid-rewrite applying validation fixes at snapshot time), 2 in test_report (pypdf missing from dev extras → added to pyproject).
 - Linux container: engine suite 248 passed earlier in the day; AestheticaCore 90/93 (3 env-gated skips).
+
+## 2026-12-02 05:38 UTC — macOS CI fully green (run 46818144974)
+https://github.com/arnavhiteshpatel-cloud/playground/actions/runs/46818144974 — Swift app job success (release build, core tests, .app bundle, codesign verify); engine job success: install_engine.sh (5 runtime models SHA-256 verified incl. SigLIP), pytest **444 passed, 0 failed, 16 skipped** (skips = tests needing git-ignored local datasets/renders), selftest PASS, Swift↔engine JSON-RPC integration 2/2 PASS.
+Local (Linux): non-editable install via scripts/install_engine.sh → selftest PASS, analyze PASS (score with interval), PDF export PASS (20 pages).

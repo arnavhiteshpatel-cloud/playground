@@ -23,6 +23,7 @@ struct MeasurementExplorerView: View {
     @State private var image: OrientedImage?
     @State private var normalizedImage: OrientedImage?
     @State private var imageMissing = false
+    @State private var backgroundIsAnnotated = false
     @State private var viewMode: ViewMode = .original
     @State private var showContours = true
     @State private var showUncertainty = true
@@ -36,8 +37,9 @@ struct MeasurementExplorerView: View {
 
     private var result: AnalysisResult { document.result }
 
+    /// Inputs that can be drawn: frontal landmarks, or an analysed side profile (silhouette + profile points).
     private var inputsWithLandmarks: [InputSummary] {
-        result.inputs.filter { !$0.landmarks.isEmpty }
+        result.inputs.filter { !$0.landmarks.isEmpty || ($0.profile?.silhouette.isEmpty == false) }
     }
 
     private var currentInput: InputSummary? {
@@ -243,6 +245,9 @@ struct MeasurementExplorerView: View {
                 if let img {
                     ctx.draw(Image(decorative: img.cgImage, scale: 1), in: transform.rect(for: frameSize))
                 }
+                if let profile = input.profile, profile.wasAnalyzed {
+                    OverlayRenderer.drawProfile(in: &ctx, transform: transform, profile: profile, showLabels: true)
+                }
                 OverlayRenderer.draw(in: &ctx, transform: transform, landmarks: landmarks, geometryPoints: points,
                                      geometries: geometries, originals: originals,
                                      input: input, measurements: visible, selectedID: selected,
@@ -256,8 +261,10 @@ struct MeasurementExplorerView: View {
                     .onEnded { _ in viewport.commitMagnification() }
             )
             .overlay(alignment: .topLeading) {
-                if imageMissing {
-                    Text("Original photo not available — landmarks drawn on a blank canvas.")
+                if imageMissing || backgroundIsAnnotated {
+                    Text(backgroundIsAnnotated
+                         ? "Video frame shown from the engine's annotated image (landmarks drawn in)."
+                         : "Original photo not available — landmarks drawn on a blank canvas.")
                         .font(.caption).padding(6)
                         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 6)).padding(8)
                 }
@@ -344,15 +351,23 @@ struct MeasurementExplorerView: View {
 
     private func loadImages() async {
         guard let input = currentInput else { return }
-        let url = model.library.imageURL(for: input, in: document.id)
+        var url = model.library.imageURL(for: input, in: document.id)
+        var annotated = false
+        if url == nil, let art = result.artifacts.annotated.first(where: { $0.inputID == input.inputID }) {
+            // Video frames are not stored as images; fall back to the engine's annotated frame.
+            url = model.library.resolve(art.path, in: document.id)
+            annotated = true
+        }
         let normRef = result.artifacts.normalized.first { $0.inputID == input.inputID }
         let normURL = normRef.map { model.library.resolve($0.path, in: document.id) }
+        let imageURL = url
         let loaded = await Task.detached(priority: .userInitiated) { () -> (OrientedImage?, OrientedImage?) in
-            (url.flatMap { ImageLoader.load($0, maxPixel: 4096) }, normURL.flatMap { ImageLoader.load($0, maxPixel: 2048) })
+            (imageURL.flatMap { ImageLoader.load($0, maxPixel: 4096) }, normURL.flatMap { ImageLoader.load($0, maxPixel: 2048) })
         }.value
         image = loaded.0
         normalizedImage = loaded.1
         imageMissing = loaded.0 == nil
+        backgroundIsAnnotated = annotated && loaded.0 != nil
         if normalizedImage == nil { viewMode = .original }
         viewport = Viewport()
     }
@@ -561,6 +576,24 @@ enum OverlayRenderer {
                 var link = Path()
                 link.move(to: o); link.addLine(to: p)
                 ctx.stroke(link, with: .color(Palette.override.opacity(0.8)), style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+            }
+        }
+    }
+
+    /// Side-profile silhouette and named profile landmarks (profile module output, image pixels).
+    static func drawProfile(in ctx: inout GraphicsContext, transform t: CanvasTransform, profile: ProfileAnalysis, showLabels: Bool) {
+        if let first = profile.silhouette.first {
+            var path = Path()
+            path.move(to: t.toView(first))
+            for p in profile.silhouette.dropFirst() { path.addLine(to: t.toView(p)) }
+            ctx.stroke(path, with: .color(.mint.opacity(0.85)), lineWidth: 1.5)
+        }
+        for lm in profile.landmarks {
+            let p = t.toView(lm.x, lm.y)
+            let color: Color = lm.fidelity == "good" ? .green : .yellow
+            ctx.fill(Path(ellipseIn: CGRect(x: p.x - 3.5, y: p.y - 3.5, width: 7, height: 7)), with: .color(color))
+            if showLabels {
+                ctx.draw(Text(lm.id).font(.caption2.bold()).foregroundColor(.white), at: CGPoint(x: p.x + 6, y: p.y), anchor: .leading)
             }
         }
     }

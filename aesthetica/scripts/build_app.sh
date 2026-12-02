@@ -11,7 +11,8 @@
 #     Resources/AppIcon.icns     (if app/Resources/AppIcon.icns or AppIcon.png exists)
 #     Resources/engine/          (Python engine sources, installed into a venv by install_engine.sh)
 #     Resources/registry/        (methodology registries)
-#     Resources/Knowledge/       (research/**.md + docs/*.md for the Encyclopedia)
+#     Resources/knowledge/       (prebuilt encyclopedia: index.json, search_index.json, sources.json)
+#     Resources/KnowledgeMarkdown/ (research/**.md + docs/*.md; fallback Encyclopedia + installer input)
 #     Resources/scripts/install_engine.sh
 #
 # Options (environment):
@@ -53,7 +54,7 @@ printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 # Version from the engine package (single source of truth), if plutil is available.
 VERSION="$(sed -n 's/^version *= *"\(.*\)"/\1/p' "$ROOT/engine/pyproject.toml" | head -n1)"
-if [[ -n "$VERSION" ]] && command -v plutil >/dev/null 2>&1; then
+if [[ -n "$VERSION" ]] && [[ "$(uname -s)" == "Darwin" ]] && command -v plutil >/dev/null 2>&1; then
   plutil -replace CFBundleShortVersionString -string "$VERSION" "$APP/Contents/Info.plist"
   plutil -replace CFBundleVersion -string "${BUILD_NUMBER:-$(date +%Y%m%d%H%M)}" "$APP/Contents/Info.plist"
 fi
@@ -113,6 +114,25 @@ mkdir -p "$RES/scripts"
 cp "$ROOT/scripts/install_engine.sh" "$RES/scripts/install_engine.sh"
 chmod +x "$RES/scripts/install_engine.sh"
 
+# Prebuilt knowledge base (scripts/build_knowledge.py → knowledge/index.json, search_index.json, sources.json).
+if [[ -f "$ROOT/knowledge/index.json" ]]; then
+  mkdir -p "$RES/knowledge"
+  cp "$ROOT"/knowledge/*.json "$RES/knowledge/"
+  log "Bundled knowledge/ ($(ls "$RES/knowledge" | wc -l | tr -d ' ') files)"
+else
+  log "knowledge/index.json not found — the Encyclopedia falls back to raw Markdown"
+fi
+
+# Simulation capabilities snapshot (fallback for Style Lab when the engine cannot be asked). Needs a
+# python with the engine's dependencies; skipped otherwise.
+for PYCAND in "${AESTHETICA_HOME:-$HOME/Library/Application Support/Aesthetica}/engine/venv/bin/python" "$ROOT/.venv/bin/python"; do
+  if [[ -x "$PYCAND" ]] && PYTHONPATH="$ROOT/engine" "$PYCAND" -c 'import aesthetica.simulate' >/dev/null 2>&1; then
+    PYTHONPATH="$ROOT/engine" "$PYCAND" -c 'import json, sys; from aesthetica.simulate import capabilities; json.dump(capabilities(), sys.stdout)' \
+      > "$RES/simulate_capabilities.json" 2>/dev/null && log "Exported simulation capabilities" || rm -f "$RES/simulate_capabilities.json"
+    break
+  fi
+done
+
 # Knowledge base: Markdown articles (+ data files the engine reads), excluding raw caches and agent logs.
 log "Bundling knowledge base"
 copy_filtered() {  # $1 src dir, $2 dst dir, $3.. name patterns
@@ -128,10 +148,10 @@ copy_filtered() {  # $1 src dir, $2 dst dir, $3.. name patterns
     cp "$src/$rel" "$dst/$rel"
   done
 }
-mkdir -p "$RES/Knowledge"
-copy_filtered "$ROOT/research" "$RES/Knowledge/research" '*.md' '*.yaml' '*.yml' '*.json'
-copy_filtered "$ROOT/docs" "$RES/Knowledge/docs" '*.md'
-N_ARTICLES="$(find "$RES/Knowledge" -name '*.md' | wc -l | tr -d ' ')"
+mkdir -p "$RES/KnowledgeMarkdown"
+copy_filtered "$ROOT/research" "$RES/KnowledgeMarkdown/research" '*.md' '*.yaml' '*.yml' '*.json'
+copy_filtered "$ROOT/docs" "$RES/KnowledgeMarkdown/docs" '*.md'
+N_ARTICLES="$(find "$RES/KnowledgeMarkdown" -name '*.md' | wc -l | tr -d ' ')"
 log "Knowledge base: $N_ARTICLES Markdown files"
 
 # ---------------------------------------------------------------- sign & package

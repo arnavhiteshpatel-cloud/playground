@@ -171,34 +171,15 @@ struct PhotoLabResultView: View {
 
 // MARK: - Style Lab
 
-struct SimulationKind: Identifiable, Hashable {
-    let id: String
-    let title: String
-    let symbol: String
-    let note: String
-
-    static let all: [SimulationKind] = [
-        SimulationKind(id: "hair_colour", title: "Hair colour", symbol: "paintpalette", note: "Recolours segmented hair."),
-        SimulationKind(id: "glasses", title: "Glasses", symbol: "eyeglasses", note: "Overlays a frame style."),
-        SimulationKind(id: "facial_hair", title: "Facial hair", symbol: "mustache", note: "Adds or removes facial hair."),
-        SimulationKind(id: "brows", title: "Brows", symbol: "eyebrow", note: "Adjusts brow thickness/shape."),
-        SimulationKind(id: "geometry_warp", title: "Educational warp", symbol: "arrow.left.and.right", note: "Illustrates how a proportion change would look. Educational only."),
-    ]
-}
-
-/// Simulations (RPC `simulate`). Every output is watermarked "Simulation" and never re-analysed.
+/// Simulations (RPC `simulate`), built from the engine's capabilities (kinds, parameter ranges, choices,
+/// availability). Every output is watermarked "Simulation" and never re-analysed.
 struct StyleLabView: View {
     @Environment(AppModel.self) private var model
     @State private var entryID: String?
     @State private var document: AnalysisDocument?
     @State private var inputID: String?
-    @State private var kind = SimulationKind.all[0]
-    @State private var hairColour = Color.brown
-    @State private var glassesStyle = "round"
-    @State private var facialHairStyle = "light_stubble"
-    @State private var browAmount = 0.0
-    @State private var warpMeasurement = ""
-    @State private var warpAmount = 0.0
+    @State private var kindID: String?
+    @State private var values = SimulationParamValues()
     @State private var output: SimulationOutput?
     @State private var outputURL: URL?
     @State private var isRunning = false
@@ -206,6 +187,10 @@ struct StyleLabView: View {
     @State private var error: String?
 
     private var completed: [LibraryEntry] { model.entries.filter { $0.state == .complete } }
+    private var kinds: [SimulationCapabilities.Kind] { model.simulationCapabilities?.offeredKinds ?? [] }
+    private var kind: SimulationCapabilities.Kind? {
+        kinds.first { $0.id == kindID } ?? kinds.first
+    }
 
     var body: some View {
         HSplitView {
@@ -224,11 +209,28 @@ struct StyleLabView: View {
                     }
                 }
                 Section("Simulation") {
-                    Picker("Kind", selection: $kind) {
-                        ForEach(SimulationKind.all) { k in Label(k.title, systemImage: k.symbol).tag(k) }
+                    if kinds.isEmpty {
+                        if let err = model.simulationCapabilitiesError {
+                            Text("Simulation options are not available: \(err)").font(.caption).foregroundStyle(.secondary)
+                        } else {
+                            ProgressView().controlSize(.small)
+                        }
+                    } else {
+                        Picker("Kind", selection: Binding(get: { kind?.id }, set: { kindID = $0; values = SimulationParamValues() })) {
+                            ForEach(kinds) { k in Text(k.title).tag(String?.some(k.id)) }
+                        }
+                        if let k = kind {
+                            HStack(spacing: 6) {
+                                if k.educational { Badge(text: "Educational illustration", color: .blue) }
+                                if k.experimental { Badge(text: "Experimental", color: .orange) }
+                            }
+                            ForEach(k.params) { p in paramControl(p) }
+                            if !k.notAvailable.isEmpty {
+                                Text("Not offered: " + k.notAvailable.map { "\($0.item.humanized) (\($0.reason))" }.joined(separator: "; "))
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
                     }
-                    Text(kind.note).font(.caption).foregroundStyle(.secondary)
-                    parameters
                 }
                 Section {
                     Button {
@@ -236,21 +238,21 @@ struct StyleLabView: View {
                     } label: {
                         Label("Simulate", systemImage: "wand.and.stars")
                     }
-                    .disabled(document == nil || inputID == nil || isRunning)
+                    .disabled(document == nil || inputID == nil || kind == nil || isRunning)
                     Text("Simulations are illustrations, not predictions of results, and are never fed back into an analysis.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
             .formStyle(.grouped)
-            .frame(minWidth: 300, idealWidth: 340, maxWidth: 420)
+            .frame(minWidth: 320, idealWidth: 360, maxWidth: 440)
 
             ZStack {
                 Color(nsColor: .underPageBackgroundColor)
                 if isRunning {
                     ProgressView("Simulating…")
                 } else if unavailable {
-                    EmptyStateView(title: "Style Lab isn't available yet", systemImage: "hourglass",
-                                   message: "The installed engine does not support “\(kind.title)” simulations yet.")
+                    EmptyStateView(title: "Not available yet", systemImage: "hourglass",
+                                   message: "The installed engine does not support “\(kind?.title ?? "this")” simulations yet.")
                 } else if let error {
                     EmptyStateView(title: "Simulation failed", systemImage: "exclamationmark.triangle", message: error)
                 } else if let url = outputURL {
@@ -279,6 +281,7 @@ struct StyleLabView: View {
             .frame(minWidth: 420, maxWidth: .infinity, maxHeight: .infinity)
         }
         .navigationTitle("Style Lab")
+        .task { await model.loadSimulationCapabilities() }
         .task(id: entryID) {
             document = nil
             inputID = nil
@@ -292,49 +295,43 @@ struct StyleLabView: View {
         }
     }
 
-    @ViewBuilder private var parameters: some View {
-        switch kind.id {
-        case "hair_colour":
-            ColorPicker("Colour", selection: $hairColour, supportsOpacity: false)
-        case "glasses":
-            Picker("Frame", selection: $glassesStyle) {
-                ForEach(["round", "rectangular", "aviator", "browline", "cat_eye"], id: \.self) { s in Text(s.humanized).tag(s) }
-            }
-        case "facial_hair":
-            Picker("Style", selection: $facialHairStyle) {
-                ForEach(["clean_shaven", "light_stubble", "heavy_stubble", "short_beard", "full_beard", "moustache"], id: \.self) { s in
-                    Text(s.humanized).tag(s)
+    @ViewBuilder private func paramControl(_ p: SimulationCapabilities.Param) -> some View {
+        switch p.kind {
+        case .float, .int:
+            if let r = p.range, r.hi > r.lo {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text(p.title)
+                        Spacer()
+                        Text(String(format: p.kind == .int ? "%.0f" : "%.2f", values.double(p))).monospacedDigit().foregroundStyle(.secondary)
+                    }
+                    Slider(value: Binding(get: { values.double(p) }, set: { values.set(p.name, .double($0)) }), in: r.lo...r.hi)
+                    if let h = p.help { Text(h).font(.caption2).foregroundStyle(.secondary) }
                 }
             }
-        case "brows":
-            Slider(value: $browAmount, in: -1...1) { Text("Thickness") } minimumValueLabel: { Text("Thinner") } maximumValueLabel: { Text("Fuller") }
-        case "geometry_warp":
-            if let doc = document {
-                Picker("Proportion", selection: $warpMeasurement) {
-                    Text("Choose…").tag("")
-                    ForEach(doc.result.measurements.filter { $0.isMeasurable && $0.geometry != nil }) { m in Text(m.name).tag(m.id) }
+        case .bool:
+            Toggle(p.title, isOn: Binding(get: { values.bool(p) }, set: { values.set(p.name, .bool($0)) }))
+                .help(p.help ?? "")
+        case .enumeration:
+            Picker(p.title, selection: Binding(get: { values.choice(p) }, set: { values.set(p.name, .string($0)) })) {
+                ForEach(p.choices, id: \.self) { c in Text(c.humanized).tag(c) }
+            }
+            .help(p.help ?? "")
+        case .color:
+            ColorPicker(p.title, selection: Binding(
+                get: { Color(hex: values.values[p.name]?.stringValue) ?? .brown },
+                set: { values.set(p.name, .string(hexString($0))) }
+            ), supportsOpacity: false)
+        case .string:
+            if p.name == "measurement_id", let doc = document {
+                Picker("Proportion", selection: Binding(get: { values.values[p.name]?.stringValue ?? "" },
+                                                        set: { values.set(p.name, $0.isEmpty ? nil : .string($0)) })) {
+                    Text("Use the feature above").tag("")
+                    ForEach(doc.result.measurements.filter { $0.isMeasurable }) { m in Text(m.name).tag(m.id) }
                 }
             }
-            Slider(value: $warpAmount, in: -0.1...0.1) { Text("Change") } minimumValueLabel: { Text("−10%") } maximumValueLabel: { Text("+10%") }
         default:
             EmptyView()
-        }
-    }
-
-    private var params: JSONValue {
-        switch kind.id {
-        case "hair_colour":
-            return ["color_hex": .string(hexString(hairColour))]
-        case "glasses":
-            return ["style": .string(glassesStyle)]
-        case "facial_hair":
-            return ["style": .string(facialHairStyle)]
-        case "brows":
-            return ["thickness_delta": .double(browAmount)]
-        case "geometry_warp":
-            return ["measurement_id": .string(warpMeasurement), "relative_change": .double(warpAmount)]
-        default:
-            return [:]
         }
     }
 
@@ -344,13 +341,13 @@ struct StyleLabView: View {
     }
 
     private func run() async {
-        guard let doc = document, let input = inputID else { return }
+        guard let doc = document, let input = inputID, let k = kind else { return }
         isRunning = true
         defer { isRunning = false }
         unavailable = false
         error = nil
         do {
-            let out = try await model.simulate(doc, inputID: input, kind: kind.id, params: params)
+            let out = try await model.simulate(doc, inputID: input, kind: k.id, params: values.params(for: k))
             output = out
             outputURL = model.library.resolve(out.path, in: doc.id)
         } catch let e as EngineError where e.isFeatureUnavailable {
@@ -358,5 +355,15 @@ struct StyleLabView: View {
         } catch {
             self.error = AppModel.describe(error)
         }
+    }
+}
+
+extension Color {
+    /// "#RRGGBB" → Color (nil for invalid input).
+    init?(hex: String?) {
+        guard var h = hex?.trimmingCharacters(in: .whitespaces), !h.isEmpty else { return nil }
+        if h.hasPrefix("#") { h.removeFirst() }
+        guard h.count == 6, let v = Int(h, radix: 16) else { return nil }
+        self.init(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
     }
 }

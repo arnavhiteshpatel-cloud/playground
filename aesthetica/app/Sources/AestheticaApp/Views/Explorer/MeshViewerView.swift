@@ -23,7 +23,7 @@ struct MeshViewerView: View {
         VStack(alignment: .leading, spacing: 0) {
             CaveatBanner(
                 title: "Reconstruction — not a 3-D scan",
-                message: "This model is estimated from your photos with a statistical face model. Teal areas were observed in your photos; orange areas were inferred from the model's prior and may not resemble you. Use it for orientation only, not for measurement."
+                message: "This model is fitted to your photos with a statistical face model. Green areas were triangulated from several views, yellow areas were seen but their depth comes from an average-face prior, grey areas were never seen and are inferred. Not a medical-grade scan; for orientation only."
                     + (reconstruction?.caveats.isEmpty == false ? " " + (reconstruction?.caveats.joined(separator: " ") ?? "") : ""),
                 systemImage: "cube.transparent", tint: .orange)
             .padding(12)
@@ -56,9 +56,7 @@ struct MeshViewerView: View {
                     .toggleStyle(.checkbox)
                     .font(.caption)
                     if let mesh {
-                        Text("\(mesh.vertexCount) vertices · \(mesh.triangleCount) triangles"
-                             + (reconstruction?.method.map { " · method: \($0)" } ?? ""))
-                            .font(.caption2).foregroundStyle(.secondary)
+                        Text(detailsLine(mesh)).font(.caption2).foregroundStyle(.secondary)
                     }
                 }
                 .padding(10)
@@ -70,9 +68,21 @@ struct MeshViewerView: View {
         }
     }
 
+    private func detailsLine(_ mesh: MeshData) -> String {
+        var parts = ["\(mesh.vertexCount) vertices", "\(mesh.triangleCount) triangles"]
+        if let n = reconstruction?.nViews { parts.append("\(n) view(s)") }
+        if let sd = reconstruction?.medianVertexSD { parts.append(String(format: "median vertex SD %.1f mm", sd)) }
+        if let scale = reconstruction?.scaleSource { parts.append("scale: " + scale) }
+        return parts.joined(separator: " · ")
+    }
+
     private var legend: some View {
         HStack(spacing: 12) {
-            if mesh?.observed != nil {
+            if let counts = mesh?.flagCounts, mesh?.flags != nil {
+                legendItem(color: MeshSceneBuilder.flagColor(2), text: "Triangulated (\(counts[2] ?? 0))")
+                legendItem(color: MeshSceneBuilder.flagColor(1), text: "Seen, depth from prior (\(counts[1] ?? 0))")
+                legendItem(color: MeshSceneBuilder.flagColor(0), text: "Inferred (\(counts[0] ?? 0))")
+            } else if mesh?.observed != nil {
                 legendItem(color: Palette.observed, text: "Observed" + (mesh?.observedFraction.map { String(format: " (%.0f%%)", $0 * 100) } ?? ""))
                 legendItem(color: Palette.inferred, text: "Inferred from prior")
             } else {
@@ -100,6 +110,8 @@ struct MeshViewerView: View {
             let loaded = try await Task.detached(priority: .userInitiated) {
                 try MeshLoader.load(url: url, observedMask: mask) { lib.resolve($0, in: id) }
             }.value
+            // Engine meshes are y-up (frame.y == "up"); older/unknown meshes were y-down image coordinates.
+            flipY = !(rec.yUp ?? false)
             mesh = loaded
             error = nil
             rebuildScene()
@@ -117,6 +129,20 @@ struct MeshViewerView: View {
 }
 
 enum MeshSceneBuilder {
+    /// Engine palette (`flag_colors_rgb`): 0 inferred grey, 1 observed-2D yellow, 2 observed-3D green.
+    static func flagRGBA(_ flag: Int) -> [Float] {
+        switch flag {
+        case 2: return [0.30, 0.72, 0.45, 1]
+        case 1: return [0.93, 0.76, 0.30, 1]
+        default: return [0.62, 0.62, 0.66, 1]
+        }
+    }
+
+    static func flagColor(_ flag: Int) -> Color {
+        let c = flagRGBA(flag)
+        return Color(red: Double(c[0]), green: Double(c[1]), blue: Double(c[2]))
+    }
+
     static func makeScene(mesh: MeshData, flipY: Bool, colourByObservation: Bool, wireframe: Bool) -> (scene: SCNScene, camera: SCNNode) {
         let scene = SCNScene()
         let n = mesh.vertexCount
@@ -144,7 +170,9 @@ enum MeshSceneBuilder {
             normals.append(SCNVector3(x: CGFloat(normalsFlat[3 * i]),
                                       y: CGFloat(normalsFlat[3 * i + 1] * ySign),
                                       z: CGFloat(flipY ? -normalsFlat[3 * i + 2] : normalsFlat[3 * i + 2])))
-            if colourByObservation, let observed = mesh.observed, i < observed.count {
+            if colourByObservation, let flags = mesh.flags, i < flags.count {
+                colours += flagRGBA(flags[i])
+            } else if colourByObservation, let observed = mesh.observed, i < observed.count {
                 colours += observed[i] ? [0.18, 0.66, 0.66, 1] : [0.96, 0.58, 0.20, 1]
             } else {
                 colours += [0.82, 0.82, 0.84, 1]

@@ -10,9 +10,19 @@ public struct MeshData: Equatable, Sendable {
     /// Per-vertex flag: true = observed in the photos, false = inferred from the statistical prior.
     /// `nil` when the engine did not provide a mask.
     public var observed: [Bool]?
+    /// Per-vertex evidence class from the engine: 0 inferred (prior only), 1 observed in 2-D (depth from
+    /// the prior), 2 observed in 3-D (triangulated from ≥ 2 views). `nil` when not provided.
+    public var flags: [Int]?
 
-    public init(positions: [Float], triangles: [UInt32], observed: [Bool]?) {
-        self.positions = positions; self.triangles = triangles; self.observed = observed
+    public init(positions: [Float], triangles: [UInt32], observed: [Bool]?, flags: [Int]? = nil) {
+        self.positions = positions; self.triangles = triangles; self.observed = observed; self.flags = flags
+    }
+
+    /// Vertex count per flag (0/1/2).
+    public var flagCounts: [Int: Int] {
+        var out: [Int: Int] = [:]
+        for f in flags ?? [] { out[f, default: 0] += 1 }
+        return out
     }
 
     public var vertexCount: Int { positions.count / 3 }
@@ -37,7 +47,7 @@ public struct MeshData: Equatable, Sendable {
     }
 
     public static func == (a: MeshData, b: MeshData) -> Bool {
-        a.positions == b.positions && a.triangles == b.triangles && a.observed == b.observed
+        a.positions == b.positions && a.triangles == b.triangles && a.observed == b.observed && a.flags == b.flags
     }
 
     /// Area-weighted per-vertex normals (flattened xyz), for lighting in the 3-D viewer.
@@ -75,7 +85,10 @@ public struct MeshData: Equatable, Sendable {
         }
         var obs = observed
         if let o = obs, o.count != vertexCount { obs = nil }
-        return MeshData(positions: positions, triangles: tris, observed: obs)
+        var fl = flags
+        if let f = fl, f.count != vertexCount { fl = nil }
+        if obs == nil, let f = fl { obs = f.map { $0 > 0 } }
+        return MeshData(positions: positions, triangles: tris, observed: obs, flags: fl)
     }
 }
 
@@ -108,7 +121,7 @@ public enum MeshLoader {
         if mesh.triangles.isEmpty, mesh.vertexCount >= 468 {
             mesh.triangles = FaceMeshTopology.triangles.map { UInt32($0) }
         }
-        if let mask = observedMask.flatMap({ resolveMask($0, resolve: resolve) }) {
+        if mesh.observed == nil, let mask = observedMask.flatMap({ resolveMask($0, resolve: resolve) }) {
             mesh.observed = mask
         }
         mesh = mesh.validated()
@@ -221,6 +234,10 @@ public enum MeshLoader {
             for k in 1..<(idx.count - 1) { tris += [idx[0], idx[k], idx[k + 1]] }
         }
         let obs = (v["observed"] ?? v["observed_vertex_mask"])?.arrayValue?.map { $0.boolValue ?? false }
-        return MeshData(positions: positions, triangles: tris, observed: obs)
+        var flags = v["vertex_flags"]?.arrayValue?.map { $0.intValue ?? 0 }
+        if flags == nil, let o = obs, let depth = v["depth_observed_mask"]?.arrayValue?.map({ $0.boolValue ?? false }), depth.count == o.count {
+            flags = zip(o, depth).map { $0 ? ($1 ? 2 : 1) : 0 }
+        }
+        return MeshData(positions: positions, triangles: tris, observed: obs, flags: flags)
     }
 }

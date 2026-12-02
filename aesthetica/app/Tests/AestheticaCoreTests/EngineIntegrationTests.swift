@@ -82,6 +82,19 @@ final class EngineIntegrationTests: XCTestCase {
             XCTAssertEqual(r.inputs.first?.landmarks.count, FaceMeshTopology.landmarkCount)
             XCTAssertFalse(r.measurements.isEmpty, "a detected face should yield measurements")
         }
+        // Style Lab capabilities over RPC, and export of the analysis folder the engine just wrote.
+        do {
+            let caps = try await client.simulationCapabilities()
+            XCTAssertFalse(caps.offeredKinds.isEmpty, "engine reports no simulation kinds")
+        } catch let e as EngineError where e.isFeatureUnavailable {
+            print("integration: simulate capabilities not available in this engine")
+        }
+        do {
+            let path = try await client.export(analysisDirectory: outDir, format: .json, privacy: ExportPrivacy())
+            XCTAssertTrue(FileManager.default.fileExists(atPath: path), "export did not write \(path)")
+        } catch let e as EngineError where e.isFeatureUnavailable {
+            print("integration: export not available in this engine")
+        }
         print("integration: status=\(r.status.rawValue) inputs=\(r.inputs.count) measurements=\(r.measurements.count) "
               + "measurable=\(r.measurements.filter { $0.isMeasurable }.count) regions=\(r.regions.count) "
               + "guidance=\(r.guidance.count) recommendations=\(r.recommendations.count) stages=\(Set(progress.values.map { $0.stage }).sorted())")

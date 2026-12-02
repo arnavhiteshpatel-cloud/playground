@@ -281,6 +281,21 @@ def eligibility(inp: dict, cfg: dict) -> tuple[bool, list[str], dict]:
     ql = (inp.get("quality") or {}).get("overall_label")
     if ql in W["quality_labels_withheld"]:
         reasons.append(f"photo quality '{ql}'")
+    # Adversarial audit A-06: a black bar or (drawn) sunglasses over the eyes made the quality module mark the eyes
+    # 'unusable' (occlusion.sunglasses critical), yet a "complete" score was emitted - the reference/held-out photos
+    # never have hidden eyes, so such a score is unsupported. Regions listed here must not be 'unusable'.
+    rr = inp.get("region_reliability") or {}
+    for reg in W.get("required_usable_regions", ["eyes"]):
+        if isinstance(rr.get(reg), dict) and rr[reg].get("label") == "unusable":
+            why_r = "; ".join(str(x) for x in (rr[reg].get("reasons") or [])[:2])
+            reasons.append(f"{reg} region not usable in this photo{' (' + why_r + ')' if why_r else ''}: the score "
+                           "is only defined for photos where the eyes are visible")
+    # A-07: several faces of similar size -> the pipeline itself reports "subject ambiguous"; a score for "the
+    # largest face" could describe somebody else.
+    amb = float(W.get("ambiguous_subject_rel_area", 0.70))
+    others = ((inp.get("detection") or {}).get("other_faces") or [])
+    if any(isinstance(o, dict) and float(o.get("relative_area") or 0.0) >= amb for o in others):
+        reasons.append(f"{len(others) + 1} faces of similar size in this photo: it is not clear who the subject is")
     for i in _issues(inp):
         iid, sev = str(i.get("id") or ""), i.get("severity")
         if iid.startswith("integrity") and sev in W.get("integrity_withhold_severity", []):

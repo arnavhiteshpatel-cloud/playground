@@ -20,6 +20,21 @@ Since then (not yet re-run on CI — pushing was not permitted from this session
 * Workflow: selftest and Swift↔engine integration run whenever the engine install succeeded, even if other
   teams' pytest fails.
 
+## Update for the engine of 2026-12-02 (app CI run 46808255588 was green before this change)
+
+New Core code (all compiled and tested on Linux, **105 tests, 0 failures**, 3 env-gated skips): result sections
+(`ResultSections.swift`: profile, video, fusion, capture plan, uncertainty/percentiles), extended models,
+mesh vertex flags, `SimulationCapabilities`, `KnowledgeBase` (index + BM25 search + citations), plan-driven
+`CaptureStep`/`CaptureCriteria.apply`. Tested against **real engine outputs** saved as fixtures
+(`real_two_female.json`, `real_one_unspecified.json`, `real_profile.json` — 90° harness render,
+`real_video.json` — rendered head-turn MP4, `real_face_mesh.json`, `real_simulate_capabilities.json`) and the
+repository's `knowledge/`. Real-engine integration test (Linux) also passed for `simulate {kind: capabilities}`
+and `export`. UI files changed (syntax-checked only; need the macOS CI compile): ReportView, ReportSections,
+TechnicalAppendixView, MeasurementExplorerView, MeshViewerView, CaptureView, CameraController, LabViews,
+EncyclopediaView, AppModel (type-checked on Linux). Scripts: `build_app.sh` bundles `knowledge/` and a
+`simulate_capabilities.json` snapshot (Markdown moved to `Resources/KnowledgeMarkdown` to avoid a
+case-insensitive clash with `Resources/knowledge`); `install_engine.sh` installs both.
+
 ## Compiled and tested on Linux ✅
 
 | What | Result |

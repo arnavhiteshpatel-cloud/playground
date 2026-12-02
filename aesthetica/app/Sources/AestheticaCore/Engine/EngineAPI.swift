@@ -226,6 +226,9 @@ public struct SimulationOutput: Sendable, Equatable {
     public var path: String
     public var label: String
     public var notes: [String]
+    public var comparePath: String? = nil
+    public var educational: Bool = false
+    public var warnings: [String] = []
 }
 
 /// Result of `quick_check` (capture-assistant fallback). Shape is tolerant.
@@ -307,15 +310,33 @@ public extension EngineClient {
         }
         let notes: [String] = (v["notes"] ?? v["caveats"])?.arrayValue?.compactMap { $0.stringValue }
             ?? [(v["notes"] ?? v["caveats"])?.stringValue].compactMap { $0 }
-        return SimulationOutput(path: path, label: v["label"]?.stringValue ?? "Simulation", notes: notes)
+        return SimulationOutput(path: path, label: v["label"]?.stringValue ?? "Simulation", notes: notes,
+                                comparePath: v["compare_path"]?.stringValue, educational: v["educational"]?.boolValue ?? false,
+                                warnings: (v["warnings"]?.arrayValue ?? []).compactMap { $0.stringValue })
     }
 
-    func export(analysisDirectory: URL, format: ExportFormat, privacy: ExportPrivacy) async throws -> String {
-        let p: JSONValue = [
+    /// Simulation kinds, parameter specs and availability (`simulate {kind: "capabilities"}`; no analysis needed).
+    func simulationCapabilities() async throws -> SimulationCapabilities {
+        let line = try await callRaw("simulate", params: ["kind": "capabilities"], timeout: 60)
+        let raw = try RPCResultExtractor.resultData(fromResponseLine: line)
+        do { return try SimulationCapabilities.decode(from: raw) } catch {
+            throw EngineError.invalidResponse("simulate capabilities: \(error)")
+        }
+    }
+
+    /// `photos` maps input ids to local image files (the app keeps the photos; the engine only has
+    /// the analysis folder). Sent only when photos are to be included.
+    func export(analysisDirectory: URL, format: ExportFormat, privacy: ExportPrivacy,
+                photos: [String: URL] = [:]) async throws -> String {
+        var p: JSONValue = [
             "analysis_dir": .string(analysisDirectory.path),
             "format": .string(format.rawValue),
             "privacy": privacy.json,
         ]
+        if privacy.includePhotos, !photos.isEmpty, case .object(var o) = p {
+            o["photos"] = .object(photos.mapValues { .string($0.path) })
+            p = .object(o)
+        }
         let line = try await callRaw("export", params: p, timeout: 300, resetsOnProgress: true)
         let raw = try RPCResultExtractor.resultData(fromResponseLine: line)
         let v = try ContractDecoder.decode(JSONValue.self, from: raw)

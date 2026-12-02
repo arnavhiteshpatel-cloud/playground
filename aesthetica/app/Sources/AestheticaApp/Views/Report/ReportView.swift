@@ -40,6 +40,7 @@ struct ReportView: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .onAppear { model.loadEncyclopediaIfNeeded() }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 if document.corrected != nil {
@@ -66,7 +67,7 @@ struct ReportView: View {
         case .findings:
             ScrollView { FindingsSection(result: result).padding(20) }
         case .photo:
-            ScrollView { PhotoQualitySection(result: result).padding(20) }
+            ScrollView { PhotoQualitySection(result: result, analysisID: document.id).padding(20) }
         case .recommendations:
             ScrollView { RecommendationsSection(result: result).padding(20) }
         case .explorer:
@@ -191,7 +192,7 @@ struct OverviewSection: View {
                 }
                 .frame(maxWidth: .infinity)
                 SectionCard(title: "Most valuable improvements", systemImage: "arrow.up.forward.circle") {
-                    let top = result.recommendations.filter { $0.priorityTier == .high }.prefix(4)
+                    let top = result.recommendations.filter { $0.priorityTier == .high && !$0.isEducationalOnly && !$0.isSafetyCard }.prefix(4)
                     if !top.isEmpty {
                         ForEach(Array(top)) { rec in
                             HStack(alignment: .firstTextBaseline) {
@@ -251,33 +252,47 @@ struct ScoreSummaryView: View {
                 Text("Estimated position relative to \(panelName(scale))")
                     .font(compact ? Font.caption : Font.callout).foregroundStyle(.secondary)
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(formatScore(value)).font(.system(size: compact ? 28 : 46, weight: .bold, design: .rounded)).monospacedDigit()
+                    Text(headline(value)).font(.system(size: compact ? 24 : 34, weight: .bold, design: .rounded)).monospacedDigit()
                     if let confidence { Badge(text: "\(confidence.humanized) confidence", color: confidenceColor(confidence)) }
                 }
-                if let shown = overall?.displayText, overall?.percentileBeyond != nil || shown != formatScore(value) {
-                    Text(shown).font(.callout)
+                if overall?.beyondReferenceRange == true {
+                    Label("Beyond the reference panel's measurable range — shown capped.", systemImage: "arrow.up.and.down.square")
+                        .font(.caption).foregroundStyle(.orange)
+                }
+                if let interval {
+                    Text("Model estimate \(formatScore(value)) · \(rangeLabel) \(formatInterval(interval))").font(.callout)
+                    if !compact { IntervalBar(value: value, interval: interval, domain: domain(scale: scale, value: value, interval: interval)) }
                 }
                 if let p = overall?.percentile {
                     Text(percentileText(p)).font(.caption).foregroundStyle(.secondary)
                 }
-                if let interval {
-                    Text("Likely range \(formatInterval(interval))").font(.callout)
-                    if !compact { IntervalBar(value: value, interval: interval, domain: domain(scale: scale, value: value, interval: interval)) }
-                }
-                if !compact, let scale { Text("Scale: \(scale)").font(.caption).foregroundStyle(.secondary) }
-                if !compact, let basis = overall?.basis { Text("Basis: \(basis)").font(.caption).foregroundStyle(.secondary) }
+                if !compact { ScoreContextView(overall: overall) }
                 if !compact, let probs = overall?.tierProbabilities, !probs.isEmpty {
                     TierProbabilityChart(probabilities: probs, highlighted: overall?.tier)
                 }
+                if !compact, let basis = overall?.basis {
+                    Text("Basis: \(basis)").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
                 if !compact {
-                    Text("An estimate of how this rater panel would rate these photos — not a measurement of worth. The range reflects rater disagreement and model error as well as photo conditions.")
+                    Text("An estimate of how these rater panels would rate these photos — not a measurement of worth. Other people and cultures may disagree.")
                         .font(.caption2).foregroundStyle(.tertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("Overall score \(formatScore(value))\(interval.map { ", likely range \(formatInterval($0))" } ?? ""), \(confidence ?? "unknown") confidence")
+            .accessibilityLabel("Overall estimate \(headline(value))\(interval.map { ", \(rangeLabel) \(formatInterval($0))" } ?? ""), \(confidence ?? "unknown") confidence")
         }
+    }
+
+    /// The engine's capped display text (e.g. "≈ 4.0 (80% range 3.0–5.7)") wins over the raw number.
+    private func headline(_ value: Double) -> String {
+        if let t = overall?.displayText, !t.isEmpty { return t }
+        return formatScore(value)
+    }
+
+    private var rangeLabel: String {
+        if let l = overall?.intervalLevel, l > 0, l < 1 { return "\(Int((l * 100).rounded()))% range" }
+        return "likely range"
     }
 
     private func panelName(_ scale: String?) -> String {
@@ -336,26 +351,38 @@ struct ComponentsChart: View {
     let components: [ScoreComponent]
 
     var body: some View {
-        let scored = components.filter { $0.score != nil }
+        let shown = components.filter { $0.score != nil }
         Chart {
-            ForEach(scored) { c in
+            ForEach(shown) { c in
                 if let i = c.interval {
-                    RuleMark(xStart: .value("Score", i.lo), xEnd: .value("Score", i.hi), y: .value("Component", c.name))
+                    RuleMark(xStart: .value("Points", i.lo), xEnd: .value("Points", i.hi), y: .value("Component", c.name))
                         .lineStyle(StrokeStyle(lineWidth: 6, lineCap: .round))
                         .foregroundStyle(Color.accentColor.opacity(0.3))
                 }
-                PointMark(x: .value("Score", c.score ?? 0), y: .value("Component", c.name))
-                    .foregroundStyle(Color.accentColor)
-                    .annotation(position: .trailing) {
-                        Text(c.weight.map { "w \(String(format: "%.2f", $0))" } ?? "").font(.caption2).foregroundStyle(.secondary)
-                    }
+                PointMark(x: .value("Points", c.score ?? 0), y: .value("Component", c.name))
+                    .foregroundStyle(c.isScored ? Color.accentColor : Color.secondary)
+            }
+            RuleMark(x: .value("Reference median", 0.0))
+                .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                .foregroundStyle(.secondary)
+        }
+        .frame(height: max(80, CGFloat(shown.count) * 34))
+        .accessibilityLabel("Score components relative to the reference median, with intervals")
+        ForEach(components) { c in
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(c.name).font(.caption.weight(.medium))
+                Badge(text: c.isScored ? "Feeds the score" : "Explanatory", color: c.isScored ? .blue : .secondary)
+                if let e = c.evidenceClass { EvidenceBadge(evidence: e) }
+                Spacer()
+                if let u = c.unit { Text(u).font(.caption2).foregroundStyle(.tertiary) }
+            }
+            if let note = c.positionNote ?? c.intervalNote {
+                Text(note).font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .frame(height: max(80, CGFloat(scored.count) * 34))
-        .accessibilityLabel("Score components with uncertainty intervals")
         let unscored = components.filter { $0.score == nil }
         if !unscored.isEmpty {
-            Text("Not scored: " + unscored.map { $0.name }.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
+            Text("Not available: " + unscored.map { $0.name }.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
         }
     }
 }
@@ -364,34 +391,105 @@ struct FrameworkCard: View {
     let framework: FrameworkResult
     let quantitative: Bool
 
+    private var labelledProbabilities: [TierProbability] {
+        framework.tierProbabilities.map { tp in
+            TierProbability(tier: framework.label(forTier: tp.tier), probability: tp.probability)
+        }
+    }
+
+    private var highlightedLabel: String? {
+        guard let id = framework.mostLikelyTier ?? framework.tierID else { return nil }
+        return framework.label(forTier: id)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(framework.name).font(.headline)
+                Text(framework.name).font(.headline).fixedSize(horizontal: false, vertical: true)
                 if let e = framework.evidenceClass { EvidenceBadge(evidence: e) }
                 Spacer()
-                if let tier = framework.tier, quantitative {
-                    Text("Tier: \(tier)").font(.headline.monospaced())
-                }
+            }
+            if let summary = framework.tierSummary {
+                Text(summary).font(.callout.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+            }
+            if let community = framework.communityLabel {
+                Text("Community label: \(community)").font(.caption).foregroundStyle(.purple)
             }
             if quantitative, let s = framework.score {
-                Text("Score \(formatScore(s))" + (framework.interval.map { " (likely \(formatInterval($0)))" } ?? ""))
-                    .font(.callout)
+                Text("Score \(formatScore(s))" + (framework.interval.map { " (range \(formatInterval($0)))" } ?? ""))
+                    .font(.caption).foregroundStyle(.secondary)
             }
             if !framework.tierProbabilities.isEmpty {
                 // D-011: tier probabilities are always displayed alongside any tier.
-                TierProbabilityChart(probabilities: framework.tierProbabilities.map { TierProbability(tier: $0.tier, probability: $0.probability) },
-                                     highlighted: framework.tier)
+                TierProbabilityChart(probabilities: labelledProbabilities, highlighted: highlightedLabel)
                     .accessibilityLabel("Tier probabilities for \(framework.name)")
             }
             ForEach(framework.notes, id: \.self) { n in
-                Text(n).font(.caption).foregroundStyle(.secondary)
+                Text(n).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if framework.evidenceClass?.level == 4 {
                 Text("Community convention — not an established scientific scale.").font(.caption).foregroundStyle(.purple)
             }
         }
         .padding(.vertical, 4)
+    }
+}
+
+/// D-011 context for the overall estimate: per-panel percentiles, individual-rater spread, what drives
+/// the uncertainty (and whether better photos would help), photo-condition notes.
+struct ScoreContextView: View {
+    let overall: OverallScore?
+
+    var body: some View {
+        if let o = overall {
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(o.referencePercentiles) { p in
+                    Text(p.text ?? "\(p.panelName): \(Int(p.value ?? 0))th percentile")
+                        .font(.caption).fixedSize(horizontal: false, vertical: true)
+                }
+                if let rr = o.individualRaterRange?.text {
+                    Label(rr, systemImage: "person.3").font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let u = o.uncertainty {
+                    UncertaintyBreakdownView(uncertainty: u)
+                }
+                ForEach(o.photoConditionNotes, id: \.self) { n in
+                    Label(n, systemImage: "camera.badge.ellipsis").font(.caption).foregroundStyle(.orange)
+                }
+            }
+        }
+    }
+}
+
+struct UncertaintyBreakdownView: View {
+    let uncertainty: UncertaintyBreakdown
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Where the uncertainty comes from").font(.caption.weight(.semibold))
+            ForEach(uncertainty.parts.filter { ($0.share ?? 0) > 0.005 }) { part in
+                HStack(spacing: 6) {
+                    Text(part.name.humanized).font(.caption2).frame(width: 120, alignment: .leading)
+                    GeometryReader { geo in
+                        RoundedRectangle(cornerRadius: 2)
+                            .fill(part.name == uncertainty.dominant ? Color.orange : Color.secondary.opacity(0.5))
+                            .frame(width: max(2, geo.size.width * CGFloat(part.share ?? 0)))
+                    }
+                    .frame(height: 8)
+                    Text("\(Int(((part.share ?? 0) * 100).rounded()))%").font(.caption2).monospacedDigit().frame(width: 36, alignment: .trailing)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            if let e = uncertainty.explanation {
+                Text(e).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            if let help = uncertainty.retakeWouldHelp {
+                Label(help ? "Better photos would narrow this estimate." : "Retaking photos would not narrow this estimate much.",
+                      systemImage: help ? "camera" : "info.circle")
+                    .font(.caption).foregroundStyle(help ? Color.accentColor : Color.secondary)
+            }
+        }
     }
 }
 

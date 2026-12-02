@@ -198,3 +198,90 @@ final class AppFacingAPITests: XCTestCase {
         _ = ResultComparison.generalCaveat
     }
 }
+
+/// Core API used by the views added for the 2026-12-02 engine outputs (same call shapes as the UI).
+final class AppFacingAPIv2Tests: XCTestCase {
+    func testNewResultSurface() throws {
+        let r = try AnalysisResult.decode(from: Fixtures.data("real_two_female.json"))
+        let o = try XCTUnwrap(r.assessment?.overall)
+        _ = (o.displayText, o.beyondReferenceRange, o.intervalLevel, o.percentile, o.percentileBeyond, o.tier, o.referencePanel)
+        for p in o.referencePercentiles { _ = (p.id, p.text, p.panelName, p.value) }
+        _ = o.individualRaterRange?.text
+        if let u = o.uncertainty {
+            for part in u.parts.filter({ ($0.share ?? 0) > 0.005 }) { _ = (part.id, part.name, part.share, part.name == u.dominant) }
+            _ = (u.explanation, u.retakeWouldHelp)
+        }
+        for n in o.photoConditionNotes { _ = n }
+        for fw in r.assessment?.frameworks ?? [] {
+            _ = (fw.tierSummary, fw.communityLabel, fw.score, fw.interval, fw.notes, fw.evidenceClass)
+            _ = fw.tierProbabilities.map { TierProbability(tier: fw.label(forTier: $0.tier), probability: $0.probability) }
+            _ = (fw.mostLikelyTier ?? fw.tierID).map { fw.label(forTier: $0) }
+        }
+        for c in r.assessment?.components ?? [] { _ = (c.isScored, c.evidenceClass, c.unit, c.positionNote ?? c.intervalNote, c.interval, c.score) }
+        for s in r.assessment?.strengths ?? [] { _ = (s.rank, s.relativeStrength, s.evidenceClass, s.contributionPoints, s.title) }
+        for w in r.assessment?.weakerPoints ?? [] { _ = (w.category, w.evidenceClass, w.contributionPoints) }
+        for input in r.inputs {
+            _ = (input.timestamp, input.frameIndex, input.video?.selectionReason)
+            if let p = input.profile {
+                _ = (p.wasAnalyzed, p.facing, p.used, p.note, p.measurements.filter { $0.isMeasurable }.map { $0.name })
+                for lm in p.landmarks { _ = (lm.id, lm.x, lm.y, lm.fidelity == "good") }
+                if let first = p.silhouette.first { _ = (first.x, first.y) }
+            }
+        }
+        if let f = r.fusion {
+            _ = (f.summary, f.vary, f.outliers, f.identityWarnings, f.note, f.inputs.count)
+            for i in f.inputs { _ = (i.id, i.label ?? i.inputID, i.viewClass, i.nUsed, i.nExcludedView, i.nExcludedQuality, i.nOutlier) }
+        }
+        for v in r.videos {
+            _ = (v.id, v.sourceName ?? v.videoID, v.duration, v.fps, v.notes)
+            for fr in v.selected { _ = (fr.id, fr.timecode, fr.bin, fr.reason, v.inputID(for: fr)) }
+        }
+        for g in r.guidance {
+            _ = (g.kind == .measuredAdjustment, g.informational, g.priorityClass, g.blocking, g.measured, g.target)
+            if let plan = g.capturePlan { _ = (plan.checklist, plan.views.map { v in v.title + (v.status ?? "") }) }
+        }
+        let plan = try XCTUnwrap(r.capturePlan)
+        _ = (plan.videoRecommended, plan.videoProtocol)
+        var crit = CaptureCriteria()
+        crit.apply(plan)
+        for step in CaptureStep.steps(from: plan) { _ = (step.id, step.title, step.instruction, step.status, step.reason, step.required, step.isProfile, step.fileStem) }
+        _ = CaptureStep(target: .frontal)
+        for rec in r.recommendations {
+            _ = (rec.isEducationalOnly, rec.isSafetyCard, rec.visible, rec.section, rec.isGeneralTip, rec.riskLevel)
+            _ = (rec.costText ?? rec.costLevel?.label, rec.caveats, rec.preferenceNotes, rec.stylistScript, rec.relatedArticles)
+            _ = (rec.category?.rawValue ?? rec.domain, rec.effort?.stringValue, rec.effort?["label"]?.stringValue)
+        }
+        if let rec = r.reconstruction { _ = (rec.yUp, rec.nViews, rec.medianVertexSD, rec.scaleSource, rec.flagLegend, rec.flagCounts) }
+        let mesh = MeshData(positions: [], triangles: [], observed: nil, flags: [2, 1, 0])
+        _ = (mesh.flagCounts[2], mesh.flags != nil)
+    }
+
+    func testStyleLabAndKnowledgeSurface() throws {
+        let caps = try SimulationCapabilities.decode(from: Fixtures.data("real_simulate_capabilities.json"))
+        var values = SimulationParamValues()
+        for k in caps.offeredKinds {
+            _ = (k.id, k.title, k.educational, k.experimental, k.notAvailable.map { "\($0.item) \($0.reason)" })
+            for p in k.params {
+                switch p.kind {
+                case .float, .int: if let r = p.range, r.hi > r.lo { values.set(p.name, .double(values.double(p))) }
+                case .bool: values.set(p.name, .bool(values.bool(p)))
+                case .enumeration: values.set(p.name, .string(values.choice(p)))
+                case .color: _ = values.values[p.name]?.stringValue
+                case .string: values.set(p.name, nil)
+                default: break
+                }
+                _ = (p.id, p.title, p.help, p.choices)
+            }
+            _ = values.params(for: k)
+        }
+        let paths = AppPaths(root: URL(fileURLWithPath: "/tmp/none"))
+        _ = KnowledgeBase.defaultDirectories(bundleResources: nil, paths: paths)
+        let index = ##"{"articles":[{"id":"a/b","title":"T","category":"c","body_markdown":"# T","sources":[]}],"categories":[]}"##
+        let kb = try KnowledgeBase(index: Data(index.utf8), searchIndex: nil)
+        for a in kb.search("t") { _ = (a.id, a.title, a.evidenceClasses, a.category, a.relatedArticles, a.relatedMeasurements, a.lastReviewed) }
+        _ = (kb.articles.count, kb.categories.first { $0.id == "c" }?.title, kb.evidenceClassInfo[1].map { "\($0.code) \($0.label) \($0.description)" })
+        let resolved = KnowledgeBase.resolveCitations(in: "x", sources: [])
+        for src in resolved.cited { _ = (src.citation, src.link?.absoluteString) }
+        _ = kb.article(forMeasurement: "x")?.title
+    }
+}

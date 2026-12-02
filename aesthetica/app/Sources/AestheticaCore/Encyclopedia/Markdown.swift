@@ -397,7 +397,10 @@ public enum EncyclopediaIndex {
                                     environment: [String: String] = ProcessInfo.processInfo.environment) -> [(category: String, url: URL)] {
         let fm = FileManager.default
         var bases: [URL] = []
-        if let r = bundleResources { bases.append(r.appendingPathComponent("Knowledge")) }
+        if let r = bundleResources {
+            bases.append(r.appendingPathComponent("KnowledgeMarkdown"))
+            bases.append(r.appendingPathComponent("Knowledge"))
+        }
         bases.append(paths.knowledgeDir)
         if let dev = environment["AESTHETICA_DEV_ROOT"] { bases.append(URL(fileURLWithPath: dev)) }
         let layout: [(String, String)] = [

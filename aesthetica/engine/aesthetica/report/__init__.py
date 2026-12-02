@@ -44,7 +44,9 @@ def _load_result(analysis_dir: Path) -> dict:
 
 
 def _default_path(analysis_dir: Optional[Path], result: dict, ext: str) -> Path:
-    short = str(result.get("analysis_id") or "analysis")[:8]
+    # A-05: analysis_id comes from result.json; "/../../x" escaped <analysis_dir>/exports/. Keep [A-Za-z0-9-] only.
+    short = "".join(ch for ch in str(result.get("analysis_id") or "") if ch.isascii() and (ch.isalnum() or ch == "-"))[:8]
+    short = short or "analysis"
     base = (analysis_dir / "exports") if analysis_dir is not None else Path(tempfile.gettempdir())
     return base / f"aesthetica_report_{short}.{ext}"
 

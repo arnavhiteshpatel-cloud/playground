@@ -55,6 +55,7 @@ aesthetica/measure/__init__.py
 aesthetica/measure/compute.py
 aesthetica/measure/defs.py
 aesthetica/measure/landmarks.py
+aesthetica/measure/profile_merge.py
 aesthetica/measure/registry.py
 aesthetica/measure/topology.py
 aesthetica/measure/data/mediapipe_canonical_face_468.npy
@@ -158,6 +159,7 @@ tests/test_guidance.py
 tests/test_io.py
 tests/test_measure_compute.py
 tests/test_measure_formulas.py
+tests/test_measure_profile.py
 tests/test_measure_registry.py
 tests/test_pipeline.py
 tests/test_profile.py

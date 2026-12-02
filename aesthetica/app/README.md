@@ -156,16 +156,24 @@ CI: `.github/workflows/macos.yml` (macos-15, latest stable Xcode): release build
 assembly + bundle verification; separate job installs the engine, runs pytest, `python -m aesthetica selftest`
 and the Swift↔engine integration test.
 
-## Proposed contract additions (for the coordinator)
+## Engine output used by the app (2026-12-02) and remaining requests
 
-1. `measurements[].geometry = {points, segments, angles, polylines}` (indices into the 478 landmarks, or
-   constructed points) so the explorer can draw exactly what the engine measured (today: registry-derived
-   approximation), plus `definition`, `formula`, `interpretation.evidence_class` copied from the registry.
-2. `inputs[].source_path` (path of the decoded image/frame) and frame images for video inputs.
-3. A `registry_info`/`describe_measurements` RPC (or keep the installer's `registry/json/` export).
-4. `recompute` should return a full result (preferred) or `{measurements, assessment, regions,
-   changed_measurements}`; both are handled.
-5. Keep `progress.params.request_id` (implemented by the engine) and `-32004` for not-implemented features.
+Used now: `assessment.overall` (display text, 80 % range, capped panel percentiles, reference panels → D-011
+headline, individual-rater range, uncertainty breakdown + "would retakes help", photo-condition notes);
+`frameworks[]` (tier labels neutral + community, most likely + plausible range, tier probabilities);
+components (scored vs explanatory, evidence class); strengths (titles verbatim, rank, relative strength) and
+weaker points; `inputs[].profile` (status/note; silhouette + profile landmarks drawn in the Explorer) and
+`inputs[].video`; top-level `fusion` (per-input used/excluded counts, vary/outliers, identity warnings, summary)
+and `videos` (selected frames with timecodes, reasons, annotated-frame thumbnails); `reconstruction` mesh JSON with
+`vertex_flags` (triangulated / seen-2D / inferred) and y-up frame; guidance kinds, measured text, targets and the
+`capture_plan` (drives Guided Capture views, tolerances and gates); recommendation sections (suggested / more /
+safety / learn_more), general tips, cost objects, related articles; `simulate {kind: "capabilities"}` (Style Lab
+ranges/choices/availability; bundled snapshot as fallback); `export` with a `photos` map; prebuilt
+`knowledge/` (index + BM25 search index + resolved citations).
+
+Still requested: `measurements[].geometry` (overlay lines are registry-derived approximations today),
+`inputs[].source_path`/frame images for video inputs (annotated frames are used instead), and `recompute`
+(answers `-32004`; manual landmark corrections are saved and shown as pending).
 
 ## Regenerating the topology file
 

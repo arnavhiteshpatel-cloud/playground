@@ -62,7 +62,7 @@ def test_ping_and_protocol_errors():
     assert msgs[4]["error"]["code"] == -32602
     assert msgs[5]["result"]["schema_version"] == "1.0"
     assert msgs[6]["result"]["cancelled"] is False
-    assert msgs[7]["error"]["code"] in (-32004, -32603)
+    assert msgs[7]["error"]["code"] in (-32004, -32602, -32603)   # -32602 since adversarial audit A-08
     assert len(out.messages()) == 8  # the notification produced nothing
 
 

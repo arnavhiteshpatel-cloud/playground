@@ -23,6 +23,8 @@ public struct AnalysisResult: Decodable, Equatable, Sendable {
     public var artifacts: Artifacts
     public var limitations: [String]
     public var provenance: Provenance?
+    public var fusion: FusionReport?
+    public var videos: [VideoReport]
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
@@ -43,7 +45,12 @@ public struct AnalysisResult: Decodable, Equatable, Sendable {
         artifacts = c.object(Artifacts.self, "artifacts") ?? Artifacts()
         limitations = c.strings("limitations")
         provenance = c.object(Provenance.self, "provenance")
+        fusion = c.object(FusionReport.self, "fusion").flatMap { $0.isEmpty ? nil : $0 }
+        videos = c.array(VideoReport.self, "videos")
     }
+
+    /// The capture plan attached to the guidance (`guidance[].capture_plan`), if any.
+    public var capturePlan: CapturePlan? { guidance.lazy.compactMap { $0.capturePlan }.first }
 
     /// Decodes from raw engine bytes (tolerates Python's bare NaN/Infinity literals).
     public static func decode(from data: Data) throws -> AnalysisResult {
@@ -122,6 +129,12 @@ public struct InputSummary: Decodable, Equatable, Sendable, Identifiable {
     /// Why the input was (partly) unusable, and the decode/detection error if any.
     public var reasons: [String]
     public var errorText: String?
+    public var frameIndex: Int?
+    public var timestamp: Double?
+    /// Lateral (profile) analysis of this input, when the profile module ran or explains why not.
+    public var profile: ProfileAnalysis?
+    /// Video provenance for frame inputs.
+    public var video: VideoFrameInfo?
 
     public var id: String { inputID }
 
@@ -154,6 +167,10 @@ public struct InputSummary: Decodable, Equatable, Sendable, Identifiable {
         selected = c.bool("selected")
         selectionReason = c.string("selection_reason")
         reasons = c.strings("reasons")
+        frameIndex = c.int("frame_index")
+        timestamp = c.double("timestamp_s")
+        profile = c.object(ProfileAnalysis.self, "profile")
+        video = c.object(VideoFrameInfo.self, "video")
         if let e = c.json("error") {
             errorText = e.stringValue ?? [e["code"]?.stringValue, e["message"]?.stringValue].compactMap { $0 }.joined(separator: ": ")
         } else {
@@ -564,6 +581,14 @@ public struct OverallScore: Decodable, Equatable, Sendable {
     public var percentileBeyond: String?
     public var tier: String?
     public var tierProbabilities: [TierProbability]
+    public var referencePercentiles: [ReferencePercentile]
+    public var beyondReferenceRange: Bool?
+    /// Coverage of `interval` (e.g. 0.8 for an 80 % range).
+    public var intervalLevel: Double?
+    public var uncertainty: UncertaintyBreakdown?
+    public var individualRaterRange: RaterRange?
+    public var modelMode: String?
+    public var photoConditionNotes: [String]
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
         score = c.double("score")
@@ -578,9 +603,21 @@ public struct OverallScore: Decodable, Equatable, Sendable {
             panel = v.stringValue ?? (v["name"] ?? v["label"] ?? v["id"])?.stringValue
             if panel != nil { break }
         }
-        referencePanel = panel
         let display = c.json("display")
-        displayText = display?["text"]?.stringValue ?? (display.flatMap { $0.objectValue == nil ? $0.stringValue : nil })
+        displayText = c.string("display_text") ?? display?["text"]?.stringValue
+            ?? (display.flatMap { $0.objectValue == nil ? $0.stringValue : nil })
+        referencePercentiles = ReferencePercentile.parse(c.json("reference_percentiles"))
+        // Panel name: explicit field, else the panels of the reference percentiles (D-011).
+        if panel == nil, !referencePercentiles.isEmpty {
+            panel = referencePercentiles.map { $0.panelName }.joined(separator: " and ") + " rater panels"
+        }
+        referencePanel = panel
+        beyondReferenceRange = c.bool("beyond_reference_range")
+        intervalLevel = c.double("interval_level")
+        uncertainty = c.object(UncertaintyBreakdown.self, "uncertainty")
+        individualRaterRange = c.object(RaterRange.self, "individual_rater_range")
+        modelMode = c.string("model_mode")
+        photoConditionNotes = c.strings("photo_condition_notes")
         let pct = c.json("percentile")
         percentile = pct?["value"]?.doubleValue ?? pct?.doubleValue
         percentileBeyond = pct?["beyond"]?.stringValue
@@ -610,6 +647,14 @@ public struct ScoreComponent: Decodable, Equatable, Sendable, Identifiable {
     public var weight: Double?
     public var interval: ClosedInterval?
     public var contributingMeasurements: [String]
+    /// "score" (feeds the score) or an explanatory role.
+    public var role: String?
+    public var evidenceClass: EvidenceClass?
+    public var unit: String?
+    public var measurable: Bool?
+    public var intervalNote: String?
+    public var positionNote: String?
+    public var missingMeasurements: [String]
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
         id = c.string("id") ?? UUID().uuidString
@@ -617,7 +662,17 @@ public struct ScoreComponent: Decodable, Equatable, Sendable, Identifiable {
         score = c.double("score"); weight = c.double("weight")
         interval = c.interval("interval")
         contributingMeasurements = c.strings("contributing_measurements")
+        role = c.string("role")
+        evidenceClass = EvidenceClass(json: c.json("evidence_class"))
+        unit = c.string("unit")
+        measurable = c.bool("measurable")
+        intervalNote = c.string("interval_note")
+        positionNote = c.string("position_note")
+        missingMeasurements = c.strings("missing_measurements")
     }
+
+    /// True when the component feeds the score (vs. explanatory only).
+    public var isScored: Bool { role.map { $0 == "score" || $0 == "scored" } ?? true }
 }
 
 public struct FrameworkResult: Decodable, Equatable, Sendable, Identifiable {
@@ -629,7 +684,32 @@ public struct FrameworkResult: Decodable, Equatable, Sendable, Identifiable {
     public var tierProbabilities: [(tier: String, probability: Double)]
     public var notes: [String]
     public var evidenceClass: EvidenceClass?
+    public var tierID: String?
+    public var mostLikelyTier: String?
+    public var mostLikelyProbability: Double?
+    public var plausibleRangeLabels: [String]
+    public var tierLabels: [String: TierLabel]
+    public var communityLabel: String?
     public var id: String { frameworkID }
+
+    /// Neutral display label for a tier id (with the community label alongside when present).
+    public func label(forTier t: String) -> String {
+        guard let l = tierLabels[t] else { return t.replacingOccurrences(of: "_", with: " ").capitalizedFirst }
+        if let c = l.community, !c.isEmpty { return "\(l.neutral) (\(c))" }
+        return l.neutral
+    }
+
+    /// "Most likely X (34 %); plausible range A to B" — engine text, or built from the fields.
+    public var tierSummary: String? {
+        if let t = tier, t.count > 12 { return t }
+        guard let ml = mostLikelyTier else { return tier }
+        var s = "Most likely \(label(forTier: ml))"
+        if let p = mostLikelyProbability { s += " (\(Int((p * 100).rounded())) %)" }
+        if let first = plausibleRangeLabels.first, let last = plausibleRangeLabels.last, plausibleRangeLabels.count > 1 {
+            s += "; plausible range \(first) to \(last)"
+        }
+        return s
+    }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
@@ -652,6 +732,18 @@ public struct FrameworkResult: Decodable, Equatable, Sendable, Identifiable {
         tierProbabilities = probs.sorted { $0.probability > $1.probability }
         notes = c.strings("notes")
         evidenceClass = EvidenceClass(json: c.json("evidence_class"))
+        tierID = c.string("tier_id")
+        mostLikelyTier = c.string("most_likely_tier") ?? tierID
+        mostLikelyProbability = c.double("most_likely_probability")
+        plausibleRangeLabels = c.strings("plausible_range_labels")
+        var labels: [String: TierLabel] = [:]
+        for (k, v) in c.json("tier_labels")?.objectValue ?? [:] {
+            if let n = v["neutral"]?.stringValue ?? v.stringValue {
+                labels[k] = TierLabel(neutral: n, community: v["community"]?.stringValue)
+            }
+        }
+        tierLabels = labels
+        communityLabel = c.string("community_label")
     }
 
     public static func == (a: FrameworkResult, b: FrameworkResult) -> Bool {
@@ -667,12 +759,21 @@ public struct Strength: Decodable, Equatable, Sendable {
     public var explanation: String?
     public var basis: [String]
     public var confidence: String?
+    public var evidenceClass: EvidenceClass?
+    public var rank: Int?
+    /// "Relatively strongest …" items (below the median, but the least so).
+    public var relativeStrength: Bool
+    public var contributionPoints: Double?
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
         title = c.string("title") ?? "Strength"
         explanation = c.string("explanation")
         basis = c.strings("basis")
-        confidence = c.string("confidence")
+        confidence = c.json("confidence").flatMap { $0["label"]?.stringValue ?? $0.stringValue }
+        evidenceClass = EvidenceClass(json: c.json("evidence_class"))
+        rank = c.int("rank")
+        relativeStrength = c.bool("relative_strength") ?? false
+        contributionPoints = c.double("contribution_points")
     }
 }
 
@@ -682,13 +783,19 @@ public struct WeakerPoint: Decodable, Equatable, Sendable {
     public var category: ImprovementCategory?
     public var basis: [String]
     public var confidence: String?
+    public var evidenceClass: EvidenceClass?
+    public var contributionPoints: Double?
+    public var issueIDs: [String]
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
         title = c.string("title") ?? "Improvement opportunity"
         explanation = c.string("explanation")
         category = c.value(ImprovementCategory.self, "category")
         basis = c.strings("basis")
-        confidence = c.string("confidence")
+        confidence = c.json("confidence").flatMap { $0["label"]?.stringValue ?? $0.stringValue }
+        evidenceClass = EvidenceClass(json: c.json("evidence_class"))
+        contributionPoints = c.double("contribution_points")
+        issueIDs = c.strings("issue_ids")
     }
 }
 
@@ -717,9 +824,31 @@ public struct GuidanceItem: Decodable, Equatable, Sendable {
     public var kind: GuidanceKind?
     public var expectedBenefit: String?
     public var affectedMeasurements: [String]
+    public var id: String?
+    public var priorityClass: String?
+    /// What was measured in the user's photos (for `measured_adjustment` items).
+    public var measured: String?
+    public var target: String?
+    public var confidence: String?
+    public var blocking: Bool
+    public var informational: Bool
+    /// Whether this item belongs in the "retake" list (vs. general setup advice).
+    public var showInRetake: Bool?
+    public var inputIDs: [String]
+    public var capturePlan: CapturePlan?
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
         priority = c.int("priority") ?? 99
+        id = c.string("id")
+        priorityClass = c.string("priority_class")
+        measured = c.string("measured")
+        target = c.string("target")
+        confidence = c.json("confidence").flatMap { $0["label"]?.stringValue ?? $0.stringValue }
+        blocking = c.bool("blocking") ?? false
+        informational = c.bool("informational") ?? false
+        showInRetake = c.bool("show_in_retake")
+        inputIDs = c.strings("input_ids")
+        capturePlan = c.object(CapturePlan.self, "capture_plan")
         title = c.string("title") ?? "Retake suggestion"
         instruction = c.string("instruction")
         rationale = c.string("rationale")
@@ -748,7 +877,38 @@ public struct Recommendation: Decodable, Equatable, Sendable, Identifiable {
     public var risks: [String]
     public var confidence: String?
     public var steps: [String]
+    /// "suggested" | "more" | "safety" | "learn_more" (educational-only cards).
+    public var section: String?
+    public var visible: Bool?
+    public var rank: Int?
+    public var riskLevel: String?
+    public var relatedArticles: [String]
+    public var caveats: [String]
+    public var stylistScript: String?
+    public var preferenceNotes: [String]
+    public var personalised: Bool?
+    /// Plain-language observation keys behind the recommendation.
+    public var observationLabels: [String]
     public var id: String { ruleID + "|" + title }
+
+    public var isEducationalOnly: Bool {
+        section == "learn_more" || category?.rawValue == "educational_only"
+    }
+    public var isGeneralTip: Bool { title.lowercased().hasPrefix("general tip") }
+    public var isSafetyCard: Bool { section == "safety" }
+    /// Cost text, e.g. "Free", "$20–60", "$150/yr".
+    public var costText: String? {
+        guard let cost else { return nil }
+        if let o = cost.objectValue {
+            if let r = o["range_usd"]?.arrayValue, r.count >= 2, let lo = r[0].doubleValue, let hi = r[1].doubleValue {
+                if hi <= 0 { return "Free" }
+                let range = lo == hi ? "$\(Int(lo))" : "$\(Int(lo))–\(Int(hi))"
+                return range + (o["recurring"]?.boolValue == true ? " (recurring)" : "")
+            }
+            return (o["label"] ?? o["notes"])?.stringValue
+        }
+        return cost.stringValue
+    }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
@@ -757,7 +917,7 @@ public struct Recommendation: Decodable, Equatable, Sendable, Identifiable {
         domain = c.string("domain")
         category = c.value(ImprovementCategory.self, "category")
         priorityTier = c.value(PriorityTier.self, "priority_tier") ?? .optional
-        observationBasis = c.strings("observation_basis")
+        observationBasis = (c.json("observation_basis")?.arrayValue ?? []).compactMap { $0.stringValue ?? $0["key"]?.stringValue }
         proposedChange = c.string("proposed_change")
         rationale = c.string("rationale")
         evidence = c.json("evidence")
@@ -765,11 +925,33 @@ public struct Recommendation: Decodable, Equatable, Sendable, Identifiable {
         cost = c.json("cost"); effort = c.json("effort"); maintenance = c.json("maintenance")
         reversibility = c.json("reversibility")
         risks = c.strings("risks")
-        confidence = c.string("confidence")
+        confidence = c.json("confidence").flatMap { $0["label"]?.stringValue ?? $0.stringValue }
         steps = c.strings("steps")
+        section = c.string("section")
+        visible = c.bool("visible")
+        rank = c.int("rank")
+        riskLevel = c.string("risk_level")
+        relatedArticles = c.strings("related_articles")
+        caveats = c.strings("caveats")
+        stylistScript = c.string("stylist_script")
+        preferenceNotes = c.strings("preference_notes")
+        personalised = c.bool("personalised")
+        observationLabels = (c.json("observation_basis")?.arrayValue ?? []).compactMap { o in
+            o.stringValue ?? (o["label"] ?? o["key"])?.stringValue
+        }
     }
 
-    public var costLevel: OrdinalLevel? { OrdinalLevel.parse(cost) }
+    public var costLevel: OrdinalLevel? {
+        if let r = cost?["range_usd"]?.arrayValue, r.count >= 2, let hi = r[1].doubleValue {
+            switch hi {
+            case ..<0.5: return .negligible
+            case ..<60: return .low
+            case ..<300: return .medium
+            default: return .high
+            }
+        }
+        return OrdinalLevel.parse(cost)
+    }
     public var effortLevel: OrdinalLevel? { OrdinalLevel.parse(effort) }
     public var maintenanceLevel: OrdinalLevel? { OrdinalLevel.parse(maintenance) }
     public var evidenceClass: EvidenceClass? { EvidenceClass(json: evidence) }
@@ -788,6 +970,16 @@ public struct Recommendation: Decodable, Equatable, Sendable, Identifiable {
 public struct Reconstruction: Decodable, Equatable, Sendable {
     public var available: Bool
     public var meshPath: String?
+    public var objPath: String?
+    public var units: String?
+    /// True when the mesh frame is y-up (engine `frame.y == "up"`), i.e. no vertical flip is needed.
+    public var yUp: Bool?
+    public var flagLegend: [String: String]
+    public var flagCounts: [String: Int]
+    public var medianVertexSD: Double?
+    public var nViews: Int?
+    public var scaleSource: String?
+    public var medicalGrade: Bool?
     /// Either inline `[bool|0/1]` per vertex or a path to a JSON file containing such an array.
     public var observedVertexMask: JSONValue?
     public var method: String?
@@ -796,6 +988,19 @@ public struct Reconstruction: Decodable, Equatable, Sendable {
         let c = try decoder.container(keyedBy: AnyKey.self)
         available = c.bool("available") ?? false
         meshPath = c.string("mesh_path")
+        objPath = c.string("obj_path")
+        units = c.string("units")
+        yUp = c.json("frame")?["y"]?.stringValue.map { $0.lowercased().hasPrefix("up") }
+        var legend: [String: String] = [:]
+        for (k, v) in c.json("flag_legend")?.objectValue ?? [:] { if let s = v.stringValue { legend[k] = s } }
+        flagLegend = legend
+        var counts: [String: Int] = [:]
+        for (k, v) in c.json("vertex_flag_counts")?.objectValue ?? [:] { if let n = v.intValue { counts[k] = n } }
+        flagCounts = counts
+        medianVertexSD = c.double("median_vertex_sd_mm")
+        nViews = c.int("n_views")
+        scaleSource = c.string("scale_source")
+        medicalGrade = c.bool("medical_grade")
         observedVertexMask = c.json("observed_vertex_mask")
         method = c.string("method")
         caveats = c.strings("caveats")

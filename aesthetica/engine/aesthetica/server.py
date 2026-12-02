@@ -26,6 +26,8 @@ immediately.
 from __future__ import annotations
 
 import importlib
+import inspect
+import io
 import json
 import logging
 import os
@@ -66,6 +68,10 @@ def _health() -> dict:
     return out
 
 
+def _valid_id(rid: Any) -> bool:
+    return rid is None or (isinstance(rid, (str, int, float)) and not isinstance(rid, bool))
+
+
 class Server:
     def __init__(self, rx=None, tx=None):
         self.rx = rx if rx is not None else sys.stdin
@@ -94,28 +100,46 @@ class Server:
 
     # ---------------------------------------------------------------------------------------- dispatch
     def handle_line(self, line: str) -> None:
-        line = line.strip()
-        if not line:
-            return
+        # Adversarial audit A-01: a single hostile line (e.g. 100k nested brackets -> RecursionError inside
+        # json.loads) used to propagate out of serve_forever and kill the engine process. Any failure to parse or
+        # dispatch one line is now answered with a JSON-RPC error and the loop keeps serving.
         try:
-            msg = json.loads(line)
-        except json.JSONDecodeError as e:
-            self._error(None, PARSE_ERROR, f"parse error: {e.msg}")
-            return
-        if isinstance(msg, list):
-            if not msg:
-                self._error(None, INVALID_REQUEST, "empty batch")
-            for m in msg:
-                self.handle_message(m)
-        else:
-            self.handle_message(msg)
+            line = line.strip()
+            if not line:
+                return
+            try:
+                msg = json.loads(line)
+            except json.JSONDecodeError as e:
+                self._error(None, PARSE_ERROR, f"parse error: {e.msg}")
+                return
+            except (RecursionError, ValueError, MemoryError) as e:
+                self._error(None, PARSE_ERROR, f"parse error: {type(e).__name__}")
+                return
+            if isinstance(msg, list):
+                if not msg:
+                    self._error(None, INVALID_REQUEST, "empty batch")
+                for m in msg:
+                    self.handle_message(m)
+            else:
+                self.handle_message(msg)
+        except Exception as e:  # noqa: BLE001 - the protocol loop must survive any single bad line
+            log.error("unhandled error for one request line: %s", type(e).__name__)
+            try:
+                self._error(None, INTERNAL_ERROR, f"internal error: {type(e).__name__}")
+            except Exception:  # noqa: BLE001
+                pass
 
     def handle_message(self, msg: Any) -> None:
         if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or not isinstance(msg.get("method"), str):
             rid = msg.get("id") if isinstance(msg, dict) else None
+            if not _valid_id(rid):
+                rid = None
             self._error(rid, INVALID_REQUEST, "invalid JSON-RPC 2.0 request")
             return
         rid = msg.get("id")
+        if not _valid_id(rid):   # JSON-RPC 2.0: id is a string, number or null (A-02: dict ids crashed _submit)
+            self._error(None, INVALID_REQUEST, "invalid request id (must be a string, number or null)")
+            return
         is_notification = "id" not in msg
         method = msg["method"]
         params = msg.get("params") or {}
@@ -245,7 +269,23 @@ class Server:
         if fn is None:
             raise RpcError(NOT_IMPLEMENTED, f"{method} not implemented in this engine build "
                                             f"(aesthetica.{target[0]}.{target[1]} missing)")
-        return fn(**p)
+        try:   # A-08: unknown / missing parameters are the caller's error (-32602), not an internal error
+            inspect.signature(fn).bind(**p)
+        except TypeError as e:
+            raise RpcError(INVALID_PARAMS, f"{method}: {e}")
+        except ValueError:   # signature not introspectable
+            pass
+        try:
+            return fn(**p)
+        except RpcError:
+            raise
+        except (InputError, ModelError, CancelledError, NotImplementedError):
+            raise
+        except ValueError as e:
+            # report.ExportError / report.PrivacyError (ValueError subclasses) describe a bad request
+            if type(e).__module__.startswith("aesthetica.report"):
+                raise RpcError(INVALID_PARAMS, f"{type(e).__name__}: {e}")
+            raise
 
     # ---------------------------------------------------------------------------------------- loop
     def serve_forever(self) -> int:
@@ -269,7 +309,12 @@ def serve() -> int:
     os.dup2(2, 1)
     tx = os.fdopen(out_fd, "w", buffering=1, encoding="utf-8")
     sys.stdout = sys.stderr
-    rx = sys.stdin
+    # A-03: the app launches the engine with PYTHONIOENCODING=utf-8 (strict); one invalid UTF-8 byte on stdin then
+    # raised UnicodeDecodeError inside the read loop and killed the engine. Decode leniently (U+FFFD) instead.
+    try:
+        rx = io.TextIOWrapper(sys.stdin.buffer, encoding="utf-8", errors="replace", newline=None)
+    except Exception:  # noqa: BLE001 - no binary buffer (embedded use)
+        rx = sys.stdin
     log.info("aesthetica engine %s serving JSON-RPC on stdio", __version__)
     try:
         return Server(rx, tx).serve_forever()

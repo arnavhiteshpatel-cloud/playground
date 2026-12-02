@@ -269,6 +269,14 @@ struct MeasurementDetailView: View {
             if let pc = m.percentileClaim, !pc.isNull {
                 section("Percentile claim") { Text(pc.displayString) }
             }
+            if let article = model.knowledge?.article(forMeasurement: m.id) {
+                Button {
+                    model.openArticle(article.id)
+                } label: {
+                    Label("Read more: \(article.title)", systemImage: "book")
+                }
+                .buttonStyle(.link)
+            }
             Text("Id: \(m.id)").font(.caption2.monospaced()).foregroundStyle(.tertiary).textSelection(.enabled)
         }
     }

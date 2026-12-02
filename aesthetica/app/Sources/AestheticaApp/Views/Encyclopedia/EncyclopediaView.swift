@@ -3,6 +3,148 @@ import AestheticaCore
 
 struct EncyclopediaView: View {
     @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Group {
+            if let kb = model.knowledge {
+                KnowledgeBrowser(knowledge: kb)
+            } else {
+                MarkdownEncyclopediaView()
+            }
+        }
+        .navigationTitle("Encyclopedia")
+        .onAppear { model.loadEncyclopediaIfNeeded() }
+    }
+}
+
+/// Browser for the prebuilt knowledge base (knowledge/index.json + search_index.json).
+struct KnowledgeBrowser: View {
+    @Environment(AppModel.self) private var model
+    let knowledge: KnowledgeBase
+    @State private var search = ""
+
+    private var results: [KnowledgeArticle] { knowledge.search(search) }
+
+    private var grouped: [(category: KnowledgeCategory, articles: [KnowledgeArticle])] {
+        let byCat = Dictionary(grouping: results, by: { $0.category })
+        if !search.trimmingCharacters(in: .whitespaces).isEmpty {
+            // Search: one ranked list.
+            return [(category: KnowledgeCategory(id: "results", title: "Results", count: results.count), articles: results)]
+        }
+        return knowledge.categories.compactMap { c in
+            guard let arts = byCat[c.id], !arts.isEmpty else { return nil }
+            return (category: c, articles: arts.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending })
+        }
+    }
+
+    var body: some View {
+        @Bindable var model = model
+        HSplitView {
+            VStack(spacing: 0) {
+                TextField("Search \(knowledge.articles.count) articles", text: $search)
+                    .textFieldStyle(.roundedBorder)
+                    .padding(8)
+                List(selection: $model.encyclopediaSelection) {
+                    ForEach(grouped, id: \.category.id) { group in
+                        Section(group.category.title) {
+                            ForEach(group.articles) { a in
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(a.title).lineLimit(2)
+                                    if !a.evidenceClasses.isEmpty {
+                                        HStack(spacing: 3) {
+                                            ForEach(a.evidenceClasses, id: \.self) { e in EvidenceBadge(evidence: EvidenceClass(level: e)) }
+                                        }
+                                    }
+                                }
+                                .tag(a.id)
+                            }
+                        }
+                    }
+                }
+                .listStyle(.sidebar)
+                .overlay {
+                    if !search.isEmpty && results.isEmpty {
+                        EmptyStateView(title: "No matches", systemImage: "magnifyingglass", message: "Try a different search term.")
+                    }
+                }
+            }
+            .frame(minWidth: 240, idealWidth: 300, maxWidth: 400)
+
+            Group {
+                if let id = model.encyclopediaSelection, let article = knowledge.article(id) {
+                    KnowledgeArticleView(article: article, knowledge: knowledge)
+                } else {
+                    EmptyStateView(title: "Encyclopedia", systemImage: "book",
+                                   message: "\(knowledge.articles.count) evidence-graded articles on measurements, research, grooming, styling and photography. Badges show the evidence class (E1 measurable … E5 speculative).")
+                }
+            }
+            .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
+struct KnowledgeArticleView: View {
+    @Environment(AppModel.self) private var model
+    let article: KnowledgeArticle
+    let knowledge: KnowledgeBase
+
+    var body: some View {
+        let resolved = KnowledgeBase.resolveCitations(in: article.bodyMarkdown, sources: article.sources)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(knowledge.categories.first { $0.id == article.category }?.title ?? article.category.humanized)
+                    .font(.caption).foregroundStyle(.secondary)
+                if !article.evidenceClasses.isEmpty {
+                    HStack(spacing: 6) {
+                        ForEach(article.evidenceClasses, id: \.self) { e in
+                            EvidenceBadge(evidence: EvidenceClass(level: e))
+                                .help(knowledge.evidenceClassInfo[e].map { "\($0.code) \($0.label): \($0.description)" } ?? "")
+                        }
+                    }
+                }
+                MarkdownBlocksView(blocks: MarkdownParser.blocks(resolved.markdown), fallbackTitle: article.title)
+                if !article.relatedMeasurements.isEmpty {
+                    Text("Related measurements: " + article.relatedMeasurements.map { $0.humanized }.joined(separator: ", "))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if !resolved.cited.isEmpty {
+                    Divider()
+                    Text("References").font(.headline)
+                    ForEach(Array(resolved.cited.enumerated()), id: \.offset) { i, src in
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text("[\(i + 1)]").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(src.citation).font(.caption).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                                if let link = src.link {
+                                    Link(link.absoluteString, destination: link).font(.caption2)
+                                }
+                            }
+                        }
+                    }
+                }
+                if !article.relatedArticles.isEmpty {
+                    Divider()
+                    Text("Related articles").font(.headline)
+                    ForEach(article.relatedArticles.prefix(8), id: \.self) { rid in
+                        Button(knowledge.article(rid)?.title ?? rid) { model.openArticle(rid) }
+                            .buttonStyle(.link)
+                            .font(.callout)
+                    }
+                }
+                if let reviewed = article.lastReviewed {
+                    Text("Last reviewed \(reviewed)").font(.caption2).foregroundStyle(.tertiary)
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: 760, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// Fallback when no prebuilt knowledge base is installed: Markdown files parsed directly.
+struct MarkdownEncyclopediaView: View {
+    @Environment(AppModel.self) private var model
     @State private var search = ""
     @State private var selectedID: String?
 
@@ -55,8 +197,6 @@ struct EncyclopediaView: View {
             }
             .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
         }
-        .navigationTitle("Encyclopedia")
-        .onAppear { model.loadEncyclopediaIfNeeded() }
     }
 }
 

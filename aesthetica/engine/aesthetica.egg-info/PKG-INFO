@@ -12,8 +12,8 @@ Requires-Dist: pillow-heif>=0.16
 Requires-Dist: pyyaml>=6
 Requires-Dist: reportlab>=4
 Requires-Dist: scikit-learn>=1.4
+Requires-Dist: onnxruntime>=1.17
 Provides-Extra: embeddings
-Requires-Dist: onnxruntime>=1.17; extra == "embeddings"
 Provides-Extra: dev
 Requires-Dist: pytest>=8; extra == "dev"
 Requires-Dist: jsonschema>=4; extra == "dev"

@@ -80,7 +80,9 @@ KNOWLEDGE_DIR="$ENGINE_DIR/knowledge"
 STAMP="$ENGINE_DIR/.engine_source.sha256"
 
 # Knowledge base location differs between the repository and the app bundle.
-if [[ -d "$SRC_ROOT/Knowledge" ]]; then KNOWLEDGE_SRC="$SRC_ROOT/Knowledge"; else KNOWLEDGE_SRC="$SRC_ROOT"; fi
+if [[ -d "$SRC_ROOT/KnowledgeMarkdown" ]]; then KNOWLEDGE_SRC="$SRC_ROOT/KnowledgeMarkdown"
+elif [[ -d "$SRC_ROOT/Knowledge/research" ]]; then KNOWLEDGE_SRC="$SRC_ROOT/Knowledge"
+else KNOWLEDGE_SRC="$SRC_ROOT"; fi
 
 sha256_of() {
   if command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | awk '{print $1}'
@@ -229,9 +231,16 @@ copy_tree_filtered "$KNOWLEDGE_SRC/research" "$KNOWLEDGE_DIR.tmp/research" '*.md
 copy_tree_filtered "$KNOWLEDGE_SRC/docs" "$KNOWLEDGE_DIR.tmp/docs" '*.md'
 copy_tree_filtered "$KNOWLEDGE_SRC/research" "$ENGINE_DIR/research.tmp" '*.yaml' '*.yml' '*.json'
 mkdir -p "$KNOWLEDGE_DIR.tmp" "$ENGINE_DIR/research.tmp"
+# Prebuilt encyclopedia (index.json, search_index.json, sources.json) for the app and report citations.
+for KSRC in "$SRC_ROOT/knowledge" "$KNOWLEDGE_SRC/knowledge"; do
+  if [[ -f "$KSRC/index.json" ]]; then cp "$KSRC"/*.json "$KNOWLEDGE_DIR.tmp/"; break; fi
+done
 rm -rf "$KNOWLEDGE_DIR" "$ENGINE_DIR/research"
 mv "$KNOWLEDGE_DIR.tmp" "$KNOWLEDGE_DIR"
 mv "$ENGINE_DIR/research.tmp" "$ENGINE_DIR/research"
+# Simulation capabilities snapshot for the app (Style Lab fallback when the engine is busy/unavailable).
+"$VPY" -c 'import json, sys; from aesthetica.simulate import capabilities; json.dump(capabilities(), sys.stdout)' \
+  > "$ENGINE_DIR/simulate_capabilities.json" 2>/dev/null || rm -f "$ENGINE_DIR/simulate_capabilities.json"
 
 # ---------------------------------------------------------------- 5. models
 MODEL_STATUS="skipped"

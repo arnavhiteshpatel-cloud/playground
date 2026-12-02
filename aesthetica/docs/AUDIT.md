@@ -25,11 +25,14 @@ available. The documentation team (author of this file) compared every user-faci
 | Adversarial audit v2 | `research/reviews/adversarial_audit_v2.md` | Re-verification of every v1 item still open, and attacks on new code (recompute, same-subject check, simulation fingerprints, export scrubbing, quality-driven withholding) |
 | Docs-vs-code check | this file, section 6 | Every claim in README, INSTALL, USER_MANUAL, PRIVACY, MAINTENANCE, MODELS, PHOTOGRAPHIC_ROBUSTNESS, MEASUREMENT_REGISTRY and RESEARCH_DATABASE compared with the code on 2026-12-02 |
 
-Test state at the end of the work: `pytest` collects 686 engine tests (2026-12-02). Adversarial v2 reported
-**681 passed, 3 skipped, 0 failed**. The last recorded macOS CI engine job (run 46831115085) passed 622 tests, the
-self-test, a real analysis and a recompute **under the app's deny-network sandbox**, and the Swift integration test
-`testEngineRunsWithNetworkDenied` (`docs/TESTING_LOG.md`). In that run the Swift app job was not picked up by a
-runner and a re-run was requested. The app's interactive UI has still never been run on a Mac (`app/BUILD_STATUS.md`).
+Test state at the end of the work: `pytest` collects 688 engine tests (2026-12-02); on the final code, on Linux with
+the same MediaPipe/ONNX Runtime/OpenCV versions as the Mac install, **685 passed, 3 skipped, 0 failed**. The final
+Swift code (all targets, including the SwiftUI app) compiles on macOS and its 137 core tests pass (run 46864372060,
+Intel macOS image; that job found and the work fixed a real bug in video location stripping). The last Apple Silicon
+engine job (run 46831115085) passed 622 tests, the self-test, a real analysis and a recompute **under the app's
+deny-network sandbox**, and the Swift integration test `testEngineRunsWithNetworkDenied`; the bundle was last
+assembled and codesign-verified on Apple Silicon in run 46818144974. Thirteen later Apple Silicon attempts were
+cancelled unstarted for lack of hosted runners (`docs/TESTING_LOG.md`). The app's interactive UI has still never been run on a Mac (`app/BUILD_STATUS.md`).
 
 ## 2. Summary
 

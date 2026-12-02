@@ -113,10 +113,13 @@ aesthetica/
 * **Feature-complete for its personal scope.** Engine 0.1.0, methodology `aesthetica-methodology-0.1.0`, result
   schema 1.0. JSON-RPC methods: `ping`, `analyze`, `cancel`, `quick_check`, `photo_lab`, `simulate`, `export`,
   `recompute` (manual landmark correction) and `shutdown`.
-* **Tests.** The engine suite collects 686 tests (`pytest --collect-only`). The last recorded macOS CI engine run
-  (run 46831115085, `docs/TESTING_LOG.md`) passed pytest (622 tests at that time), the self-test, a real analysis and
-  a landmark recompute **inside the app's deny-network sandbox**, and the Swift↔engine integration tests. The Swift
-  app itself was built, tested and bundled in earlier CI runs; in that run its job was not picked up by a runner.
+* **Tests.** The engine suite collects 688 tests; on the final code they pass on Linux with the same MediaPipe,
+  ONNX Runtime and OpenCV versions the Mac installer fetches. The final Swift code, all targets including the SwiftUI
+  app, compiles on macOS and its 137 core tests pass (run 46864372060, Intel macOS image). On Apple Silicon, the last
+  engine run (46831115085) passed pytest (622 tests then), the self-test, a real analysis and a landmark recompute
+  **inside the app's deny-network sandbox**, and the Swift↔engine integration tests; the app bundle was last built
+  and codesign-verified there in run 46818144974. GitHub's Apple Silicon runners were saturated for the last ~3 hours
+  of the work, so the final commits have not run on Apple Silicon (`docs/TESTING_LOG.md`).
 * **Independent validation is final** (v3, `validation/results/engine_validation_v3.md`): 11 functions ENABLED,
   10 LIMITED, 2 DISABLED (absolute millimetre values, and grading of measurements the landmark model strongly
   compresses). Two adversarial audits and three research reviews are consolidated, with what was fixed and what is

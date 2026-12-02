@@ -32,3 +32,15 @@ which returns fresh `AVMetadataItem` instances, so nothing was removed; and item
 `AVAssetExportSession.metadata` bypass `metadataItemFilter`. The app had fallen back to a plain copy and warned the
 user, so no silent leak, but stripping never worked. Fixed: items are classified by content; the verification
 failure message now names the track count and any location items left.
+Re-run on the fix (run 46864372060, Intel job): release build of all targets incl. the SwiftUI app, 137 core tests,
+**0 failures** (4 env-gated skips); `testStripsLocationLosslessly` passes — location removed, duration and
+total sample bytes unchanged (no re-encoding).
+
+## 2026-12-02 ~11:00–13:00 UTC — final state
+- Apple Silicon (`macos-latest`) jobs: 13 consecutive attempts across runs 46852035277, 46863049915 and 46864372060
+  were cancelled unstarted ("The job was not acquired by Runner of type hosted even after multiple attempts";
+  GitHub notice: capacity constraints on macOS arm64). The final commits therefore have no Apple Silicon run.
+- Engine on the final code, Linux, MediaPipe 1.2.3 / ONNX Runtime 1.32.0 / OpenCV 5.1.0 (the versions the Mac
+  installer resolves; Intel-Mac wheels stop at MediaPipe 0.10.21 / ONNX Runtime 1.23.2, so an Intel engine job
+  would test a different stack and was not added): 684 passed, 3 skipped, 1 failed — the committed knowledge
+  index was stale after these doc edits; rebuilt with `scripts/build_knowledge.py`, test re-run passes.

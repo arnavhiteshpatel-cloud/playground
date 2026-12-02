@@ -21,7 +21,7 @@ docs/DECISIONS.md (D-001..D-023).
 | T9 Methodology | engine/aesthetica/aesthetics, docs/METHODOLOGY.md, registry/aesthetic_model* | done (SigLIP+ridge, r=0.66) |
 | T10 Improvement + T10b engines | registry/recommendations.yaml, observation vocab/mapping, guidance, recommend | done (real-face calibrated) |
 | T11 Simulation | engine/aesthetica/simulate | done (7 features; robust detection) |
-| T12/13 App & UX | app/ (SwiftUI + AestheticaCore), scripts, CI | done (macOS CI green; not used interactively) |
+| T12/13 App & UX | app/ (SwiftUI + AestheticaCore), scripts, CI | done (final code compiles + 137 core tests pass on macOS CI; not used interactively) |
 | T14 Performance | engine/tools/benchmark.py, perf.py, docs/PERFORMANCE.md | done (Apple Silicon numbers pending a CI run with runner capacity) |
 | T15 Data/models/licensing | registry/datasets.yaml, models.yaml, GOVERNANCE.md | done |
 | T16 Validation | validation/ (harness, v1–v3) | done |
@@ -31,6 +31,8 @@ docs/DECISIONS.md (D-001..D-023).
 | Docs | README, docs/* | done |
 
 ## Known open items (see docs/AUDIT.md for the full list)
+- The final commits have not run on Apple Silicon CI (hosted arm64 runners saturated; Intel macOS job green). Re-run the
+  "Aesthetica macOS" workflow when capacity returns, or run `scripts/install_engine.sh --selftest` and `scripts/build_app.sh` on the M4.
 - Not exercised by a person on a real Mac (screens, camera capture, 3D viewer); Vision pitch sign to confirm.
 - Apple Silicon performance numbers + Core ML equivalence check: run `scripts/install_engine.sh` on the M4 (it runs `python -m aesthetica.perf calibrate --write`) and `engine/tools/benchmark.py`.
 - Same-subject check: front-vs-¾ pairs often "unconfirmed"; profiles not checked (warning shown).

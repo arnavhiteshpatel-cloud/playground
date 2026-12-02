@@ -26,13 +26,24 @@ public enum VideoLocationStripper {
     }
 
     #if canImport(AVFoundation)
+    /// Classified by content, never by object identity: AVAsset may hand out fresh `AVMetadataItem` instances on
+    /// every read of `metadata`, so identity-based bookkeeping silently keeps everything.
+    static func isLocationItem(_ item: AVMetadataItem) -> Bool {
+        if item.commonKey == .commonKeyLocation { return true }
+        if let id = item.identifier?.rawValue, isLocationKey(id) { return true }
+        if let key = item.key as? String, isLocationKey(key) { return true }
+        return false
+    }
+
     static func locationItems(in items: [AVMetadataItem]) -> [AVMetadataItem] {
-        items.filter { item in
-            if item.commonKey == .commonKeyLocation { return true }
-            if let id = item.identifier?.rawValue, isLocationKey(id) { return true }
-            if let key = item.key as? String, isLocationKey(key) { return true }
-            return false
-        }
+        items.filter(isLocationItem)
+    }
+
+    /// Asset- and track-level metadata of `asset`.
+    static func allMetadata(_ asset: AVAsset) -> [AVMetadataItem] {
+        var items = asset.metadata
+        for track in asset.tracks { items += track.metadata }
+        return items
     }
 
     static func fileType(forExtension ext: String) -> AVFileType? {
@@ -49,8 +60,7 @@ public enum VideoLocationStripper {
     public static func hasLocationMetadata(_ url: URL) -> Bool? {
         #if canImport(AVFoundation)
         let asset = AVURLAsset(url: url)
-        var items = asset.metadata
-        for track in asset.tracks { items += track.metadata }
+        let items = allMetadata(asset)
         if items.isEmpty && asset.tracks.isEmpty { return nil }
         return !locationItems(in: items).isEmpty
         #else
@@ -69,11 +79,13 @@ public enum VideoLocationStripper {
             return .failed("no passthrough export for this file")
         }
         guard session.supportedFileTypes.contains(type) else { return .failed("passthrough cannot write \(type.rawValue)") }
-        let location = Set(locationItems(in: asset.metadata).map { ObjectIdentifier($0) })
         session.outputURL = destination
         session.outputFileType = type
         session.shouldOptimizeForNetworkUse = false
-        session.metadata = asset.metadata.filter { !location.contains(ObjectIdentifier($0)) }
+        // Items set through `metadata` bypass `metadataItemFilter` (AVFoundation applies the filter only to items
+        // transferred from the source), so location items are removed here explicitly; the sharing filter then
+        // covers what passthrough carries over on its own (track-level items).
+        session.metadata = asset.metadata.filter { !isLocationItem($0) }
         session.metadataItemFilter = AVMetadataItemFilter.forSharing()
         let done = DispatchSemaphore(value: 0)
         session.exportAsynchronously { done.signal() }
@@ -88,9 +100,12 @@ public enum VideoLocationStripper {
         }
         // Verify: media present, no location left.
         let out = AVURLAsset(url: destination)
-        guard !out.tracks.isEmpty, hasLocationMetadata(destination) == false else {
+        let left = locationItems(in: allMetadata(out))
+        guard !out.tracks.isEmpty, left.isEmpty else {
+            let ids = left.map { $0.identifier?.rawValue ?? ($0.key as? String) ?? "?" }
             try? FileManager.default.removeItem(at: destination)
-            return .failed("location metadata could not be verified as removed")
+            return .failed("location metadata could not be verified as removed "
+                           + "(tracks: \(out.tracks.count), location items left: \(ids))")
         }
         return .stripped
         #else

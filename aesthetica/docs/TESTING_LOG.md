@@ -22,3 +22,13 @@ Fresh held-out set heldout_v3 (200 views) + London subjects outside calibration.
 Fusion coverage 0.944 (fused err 1.50 vs single 1.78); degraded copies stay inside original score interval (median shift ≤0.30; darkening ≈0); neutral vs smile median 0.20, within interval; all ¾ views withheld; attenuation flags complete and respected (fix applied for region-position leak, regression test added); recompute: only dependent measurements change, original untouched, revert reproduces; landmark SD coverage 0.975; distance w/ EXIF median +0.7% (coverage 1.00); stale EXIF 5/5; profile routing 0/9 frontal; retake loop 15/15 targeted, error fell every time.
 LIMIT: shared close-range bias coverage 0.866/0.855; same-subject front-vs-¾ often "unconfirmed" (22% different-person pairs kept); pose roll coverage 0.72 at 35–53°; 35–53° exclusion 37/43; strong blue cast always withheld, warm cast never; hard side shadow occasionally reported as an occluding object (3/15).
 DISABLE: absolute mm (D-013); grading of strongly attenuated measures.
+
+## 2026-12-02 ~10:45 UTC — Intel macOS compile job (run 46863049915) found a real bug
+The hosted Apple Silicon queue cancelled five consecutive attempts unstarted ("not acquired by Runner"), so a
+`macos-15-intel` job (release build + core tests) was added. It compiled everything (Xcode 26.3) and ran 137 core
+tests: 136 passed, 1 failed — `VideoLocationTests.testStripsLocationLosslessly`: the stripped library copy failed
+its own verification. Cause: location items were tracked by object identity across two reads of `asset.metadata`,
+which returns fresh `AVMetadataItem` instances, so nothing was removed; and items set through
+`AVAssetExportSession.metadata` bypass `metadataItemFilter`. The app had fallen back to a plain copy and warned the
+user, so no silent leak, but stripping never worked. Fixed: items are classified by content; the verification
+failure message now names the track count and any location items left.

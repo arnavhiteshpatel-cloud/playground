@@ -27,6 +27,7 @@ DIMS = ("2d", "3d")
 ROLES = ("scored", "descriptive", "community")
 CONFIDENCE = ("high", "moderate", "low")
 EVIDENCE = (1, 2, 3, 4, 5, "to_be_reviewed")
+GAIN_POLICIES = ("not_graded", "widen", "as_is", "no_correction")   # validation v2 landmark gain (conventions.gain_policy)
 
 
 class RegistryError(ValueError):
@@ -97,6 +98,17 @@ def validate_registry(doc: dict, lmap: Optional[dict] = None) -> list[str]:
                 errs.append(f"{mid}: normalization_policy.mode must be enable|limit|disable")
             if pol.get("mode") in ("enable", "limit") and not (pol.get("conditions") or {}).get("requires_trusted_exif"):
                 errs.append(f"{mid}: enabled normalisation must require trusted EXIF (validation v1)")
+        gn = m.get("gain")
+        if gn is not None:
+            if gn.get("policy") not in GAIN_POLICIES:
+                errs.append(f"{mid}: gain.policy must be one of {GAIN_POLICIES}")
+            if not isinstance(gn.get("value"), (int, float)) or not gn.get("source"):
+                errs.append(f"{mid}: gain needs a measured value and a source")
+            ci = gn.get("ci95")
+            if gn.get("policy") == "widen" and not (isinstance(ci, list) and len(ci) == 2 and 0 < ci[0] <= ci[1]):
+                errs.append(f"{mid}: gain.policy widen needs ci95 [lo, hi] with lo > 0")
+            if gn.get("policy") == "widen" and (gn.get("population_center") or {}).get("value") is None:
+                errs.append(f"{mid}: gain.policy widen needs population_center.value")
         q = m.get("required_image_quality") or {}
         if not isinstance(q.get("min_iod_px"), (int, float)):
             errs.append(f"{mid}: required_image_quality.min_iod_px missing")

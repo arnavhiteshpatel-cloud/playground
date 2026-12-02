@@ -60,3 +60,10 @@ Started: 2026-12-02. Deadline for Claude-assisted work: 2026-12-05.
 - [ ] App Style Lab: read `simulate` capabilities (bounds, unavailable kinds like full_beard) instead of hard-coded ±10% sliders.
 - [ ] Core: load_image should refuse/flag images produced by the simulator (`aesthetica.simulate.is_simulation()`), so simulations never get analysed as real photos.
 - [ ] Consolidate REQUIREMENTS_*.txt into pyproject (done for dev/embeddings extras; matplotlib is dev-only).
+
+## Final validation round (v3) — to run after the current fix passes land
+- Fusion coverage on HELD-OUT mixed-quality sets (×1.2 factor was tuned on dev).
+- Aesthetic score: interval widening / withholding on degraded copies (methodology fix), London same-person coverage.
+- Attenuation flags present and respected (not_graded measures never graded or used for structure recommendations).
+- recompute RPC: overrides change only dependent measurements; original result.json untouched.
+- Single-photo measurement coverage under shared biases (fusion team saw 0.84–0.87 on some dev sets).

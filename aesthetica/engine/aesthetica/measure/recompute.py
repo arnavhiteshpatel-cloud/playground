@@ -46,6 +46,7 @@ import numpy as np
 from ..errors import InputError
 from ..types import FaceObservation, NormalizedFace
 from . import topology as topo
+from .attenuation import annotate_attenuation
 from .compute import compute_all, result_to_dict
 from .landmarks import load_landmark_map
 from .registry import measurement_specs
@@ -495,11 +496,12 @@ def recompute(analysis_dir: str, landmark_overrides: dict) -> dict:
             src = src or next((new_per_input[i][mid] for i in new_per_input if mid in new_per_input[i]), None)
             d["geometry"] = (getattr(src, "geometry", None) if src is not None else None) or old.get("geometry")
         for k in ("reference", "percentile_claim", "interpretation"):
-            if old.get(k) is not None and k not in d:
+            if old.get(k) is not None and d.get(k) is None:
                 d[k] = old[k]
         d["original"] = {k: old.get(k) for k in ("value", "sd", "ci95", "status", "reliability", "geometry")}
         d["manual_override"] = True
         meas[by_id[mid]] = d
+    annotate_attenuation(meas)   # validation v2 gain flags (fusion rebuilds results without them)
     res["measurements"] = meas
     changed_ids = sorted(mid for mid in changed if mid in final)
 

@@ -39,9 +39,11 @@ ITEMS = {"f0": ("yaw_sweep", "yaw=0"), "y10": ("yaw_sweep", "yaw=10"), "y-10": (
          "d100": ("distance_dolly", "dist=1.0"), "hand": ("occlusion", "frontal/hand_mouth")}
 SETS = {"orig6": ("f0", "y10", "y-10", "y20", "p20", "hand"), "mixed_quality": ("f0", "y20", "s030", "p20"),
         "mixed_quality2": ("f0", "y30", "s025", "p10"), "moderate": ("y10", "y-10", "p-10", "d100")}
-VARIANTS = {"shipped (RE + Birge + systematic floor)": {},
-            "without systematic floor": {"systematic_floor": False},
-            "without Birge and floor (previous v0.1)": {"systematic_floor": False, "birge": False}}
+VARIANTS = {"shipped: RE + Birge + jackknife + floor 0.5 + x1.2": {},
+            "shipped without x1.2": {"sd_inflation": 1.0},
+            "x1.2 only (no Birge, jackknife, floor)": {"systematic_floor": False, "birge": False, "jackknife": False},
+            "previous v0.1 (none of these)": {"systematic_floor": False, "birge": False, "jackknife": False,
+                                              "sd_inflation": 1.0}}
 
 
 def _sys_path():

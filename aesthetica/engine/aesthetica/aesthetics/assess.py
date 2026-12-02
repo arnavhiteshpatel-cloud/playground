@@ -295,7 +295,8 @@ def eligibility(inp: dict, cfg: dict) -> tuple[bool, list[str], dict]:
     rr = inp.get("region_reliability") or {}
     for reg in W.get("required_usable_regions", ["eyes"]):
         if isinstance(rr.get(reg), dict) and rr[reg].get("label") == "unusable":
-            why_r = "; ".join(str(x) for x in (rr[reg].get("reasons") or [])[:2])
+            why_r = ", ".join(dict.fromkeys(str(x).split(" (")[0].split(":")[0].strip()
+                                            for x in (rr[reg].get("reasons") or [])[:2]))
             reasons.append(f"{reg} region not usable in this photo{' (' + why_r + ')' if why_r else ''}: the score "
                            "is only defined for photos where the eyes are visible")
     # A-07: several faces of similar size -> the pipeline itself reports "subject ambiguous"; a score for "the

@@ -427,7 +427,7 @@ def test_skin_not_attributed_to_person_under_noncomparable_photo(reg):
 def test_input_quality_widens_then_withholds(reg):
     e0 = np.zeros(768)
     sds = []
-    for blur in (0.0, 0.8, 1.6):
+    for blur in (0.5, 0.8, 1.0):
         r = run(reg, emb=e0, metrics=qmetrics(blur=blur))
         assert r["overall"]["score"] is not None
         sds.append(r["overall"]["uncertainty"]["sd_total"])

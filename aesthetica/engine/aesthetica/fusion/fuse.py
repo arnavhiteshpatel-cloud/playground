@@ -43,6 +43,8 @@ RELIABILITY_ORDER = ("unavailable", "low", "moderate", "high")
 VAR_INFLATION = {"high": 1.0, "moderate": 2.0, "low": 4.0}
 STATUS_RANK = {"corrected": 3, "measured": 2, "estimated": 1, "not_measurable": 0}
 RHO_SYS = 0.5
+SD_INFLATION = 1.2       # empirical calibration factor of multi-input fused SDs (dev mixed-quality sets, README)
+RHO_FLOOR = 0.5          # share of the best input's variance treated as systematic (floor); see README calibration
 TAU_T = 0.5
 SIG_YAW, SIG_PITCH, SIG_ROLL, SIG_EXPR = 15.0, 10.0, 15.0, 0.25
 EXPR_KEYS = ("smile", "jaw_open", "blink", "brow_up", "squint")
@@ -340,6 +342,9 @@ def fuse_with_report(per_input: list[dict], options: Optional[dict] = None) -> t
     rho_sys = float(opts.get("rho_sys", RHO_SYS))
     use_birge = bool(opts.get("birge", True))
     use_floor = bool(opts.get("systematic_floor", True))
+    rho_floor = float(opts.get("rho_floor", RHO_FLOOR))
+    use_jk = bool(opts.get("jackknife", True))
+    sd_infl = float(opts.get("sd_inflation", SD_INFLATION))
     infos = [input_info(k, p) for k, p in enumerate(per_input)]
     by_input: list[dict] = []
     order: list[str] = []
@@ -449,7 +454,7 @@ def fuse_with_report(per_input: list[dict], options: Optional[dict] = None) -> t
         v = np.array(v)
         v_rep = np.array(v_rep)
         rho = R_all[np.ix_(cands, cands)]
-        res = core.fuse_with_outliers(x, v, rho, v_report=v_rep, birge=use_birge)
+        res = core.fuse_with_outliers(x, v, rho, v_report=v_rep, birge=use_birge, jackknife=use_jk)
         z = res["z_loo"]
         unit = base.unit
         for j, k in enumerate(cands):
@@ -502,7 +507,13 @@ def fuse_with_report(per_input: list[dict], options: Optional[dict] = None) -> t
         if res.get("birge2", 1.0) > 1.0 and res["var_birge"] >= res["var_re"] and res["var_birge"] > 0:
             reasons.append(f"interval widened by the Birge ratio ({math.sqrt(res['birge2']):.2f}): inputs disagree "
                            "beyond their stated SDs")
-        sys_floor, sys_note = systematic_sd(by_input[kbest][mid], rho_sys)
+        if res.get("jackknife_floor"):
+            reasons.append("interval widened to the leave-one-input-out (jackknife) spread of the fused value")
+        sys_floor, sys_note = systematic_sd(by_input[kbest][mid], rho_floor)
+        if sd_infl != 1.0 and res["n_eff"] > 1.05:     # only when distinct evidence was combined
+            sd = sd * sd_infl
+            reasons.append(f"SD x{sd_infl:g}: empirical calibration of fused intervals (development mixed-quality "
+                           "photo sets, fusion/README.md)")
         if use_floor and sys_floor > sd:
             reasons.append(f"SD floored at the systematic uncertainty of the best input ({sys_floor:.3g} {unit}; "
                            f"{sys_note}): systematic errors do not average out across photos taken the same way")

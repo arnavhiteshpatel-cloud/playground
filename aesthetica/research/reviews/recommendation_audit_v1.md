@@ -253,26 +253,27 @@ General-tip rules (data-driven, firing > 0.5 in a profile): ['expression.neutral
 
 ## Real faces: Face Research Lab London set (structure observations and rules)
 
-27 neutral frontal studio photos of adults (CC BY 4.0; images read in place from the git-ignored `data/`; no EXIF focal length, so geometry reports only distance bounds and a class). Profile: `{'goal': 'everyday', 'wears_glasses': 'yes', 'jawline_emphasis': 'soften', 'facial_hair_openness': 'yes', 'facial_hair_growth': 'full', 'makeup_interest': 'curious'}` (opts into everyday styling, glasses, soften-jaw, facial hair, makeup). Structure keys are gated by reliability >= moderate, |yaw|,|pitch| <= 8 deg, and the perspective-bias interval (no EXIF: from the geometry lower distance bound up to 'far', i.e. both ends always considered); a level is confident only if P >= 0.975 at the least favourable end of the bias interval.
+101 neutral frontal studio photos of adults (CC BY 4.0; images read in place from the git-ignored `data/`; no EXIF focal length, so geometry reports only distance bounds and a class). Profile: `{'goal': 'everyday', 'wears_glasses': 'yes', 'jawline_emphasis': 'soften', 'facial_hair_openness': 'yes', 'facial_hair_growth': 'full', 'makeup_interest': 'curious'}` (opts into everyday styling, glasses, soften-jaw, facial hair, makeup). Structure keys are gated by reliability >= moderate, |yaw|,|pitch| <= 8 deg, and the perspective-bias interval (no EXIF: from the geometry lower distance bound up to 'far', i.e. both ends always considered); a level is confident only if P >= 0.975 at the least favourable end of the bias interval.
 
-Geometry distance class on these photos: {"close (< 0.5 m; e.g. arm's-length selfie)": 17, 'undetermined': 10}.
+Geometry distance class on these photos: {"close (< 0.5 m; e.g. arm's-length selfie)": 49, 'undetermined': 52}.
 
 | key | confident:level / state counts | point value vs 10/90 cutpoints (no uncertainty) | point value vs quartiles (old) | reliability |
 |---|---|---|---|---|
-| face.length_to_width | {'ambiguous': 20, 'unknown': 6, 'uncertain': 1} | {'mid': 25, 'low': 2} | {'mid': 17, 'high': 5, 'low': 5} | {'moderate': 16, 'low': 9, 'high': 2} |
-| face.forehead_to_cheek_width | {'ambiguous': 8, 'uncertain': 3, 'unknown': 16} | {'high': 3, 'mid': 14} | {'high': 8, 'mid': 9} | {'high': 3, 'low': 8, 'moderate': 6} |
-| face.jaw_to_cheek_width | {'confident:low': 3, 'ambiguous': 7, 'uncertain': 11, 'unknown': 6} | {'low': 14, 'mid': 13} | {'low': 20, 'mid': 6, 'high': 1} | {'high': 13, 'low': 3, 'moderate': 11} |
-| face.lower_third_proportion | {'ambiguous': 6, 'confident:balanced': 3, 'uncertain': 12, 'unknown': 6} | {'mid': 24, 'short': 2, 'long': 1} | {'short': 5, 'mid': 19, 'long': 3} | {'moderate': 13, 'high': 6, 'low': 8} |
-| jaw.angle_prominence | {'uncertain': 6, 'ambiguous': 14, 'confident:angular': 1, 'unknown': 6} | {'mid': 21, 'angular': 5, 'soft': 1} | {'mid': 13, 'angular': 12, 'soft': 2} | {'moderate': 15, 'high': 8, 'low': 4} |
-| brows.apparent_asymmetry | {'ambiguous': 15, 'uncertain': 5, 'unknown': 7} | {'high': 4, 'low': 22} | {} | {'low': 11, 'high': 4, 'moderate': 11} |
-| chin.profile_projection | {'unknown': 27} | {} | {} | {} |
+| face.length_to_width | {'ambiguous': 58, 'unknown': 25, 'uncertain': 16, 'confident:low': 2} | {'mid': 74, 'low': 23, 'high': 4} | {'mid': 54, 'low': 40, 'high': 7} | {'moderate': 60, 'low': 30, 'high': 11} |
+| face.forehead_to_cheek_width | {'uncertain': 15, 'ambiguous': 26, 'unknown': 59, 'confident:low': 1} | {'mid': 35, 'low': 26, 'high': 1} | {'high': 3, 'mid': 20, 'low': 39} | {'high': 13, 'low': 32, 'moderate': 17} |
+| face.jaw_to_cheek_width | {'ambiguous': 42, 'uncertain': 34, 'unknown': 25} | {'mid': 65, 'high': 35, 'low': 1} | {'low': 12, 'mid': 31, 'high': 58} | {'high': 38, 'low': 9, 'moderate': 54} |
+| face.lower_third_proportion | {'uncertain': 46, 'ambiguous': 28, 'unknown': 25, 'confident:balanced': 1, 'confident:long': 1} | {'mid': 49, 'long': 49, 'short': 3} | {'mid': 24, 'long': 68, 'short': 9} | {'moderate': 56, 'high': 16, 'low': 29} |
+| jaw.angle_prominence | {'ambiguous': 33, 'confident:angular': 8, 'uncertain': 35, 'unknown': 25} | {'mid': 36, 'angular': 63, 'soft': 2} | {'mid': 17, 'angular': 78, 'soft': 6} | {'moderate': 62, 'high': 22, 'low': 17} |
+| brows.apparent_asymmetry | {'ambiguous': 67, 'unknown': 29, 'uncertain': 5} | {'high': 21, 'low': 75} | {} | {'low': 35, 'high': 18, 'moderate': 43} |
+| chin.profile_projection | {'unknown': 101} | {} | {} | {} |
 
 Firing rates of structure-triggered rules (all rules with a measurement-based trigger; most also need an unmappable key such as hair volume and therefore cannot fire yet):
 
-| rule | fired | rate | by group (n per group: black 1, east_asian 3, west_asian 1, white 22) |
+| rule | fired | rate | by group (n per group: black 13, east_asian 10, west_asian 9, white 69) |
 |---|---|---|---|
-| hair.soften_angular_outline | 1 | 3.7% | {'white': 1} |
-| glasses.angular_jaw_rounded_frames | 1 | 3.7% | {'white': 1} |
+| hair.soften_angular_outline | 8 | 7.9% | {'white': 5, 'east_asian': 1, 'west_asian': 2} |
+| glasses.angular_jaw_rounded_frames | 7 | 6.9% | {'white': 4, 'east_asian': 1, 'west_asian': 2} |
+| glasses.round_face_angular_frames | 2 | 2.0% | {'white': 1, 'west_asian': 1} |
 | hair.long_face_balance | 0 | 0.0% | {} |
 | hair.round_face_vertical_line | 0 | 0.0% | {} |
 | hair.high_forehead_fringe_option | 0 | 0.0% | {} |
@@ -286,22 +287,9 @@ Firing rates of structure-triggered rules (all rules with a measurement-based tr
 | skin.under_eye_darkness_check | 0 | 0.0% | {} |
 | makeup.sheer_base_for_uneven_tone | 0 | 0.0% | {} |
 | makeup.subtle_grooming_makeup_any_gender | 0 | 0.0% | {} |
-| glasses.round_face_angular_frames | 0 | 0.0% | {} |
 | glasses.long_face_deeper_frames | 0 | 0.0% | {} |
 | glasses.wide_upper_face_light_frames | 0 | 0.0% | {} |
 | facial_hair.chin_length_for_profile_balance | 0 | 0.0% | {} |
 
-Margin by which the worst-case interval cleared the cutpoint for confident tail levels (in between-face SDs, per key): face.jaw_to_cheek_width: median 2.00 (n=3); jaw.angle_prominence: median 0.75 (n=1).
+Margin by which the worst-case interval cleared the cutpoint for confident tail levels (in between-face SDs, per key): jaw.angle_prominence: median 1.82 (n=8); face.forehead_to_cheek_width: median 3.95 (n=1); face.length_to_width: median 1.10 (n=2); face.lower_third_proportion: median 1.00 (n=1).
 
-
-**Status / interpretation (2026-12-02, interim).** The numbers above are from the London faces processed so far (run
-continuing: `python -m aesthetica.recommend.audit london`, then `... london_report` refreshes this section). The hard
-"camera >= 1.2 m" gate was replaced by a perspective-bias INTERVAL (anatomy team drift curve over the geometry
-distance interval; EXIF-trusted bounds widened by the 12 % iris systematic; without EXIF the geometry lower bound
-up to "far" is used, never a number; 'corrected' values keep 15 % residual; fused values average per-photo
-intervals and have smaller SDs). Structure rules now fire on real faces for a minority with cleared margins, but the
-point-value table shows that the synthetic (GAN) dev cutpoints are mis-calibrated for real photos on some keys
-(e.g. jaw/cheek width: many London faces fall below the GAN 10th percentile). Fix in progress: cutpoints re-derived on
-the real 3DSK set (calibration; London stays the verification set) with
-`python -m aesthetica.recommend.audit 3dsk` then `python -m aesthetica.recommend.calibrate --write`, followed by
-re-running `london_report`.

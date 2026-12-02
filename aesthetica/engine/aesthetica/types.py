@@ -116,3 +116,6 @@ class MeasurementResult:
     geometry: Optional[dict] = None  # (added by Measurement team, coordinator request) what to draw for this measurement on
     #   the primary input: {type, input_id, frame:"image_px", points:[[x,y]..], point_ids, segments:[[i,j]..],
     #   angle_vertex, labels, reference?} - see aesthetica/measure/geometry_draw.py
+    attenuated: bool = False         # (Measurement team, coordinator request; validation v2 landmark gain) MediaPipe
+    attenuation: Optional[dict] = None  # under-represents individual differences: {policy not_graded|widen, gain,
+    #   gain_ci95, population_center, interpretation_ci95, deviation_factor, note} - see aesthetica/measure/README.md

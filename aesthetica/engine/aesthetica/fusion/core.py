@@ -146,7 +146,7 @@ def leave_one_out(x, v, rho=None, v_report=None, **kw) -> np.ndarray:
 
 
 def fuse_with_outliers(x, v, rho=None, z_thr: float = OUTLIER_Z, max_frac: float = 1.0 / 3.0, v_report=None,
-                       **kw) -> dict:
+                       jackknife: bool = True, **kw) -> dict:
     """Iterative leave-one-out outlier rejection (worst first) followed by robust fusion of the kept inputs."""
     x = np.asarray(x, float)
     v = np.asarray(v, float)
@@ -170,8 +170,23 @@ def fuse_with_outliers(x, v, rho=None, z_thr: float = OUTLIER_Z, max_frac: float
     if len(idx) >= 2:
         z_all[idx] = leave_one_out(x[idx], v[idx], rho[np.ix_(idx, idx)], v_report=vr[idx], **kw)
     res = robust_fuse(x[idx], v[idx], rho[np.ix_(idx, idx)], v_report=vr[idx], **kw)
+    # jackknife (leave-one-out) variance of the fused estimate: model-free between-input sensitivity
+    var_jk = 0.0
+    if len(idx) >= 2:
+        mus = []
+        for i in range(len(idx)):
+            k = idx[np.arange(len(idx)) != i]
+            mus.append(robust_fuse(x[k], v[k], rho[np.ix_(k, k)], v_report=vr[k], **kw)["mu"])
+        mus = np.asarray(mus)
+        m = len(mus)
+        var_jk = float((m - 1) / m * np.sum((mus - mus.mean()) ** 2))
+    res = dict(res)
+    res["var_jackknife"] = var_jk
+    if jackknife and var_jk > res["var"]:
+        res["var"] = var_jk
+        res["sd"] = math.sqrt(var_jk)
+        res["jackknife_floor"] = True
     w = np.zeros(n)
     w[idx] = res["weights"]
-    res = dict(res)
     res.update({"weights_all": w, "keep": keep, "outliers": outliers, "z_loo": z_all})
     return res

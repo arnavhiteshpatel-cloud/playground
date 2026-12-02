@@ -307,3 +307,26 @@ def test_A12_huge_png_is_reduced_before_conversion(tmp_path):
     im = load_image(str(p), max_analysis_pixels=20_000_000)
     assert im.rgb.shape[0] * im.rgb.shape[1] <= 20_000_000 * 1.01
     assert im.exif["had_alpha"] and abs(im.exif["decode_scale"] - im.rgb.shape[1] / 12000) < 1e-6
+
+
+# ---------------------------------------------------------------------------------------------- deletion
+def test_A13_deleted_output_dir_is_not_resurrected(tmp_path):
+    """Deleting an analysis while it runs (app 'Delete' / 'Delete all data') used to let the engine re-create the
+    folder and write result.json, landmark arrays and overlays into it."""
+    import shutil
+    from PIL import Image
+    from aesthetica import pipeline
+    from aesthetica.detect._selftest_image import jpeg_bytes
+    from aesthetica.errors import CancelledError
+    face = tmp_path / "face.jpg"
+    Image.open(pyio.BytesIO(jpeg_bytes())).convert("RGB").save(face, "JPEG", quality=92)
+    out = tmp_path / "library" / "entry1"
+    out.mkdir(parents=True)
+
+    def progress(stage, fraction, message=""):
+        if stage == "geometry" and out.exists():
+            shutil.rmtree(out)            # user deletes the analysis mid-run
+    with pytest.raises(CancelledError):
+        pipeline.analyze([str(face)], {"output_dir": str(out), "tta": 1, "reconstruct": False,
+                                       "sex_presentation": "female"}, progress)
+    assert not out.exists()

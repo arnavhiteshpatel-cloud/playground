@@ -70,6 +70,39 @@ conventions:
     contract: 'If FaceObservation.meta[''landmark_sd_inflation''] reports applied_to_samples: true (or meta[''samples_inflated''] is true) the
       core has already inflated landmark_samples and the measure module applies NO further inflation; otherwise the measure module scales each
       sample''s deviation from the point estimate by the region factor (also for NormalizedFace.samples unless NormalizedFace.meta says the same).'
+    residual_v2:
+      source: 'validation/results/engine_validation_v2.md section 1.1 (fresh heldout_v2: extra factor for 95 % coverage of the calibrated landmark_sd)'
+      factors:
+        brows: 1.15
+        face_oval: 1.05
+        face_oval_noncore: 1.24
+      face_oval_noncore_indices:
+      - 21
+      - 54
+      - 58
+      - 93
+      - 127
+      - 132
+      - 136
+      - 148
+      - 162
+      - 172
+      - 176
+      - 234
+      - 251
+      - 288
+      - 323
+      - 356
+      - 361
+      - 365
+      - 389
+      - 397
+      - 454
+      noncore_definition: face-oval landmarks whose ground-truth correspondence is not 'stable_core' (occluding contour / depth-ambiguous / >1.5
+        mm RMS) in >= 5 of the 9 validation identities (validation/harness/gt/*_landmarks.npz)
+      contract: 'Applied by aesthetica.measure on top of the core''s calibrated (VAL-v1) inflation, as a per-landmark multiplier of each sample''s
+        deviation from the point estimate; skipped when FaceObservation.meta[''landmark_sd_inflation''] reports residual_v2_applied: true or a
+        source mentioning VAL-v2 (core took it over) - never applied twice.'
   absolute_scale_policy:
     status: disabled_pending_revalidation
     source: 'validation/results/engine_validation_v1.md sections 1 and 7d: iris gate passed on 21 closed-eye items; MediaPipe iris diameter 1.062
@@ -88,6 +121,19 @@ conventions:
     registry_caps: profile_reliability_cap (London left/right reliability ratio < 0.5) and profile_caveats are applied to the profile results
       by the merge
     source: research/profile/README.md; research/profile/proposed_registry_entries.yaml
+  gain_policy:
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    not_graded: 'class strongly_attenuated (gain < 0.45): result carries attenuated: true and attenuation.policy not_graded; role reported as
+      descriptive; interpretation against norms / ideals / percentiles is suppressed (interpretation_ci95 null) with the note that MediaPipe under-represents
+      individual differences for this feature. The value itself is reported unchanged.'
+    widen: 'class attenuated_stable (0.45 <= gain < 0.85, IQR <= 0.35): attenuated: true, value NOT rescaled (gain CIs and warp-dependence too
+      wide for a silent correction); attenuation.interpretation_ci95 widens the ci95 away from the population centre c by 1/gain_lo: [min(a, c
+      + (a - c)/g_lo), max(b, c + (b - c)/g_lo)] where [a, b] is ci95 and g_lo the lower 95 % bound of the gain; deviation_factor [1, 1/g_lo]
+      is given for consumers that compare against other reference points. Use interpretation_ci95, not ci95, when grading against norms or ideals.'
+    as_is: 'class faithful (0.85-1.15): no change (gain recorded for transparency)'
+    no_correction: 'class unstable (IQR > 0.35): no correction, not flagged attenuated (validation: do not correct)'
+    consumers: aesthetics (strengths / weaker points, region descriptions), recommend (observation mapping) and report (reference rows) must read
+      MeasurementResult.attenuated / attenuation (or aesthetica.measure.attenuation_info(id)) - see engine/aesthetica/measure/README.md
 measurements:
 - id: facial_index
   name: Facial index (face height / bizygomatic width)
@@ -480,6 +526,33 @@ measurements:
       verdict_noexif: DISABLE
       eye_dependent_not_validatable_on_closed_eye_scan: false
       london_34_vs_front_consistency: better_with_normalisation
+  gain:
+    value: 0.6052
+    ci95:
+    - 0.5455
+    - 0.673
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.5295
+    - 0.7106
+    n: 34
+    limiting_warp: chin_height
+    range_over_warps:
+    - 0.6052
+    - 0.7248
+    synthetic_gain_median: 0.815
+    class: attenuated_stable
+    policy: widen
+    population_center:
+      value: 82.35
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: fwhr
   name: Facial width-to-height ratio (fWHR)
   region: overall
@@ -831,6 +904,33 @@ measurements:
       verdict_noexif: ENABLE
       eye_dependent_not_validatable_on_closed_eye_scan: true
       london_34_vs_front_consistency: better_with_normalisation
+  gain:
+    value: 0.8437
+    ci95:
+    - 0.7934
+    - 0.862
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.7817
+    - 0.8856
+    n: 34
+    limiting_warp: face_width
+    range_over_warps:
+    - 0.8437
+    - 0.9243
+    synthetic_gain_median: null
+    class: attenuated_stable
+    policy: widen
+    population_center:
+      value: 1.816
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: lower_face_proportion
   name: Lower face height proportion
   region: overall
@@ -1278,6 +1378,33 @@ measurements:
     producer: aesthetica.measure.compute_all
     profile_values: 'secondary (per_input, weight 0): the profile module''s head-frame vertical distances use the silhouette menton (chin turning
       point) - different definition from frontal MediaPipe 152; used only when no frontal value exists'
+  gain:
+    value: 0.4076
+    ci95:
+    - 0.3449
+    - 0.4451
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.2916
+    - 0.4655
+    n: 34
+    limiting_warp: midface_length
+    range_over_warps:
+    - 0.4076
+    - 0.5833
+    synthetic_gain_median: 0.5755
+    class: strongly_attenuated
+    policy: not_graded
+    population_center:
+      value: 0.5858
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: thirds_mid_to_lower_ratio
   name: Middle-to-lower facial third ratio
   region: overall
@@ -1623,6 +1750,33 @@ measurements:
     producer: aesthetica.measure.compute_all
     profile_values: 'secondary (per_input, weight 0): the profile module''s head-frame vertical distances use the silhouette menton (chin turning
       point) - different definition from frontal MediaPipe 152; used only when no frontal value exists'
+  gain:
+    value: 0.5161
+    ci95:
+    - 0.4635
+    - 0.5631
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.4455
+    - 0.6006
+    n: 34
+    limiting_warp: midface_length
+    range_over_warps:
+    - 0.5161
+    - 0.6013
+    synthetic_gain_median: 0.5189
+    class: attenuated_stable
+    policy: widen
+    population_center:
+      value: 0.9633
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: upper_third_proportion
   name: Upper facial third proportion
   region: forehead
@@ -3703,6 +3857,33 @@ measurements:
   profile_reliability_cap:
     cap: low
     reason: profile value not reproducible between two photos of the same person (London left/right R 0.10, per-photo SD 0.074)
+  gain:
+    value: 0.588
+    ci95:
+    - 0.5314
+    - 0.6335
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.5168
+    - 0.6702
+    n: 34
+    limiting_warp: chin_height
+    range_over_warps:
+    - 0.588
+    - 0.588
+    synthetic_gain_median: null
+    class: attenuated_stable
+    policy: widen
+    population_center:
+      value: 0.4836
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: forehead_width_ratio
   name: Forehead width ratio
   region: forehead
@@ -3999,6 +4180,33 @@ measurements:
       verdict_noexif: DISABLE
       eye_dependent_not_validatable_on_closed_eye_scan: false
       london_34_vs_front_consistency: worse_with_normalisation
+  gain:
+    value: 0.1583
+    ci95:
+    - 0.07381
+    - 0.1819
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.004084
+    - 0.2103
+    n: 34
+    limiting_warp: face_width
+    range_over_warps:
+    - 0.1583
+    - 0.1583
+    synthetic_gain_median: 0.1327
+    class: strongly_attenuated
+    policy: not_graded
+    population_center:
+      value: 0.8424
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: bitemporal_bizygomatic_ratio
   name: Temple-to-cheekbone width ratio
   region: temples
@@ -4294,6 +4502,33 @@ measurements:
       verdict_noexif: DISABLE
       eye_dependent_not_validatable_on_closed_eye_scan: false
       london_34_vs_front_consistency: worse_with_normalisation
+  gain:
+    value: 0.1943
+    ci95:
+    - 0.1158
+    - 0.2222
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.07867
+    - 0.2554
+    n: 34
+    limiting_warp: face_width
+    range_over_warps:
+    - 0.1943
+    - 0.1943
+    synthetic_gain_median: 0.1848
+    class: strongly_attenuated
+    policy: not_graded
+    population_center:
+      value: 0.9334
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: brow_to_lid_distance_ratio
   name: Brow-to-upper-lid distance
   region: periorbital
@@ -4566,6 +4801,33 @@ measurements:
       verdict_noexif: ENABLE
       eye_dependent_not_validatable_on_closed_eye_scan: true
       london_34_vs_front_consistency: better_with_normalisation
+  gain:
+    value: 1.003
+    ci95:
+    - 0.9072
+    - 1.063
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.8496
+    - 1.2
+    n: 34
+    limiting_warp: face_width
+    range_over_warps:
+    - 1.003
+    - 1.091
+    synthetic_gain_median: null
+    class: unstable
+    policy: no_correction
+    population_center:
+      value: 0.1522
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: brow_slope_deg
   name: Brow slope (head-to-tail inclination)
   region: brows
@@ -5462,6 +5724,33 @@ measurements:
       verdict_noexif: DISABLE
       eye_dependent_not_validatable_on_closed_eye_scan: true
       london_34_vs_front_consistency: better_with_normalisation
+  gain:
+    value: 0.8532
+    ci95:
+    - 0.7922
+    - 0.9876
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.7499
+    - 1.02
+    n: 34
+    limiting_warp: intercanthal
+    range_over_warps:
+    - 0.8532
+    - 0.9176
+    synthetic_gain_median: null
+    class: faithful
+    policy: as_is
+    population_center:
+      value: 0.0613
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: interbrow_distance_ratio
   name: Inter-brow distance ratio
   region: brows
@@ -5769,6 +6058,33 @@ measurements:
       verdict_noexif: ENABLE
       eye_dependent_not_validatable_on_closed_eye_scan: false
       london_34_vs_front_consistency: worse_with_normalisation
+  gain:
+    value: 0.6461
+    ci95:
+    - 0.5697
+    - 0.7177
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.5251
+    - 0.7631
+    n: 34
+    limiting_warp: intercanthal
+    range_over_warps:
+    - 0.6461
+    - 0.6461
+    synthetic_gain_median: null
+    class: attenuated_stable
+    policy: widen
+    population_center:
+      value: 0.8489
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: palpebral_fissure_length_mm
   name: Palpebral fissure length (eye width)
   region: eyes
@@ -6475,6 +6791,33 @@ measurements:
       verdict_noexif: DISABLE
       eye_dependent_not_validatable_on_closed_eye_scan: true
       london_34_vs_front_consistency: better_with_normalisation
+  gain:
+    value: 0.8332
+    ci95:
+    - 0.7369
+    - 0.8726
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.7064
+    - 0.9229
+    n: 34
+    limiting_warp: midface_length
+    range_over_warps:
+    - 0.8332
+    - 0.9419
+    synthetic_gain_median: null
+    class: attenuated_stable
+    policy: widen
+    population_center:
+      value: 0.3516
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: canthal_tilt_deg
   name: Canthal tilt (palpebral fissure inclination)
   region: eyes
@@ -8056,6 +8399,33 @@ measurements:
       verdict_noexif: DISABLE
       eye_dependent_not_validatable_on_closed_eye_scan: false
       london_34_vs_front_consistency: worse_with_normalisation
+  gain:
+    value: 0.6842
+    ci95:
+    - 0.6038
+    - 0.7338
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.5647
+    - 0.7718
+    n: 34
+    limiting_warp: intercanthal
+    range_over_warps:
+    - 0.6842
+    - 0.6842
+    synthetic_gain_median: null
+    class: attenuated_stable
+    policy: widen
+    population_center:
+      value: 37.05
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: eye_separation_ratio
   name: Eye separation ratio (IPD / bizygomatic width)
   region: eyes
@@ -8293,6 +8663,33 @@ measurements:
       verdict_noexif: DISABLE
       eye_dependent_not_validatable_on_closed_eye_scan: true
       london_34_vs_front_consistency: better_with_normalisation
+  gain:
+    value: 0.9727
+    ci95:
+    - 0.9391
+    - 1.015
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.9156
+    - 1.07
+    n: 34
+    limiting_warp: intercanthal
+    range_over_warps:
+    - 0.9727
+    - 0.9727
+    synthetic_gain_median: null
+    class: faithful
+    policy: as_is
+    population_center:
+      value: 0.4364
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: eye_width_to_intercanthal_ratio
   name: Eye width to intercanthal width
   region: eyes
@@ -8621,6 +9018,33 @@ measurements:
       verdict_noexif: DISABLE
       eye_dependent_not_validatable_on_closed_eye_scan: false
       london_34_vs_front_consistency: worse_with_normalisation
+  gain:
+    value: 0.6942
+    ci95:
+    - 0.6076
+    - 0.744
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.5823
+    - 0.7796
+    n: 34
+    limiting_warp: intercanthal
+    range_over_warps:
+    - 0.6942
+    - 0.6942
+    synthetic_gain_median: null
+    class: attenuated_stable
+    policy: widen
+    population_center:
+      value: 0.8501
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: eye_to_face_width_ratio
   name: Eye width to face width (fifths)
   region: eyes
@@ -9177,6 +9601,33 @@ measurements:
       verdict_noexif: DISABLE
       eye_dependent_not_validatable_on_closed_eye_scan: true
       london_34_vs_front_consistency: better_with_normalisation
+  gain:
+    value: -0.7467
+    ci95:
+    - -1.307
+    - 1.225
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - -2.761
+    - 2.117
+    n: 34
+    limiting_warp: midface_length
+    range_over_warps:
+    - -0.7467
+    - 0.944
+    synthetic_gain_median: null
+    class: unstable
+    policy: no_correction
+    population_center:
+      value: -0.02389
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: midface_ratio
   name: Midface ratio (IPD / pupil-to-lip height)
   region: midface
@@ -9428,6 +9879,33 @@ measurements:
       verdict_noexif: ENABLE
       eye_dependent_not_validatable_on_closed_eye_scan: true
       london_34_vs_front_consistency: better_with_normalisation
+  gain:
+    value: 0.9393
+    ci95:
+    - 0.9006
+    - 0.9792
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.8893
+    - 0.9916
+    n: 34
+    limiting_warp: intercanthal
+    range_over_warps:
+    - 0.9393
+    - 1.056
+    synthetic_gain_median: null
+    class: faithful
+    policy: as_is
+    population_center:
+      value: 1.019
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: eme_angle_deg
   name: Eye-mouth-eye angle
   region: midface
@@ -9662,6 +10140,33 @@ measurements:
       verdict_noexif: ENABLE
       eye_dependent_not_validatable_on_closed_eye_scan: true
       london_34_vs_front_consistency: better_with_normalisation
+  gain:
+    value: 0.9321
+    ci95:
+    - 0.8926
+    - 0.9546
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.8784
+    - 0.9769
+    n: 34
+    limiting_warp: midface_length
+    range_over_warps:
+    - 0.9321
+    - 1.015
+    synthetic_gain_median: null
+    class: faithful
+    policy: as_is
+    population_center:
+      value: 49.29
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: face_width_level
   name: Level of maximal face width
   region: cheekbones
@@ -10744,6 +11249,33 @@ measurements:
       verdict_noexif: NEUTRAL
       eye_dependent_not_validatable_on_closed_eye_scan: false
       london_34_vs_front_consistency: better_with_normalisation
+  gain:
+    value: 0.2877
+    ci95:
+    - 0.2645
+    - 0.3036
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.2249
+    - 0.3179
+    n: 34
+    limiting_warp: nose_width
+    range_over_warps:
+    - 0.2877
+    - 0.6217
+    synthetic_gain_median: 0.6737
+    class: strongly_attenuated
+    policy: not_graded
+    population_center:
+      value: 79.4
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: nose_width_to_intercanthal_ratio
   name: Nasal width to intercanthal width
   region: nose
@@ -11086,6 +11618,33 @@ measurements:
       verdict_noexif: DISABLE
       eye_dependent_not_validatable_on_closed_eye_scan: false
       london_34_vs_front_consistency: better_with_normalisation
+  gain:
+    value: 0.1972
+    ci95:
+    - 0.1537
+    - 0.2495
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.1337
+    - 0.2719
+    n: 34
+    limiting_warp: nose_width
+    range_over_warps:
+    - 0.1972
+    - 0.6541
+    synthetic_gain_median: null
+    class: strongly_attenuated
+    policy: not_graded
+    population_center:
+      value: 1.192
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: nose_to_mouth_width_ratio
   name: Nasal width to mouth width
   region: nose
@@ -11470,6 +12029,33 @@ measurements:
       verdict_noexif: NEUTRAL
       eye_dependent_not_validatable_on_closed_eye_scan: false
       london_34_vs_front_consistency: better_with_normalisation
+  gain:
+    value: 0.2181
+    ci95:
+    - 0.1864
+    - 0.2638
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.1676
+    - 0.2977
+    n: 34
+    limiting_warp: nose_width
+    range_over_warps:
+    - 0.2181
+    - 0.766
+    synthetic_gain_median: 0.7805
+    class: strongly_attenuated
+    policy: not_graded
+    population_center:
+      value: 0.7824
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: nose_to_face_width_ratio
   name: Nasal width to face width
   region: nose
@@ -11804,6 +12390,33 @@ measurements:
       verdict_noexif: DISABLE
       eye_dependent_not_validatable_on_closed_eye_scan: false
       london_34_vs_front_consistency: worse_with_normalisation
+  gain:
+    value: 0.2773
+    ci95:
+    - 0.2416
+    - 0.3129
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.2011
+    - 0.3389
+    n: 34
+    limiting_warp: nose_width
+    range_over_warps:
+    - 0.2773
+    - 0.2773
+    synthetic_gain_median: null
+    class: strongly_attenuated
+    policy: not_graded
+    population_center:
+      value: 0.2697
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: nasal_height_proportion
   name: Nasal height proportion
   region: nose
@@ -12160,6 +12773,33 @@ measurements:
     producer: aesthetica.measure.compute_all
     profile_values: 'secondary (per_input, weight 0): the profile module''s head-frame vertical distances use the silhouette menton (chin turning
       point) - different definition from frontal MediaPipe 152; used only when no frontal value exists'
+  gain:
+    value: 0.4076
+    ci95:
+    - 0.3449
+    - 0.4418
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.2916
+    - 0.4655
+    n: 34
+    limiting_warp: midface_length
+    range_over_warps:
+    - 0.4076
+    - 0.5833
+    synthetic_gain_median: 0.7264
+    class: strongly_attenuated
+    policy: not_graded
+    population_center:
+      value: 0.4142
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: nasal_height_mm
   name: Nasal height (nasion-subnasale)
   region: nose
@@ -15621,6 +16261,33 @@ measurements:
       verdict_noexif: ENABLE
       eye_dependent_not_validatable_on_closed_eye_scan: false
       london_34_vs_front_consistency: better_with_normalisation
+  gain:
+    value: 0.8372
+    ci95:
+    - 0.7565
+    - 0.9282
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.7308
+    - 1.001
+    n: 34
+    limiting_warp: mouth_width
+    range_over_warps:
+    - 0.8372
+    - 1.002
+    synthetic_gain_median: 0.8772
+    class: attenuated_stable
+    policy: widen
+    population_center:
+      value: 0.3353
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: cupids_bow_depth_ratio
   name: Cupid's bow depth
   region: lips
@@ -17472,6 +18139,33 @@ measurements:
       verdict_noexif: ENABLE
       eye_dependent_not_validatable_on_closed_eye_scan: false
       london_34_vs_front_consistency: mixed
+  gain:
+    value: 0.5803
+    ci95:
+    - 0.4807
+    - 0.6229
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.4593
+    - 0.6521
+    n: 34
+    limiting_warp: chin_height
+    range_over_warps:
+    - 0.5803
+    - 0.5803
+    synthetic_gain_median: null
+    class: attenuated_stable
+    policy: widen
+    population_center:
+      value: 2.355
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: chin_height_mm
   name: Chin height (sublabiale-menton)
   region: chin
@@ -18038,6 +18732,33 @@ measurements:
   profile_reliability_cap:
     cap: low
     reason: profile value not reproducible between two photos of the same person (London left/right R 0.15, per-photo SD 0.0492)
+  gain:
+    value: 0.2714
+    ci95:
+    - 0.2521
+    - 0.293
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.2371
+    - 0.2972
+    n: 34
+    limiting_warp: chin_height
+    range_over_warps:
+    - 0.2714
+    - 0.2714
+    synthetic_gain_median: null
+    class: strongly_attenuated
+    policy: not_graded
+    population_center:
+      value: 0.4158
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: chin_width_ratio
   name: Chin width to jaw width
   region: chin
@@ -18317,6 +19038,33 @@ measurements:
       verdict_noexif: DISABLE
       eye_dependent_not_validatable_on_closed_eye_scan: false
       london_34_vs_front_consistency: better_with_normalisation
+  gain:
+    value: 0.469
+    ci95:
+    - 0.4369
+    - 0.511
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.3761
+    - 0.5839
+    n: 34
+    limiting_warp: jaw_width
+    range_over_warps:
+    - 0.469
+    - 0.469
+    synthetic_gain_median: 0.2803
+    class: attenuated_stable
+    policy: widen
+    population_center:
+      value: 0.4079
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: chin_contour_angle_deg
   name: Frontal chin contour angle
   region: chin
@@ -18600,6 +19348,31 @@ measurements:
       verdict_noexif: ENABLE
       eye_dependent_not_validatable_on_closed_eye_scan: false
       london_34_vs_front_consistency: better_with_normalisation
+  gain:
+    value: 0.4678
+    ci95:
+    - 0.4145
+    - 0.5181
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.3388
+    - 0.5736
+    n: 34
+    limiting_warp: chin_height
+    range_over_warps: null
+    synthetic_gain_median: 0.4786
+    class: attenuated_stable
+    policy: widen
+    population_center:
+      value: 161.3
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: mentolabial_angle_deg
   name: Mentolabial angle
   region: chin
@@ -19728,6 +20501,33 @@ measurements:
       verdict_noexif: DISABLE
       eye_dependent_not_validatable_on_closed_eye_scan: false
       london_34_vs_front_consistency: mixed
+  gain:
+    value: 0.4253
+    ci95:
+    - 0.3732
+    - 0.4522
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.3408
+    - 0.4609
+    n: 34
+    limiting_warp: jaw_width
+    range_over_warps:
+    - 0.4253
+    - 0.4257
+    synthetic_gain_median: 0.4394
+    class: strongly_attenuated
+    policy: not_graded
+    population_center:
+      value: 0.7904
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: jaw_contour_angle_frontal_deg
   name: Frontal jaw contour angle
   region: jaw
@@ -19999,6 +20799,33 @@ measurements:
       verdict_noexif: DISABLE
       eye_dependent_not_validatable_on_closed_eye_scan: false
       london_34_vs_front_consistency: better_with_normalisation
+  gain:
+    value: 0.4219
+    ci95:
+    - 0.3836
+    - 0.4672
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.333
+    - 0.48
+    n: 34
+    limiting_warp: jaw_width
+    range_over_warps:
+    - 0.4219
+    - 0.4219
+    synthetic_gain_median: 0.3689
+    class: strongly_attenuated
+    policy: not_graded
+    population_center:
+      value: 154.6
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: gonial_angle_softtissue_deg
   name: Soft-tissue gonial angle (profile estimate)
   region: jaw
@@ -28039,6 +28866,33 @@ measurements:
       verdict_noexif: DISABLE
       eye_dependent_not_validatable_on_closed_eye_scan: false
       london_34_vs_front_consistency: mixed
+  gain:
+    value: 0.8552
+    ci95:
+    - 0.8186
+    - 0.8878
+    ci95_method: percentile bootstrap of the median over faces (B=4000, seed 0) from the validation team's raw rows; not reported by the validation
+      team itself
+    iqr:
+    - 0.8122
+    - 0.8982
+    n: 34
+    limiting_warp: mouth_width
+    range_over_warps:
+    - 0.8552
+    - 1.102
+    synthetic_gain_median: null
+    class: faithful
+    policy: as_is
+    population_center:
+      value: 0.5716
+      n: 34
+      population: London Face Research Lab neutral fronts (every 3rd subject; adults, mixed ethnicity), values as measured by this engine (MediaPipe
+        landmarks)
+      role: 'anchor of the attenuation: true deviation from the population ~ measured deviation from this centre / gain'
+    source: validation/results/engine_validation_v2.md section 3 (Landmark 'gain')
+    definition: gain = detected change / true change of the measurement under a known smooth warp of the photo (1 = faithful; < 1 = MediaPipe
+      pulls individual shapes toward its mean shape)
 - id: total_facial_convexity_angle_deg
   name: Total facial convexity angle (g-prn-pg)
   region: profile

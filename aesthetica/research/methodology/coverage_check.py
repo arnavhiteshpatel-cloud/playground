@@ -79,7 +79,7 @@ def main():
     rows = [json.loads(l) for l in (DERIVED / "degrade_calib.jsonl").read_text().splitlines()]
     rows = [r for r in rows if r.get("usable")]
     orig = {r["key"]: r for r in rows if r["cond"] == "orig"}
-    W = 0.5
+    W = 0.35
     deg = {}
     for r in rows:
         if r["cond"] == "orig" or r["key"] not in orig:

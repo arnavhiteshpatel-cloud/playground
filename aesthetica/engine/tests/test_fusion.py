@@ -333,3 +333,20 @@ def test_coverage_with_understated_sds():
     cov = _coverage(1000, make, seed=1)
     cov_old = _coverage(1000, make, {"systematic_floor": False, "birge": False}, seed=1)
     assert cov >= 0.875 and cov > cov_old       # measured 0.880 vs 0.857 (4 inputs: tau^2 is estimated from 4 values)
+
+
+def test_calibration_factor_skipped_for_duplicates_and_named_in_reasons():
+    ins = [_inp(f"img{k}", [_m("fwhr", 1.90 + 0.002 * k, 0.02)], yaw=float(y)) for k, y in enumerate((-20, 0, 20))]
+    out = fuse(ins)[0]
+    raw = fuse(ins, {"sd_inflation": 1.0, "systematic_floor": False})[0]
+    floor = math.sqrt(0.5) * 0.02
+    assert out.sd == pytest.approx(max(1.2 * raw.sd, floor))     # factor first, then the systematic floor
+    assert any("empirical calibration" in r for r in out.reasons)
+    dup = [_inp("img0", [_m("fwhr", 1.9, 0.02)], sha="same"), _inp("img1", [_m("fwhr", 1.9, 0.02)], sha="same")]
+    assert fuse(dup)[0].sd == pytest.approx(0.02)       # rho = 1: n_eff = 1, no factor, no shrinkage
+
+
+def test_jackknife_widens_two_disagreeing_inputs():
+    r = core.fuse_with_outliers(np.array([0.0, 1.0]), np.array([0.01, 0.01]), random_effects=False, birge=False)
+    assert r["var_jackknife"] == pytest.approx(0.25, rel=1e-6)       # (x1 - x2)^2 / 4
+    assert r["sd"] == pytest.approx(0.5, rel=1e-6)

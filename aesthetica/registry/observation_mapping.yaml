@@ -413,39 +413,39 @@ keys:
     status: implemented_proxy
     method: measurement_levels
     measurement: facial_index
-    cutpoints: [77.9671, 88.6748]
+    cutpoints: [79.313, 89.9792]
     levels: [low, medium, high]
     min_reliability: moderate
-    provenance: "[dev-calibration] 10th/90th pct of facial index (nasion-menton / bizygomatic x100): median 83.32, SD 4.18, n=34. Proxy: the vocabulary uses hairline-menton, but no hairline estimate exists yet"
+    provenance: "[real-calibration] 10th/90th pct of facial_index on the 3DSK frontal photos (real adults, studio, no EXIF; n=34, reliability>=moderate; median 83.976); sex-pooled, mostly young European adults - population caveat"
     phrase: "face length relative to width"
   face.shape_category: {status: display_only, method: none, note: "convention label; rules use the continuous keys; no validated classifier"}
   face.forehead_to_cheek_width:
     status: implemented
     method: measurement_levels
     measurement: bitemporal_bizygomatic_ratio
-    cutpoints: [0.9052, 0.9538]
+    cutpoints: [0.9363, 0.9688]
     levels: [low, medium, high]
     min_reliability: moderate
-    provenance: "[dev-calibration] 10th/90th pct of bitemporal/bizygomatic: median 0.9295, SD 0.0190, n=34 (temple points hidden by hair -> not measurable upstream)"
+    provenance: "[real-calibration] 10th/90th pct of bitemporal_bizygomatic_ratio on the 3DSK frontal photos (real adults, studio, no EXIF; n=60, all measured; median 0.9528); sex-pooled, mostly young European adults - population caveat"
     phrase: "upper-face width relative to cheekbone width"
   face.jaw_to_cheek_width:
     status: implemented
     method: measurement_levels
     measurement: bigonial_bizygomatic_ratio
-    cutpoints: [0.7882, 0.8368]
+    cutpoints: [0.7468, 0.7965]
     levels: [low, medium, high]
     min_reliability: moderate
     suppress_if: {facial_hair.coverage: [short_beard, full_beard]}
-    provenance: "[dev-calibration] 10th/90th pct of bigonial/bizygomatic: median 0.8125, SD 0.0190, n=34; beard -> uncertain (vocabulary note)"
+    provenance: "[real-calibration] 10th/90th pct of bigonial_bizygomatic_ratio on the 3DSK frontal photos (real adults, studio, no EXIF; n=33, reliability>=moderate; median 0.7712); sex-pooled, mostly young European adults - population caveat"
     phrase: "jaw width relative to cheekbone width"
   face.lower_third_proportion:
     status: implemented_proxy
     method: measurement_levels
     measurement: lower_face_proportion
-    cutpoints: [0.5567, 0.6173]
+    cutpoints: [0.54, 0.5862]
     levels: [short, balanced, long]
     min_reliability: moderate
-    provenance: "[dev-calibration] 10th/90th pct of (subnasale-menton)/(nasion-menton): median 0.5870, SD 0.0236, n=34. Proxy for the vocabulary's hairline-based ratio"
+    provenance: "[real-calibration] 10th/90th pct of lower_face_proportion on the 3DSK frontal photos (real adults, studio, no EXIF; n=32, reliability>=moderate; median 0.5584); sex-pooled, mostly young European adults - population caveat"
     phrase: "lower-face height share"
   forehead.visible_height:
     status: implemented
@@ -461,11 +461,11 @@ keys:
     status: implemented
     method: measurement_levels
     measurement: jaw_contour_angle_frontal_deg
-    cutpoints: [152.9581, 161.3621]
+    cutpoints: [156.2898, 161.4808]
     levels: [angular, moderate, soft]
     min_reliability: moderate
     suppress_if: {facial_hair.coverage: [short_beard, full_beard]}
-    provenance: "[dev-calibration] 10th/90th pct of the frontal jaw-contour angle: median 157.16 deg, SD 3.28, n=34; smaller angle = more angular outline"
+    provenance: "[real-calibration] 10th/90th pct of jaw_contour_angle_frontal_deg on the 3DSK frontal photos (real adults, studio, no EXIF; n=32, reliability>=moderate; median 158.8166); sex-pooled, mostly young European adults - population caveat"
     phrase: "angularity of the lower-face outline"
   chin.profile_projection:
     status: implemented_proxy
@@ -526,11 +526,11 @@ keys:
     method: measurement_levels
     measurement: brow_height_difference
     abs: true
-    cutpoints: [1.4155]
+    cutpoints: [1.0949]
     levels: [low, high]
     min_reliability: moderate
     single_photo_cap: 0.7
-    provenance: "[dev-calibration] |brow height difference| 90th percentile = 1.645 x SD 0.861 (% of biocular width), n=34; vocabulary: only meaningful over several neutral photos -> one photo is capped (uncertain)"
+    provenance: "[real-calibration] 90th pct of |x| of brow_height_difference on the 3DSK frontal photos (real adults, studio, no EXIF; n=44, reliability>=moderate; median 0.4224); sex-pooled, mostly young European adults - population caveat"
     phrase: "difference in brow height"
   brows.tail_extent:
     status: implemented

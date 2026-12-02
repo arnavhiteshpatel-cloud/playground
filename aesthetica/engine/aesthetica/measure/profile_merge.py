@@ -35,7 +35,9 @@ def _as_result(m) -> MeasurementResult:
                              unit=d.get("unit", ""), sd=d.get("sd"), ci95=tuple(ci) if ci else None,
                              status=d.get("status", "not_measurable"), reliability=d.get("reliability", "unavailable"),
                              reasons=list(d.get("reasons") or []), per_input=list(d.get("per_input") or []),
-                             role=d.get("role", "descriptive"), manual_override=bool(d.get("manual_override", False)))
+                             role=d.get("role", "descriptive"), manual_override=bool(d.get("manual_override", False)),
+                             geometry=d.get("geometry"), attenuated=bool(d.get("attenuated", False)),
+                             attenuation=d.get("attenuation"))
 
 
 def _has_value(m: Optional[MeasurementResult]) -> bool:
@@ -146,6 +148,8 @@ def merge_profile_measurements(measurements: Iterable, profile_measurements: Ite
         base = f if f is not None else ps[0]
         extra_nm = [] if f is None else [e for p in ps for e in _weight0(p, "lateral photo: " + ("; ".join(p.reasons[:2]) or "not measurable"), PROFILE_METHOD)]
         out.append(replace(base, per_input=list(base.per_input) + extra_nm + (extra if f is None else [])))
+    from .attenuation import annotate_attenuation
+    annotate_attenuation(out)   # validation v2 gain flags (fusion may have rebuilt results without them)
     if as_dict:
         from .compute import result_to_dict
         out = [result_to_dict(m) if isinstance(m, MeasurementResult) else m for m in out]

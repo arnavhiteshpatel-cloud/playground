@@ -3,7 +3,7 @@
  "build": {
   "builder": "scripts/build_knowledge.py",
   "builder_version": "1.0.0",
-  "inputs_sha256": "89f8ff01d82438951b9597ed185847b68280af9db1dca30f70a7284550cd51ae",
+  "inputs_sha256": "524e21cd1fa0f62e4f64bbf750a47bf7cb153c2bc64d650875af935ef246a327",
   "inputs": [
    {
     "path": "registry/community_measurements.yaml",
@@ -15,7 +15,7 @@
    },
    {
     "path": "registry/measurements.yaml",
-    "sha256": "c485cd1a8ea5d81cbdf4d5229574d876baf83ba12d0188360bbb7f315872e7b5"
+    "sha256": "e1f1933f1d52048f3786aad4d730b0d980a1ff234aee9478f65627f5d1d9224a"
    },
    {
     "path": "registry/terminology.yaml",

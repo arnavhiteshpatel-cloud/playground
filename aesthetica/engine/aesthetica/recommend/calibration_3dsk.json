@@ -1,0 +1,79 @@
+{
+ "source": "/home/user/aesthetica/validation/out/guidance_recommend_dev/3dsk/results",
+ "n_images": 100,
+ "quantiles": [
+  10,
+  90
+ ],
+ "keys": {
+  "face.length_to_width": {
+   "measurement": "facial_index",
+   "n": 34,
+   "cutpoints": [
+    79.313,
+    89.9792
+   ],
+   "median": 83.976,
+   "basis": "reliability>=moderate"
+  },
+  "face.forehead_to_cheek_width": {
+   "measurement": "bitemporal_bizygomatic_ratio",
+   "n": 60,
+   "cutpoints": [
+    0.9363,
+    0.9688
+   ],
+   "median": 0.9528,
+   "basis": "all measured"
+  },
+  "face.jaw_to_cheek_width": {
+   "measurement": "bigonial_bizygomatic_ratio",
+   "n": 33,
+   "cutpoints": [
+    0.7468,
+    0.7965
+   ],
+   "median": 0.7712,
+   "basis": "reliability>=moderate"
+  },
+  "face.lower_third_proportion": {
+   "measurement": "lower_face_proportion",
+   "n": 32,
+   "cutpoints": [
+    0.54,
+    0.5862
+   ],
+   "median": 0.5584,
+   "basis": "reliability>=moderate"
+  },
+  "forehead.visible_height": {
+   "measurement": "upper_third_proportion",
+   "n": 0,
+   "cutpoints": null
+  },
+  "jaw.angle_prominence": {
+   "measurement": "jaw_contour_angle_frontal_deg",
+   "n": 32,
+   "cutpoints": [
+    156.2898,
+    161.4808
+   ],
+   "median": 158.8166,
+   "basis": "reliability>=moderate"
+  },
+  "chin.profile_projection": {
+   "measurement": "facial_convexity_angle_deg",
+   "n": 0,
+   "cutpoints": null
+  },
+  "brows.apparent_asymmetry": {
+   "measurement": "brow_height_difference",
+   "n": 44,
+   "cutpoints": [
+    1.0949
+   ],
+   "median": 0.4224,
+   "basis": "reliability>=moderate"
+  }
+ }
+}

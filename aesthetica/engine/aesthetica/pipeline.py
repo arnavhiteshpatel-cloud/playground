@@ -705,6 +705,14 @@ def _annotate_selection(usable: list[dict], by_id: dict, report: Optional[dict],
         e["selection_reason"] = (prev + " " if prev else "") + txt[0].upper() + txt[1:] + "."
 
 
+def _check_output_dir(opts: dict, existed_at_start: bool) -> None:
+    """A-13: abort (as cancelled, nothing written) if the output folder that existed at the start was deleted."""
+    od = opts.get("output_dir")
+    if existed_at_start and od and not Path(od).is_dir():
+        raise CancelledError("the analysis folder was deleted while the analysis was running; nothing was written",
+                             "cancelled")
+
+
 class OptionError(AestheticaError, ValueError):
     """Invalid analysis option (JSON-RPC -32602)."""
 
@@ -746,6 +754,9 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
         opts["sex_presentation"] = "unspecified"
     _validate_options(opts)
     ctx = _Ctx(progress_cb, cancel_token, len(paths))
+    # A-13: the app creates the analysis folder before calling analyze and deletes it when the user deletes the
+    # analysis; if that happens mid-run, the engine must not re-create the folder and write landmarks/results into it.
+    out_dir_existed = bool(opts.get("output_dir")) and Path(opts["output_dir"]).is_dir()
     ctx.progress("start", 0.0, f"{len(paths)} input(s)")
     if not paths:
         ctx.limit("no inputs given")
@@ -783,6 +794,7 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
     elif usable:
         # ---- multi-view 3D (before fusion: may contribute profile/3D measurements)
         ctx.global_progress("reconstruct", "3D reconstruction")
+        _check_output_dir(opts, out_dir_existed)
         recon, recon_pseudo = _run_reconstruction(usable, opts, ctx)
         # ---- fusion (or best-single-input fallback)
         ctx.global_progress("fusion", "combining inputs")
@@ -815,6 +827,18 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
                 e["selection_reason"] = "best single input (frontal-most, highest resolution)"
                 if len(usable) > 1:
                     ctx.limit(f"multi-input fusion unavailable: results are from {prim['input_id']} only")
+        # ---- re-attach per-measurement drawing geometry (fusion rebuilds results without it): take it from the
+        # most frontal usable input that produced the measurement; then (re)apply attenuation flags (validation v2).
+        _geo = {}
+        for r in sorted([r for r in usable if r.get("measurements")],
+                        key=lambda r: abs(float(getattr(r.get("pose"), "yaw", 0.0) or 0.0))):
+            for m in _measurement_list(r.get("measurements")):
+                if m.get("geometry") and m.get("id") not in _geo:
+                    _geo[m["id"]] = m["geometry"]
+        for m in measurements:
+            if isinstance(m, dict) and not m.get("geometry") and m.get("id") in _geo:
+                m["geometry"] = _geo[m["id"]]
+        ctx.run("attenuation", None, "measure", "annotate_attenuation", measurements)
         # ---- true-profile measurements merged BEFORE methodology/guidance/recommendations (profile values preferred
         # for profile ids; frontal estimates kept at weight 0 - measure/profile_merge.py)
         if profiled:
@@ -828,6 +852,7 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
                              dist_ctx or None)
             if merged is not None:
                 measurements = _measurement_list(merged)
+                ctx.run("attenuation", None, "measure", "annotate_attenuation", measurements)
         # ---- methodology
         ctx.global_progress("aesthetics", "assessment")
         a_opts = {k: opts[k] for k in ("sex_presentation", "frameworks", "user_prefs")}
@@ -892,6 +917,7 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
             assessment.setdefault(k, [] if k not in ("status", "sensitivity") else ({} if k == "sensitivity" else status))
 
     out_dir = Path(opts["output_dir"]) if opts.get("output_dir") else None
+    _check_output_dir(opts, out_dir_existed)
     artifacts = {"annotated": [], "normalized": []}
     if out_dir is not None and opts.get("write_artifacts", True):
         ctx.global_progress("report", "writing artefacts")
@@ -916,6 +942,7 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
     }
     result = to_jsonable(result)
     if out_dir is not None:
+        _check_output_dir(opts, out_dir_existed)
         out_dir.mkdir(parents=True, exist_ok=True)
         _atomic_write(out_dir / "result.json", dumps(result, indent=1))
         result["result_path"] = str(out_dir / "result.json")

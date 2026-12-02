@@ -31,6 +31,7 @@ from . import topology as topo
 from .landmarks import FaceFrame, LandmarkUnavailable, load_landmark_map, transverse_axis, _as_samples
 from .registry import default_thresholds, get_spec, load_registry, measurement_specs
 from .geometry_draw import measurement_geometry
+from .attenuation import annotate_attenuation
 
 IRIS_HVID_MM = 11.7
 IRIS_HVID_REL_SD = math.hypot(0.45, 0.2) / 11.7          # population prior + boundary-definition systematic
@@ -376,6 +377,16 @@ def _build_context(img, face, pose, normalized, quality_report, options) -> _Ctx
             c.samples = _inflate(c.samples, lm, c.k_landmark)
             c.sd_inflation_note = ("landmark sample spread inflated per region (validation v1 k95: "
                                    + ", ".join(f"{k} {v:.2g}" for k, v in kr.items()) + ")")
+    # ---- residual landmark-SD factors (validation v2 section 1.1: brows, face oval) on top of the v1 calibration
+    c.k_resid = None
+    resid = infl_cfg.get("residual_v2") or {}
+    core_src = str((core_infl or {}).get("source", "")) if isinstance(core_infl, dict) else ""
+    core_resid = bool(isinstance(core_infl, dict) and (core_infl.get("residual_v2_applied") or "v2" in core_src.lower()))
+    if c.samples is not None and resid.get("factors") and not core_resid:
+        c.k_resid = residual_sd_factors(resid, fmeta.get("manual_landmark_indices") if isinstance(fmeta, dict) else None)
+        c.samples = _inflate(c.samples, lm, c.k_resid)
+        c.sd_inflation_note = (c.sd_inflation_note + "; " if c.sd_inflation_note else "") + (
+            "residual factors (validation v2): " + ", ".join(f"{k} x{v:g}" for k, v in resid["factors"].items()))
     # ---- absolute scale (iris); validation v1: iris metric scale DISABLED pending re-validation
     c.abs_policy = (c.doc.get("conventions") or {}).get("absolute_scale_policy") or {}
     pmeta = (_get(pose, "meta", {}) or {}) if pose is not None else {}
@@ -432,6 +443,8 @@ def _build_context(img, face, pose, normalized, quality_report, options) -> _Ctx
             n_core_inflated = core_applied or bool(isinstance(nmeta, dict) and nmeta.get("samples_inflated"))
             if ns is not None and c.k_landmark is not None and not n_core_inflated:
                 ns = _inflate(ns, lf, c.k_landmark)
+            if ns is not None and c.k_resid is not None and not (isinstance(nmeta, dict) and nmeta.get("residual_v2_applied")):
+                ns = _inflate(ns, lf, c.k_resid)
             units = _get(normalized, "units", "mm" if _get(normalized, "scale_known", False) else "ipd")
             inside, env_reasons, env = _envelope(normalized)
             if isinstance(env, dict) and env.get("exif_trusted") is False:
@@ -441,6 +454,21 @@ def _build_context(img, face, pose, normalized, quality_report, options) -> _Ctx
                       "method": _get(normalized, "method", "unknown"), "inside": inside, "env_reasons": env_reasons,
                       "scale_validated": bool(isinstance(nmeta, dict) and nmeta.get("scale_validated"))}
     return c
+
+
+def residual_sd_factors(resid: dict, manual=None) -> np.ndarray:
+    """(478,) per-landmark residual SD factors (registry conventions.landmark_sd_inflation.residual_v2)."""
+    f = resid.get("factors") or {}
+    k = np.ones(topo.N_LANDMARKS)
+    k[topo.SD_REGIONS["brows"]] = float(f.get("brows", 1.0))
+    k[topo.SD_REGIONS["face_oval"]] = float(f.get("face_oval", 1.0))
+    nonc = [int(i) for i in resid.get("face_oval_noncore_indices") or []]
+    if nonc:
+        k[nonc] = float(f.get("face_oval_noncore", f.get("face_oval", 1.0)))
+    for i in manual or []:      # manually placed landmarks carry their own (manual-precision) spread
+        if 0 <= int(i) < len(k):
+            k[int(i)] = 1.0
+    return k
 
 
 def _inflate(samples: np.ndarray, centre: np.ndarray, k: np.ndarray) -> np.ndarray:
@@ -794,10 +822,11 @@ def compute_all(img, face, pose=None, normalized=None, quality_report=None, opti
     """Compute every registry measurement for one face observation (graceful with pose/normalized/quality None)."""
     if face is None or _get(face, "landmarks") is None:
         specs = measurement_specs()
-        return [MeasurementResult(id=s["id"], name=s["name"], region=s["region"], value=None, unit=s["unit"], sd=None,
-                                  ci95=None, status="not_measurable", reliability="unavailable",
-                                  reasons=["no face landmarks"], per_input=[], role=s.get("role", "descriptive"))
-                for s in specs]
+        return annotate_attenuation([MeasurementResult(id=s["id"], name=s["name"], region=s["region"], value=None,
+                                                       unit=s["unit"], sd=None, ci95=None, status="not_measurable",
+                                                       reliability="unavailable", reasons=["no face landmarks"],
+                                                       per_input=[], role=s.get("role", "descriptive"))
+                                     for s in specs])
     c = _build_context(img, face, pose, normalized, quality_report, options or {})
     wanted = set(measure_ids) if measure_ids else None
     out = []
@@ -811,6 +840,7 @@ def compute_all(img, face, pose=None, normalized=None, quality_report=None, opti
                                          sd=None, ci95=None, status="not_measurable", reliability="unavailable",
                                          reasons=[f"internal error: {type(e).__name__}: {e}"], per_input=[],
                                          role=spec.get("role", "descriptive")))
+    annotate_attenuation(out)   # validation v2 landmark gain: attenuated / attenuation (+ role for not_graded)
     return out
 
 
@@ -821,5 +851,6 @@ def result_to_dict(r: MeasurementResult, spec: Optional[dict] = None) -> dict:
          "ci95": list(r.ci95) if r.ci95 else None, "status": r.status, "reliability": r.reliability,
          "reasons": list(r.reasons), "per_input": list(r.per_input), "role": r.role,
          "reference": None, "percentile_claim": None, "interpretation": None, "manual_override": r.manual_override,
-         "geometry": getattr(r, "geometry", None)}
+         "geometry": getattr(r, "geometry", None), "attenuated": bool(getattr(r, "attenuated", False)),
+         "attenuation": getattr(r, "attenuation", None)}
     return d

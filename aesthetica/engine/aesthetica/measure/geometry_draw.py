@@ -214,10 +214,12 @@ def measurement_geometry(spec: dict, F: FaceFrame, input_id: Optional[str] = Non
                 a, b = g.raw_index(i), g.raw_index(int(topo.SYMMETRY_PERM[i]))
                 g.seg.append([a, b])
                 g.lab.append("bilateral pair")
+            g.line("ex_r", "ex_l", "normaliser (biocular width)")
             g.midline()
             return g.out("symmetry", input_id, f"sampled bilateral pairs of the '{sub}' subset (all pairs enter the index)")
         if fn == "pair_height_difference":
             g.line(p["point_r"], _left(p["point_r"]), "left-right pair")
+            g.line("ex_r", "ex_l", "normaliser (biocular width)")
             g.transverse_axis()
             return g.out("distance", input_id, "vertical difference relative to the facial transverse axis")
         if fn == "brow_height_difference":
@@ -226,6 +228,7 @@ def measurement_geometry(spec: dict, F: FaceFrame, input_id: Optional[str] = Non
             return g.out("distance", input_id)
         if fn == "midline_offset":
             g.pt(p["point"])
+            g.line("ex_r", "ex_l", "normaliser (biocular width)")
             g.midline()
             return g.out("distance", input_id, "lateral offset from the facial midline")
         if fn == "axis_deviation_deg":

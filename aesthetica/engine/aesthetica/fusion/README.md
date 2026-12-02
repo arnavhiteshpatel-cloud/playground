@@ -1,6 +1,6 @@
 # aesthetica.fusion — measurement-level multi-photo / multi-frame fusion
 
-Owner: Multi-view team. Status: v0.1 (2026-12-02). All numbers below were measured in this container on the
+Owner: Multi-view team. Status: v0.2 (2026-12-02; interval calibration revised after validation v2). All numbers below were measured in this container on the
 **DEVELOPMENT** split of the validation harness (renders of one CC-BY head scan + 3 synthetic deformations; closed
 eyes) — they are development evidence, not validation. The held-out split was not used.
 
@@ -35,13 +35,22 @@ excluded_reason` plus `status, reliability, view_class, yaw, z` (leave-one-out z
    * model x_i = μ + b_i + e_i, e_i ~ N(0, v_i), b_i ~ N(0, τ²), corr(e_i, e_j) = ρ_ij;
    * weights w_i = h_i / ((v_i + τ²)·c_i), with c_i = Σ_j ρ_ij (redundancy: k near-identical inputs share one
      input's weight) and h_i the Huber weight (k = 1.5) of the standardised residual;
-   * τ² by the method of moments (DerSimonian–Laird form with effective df = n_eff − 1), iterated with h_i and μ
-     from a weighted-median start (deterministic);
-   * Var(μ) = wᵀ S w / (Σw)², S_ij = ρ_ij s_i s_j — the exact variance of the weighted mean under the correlation
-     model, so **duplicates never shrink the interval** (ρ = 1 → unchanged); n_eff = (Σw)² / (wᵀρw) is reported;
+   * τ²: DerSimonian–Laird on the inputs' **stated** SDs over all used inputs (no Huber down-weighting, so a
+     disagreeing input cannot hide heterogeneity; df = equal-weight n_eff − 1); μ by Huber IRLS from a
+     weighted-median start (deterministic);
+   * interval (v0.2, after independent validation v2 found coverage 0.85 on mixed-quality held-out sets):
+     Var(μ) = max(Var_RE, Var_FE·max(1, R_B²), Var_jackknife), then SD × 1.2 when distinct evidence was combined
+     (n_eff > 1.05), then floored at the systematic SD of the most-weighted input. Var_RE = wᵀSw/(Σw)² with
+     S_ij = ρ_ij s_i s_j, s_i = √(v_i + τ²) (exact under the correlation model, so duplicates never shrink the
+     interval); R_B² = Q/df is the Birge ratio (inputs disagreeing beyond their stated SDs); Var_jackknife =
+     (m−1)/m Σ(μ_−i − μ̄)² is the leave-one-input-out spread; the systematic SD = max(√0.5·SD, explicit pose-drift /
+     absolute-scale terms the measurement module reports) — systematic errors (perspective, pose drift) do not average
+     out across photos taken the same way. The ×1.2 factor is an **empirical calibration on the development
+     mixed-quality sets** (table below); every widening step is named in `reasons`;
+   * n_eff = (Σw)² / (wᵀρw) is reported;
    * outliers: leave-one-out z_i = (x_i − μ_−i)/√(v_i + Var(μ_−i) + τ²_−i); with ≥ 3 inputs the worst |z| > 3 is
      excluded, repeatedly, at most a third of the inputs. With 2 disagreeing inputs nothing is excluded: the
-     disagreement is flagged, the more likely culprit is named and τ² widens the interval.
+     disagreement is flagged, the more likely culprit is named and the interval widens (τ², Birge, jackknife).
 6. **Correlation model** (`correlation_matrix`): identical files (same SHA-256) ρ = 1; otherwise
    ρ = k_pose·k_expr·[ρ_sys + (1 − ρ_sys)·exp(−|Δt|/0.5 s)] for frames of one video and k_pose·k_expr·ρ_sys for
    separate photos, k_pose = exp(−½[(Δyaw/15°)² + (Δpitch/10°)² + (Δroll/15°)²]),
@@ -72,34 +81,34 @@ and > 30 % of |z| > 2 is flagged "check that it shows the same person / neutral 
 **not face recognition, thresholds uncalibrated**, flag only, never auto-excluded), `correlation_model` (parameters
 and the matrix used).
 
-## Development results (`python -m aesthetica.fusion._dev_eval`; results/fusion_eval.*)
-Set per identity (base, id01, id02, id03; 6 photos, full pipeline with TTA 8, no EXIF): frontal 50 mm @ 0.8 m, yaw
-+10, yaw −10, yaw +20, pitch +20, frontal with a hand over the mouth. GT = the measurement formula on the GT 3D
-landmarks (orthographic frontal geometry). Scored: 44 scale-free frontal 2D measurements per identity that were
-measurable (176 identity × measurement pairs; each fused from 2–6 inputs, median 4). Ratios of absolute errors are
-used because units differ between measurements.
-| comparison | geometric-mean error ratio | median ratio | share fused ≤ comparator |
-|---|---|---|---|
-| fused / frontal photo alone | 0.996 | 1.02 | 0.43 |
-| fused / median of the inputs | 0.77 | 0.98 | 0.54 |
-| fused / worst input | — | 0.48 | 1.00 |
-* 95 % interval coverage of the fused values: **0.886** (median |z| 0.60) — slightly below the 0.90–0.98 target of
-  VALIDATION_PLAN §6.5; the per-input intervals inherited from the measurement module are not re-calibrated here.
-* Same photo submitted twice: fused SD / single SD = **1.000** on all four identities (no artificial precision).
-* No outlier was excluded in these sets: the measurement module already gates the pitch-20° and hand-occluded inputs
-  for the affected measurements (they were used for 74 and 48 of 176 measurements, the frontal photo for all 176).
-* **Honest reading**: on renders of one head, fusing near-frontal views (±10–20°) does not beat the frontal photo
-  alone for the typical measurement — the remaining error is systematic and shared by views at similar poses
-  (measured inter-frame error correlation ≈ 0.6 within 5° of yaw, video/README.md). Fusion protects against picking
-  a worse input (−23 % vs the median input, never worse than the worst) and against inconsistent inputs, and
-  reports the spread; it is not a precision multiplier.
-* 5-photo pipeline run (base: yaw 0, ±10, 40, pitch 20): 37 of 39 multi-input measurements agree; the 2 that vary
-  are attributed to the pitched photo ("photo 4 … deviates most (−0.156 fraction); likely due to pitch +15 deg
-  (others ~−1 deg)"); the yaw-40 photo was used for 1 measurement (view complementarity); fusion stage 0.13 s.
+## Development results (`python -m aesthetica.fusion._dev_eval cache|eval`; results/fusion_eval.*)
+Each development item is analysed once by the full pipeline (TTA 8, no EXIF) and sets are fused offline (identical
+to multi-input `analyze`, since inputs are analysed independently). Dev analogues of the validation team's sets
+(identities base, id01–03): **orig6** = frontal 0.8 m, yaw ±10, yaw +20, pitch +20, frontal with a hand over the
+mouth; **mixed_quality** = frontal, yaw +20, 26 mm at 0.30 m, pitch +20; **mixed_quality2** = frontal, yaw +30,
+26 mm at 0.25 m, pitch +10; **moderate** = yaw ±10, pitch −10, dolly 1.0 m. GT = the measurement formula on the GT
+3D landmarks (orthographic frontal geometry); scored: frontal scale-free measurements fused from ≥ 2 inputs.
+
+| set (n) | fused ci95 coverage: v0.1 → v0.2 | single-photo coverage | fused SD / median single SD (v0.2) | error ratio fused / frontal (geo-mean) | fused / median input |
+|---|---|---|---|---|---|
+| orig6 (176) | 0.886 → **0.949** | 0.957 | 0.66 | 1.01 | 0.78 |
+| mixed_quality (176) | 0.847 → **0.920** | 0.872 | 0.87 | 1.40 | 0.84 |
+| mixed_quality2 (176) | 0.869 → **0.926** | 0.844 | 0.90 | 1.47 | 0.93 |
+| moderate (169) | 0.941 → **0.959** | 0.965 | 0.70 | 0.68 | 0.68 |
+Ablation (coverage mixed / mixed2): Birge + jackknife + floor without ×1.2: 0.875 / 0.881; ×1.2 alone:
+0.898 / 0.903; all: 0.920 / 0.926. The misses are dominated by measurements where every input shares the same bias
+(single-photo coverage on the missed rows 0.51 — the per-input intervals themselves under-cover for the close selfie
+and pitched photos), which no between-input statistic can detect; hence the empirical factor. Fused values (and
+errors) are unchanged by v0.2; only intervals widen. Same photo twice: SD ratio 1.000 on all identities (×1.2 is
+not applied when n_eff ≤ 1.05). In the mixed sets the fused value is worse than the frontal photo alone (×1.4)
+because the close selfie and the pitched photo carry correlated perspective/pose bias; it is still better than the
+median input. This calibration used DEVELOPMENT data; the held-out check belongs to the validation team.
 
 ## Limits
-* Variance inflation factors per reliability class and ρ_sys are heuristics; the interval calibration of fused
-  values has only been checked on renders of one head (dev), not on real photos.
+* Variance inflation factors per reliability class, ρ_sys, the systematic share 0.5 and the ×1.2 calibration
+  factor are heuristics/dev-fitted; interval calibration has only been checked on renders of one head (dev), not on
+  real photos. Bias shared by every input (e.g. all photos taken at arm's length) is undetectable from their spread;
+  it is covered only by the per-input intervals, the floor and the empirical factor.
 * Explanations are associations with capture differences, not causal proof.
 * The identity check cannot detect a different person whose proportions happen to match; it is not biometric.
 * Measurement modules decide per-input validity (e.g. pose limits); fusion cannot rescue a measurement that every

@@ -249,6 +249,9 @@ CANDIDATES = {
     "c_interp_linear": (cand_interp, {}),
     "c_interp_quadratic": (cand_interp, {"quad": True}),
     "c_interp_no_skin": (cand_interp, {"drop": ("skin:",)}),
+    "c_interp_quad_no_skin": (cand_interp, {"quad": True, "drop": ("skin:",)}),
+    "c_interp_quad_no_skin_3d": (cand_interp, {"quad": True, "drop": ("skin:",), "shape_mode": "3d"}),
+    "c_interp_quadratic_3d": (cand_interp, {"quad": True, "shape_mode": "3d"}),
     "c_interp_plus_facespace": (cand_interp, {"pcs": 12}),
     "c_facespace_pcs": (cand_facespace, {}),
     "d_dinov2_loose_within_sex": (cand_embed, {"emb": "dinov2s_loose"}),
@@ -333,3 +336,56 @@ def run_stability(df, fn, name, poses=("sf", "nl3", "nr3", "sl3", "sr3"), k=10, 
                   "r_vs_panel_z": float(np.corrcoef(e.z.to_numpy()[ok], v[ok])[0, 1]),
                   "r_neutral_front_vs_panel_z_same_people": float(np.corrcoef(e.z.to_numpy()[ok], b[ok])[0, 1])}
     return out
+
+
+# ---------------------------------------------------------------------------------------------- D-015 eligible
+# Families eligible for scoring after D-015 / review_science: typicality (both sexes), sex-typicality (female
+# faces only, with a squared term for saturation), skin evenness (gated; needs the image), holistic appearance.
+# Adiposity proxies, symmetry, canthal tilt and feature-proportion proxies are descriptive only.
+SKIN_COLS = ["skin:L_mid_sd", "skin:a_coarse_sd", "skin:b_coarse_sd", "skin:L_fine_sd"]
+ELIG = {"female": ["typ", "dimorph", "dimorph^2"], "male": ["typ"]}
+
+
+def elig_frames(tr, te, skin=False):
+    base = ["typ", "dimorph"] + (SKIN_COLS if skin else [])
+    st = C.zfit(tr, base)
+    Ztr, Zte = C.impute_zero(C.zapply(tr, base, st)), C.impute_zero(C.zapply(te, base, st))
+    for Z in (Ztr, Zte):
+        Z["dimorph^2"] = Z["dimorph"] ** 2 - 1
+    return Ztr, Zte
+
+
+def cand_elig(train, test, skin=False, shape_mode="2d"):
+    tr, te = _comp_frame(train, test, shape_mode)
+    Ztr, Zte = elig_frames(tr, te, skin)
+    pred = np.full(len(te), np.nan)
+    for s in ("female", "male"):
+        a, b = (tr.sex == s).to_numpy(), (te.sex == s).to_numpy()
+        if b.sum() == 0:
+            continue
+        cols = ELIG[s] + (SKIN_COLS if skin else [])
+        X, y = Ztr.loc[a, cols].to_numpy(), tr.z.to_numpy()[a]
+        al = C.ridge_cv_alpha(X, y, tr.uid.to_numpy()[a], (0.3, 1, 3, 10, 30, 100, 300, 1000))
+        pred[b] = Ridge(alpha=al).fit(X, y).predict(Zte.loc[b, cols].to_numpy())
+    return pred, {}
+
+
+def cand_hybrid_elig(train, test, emb="dinov2s_loose"):
+    p_e_te, _ = cand_embed(train, test, emb=emb, pooled=True)
+    p_i_te, _ = cand_elig(train, test, skin=True)
+    f = C.grouped_folds(train.uid.to_numpy(), 3, 11, (train.dataset + train.sex).to_numpy())
+    oe, oi = np.zeros(len(train)), np.zeros(len(train))
+    for k in range(3):
+        a, b = f != k, f == k
+        oe[b] = cand_embed(train[a], train[b], emb=emb, pooled=True)[0]
+        oi[b] = cand_elig(train[a], train[b], skin=True)[0]
+    w = np.linalg.lstsq(np.c_[oe, oi, np.ones(len(oe))], train.z.to_numpy(), rcond=None)[0]
+    return w[0] * p_e_te + w[1] * p_i_te + w[2], {"w": w.tolist()}
+
+
+CANDIDATES.update({
+    "c_elig_geometry": (cand_elig, {}),
+    "c_elig_geometry_3d": (cand_elig, {"shape_mode": "3d"}),
+    "c_elig_with_skin": (cand_elig, {"skin": True}),
+    "e_hybrid_elig_dinov2": (cand_hybrid_elig, {"emb": "dinov2s_loose"}),
+})

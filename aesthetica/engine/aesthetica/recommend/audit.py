@@ -124,8 +124,37 @@ def collect_items(root: Path, out: Path, limit: Optional[int] = None) -> list[di
     return items
 
 
+def collect_london(root: Path) -> list[dict]:
+    """Face Research Lab London set (CC BY 4.0; real adults, studio photos, no EXIF focal length): neutral frontal
+    images only. Images are read in place from data/ (git-ignored); nothing is copied to tracked folders."""
+    d = root / "data" / "face_research_lab_london" / "images" / "neutral_front"
+    return [{"item_id": "london__" + p.stem, "group": "london", "experiment": "london_neutral_front", "condition": "",
+             "identity": p.stem.split("_")[0], "path": str(p), "exif_f35": None, "truth": {}}
+            for p in sorted(d.glob("*.jpg"))]
+
+
+def collect_3dsk(root: Path) -> list[dict]:
+    """3DSK face set (CC BY 4.0, provenance caveat in registry/datasets.yaml): 100 real adults, frontal neutral studio
+    photos, no EXIF. Used ONLY to calibrate structure-key cutpoints (the London set stays the verification set)."""
+    d = root / "data" / "3dsk_face_set" / "images"
+    return [{"item_id": "3dsk__" + p.parent.name + "__" + p.stem, "group": "3dsk", "experiment": "3dsk_front",
+             "condition": p.parent.name, "identity": p.stem, "path": str(p), "exif_f35": None, "truth": {}}
+            for p in sorted(d.rglob("*.jpg"))]
+
+
+def run_london(out: Path, workers: int = 4, tta: int = 4, which: str = "london"):
+    items = collect_london(repo_root()) if which == "london" else collect_3dsk(repo_root())
+    todo = [(it, str(out), {"tta": tta}) for it in items if not (out / "results" / f"{it['item_id']}.json").exists()]
+    print(f"{len(items)} {which} items, {len(todo)} uncached", file=sys.stderr)
+    import multiprocessing as mp
+    with mp.get_context("spawn").Pool(workers) as pool:
+        for i, (iid, st) in enumerate(pool.imap_unordered(_run_one, todo)):
+            print(f"[{i + 1}/{len(todo)}] {iid}: {st}", file=sys.stderr)
+
+
 def _run_one(args):
-    item, out = args
+    item, out = args[0], args[1]
+    extra = args[2] if len(args) > 2 else {}
     dst = Path(out) / "results" / f"{item['item_id']}.json"
     if dst.exists():
         return item["item_id"], "cached"
@@ -134,11 +163,17 @@ def _run_one(args):
     from aesthetica.jsonutil import dumps
     t0 = time.time()
     try:
-        res = analyze([item["path"]], {"write_artifacts": False})
+        # single images: the multi-view 3D reconstruction stage is irrelevant here and dominated run time
+        res = analyze([item["path"]], {"write_artifacts": False, "reconstruct": False, **extra})
     except Exception as e:  # noqa: BLE001
         res = {"status": "failed", "error": f"{type(e).__name__}: {e}"}
     res["_audit_item"] = item
     res["_audit_seconds"] = round(time.time() - t0, 2)
+    # other teams edit the engine while this runs: never cache a result whose upstream stages failed
+    broken = [s for s in (res.get("diagnostics") or {}).get("stages", [])
+              if s.get("stage") in ("segment", "quality", "measure") and s.get("status") != "ok"]
+    if broken:
+        dst = Path(out) / "failed" / f"{item['item_id']}.json"
     dst.parent.mkdir(parents=True, exist_ok=True)
     tmp = dst.with_suffix(".tmp")
     tmp.write_text(dumps(res))
@@ -178,15 +213,19 @@ def load_results(out: Path) -> list[dict]:
     res = []
     for p in sorted((out / "results").glob("*.json")):
         try:
-            res.append(json.loads(p.read_text()))
+            r = json.loads(p.read_text())
         except Exception:  # noqa: BLE001
             continue
+        if any(s.get("stage") in ("segment", "quality", "measure") and s.get("status") != "ok"
+               for s in (r.get("diagnostics") or {}).get("stages", [])):
+            continue          # upstream stage broken while another team was editing it -> rerun later
+        res.append(r)
     return res
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m aesthetica.recommend.audit")
-    ap.add_argument("cmd", choices=["run", "report"])
+    ap.add_argument("cmd", choices=["run", "report", "london", "london_report", "3dsk"])
     ap.add_argument("--out", default=None)
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--limit", type=int, default=None)
@@ -196,6 +235,13 @@ def main(argv=None):
     out = Path(a.out) if a.out else repo_root() / DEFAULT_OUT
     if a.cmd == "run":
         run(out, a.workers, a.limit, a.quick)
+    elif a.cmd == "london":
+        run_london(out / "london", a.workers)
+    elif a.cmd == "3dsk":
+        run_london(out / "3dsk", a.workers, which="3dsk")
+    elif a.cmd == "london_report":
+        from ._audit_report import london_report
+        london_report(out / "london", repo_root() / a.md)
     else:
         from ._audit_report import report
         report(out, repo_root() / a.md)

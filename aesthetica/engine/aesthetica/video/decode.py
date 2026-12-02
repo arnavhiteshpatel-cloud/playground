@@ -28,7 +28,7 @@ import numpy as np
 
 from ..io.video import _decode_ffmpeg, _downscale, _rotate, probe_video  # noqa: F401  (reuse Core Engine helpers)
 
-SEQ_MAX_STRIDE = 8          # sequential decoding while at most every 8th frame is screened (see README benchmark)
+SEQ_MAX_STRIDE = 48         # sequential decoding unless sparser than every 48th frame (benchmark: README; GOP ~30-60)
 
 
 def screening_plan(meta: dict, max_screen: int = 240, screen_fps: float = 6.0) -> dict:

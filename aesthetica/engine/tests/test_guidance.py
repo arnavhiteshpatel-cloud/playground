@@ -242,7 +242,7 @@ def test_pipeline_produces_guidance_and_recommendations(tmp_path):
     img = repo_root() / "data" / "dev_faces" / "tpdne_8.jpg"
     if not img.exists():
         pytest.skip("dev face missing")
-    res = analyze([str(img)], {"write_artifacts": False, "tta": 2,
+    res = analyze([str(img)], {"write_artifacts": False, "tta": 2, "reconstruct": False,
                                "user_prefs": {"photo_purpose": "analysis_capture", "budget": "low"}})
     assert res["guidance"], res["limitations"]
     assert res["guidance"][-1]["factor"] == "protocol"

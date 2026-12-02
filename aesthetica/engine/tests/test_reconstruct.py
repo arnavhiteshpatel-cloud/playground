@@ -182,6 +182,16 @@ def test_build_reconstruction_writes_mesh(tmp_path):
     mesh = json.loads((tmp_path / summ["mesh_path"]).read_text())
     assert validate_mesh_record(mesh) == []
     assert (tmp_path / summ["obj_path"]).exists()
+    # profile measurements offered to fusion (yaw span 60 deg >= 30): close to the truth of the synthetic shape
+    from aesthetica.measure import compute_from_landmarks
+    from aesthetica.reconstruct import MV3D_MEASUREMENTS
+    assert pseudo is not None and pseudo["kind"] == "reconstruction"
+    got = {m.id: m for m in pseudo["measurements"] if m.value is not None}
+    assert set(got) == set(MV3D_MEASUREMENTS) and set(summ["measurements_offered"]) == set(got)
+    for mid, m in got.items():
+        truth = float(compute_from_landmarks(mid, Xt, frame="frontal"))
+        assert m.status == "estimated" and m.sd >= MV3D_MEASUREMENTS[mid]
+        assert abs(m.value - truth) < 3 * m.sd, (mid, m.value, truth, m.sd)
     # one input only -> single-view prior mesh, explicitly labelled
     summ1, _ = build_reconstruction(recs[1:2], None)
     assert summ1["available"] and not summ1["multi_view"] and summ1["mesh_path"] is None

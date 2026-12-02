@@ -23,10 +23,13 @@ from .multiview import ViewObs, refine, sample_shapes, view_from_analysis  # noq
 
 MAX_VIEWS = 12
 MIN_YAW_SPAN_DEG = 10.0
-# Profile/3D measurements for which the multi-view reconstruction reduced the error vs single-view depth on the
-# DEVELOPMENT renders (reconstruct/README.md, table "derived measurements"); only these are offered to fusion.
-MV3D_MEASUREMENTS: tuple = ()
+# Profile/3D measurements for which the multi-view reconstruction reduced the error vs the single-view MediaPipe
+# depth (the measure module's raw3d) in EVERY multi-view configuration on the DEVELOPMENT renders (2, 3, 5, 13 views,
+# head-turn video; reconstruct/README.md); only these are offered to fusion. Value = dev RMS error over those
+# configurations (deg), added in quadrature to the posterior SD as a systematic term (60 configuration x identity rows).
+MV3D_MEASUREMENTS: dict = {"facial_convexity_angle_deg": 1.9, "nasofacial_angle_deg": 3.47, "nasomental_angle_deg": 3.76}
 MIN_DEPTH_OBSERVED_FRACTION = 0.8
+MIN_YAW_SPAN_3D_MEASURES = 30.0     # dev evidence only covers spans >= 30 deg
 
 
 def _choose_views(records: list[dict]) -> list[dict]:
@@ -104,8 +107,12 @@ def build_reconstruction(records: list[dict], out_dir: Optional[Path] = None, op
         "seconds": round(time.perf_counter() - t0, 3), "multi_view": multi,
     }
     pseudo = None
-    if multi and MV3D_MEASUREMENTS and not opts.get("skip_scoring"):
-        pseudo = _measurement_pseudo_input(res, views)
+    if multi and span >= MIN_YAW_SPAN_3D_MEASURES and MV3D_MEASUREMENTS and not opts.get("skip_scoring"):
+        try:
+            pseudo = _measurement_pseudo_input(res, views)
+        except Exception as e:  # noqa: BLE001 - measurement layer optional
+            summary["caveats"] = summary["caveats"] + [f"3D-derived measurements unavailable ({type(e).__name__})"]
+    summary["measurements_offered"] = [m.id for m in (pseudo or {}).get("measurements", []) if m.value is not None]
     return summary, pseudo
 
 
@@ -138,7 +145,8 @@ def _measurement_pseudo_input(res: dict, views: list) -> Optional[dict]:
                                          role=spec.get("role", "descriptive")))
             continue
         vs = vs[np.isfinite(vs)]
-        sd = float(np.std(vs, ddof=1)) if vs.size > 2 else None
+        sd_mc = float(np.std(vs, ddof=1)) if vs.size > 2 else 0.0
+        sd = float(np.hypot(sd_mc, MV3D_MEASUREMENTS[mid]))
         if frac < MIN_DEPTH_OBSERVED_FRACTION or not np.isfinite(v):
             out.append(MeasurementResult(id=mid, name=spec["name"], region=spec["region"], value=None, unit=spec["unit"],
                                          sd=None, ci95=None, status="not_measurable", reliability="unavailable",
@@ -151,7 +159,9 @@ def _measurement_pseudo_input(res: dict, views: list) -> Optional[dict]:
             status="estimated", reliability="moderate",
             reasons=[f"from the multi-view 3D reconstruction ({len(views)} views; depth triangulated for "
                      f"{100 * frac:.0f} % of the involved landmarks); dev-set evaluation only, not yet independently "
-                     "validated"],
+                     "validated",
+                     f"uncertainty = posterior SD {sd_mc:.2g} combined with the dev-set RMS error "
+                     f"{MV3D_MEASUREMENTS[mid]:.2g} {spec['unit']}"],
             per_input=[{"input_id": "mv3d", "value": v, "sd": sd, "method": "3d", "weight": 1.0, "excluded_reason": None}],
             role=spec.get("role", "descriptive")))
     if not out:

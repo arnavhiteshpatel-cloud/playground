@@ -76,13 +76,15 @@ exposure:
   under_L_max: 28              # [heuristic] skin L* below this AND no highlights in the whole frame
   under_image_p99_Y: 0.35      # [heuristic]
   over_L_min: 85               # [heuristic]
-  backlight_stops: 1.5         # [heuristic] (sweep: grey background 180/255 -> 0.94 stops, 230 -> 1.74 stops)
+  backlight_sclera_stops: 3.0  # [calibrated on real studio photos] background vs sclera luminance: London neutral-front
+                               #   (bright backdrop, front-lit) p95 2.17, p99 2.29, max 2.90 stops (n=100)
+  backlight_skin_stops: 3.5    # [calibrated] skin-based fallback (eyes not visible): London p95 3.63 is skin-tone driven -> suspected only
 
 lighting:
   side_asym_stops: 0.6         # [spec] I23 L/R cheek ratio outside [0.67, 1.5] (= +-0.58 stops); harness sweep: key light
                                #   at azimuth 15 deg -> 0.24-0.42 stops, 30 deg -> 0.63-0.88 stops
-  harsh_contrast_stops: 2.5    # [heuristic] p95/p5 skin luminance; harness: 1.7-2.8 stops for key 2.0 + ambient 0.6,
-                               #   1.3-1.5 stops with fill light + soft shadows
+  harsh_contrast_stops: 3.0    # [calibrated on real studio photos] p95/p5 skin luminance: London neutral-front max 2.90
+                               #   (p99 2.88, n=102); harness key 2.0 + ambient 0.2/0.4 -> 3.9/3.1, ambient 0.6 -> 2.7
   harsh_directional_fraction: 0.6   # [heuristic]
   overhead_elevation_deg: 38   # [calibrated] on ESTIMATED elevation (compressed: true 60 -> median 47, min 39; true 45 -> 36.5)
   below_elevation_deg: -8      # [calibrated] true -30 -> median estimate -12; true 0 -> min +4.9
@@ -93,10 +95,11 @@ lighting:
   specular_local_ratio: 1.3    # [heuristic]   > 1.3x local (4 mm) mean luminance,
   specular_sat_ratio: 0.8      # [heuristic]   < 0.8x local saturation (visually checked on dev faces)
   specular_fraction: 0.03      # [heuristic]
-  cast_minor: 8                # [heuristic] sclera a*b* distance from near-neutral
+  cast_minor: 10               # [calibrated on real studio photos] sclera a*b* distance from the London median:
+                               #   p95 5.3, p99 6.2, max 9.2 (n=102)
   cast_major: 25               # [heuristic]
   sclera_min_px: 40            # [heuristic]
-  sclera_neutral_ab: [1.0, 6.0]   # [heuristic] sclera is slightly yellowish; not validated (harness eyes are closed)
+  sclera_neutral_ab: [4.9, 2.9]   # [calibrated] median sclera a*, b* of London neutral-front studio photos (n=102)
   skin_hue_range_deg: [25, 75] # [heuristic] deliberately wider than typical skin hue angles to avoid flagging people
   skin_hue_dev_minor_deg: 3    # [calibrated] colour sweep: strong cool / magenta tints detected, mild tints not
   skin_hue_dev_major_deg: 25   # [heuristic]
@@ -176,13 +179,13 @@ integrity:
   smoothing_min_iod_px: 150    # [heuristic] below ~2.4 px/mm skin texture is not resolved anyway
   texture_band_mm: 0.5         # [heuristic] band-pass scale for skin texture energy
   smoothing_max_blur_excess: 1.0     # [heuristic]
-  smoothing_skin_nonskin_ratio: 0.6  # [heuristic]
+  smoothing_skin_nonskin_ratio: 0.6  # [calibrated] retouch sweep: 1.5-1.8 unfiltered -> 0.36-0.52 at strength >= 0.7
   smoothing_min_nonskin_sd: 0.8      # [heuristic]
-  smoothing_skin_brow_ratio: 0.15    # [heuristic]
-  smoothing_rel_sd: 0.004            # [heuristic]
-  smoothing_min_cues: 1              # [calibrated] the 2-cue rule never fired in the retouch sweep (brow cue ~0.3-0.4 always)
+  smoothing_skin_brow_ratio: 0.15    # [calibrated] retouch sweep: 0.34-0.36 unfiltered, 0.13-0.15 at strength 0.7, 0.09-0.10 at 1.0;
+                                     #   real studio photos (London/3DSK): see README for the measured false-positive rate
   skin_chroma_high: 40         # [heuristic] CIELAB C*ab of skin
   skin_chroma_low: 6           # [heuristic]
+  # warp_* : used only by calibration/warp_experimental.py (warp detection is NOT implemented in production)
   warp_ring_rel: 0.8           # [heuristic] background ring around the face (x face size)
   warp_min_len_rel: 0.25       # [heuristic]
   warp_straight_rms: 0.6       # [heuristic]

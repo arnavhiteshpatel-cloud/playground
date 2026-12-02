@@ -10,9 +10,9 @@ import evaluate as E
 import features as F
 from common import save_json
 
-MODELS = {"geometry (c_interp_no_skin)": ("c_interp_no_skin", "geometry"),
+MODELS = {"geometry (c_elig_geometry)": ("c_elig_geometry", "geometry"),
           "appearance (d_dinov2_loose_pooled)": ("d_dinov2_loose_pooled", None),
-          "hybrid (e_hybrid_dinov2_interp)": ("e_hybrid_dinov2_interp", "hybrid")}
+          "hybrid (e_hybrid_elig_dinov2)": ("e_hybrid_elig_dinov2", "hybrid")}
 
 
 def main():

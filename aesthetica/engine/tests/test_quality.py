@@ -306,3 +306,30 @@ def test_view_issues_from_camera_pose(face_img):
     r3 = assess_view(ctx(pose(0, dist=0.3)))
     close = next(i for i in r3.issues if i.id == "camera.close_distance")
     assert r3.region_penalties[close.id]["nose"] > r3.region_penalties[close.id].get("eyes", 0)
+
+
+@needs_lm
+def test_eye_state_cues_and_conflict(face_img):
+    """Open eyes: model + appearance agree. Painting skin over the eye openings (a closed-looking eye the landmark
+    model still draws as open) must not be reported as a confidently open eye."""
+    from aesthetica.quality.eyes import eye_state
+    from aesthetica.segment import regions as R
+    rgb, face = face_img
+    es = eye_state(_ctx(rgb, face))
+    for side in ("r", "l"):
+        assert es[side]["state"] == "open", es[side]
+        assert es[side]["votes"]["model"] == "open"
+    # cover both eye openings with surrounding skin colour
+    polys = R.region_polygons(face.landmarks)
+    painted = rgb.copy()
+    for name in ("eye_r", "eye_l"):
+        m = np.zeros(rgb.shape[:2], np.uint8)
+        cv2.fillPoly(m, [np.round(polys[name][0]).astype(np.int32)], 1)
+        m = cv2.dilate(m, np.ones((5, 5), np.uint8))
+        ys, xs = np.nonzero(m)
+        skin = rgb[int(ys.max()) + 6: int(ys.max()) + 14, int(xs.min()): int(xs.max())].reshape(-1, 3).mean(0)
+        painted[m > 0] = skin.astype(np.uint8)
+    es2 = eye_state(_ctx(painted, face))          # same landmarks: the 'model' still says open
+    for side in ("r", "l"):
+        assert es2[side]["votes"]["appearance"] == "closed", es2[side]
+        assert es2[side]["state"] in ("uncertain", "closed")

@@ -15,7 +15,9 @@ dependencies = [
   "scikit-learn>=1.4",
 ]
 [project.optional-dependencies]
-dev = ["pytest>=8", "jsonschema>=4"]
+# Optional hybrid (image-embedding) aesthetics model; geometry-only mode is used without it.
+embeddings = ["onnxruntime>=1.17"]
+dev = ["pytest>=8", "jsonschema>=4", "pypdf>=4", "matplotlib>=3.8"]
 [project.scripts]
 aesthetica = "aesthetica.cli:main"
 [build-system]

@@ -69,7 +69,7 @@ def test_ping_and_protocol_errors():
 def test_analyze_streams_progress(tmp_path, face_jpg):
     srv, out = _server()
     req = {"jsonrpc": "2.0", "id": "a1", "method": "analyze",
-           "params": {"inputs": [str(face_jpg)], "options": {"output_dir": str(tmp_path / "o"), "tta": 2}}}
+           "params": {"inputs": [str(face_jpg)], "options": {"output_dir": str(tmp_path / "o"), "tta": 2, "reconstruct": False}}}
     srv.handle_line(json.dumps(req))
     _wait(srv)
     msgs = out.messages()
@@ -97,7 +97,7 @@ def test_cancel_running_and_queued(tmp_path, face_jpg):
     paths = [str(face_jpg)] * 6
     for rid in ("j1", "j2"):
         srv.handle_line(json.dumps({"jsonrpc": "2.0", "id": rid, "method": "analyze",
-                                    "params": {"inputs": paths, "options": {"output_dir": str(tmp_path / rid), "tta": 8}}}))
+                                    "params": {"inputs": paths, "options": {"output_dir": str(tmp_path / rid), "tta": 8, "reconstruct": False}}}))
     # wait for j1 to start, then cancel both (j2 is still queued behind the single worker)
     t0 = time.time()
     while not any(m.get("method") == "progress" for m in out.messages()) and time.time() - t0 < 60:
@@ -116,7 +116,7 @@ def test_stdout_is_pure_jsonrpc_subprocess(tmp_path, face_jpg):
     """Every stdout line of `python -m aesthetica serve` must be a JSON-RPC message (native logs -> stderr)."""
     reqs = [{"jsonrpc": "2.0", "id": 1, "method": "ping"},
             {"jsonrpc": "2.0", "id": 2, "method": "analyze",
-             "params": {"inputs": [str(face_jpg)], "options": {"output_dir": str(tmp_path / "o"), "tta": 2}}},
+             "params": {"inputs": [str(face_jpg)], "options": {"output_dir": str(tmp_path / "o"), "tta": 2, "reconstruct": False}}},
             {"jsonrpc": "2.0", "id": 3, "method": "shutdown"}]
     p = subprocess.run([sys.executable, "-m", "aesthetica", "serve"], input="\n".join(json.dumps(r) for r in reqs) + "\n",
                        capture_output=True, text=True, timeout=300)

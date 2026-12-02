@@ -76,12 +76,19 @@ def sensitivity_table() -> dict:
 @lru_cache(maxsize=1)
 def measurement_specs() -> dict:
     """{id: {name, region, role, tags, view, levels{factor: level}, between_sd}} from registry/measurements.yaml."""
-    import yaml
-    p = registry_dir() / "measurements.yaml"
-    try:
-        doc = yaml.safe_load(p.read_text()) or {}
+    doc = None
+    try:   # reuse the measure module's cached parse (the 20k-line registry is already loaded by the measure stage)
+        from ..measure.registry import load_registry
+        doc = load_registry()
     except Exception:  # noqa: BLE001
-        return {}
+        doc = None
+    if not doc:
+        import yaml
+        p = registry_dir() / "measurements.yaml"
+        try:
+            doc = yaml.load(p.read_text(), Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader)) or {}
+        except Exception:  # noqa: BLE001
+            return {}
     out = {}
     for m in doc.get("measurements", []) or []:
         sens = m.get("sensitivity") or {}

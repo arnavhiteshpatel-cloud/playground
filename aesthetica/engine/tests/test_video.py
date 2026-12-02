@@ -53,7 +53,9 @@ def _sel_ids(sel):
 # ------------------------------------------------------------------------------------------------ plan / decode
 def test_screening_plan_bounds():
     p = screening_plan({"n_frames": 3600, "fps": 30.0}, max_screen=240, screen_fps=6.0)
-    assert p["stride"] == 15 and len(p["targets"]) == 240 and p["mode"] == "seek"
+    assert p["stride"] == 15 and len(p["targets"]) == 240 and p["mode"] == "sequential"
+    p = screening_plan({"n_frames": 18000, "fps": 30.0}, max_screen=240, screen_fps=6.0)   # 10 min clip
+    assert p["stride"] == 75 and len(p["targets"]) == 240 and p["mode"] == "seek"
     p = screening_plan({"n_frames": 300, "fps": 30.0})
     assert p["stride"] == 5 and p["mode"] == "sequential" and p["targets"][0] == 2
     p = screening_plan({"n_frames": 20, "fps": 10.0})

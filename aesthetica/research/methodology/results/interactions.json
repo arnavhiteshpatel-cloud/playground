@@ -1,5 +1,5 @@
 {
- "method": "paired repeated grouped 10-fold CV, interpretable within-sex ridge + one product term; retained only if the 95% CI of the MSE improvement excludes 0",
+ "method": "paired repeated grouped 10-fold CV, interpretable within-sex ridge + one product term; retained only if the Bonferroni-adjusted (16 tests: 8 pairs x 2 sexes) bootstrap CI of the MSE improvement excludes 0",
  "tested": [
   {
    "pair": "typ x dimorph",
@@ -8,7 +8,12 @@
    "ci95": [
     -0.034245487887937166,
     0.0037812209660820495
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.04575399129293657,
+    0.008421566390685406
+   ],
+   "relative_mse_improvement": -0.016326390211901572
   },
   {
    "pair": "typ x dimorph",
@@ -17,7 +22,12 @@
    "ci95": [
     -0.010403170750141305,
     0.011168223858506254
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.014055782121281222,
+    0.019349676153406742
+   ],
+   "relative_mse_improvement": -0.0008028293662698735
   },
   {
    "pair": "typ x dimorph",
@@ -26,7 +36,12 @@
    "ci95": [
     -0.017983167595334484,
     0.003342524530424468
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.024618300371357184,
+    0.008856892167937976
+   ],
+   "relative_mse_improvement": -0.00748170426846297
   },
   {
    "pair": "typ x adi:lfw",
@@ -35,7 +50,12 @@
    "ci95": [
     -0.03583516019221777,
     0.008450632264238934
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.054465324949318675,
+    0.016472618886942784
+   ],
+   "relative_mse_improvement": -0.012926141273660346
   },
   {
    "pair": "typ x adi:lfw",
@@ -44,7 +64,12 @@
    "ci95": [
     -0.010775217522346576,
     0.011422418137627998
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.014695578507019658,
+    0.019067657654650898
+   ],
+   "relative_mse_improvement": -0.0009571833117123258
   },
   {
    "pair": "typ x adi:lfw",
@@ -53,7 +78,12 @@
    "ci95": [
     -0.018941375636008728,
     0.006064977061577352
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.026173734147230145,
+    0.01044512896670237
+   ],
+   "relative_mse_improvement": -0.006106721728341367
   },
   {
    "pair": "dimorph x adi:lfw",
@@ -62,7 +92,12 @@
    "ci95": [
     -0.007318949099609405,
     0.05197900107851589
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.023016424997518888,
+    0.06272422078529793
+   ],
+   "relative_mse_improvement": 0.0264894175120858
   },
   {
    "pair": "dimorph x adi:lfw",
@@ -71,7 +106,12 @@
    "ci95": [
     0.010832744490044214,
     0.04998454381737713
-   ]
+   ],
+   "ci_bonferroni": [
+    0.0008284342754972307,
+    0.058744943813799626
+   ],
+   "relative_mse_improvement": 0.029619242696354846
   },
   {
    "pair": "dimorph x adi:lfw",
@@ -80,7 +120,12 @@
    "ci95": [
     0.008251657050577213,
     0.042748445888008885
-   ]
+   ],
+   "ci_bonferroni": [
+    0.0007677144278099263,
+    0.05474257697435034
+   ],
+   "relative_mse_improvement": 0.02827266306302615
   },
   {
    "pair": "typ x skin:L_mid_sd",
@@ -89,7 +134,12 @@
    "ci95": [
     -0.02737757385930317,
     0.024234493129006312
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.04366757948325901,
+    0.033001884298107534
+   ],
+   "relative_mse_improvement": -0.00031194500305717934
   },
   {
    "pair": "typ x skin:L_mid_sd",
@@ -98,7 +148,12 @@
    "ci95": [
     -0.01676453977860245,
     0.011802774208141208
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.023218491051117236,
+    0.01851433059538938
+   ],
+   "relative_mse_improvement": -0.0030350849262282785
   },
   {
    "pair": "typ x skin:L_mid_sd",
@@ -107,7 +162,12 @@
    "ci95": [
     -0.015499954428578657,
     0.011731136105254971
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.024225450189331473,
+    0.01821383819405804
+   ],
+   "relative_mse_improvement": -0.0018634780333970232
   },
   {
    "pair": "dimorph x skin:L_mid_sd",
@@ -116,7 +176,12 @@
    "ci95": [
     -0.024541624042337205,
     0.0012421702475859267
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.03212953038370868,
+    0.0057582330553254376
+   ],
+   "relative_mse_improvement": -0.01370919082507666
   },
   {
    "pair": "dimorph x skin:L_mid_sd",
@@ -125,7 +190,12 @@
    "ci95": [
     -0.022870729373406933,
     0.03135469550877082
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.033619840686393065,
+    0.045545683086879105
+   ],
+   "relative_mse_improvement": 0.004320375836479602
   },
   {
    "pair": "dimorph x skin:L_mid_sd",
@@ -134,7 +204,12 @@
    "ci95": [
     -0.017609495675232307,
     0.010762182378897941
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.026233008467797626,
+    0.01653250726304144
+   ],
+   "relative_mse_improvement": -0.003436685927295469
   },
   {
    "pair": "adi:lfw x skin:L_mid_sd",
@@ -143,7 +218,12 @@
    "ci95": [
     -0.03165096718402468,
     0.009857958282679793
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.041501754163964004,
+    0.019037179617474576
+   ],
+   "relative_mse_improvement": -0.01232183435902198
   },
   {
    "pair": "adi:lfw x skin:L_mid_sd",
@@ -152,7 +232,12 @@
    "ci95": [
     -0.029445041055610188,
     0.029843135445893385
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.0476202056092547,
+    0.042354907976853776
+   ],
+   "relative_mse_improvement": -0.0002387212565381834
   },
   {
    "pair": "adi:lfw x skin:L_mid_sd",
@@ -161,7 +246,12 @@
    "ci95": [
     -0.023429521553522306,
     0.012794096248321713
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.0340067061895,
+    0.02276783638417106
+   ],
+   "relative_mse_improvement": -0.0054373739138148715
   },
   {
    "pair": "typ x m:facial_asymmetry_index",
@@ -170,7 +260,12 @@
    "ci95": [
     -0.030747158835315216,
     0.020732185485142163
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.04569679437938746,
+    0.030027344903389364
+   ],
+   "relative_mse_improvement": -0.006498557781347909
   },
   {
    "pair": "typ x m:facial_asymmetry_index",
@@ -179,7 +274,12 @@
    "ci95": [
     -0.003520442008347421,
     0.02997975223213161
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.010492146069657985,
+    0.038008807171333245
+   ],
+   "relative_mse_improvement": 0.012243278539526866
   },
   {
    "pair": "typ x m:facial_asymmetry_index",
@@ -188,7 +288,12 @@
    "ci95": [
     -0.011683874104454393,
     0.01928385782976892
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.019030971752074792,
+    0.026371450681405284
+   ],
+   "relative_mse_improvement": 0.004179769047777405
   },
   {
    "pair": "m:lip_fullness_ratio x m:lower_face_proportion",
@@ -197,7 +302,12 @@
    "ci95": [
     -0.04744038321958473,
     0.02919230463266552
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.06528755259470798,
+    0.0421407255072072
+   ],
+   "relative_mse_improvement": -0.006873062447603773
   },
   {
    "pair": "m:lip_fullness_ratio x m:lower_face_proportion",
@@ -206,7 +316,12 @@
    "ci95": [
     -0.0028345485916302913,
     0.02004567214860403
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.007129143090264517,
+    0.02735424745469909
+   ],
+   "relative_mse_improvement": 0.00801908517024414
   },
   {
    "pair": "m:lip_fullness_ratio x m:lower_face_proportion",
@@ -215,7 +330,12 @@
    "ci95": [
     -0.020303309431988444,
     0.019775553931919328
-   ]
+   ],
+   "ci_bonferroni": [
+    -0.02913482607730331,
+    0.026090642451422022
+   ],
+   "relative_mse_improvement": 0.0016118702307292947
   }
  ],
  "retained": [

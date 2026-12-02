@@ -52,14 +52,18 @@ def correlated_mean(x, v, rho, w=None) -> tuple[float, float]:
     return mu, var
 
 
-def robust_fuse(x, v, rho=None, huber_k: float = HUBER_K, random_effects: bool = True, max_iter: int = 50) -> dict:
+def robust_fuse(x, v, rho=None, huber_k: float = HUBER_K, random_effects: bool = True, max_iter: int = 50,
+                v_report=None) -> dict:
+    """``v``: variances used for weighting (may be inflated by reliability); ``v_report``: variances used for the
+    reported Var(mu) (default ``v``) - so that a duplicated input keeps exactly its own SD."""
     x = np.asarray(x, float)
     v = np.maximum(np.asarray(v, float), 1e-18)
+    vr = v if v_report is None else np.maximum(np.asarray(v_report, float), 1e-18)
     n = len(x)
     rho = np.eye(n) if rho is None else np.asarray(rho, float)
     c = rho.sum(1)
     if n == 1:
-        return {"mu": float(x[0]), "var": float(v[0]), "sd": float(math.sqrt(v[0])), "weights": np.ones(1),
+        return {"mu": float(x[0]), "var": float(vr[0]), "sd": float(math.sqrt(vr[0])), "weights": np.ones(1),
                 "tau2": 0.0, "n_eff": 1.0, "Q": 0.0, "df": 0.0, "I2": 0.0, "huber": np.ones(1), "redundancy": c,
                 "iterations": 0, "residual_z": np.zeros(1)}
     b0 = 1.0 / (v * c)
@@ -89,7 +93,7 @@ def robust_fuse(x, v, rho=None, huber_k: float = HUBER_K, random_effects: bool =
         mu, tau2, h = mu_new, tau2_new, h_new
         if done:
             break
-    s = np.sqrt(v + tau2)
+    s = np.sqrt(vr + tau2)
     w = h / ((v + tau2) * c)
     var = float(w @ (rho * np.outer(s, s)) @ w / w.sum() ** 2)
     I2 = max(0.0, (Q - df) / Q) if Q > 0 and df > 0 else 0.0
@@ -106,9 +110,10 @@ def q_test_p(Q: float, df: float) -> Optional[float]:
     return float(chi2.sf(Q, df))
 
 
-def leave_one_out(x, v, rho=None, **kw) -> np.ndarray:
+def leave_one_out(x, v, rho=None, v_report=None, **kw) -> np.ndarray:
     x = np.asarray(x, float)
     v = np.asarray(v, float)
+    vr = v if v_report is None else np.asarray(v_report, float)
     n = len(x)
     rho = np.eye(n) if rho is None else np.asarray(rho, float)
     z = np.zeros(n)
@@ -116,15 +121,17 @@ def leave_one_out(x, v, rho=None, **kw) -> np.ndarray:
         return z
     for i in range(n):
         k = np.arange(n) != i
-        r = robust_fuse(x[k], v[k], rho[np.ix_(k, k)], **kw)
-        z[i] = (x[i] - r["mu"]) / math.sqrt(v[i] + r["var"] + r["tau2"])
+        r = robust_fuse(x[k], v[k], rho[np.ix_(k, k)], v_report=vr[k], **kw)
+        z[i] = (x[i] - r["mu"]) / math.sqrt(vr[i] + r["var"] + r["tau2"])
     return z
 
 
-def fuse_with_outliers(x, v, rho=None, z_thr: float = OUTLIER_Z, max_frac: float = 1.0 / 3.0, **kw) -> dict:
+def fuse_with_outliers(x, v, rho=None, z_thr: float = OUTLIER_Z, max_frac: float = 1.0 / 3.0, v_report=None,
+                       **kw) -> dict:
     """Iterative leave-one-out outlier rejection (worst first) followed by robust fusion of the kept inputs."""
     x = np.asarray(x, float)
     v = np.asarray(v, float)
+    vr = v if v_report is None else np.asarray(v_report, float)
     n = len(x)
     rho = np.eye(n) if rho is None else np.asarray(rho, float)
     keep = np.ones(n, bool)
@@ -133,7 +140,7 @@ def fuse_with_outliers(x, v, rho=None, z_thr: float = OUTLIER_Z, max_frac: float
     max_out = int(math.floor(max_frac * n)) if n >= 3 else 0
     while keep.sum() >= 3 and len(outliers) < max_out:
         idx = np.where(keep)[0]
-        z = leave_one_out(x[idx], v[idx], rho[np.ix_(idx, idx)], **kw)
+        z = leave_one_out(x[idx], v[idx], rho[np.ix_(idx, idx)], v_report=vr[idx], **kw)
         z_all[idx] = z
         j = int(np.argmax(np.abs(z)))
         if abs(z[j]) <= z_thr:
@@ -142,8 +149,8 @@ def fuse_with_outliers(x, v, rho=None, z_thr: float = OUTLIER_Z, max_frac: float
         outliers.append(int(idx[j]))
     idx = np.where(keep)[0]
     if len(idx) >= 2:
-        z_all[idx] = leave_one_out(x[idx], v[idx], rho[np.ix_(idx, idx)], **kw)
-    res = robust_fuse(x[idx], v[idx], rho[np.ix_(idx, idx)], **kw)
+        z_all[idx] = leave_one_out(x[idx], v[idx], rho[np.ix_(idx, idx)], v_report=vr[idx], **kw)
+    res = robust_fuse(x[idx], v[idx], rho[np.ix_(idx, idx)], v_report=vr[idx], **kw)
     w = np.zeros(n)
     w[idx] = res["weights"]
     res = dict(res)

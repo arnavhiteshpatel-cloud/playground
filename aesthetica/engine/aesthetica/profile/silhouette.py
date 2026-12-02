@@ -212,7 +212,7 @@ def refine_edges(img_f: np.ndarray, P: np.ndarray, normals: np.ndarray, radius: 
     jj = np.clip(j, 1, nT - 2)
     a = g[np.arange(len(P)), jj - 1]; b = g[np.arange(len(P)), jj]; c = g[np.arange(len(P)), jj + 1]
     den = a - 2 * b + c
-    frac = np.where(np.abs(den) > 1e-9, 0.5 * (a - c) / den, 0.0)
+    frac = np.divide(0.5 * (a - c), den, out=np.zeros_like(den), where=np.abs(den) > 1e-9)
     frac = np.clip(frac, -0.5, 0.5)
     t = ts[jj] + frac * step
     ok = (con >= min_contrast) & (g[np.arange(len(P)), jj] > 0.15 / step * step) & (j > 0) & (j < nT - 1)
@@ -317,7 +317,10 @@ def extract(rgb: np.ndarray, face=None, tta_jitter: Optional[dict] = None, refin
             prot[key] = 0.0
     skin_cue = fR - fL
     prot_cue = prot["R"] - prot["L"]
-    score = 2.0 * skin_cue + 20.0 * prot_cue
+    # face skin on one side of the head outline is the primary cue (hair buns/ponytails produce large protrusions
+    # on the back of the head, so the protrusion cue only breaks ties when the skin cue is weak, e.g. bald heads
+    # with skin-coloured scalp labelled as face skin)
+    score = 2.0 * skin_cue + (20.0 * prot_cue if abs(skin_cue) < 0.2 else 0.0)
     facing = 1 if score >= 0 else -1
     conf = float(np.tanh(abs(score) * 2.0))
     ev = {"face_skin_boundary_L": fL, "face_skin_boundary_R": fR, "protrusion_L": prot["L"], "protrusion_R": prot["R"],
@@ -447,8 +450,8 @@ def extract(rgb: np.ndarray, face=None, tta_jitter: Optional[dict] = None, refin
                             "head_source": head["source"], "refine": refine, **gc_meta})
 
 
-def grabcut_band(rgb: np.ndarray, A: np.ndarray, facing: int, band: float = 6.0, max_side: int = 900,
-                 iters: int = 3):
+def grabcut_band(rgb: np.ndarray, A: np.ndarray, facing: int, band: float = 6.0, max_side: int = 800,
+                 iters: int = 2):
     """GrabCut (Rother et al. 2004) restricted to a band of +-`band` px around the anterior contour A (corner px).
     The region behind the contour (towards the back of the head) seeds the foreground. Works on a crop downscaled
     to <= max_side px. Returns (new anterior contour in corner px, working scale)."""

@@ -83,18 +83,22 @@ def test_mapping_covers_vocabulary_with_valid_levels():
             assert spec.get("provenance") or spec.get("note"), k
 
 
-def test_cutpoints_match_dev_calibration_extremes():
-    src = repo_root() / "research/anatomy/empirical/sensitivity_results.json"
-    if not src.exists():
-        pytest.skip("anatomy empirical file not present")
-    E = json.loads(src.read_text())["measurements"]
-    z = R()["mapping"]["dev_calibration"]["z"]
-    assert z == pytest.approx(1.2816)          # 10th/90th percentile (reviewer F-05), not quartiles
-    for k, spec in R()["mapping"]["keys"].items():
-        if spec.get("method") == "measurement_levels" and spec.get("cutpoints") and len(spec["cutpoints"]) == 2:
-            e = E[spec["measurement"]]
-            assert spec["cutpoints"][0] == pytest.approx(e["between_face_median"] - z * e["between_face_sd"], abs=1e-3), k
-            assert spec["cutpoints"][1] == pytest.approx(e["between_face_median"] + z * e["between_face_sd"], abs=1e-3), k
+def test_cutpoints_match_real_calibration():
+    """Structure cutpoints are the 10th/90th percentiles of real 3DSK faces (calibration set; London = verification),
+    as stored by `python -m aesthetica.recommend.calibrate --write` (reviewer F-05: not quartiles)."""
+    from aesthetica.recommend.calibrate import CAL_PATH
+    if not CAL_PATH.exists():
+        pytest.skip("no calibration file")
+    cal = json.loads(CAL_PATH.read_text())
+    assert cal["quantiles"] == [10, 90]
+    mk = R()["mapping"]["keys"]
+    n = 0
+    for k, c in cal["keys"].items():
+        if c.get("cutpoints"):
+            assert mk[k]["cutpoints"] == pytest.approx(c["cutpoints"]), k
+            assert "real-calibration" in mk[k]["provenance"]
+            n += 1
+    assert n >= 4
 
 
 def test_no_key_infers_sex_weight_or_ethnicity():
@@ -149,11 +153,32 @@ def test_low_reliability_measurement_never_fires():
     assert "glasses.long_face_deeper_frames" not in ids(ex)
 
 
-def test_close_camera_gates_anatomy():
-    m = [meas("facial_index", 95.0, 1.0)]
-    ex = explain(m, [inp(dist=0.4)], prefs={"wears_glasses": "yes", "goal": "everyday"})
-    o = ex["observations"]["face.length_to_width"]
-    assert o["state"] == "unknown" and "capture gate" in o["reason"]
+def test_close_camera_bias_interval_blocks_borderline_but_not_extreme():
+    """Perspective bias is an interval: at 0.4 m facial index reads ~8 units high (dev drift curve), so 95 is not
+    confidently 'high' close up, but is from 2 m; an extreme value clears the cutpoint even close up."""
+    prefs = {"wears_glasses": "yes", "goal": "everyday"}
+    close = explain([meas("facial_index", 95.0, 1.0)], [inp(dist=0.4)], prefs=prefs)["observations"]["face.length_to_width"]
+    far = explain([meas("facial_index", 95.0, 1.0)], [inp(dist=2.0)], prefs=prefs)["observations"]["face.length_to_width"]
+    assert far["state"] == "confident" and far["level"] == "high"
+    assert not (close["state"] == "confident" and close["level"] == "high")
+    b = close["basis"][0]["perspective_bias_interval"]
+    assert b[0] > 4 and b[1] > b[0]
+    extreme = explain([meas("facial_index", 103.0, 1.0)], [inp(dist=0.4)], prefs=prefs)["observations"]["face.length_to_width"]
+    assert extreme["state"] == "confident" and extreme["level"] == "high"
+    # no EXIF: prior-dominated interval -> wider bias interval -> needs a clearer value
+    noexif = explain([meas("facial_index", 95.0, 1.0)], [inp(dist=1.5, exif_f35=None)], prefs=prefs)["observations"]["face.length_to_width"]
+    assert noexif["basis"][0]["perspective_bias_basis"][0]["source"].startswith("no EXIF")
+
+
+def test_fusion_tightens():
+    """Two photos (fused, smaller SD) clear a cutpoint that one photo does not."""
+    prefs = {"wears_glasses": "yes", "goal": "everyday"}
+    one = meas("facial_index", 92.0, 2.0)
+    two = meas("facial_index", 92.0, 1.2)
+    two["per_input"] = [{"input_id": "img0", "value": 92.0, "weight": 0.5}, {"input_id": "img1", "value": 92.0, "weight": 0.5}]
+    o1 = explain([one], [inp("img0", dist=2.0)], prefs=prefs)["observations"]["face.length_to_width"]
+    o2 = explain([two], [inp("img0", dist=2.0), inp("img1", dist=2.2)], prefs=prefs)["observations"]["face.length_to_width"]
+    assert o2["certainty"] > o1["certainty"] and o2["state"] == "confident"
 
 
 def test_not_measurable_is_unknown_not_unfavourable():

@@ -109,7 +109,7 @@
   "n": "101 men + 80 women (Caucasian, 17-35 y); 16-31 MTurk raters per trait",
   "accessed": "2026-12-02",
   "fulltext_read": true,
-  "notes": "Full text read. Traits other than colour were RATED, not measured. Men: masculinity r .41, averageness .37, symmetry .39, adiposity -.50. Women: femininity r .72, averageness .11 ns, symmetry .17 ns, adiposity -.35. Skin colour ns."
+  "notes": "Full text read. Traits other than colour were RATED, not measured. Zero-order r with attractiveness (Table 1): men masculinity .30, averageness .33, symmetry .36, adiposity -.50; women femininity .87, averageness -.01, symmetry .57, adiposity -.58. Partial r from multiple regression controlling age (Table 3): men masculinity .41, averageness .37, symmetry .39, adiposity -.50; women femininity .72, averageness .11 ns, symmetry .17 ns, adiposity -.35. Skin colour ns in the colour-only regression (zero-order men: yellowness .23, lightness -.28). [Zero-order/partial labels corrected in review 2026-12-02.]"
  },
  {
   "id": "debruine2007",
@@ -158,7 +158,7 @@
   "authors": "Kleisner K, Tureček P, Saribay SA, Pavlovič O, Leongómez JD, Roberts SC, Havlíček J, Varella Valentová J, Apostol S, Akoko RM, Varella MAC",
   "year": 2023,
   "title": "Distinctiveness and femininity, rather than symmetry and masculinity, affect facial attractiveness across the world",
-  "venue": "Evolution and Human Behavior (online 2023)",
+  "venue": "Evolution and Human Behavior 45(1):82-90 (issue 2024; online 2023)",
   "doi": "10.1016/j.evolhumbehav.2023.10.001",
   "url": "https://dspace.stir.ac.uk/bitstream/1893/35636/1/Kleisner%20et%20al%20EvolHumBehav_final%20accepted%20version.pdf",
   "type": "cross-sectional",
@@ -428,7 +428,7 @@
   "doi": "10.1016/j.cub.2015.08.048",
   "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4629915/",
   "type": "cross-sectional",
-  "n": "547 MZ + 214 DZ twin pairs; 200 faces",
+  "n": "547 MZ + 214 DZ twin pairs (Australian Twin Registry) + 660 singletons, tested online; 200 faces",
   "accessed": "2026-12-02",
   "fulltext_read": true,
   "notes": "Author manuscript read. Male vs female rater means r .99; two random raters 48% agreement / 52% disagreement; individual preference variance A 22%, C 0%, E 78%."
@@ -459,7 +459,7 @@
   "n": "~700,000 ratings; Analysis 2: 664,321 ratings, 6,985 perceivers, 3,069 faces",
   "accessed": "2026-12-02",
   "fulltext_read": true,
-  "notes": "Author PDF read. Youthful/attractive dimension, repeated-ratings analysis: target 31.6%, perceiver x target 34.1%, residual 21.1% (perceiver main effect ~13% by subtraction)."
+  "notes": "Author PDF read. Youthful/attractive dimension, repeated-ratings analysis (Analysis 3: 211 MTurk raters, 50 Chicago Face Database faces): target 31.6%, perceiver x target 34.1%, residual 21.1% (perceiver main effect ~13% by subtraction)."
  },
  {
   "id": "kramer2018",
@@ -1083,7 +1083,7 @@
   "year": 2010,
   "title": "A new viewpoint on the evolution of sexually dimorphic human faces",
   "venue": "Evolutionary Psychology",
-  "doi": null,
+  "doi": "10.1177/147470491000800404",
   "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10426831/",
   "type": "experiment",
   "n": "not in abstract",
@@ -1545,7 +1545,7 @@
   "year": 2018,
   "title": "SCUT-FBP5500: a diverse benchmark dataset for multi-paradigm facial beauty prediction",
   "venue": "ICPR 2018 (arXiv:1801.06345)",
-  "doi": null,
+  "doi": "10.1109/ICPR.2018.8546038",
   "url": "https://arxiv.org/abs/1801.06345",
   "type": "cross-sectional",
   "n": "5,500 faces; 60 raters aged 18-27",

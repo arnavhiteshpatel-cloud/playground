@@ -117,7 +117,7 @@ Individual face preferences are mostly shaped by individual experience: twin mod
 
 ### 5.1 Femininity in female faces — supported (class 2)
 - Meta r = **.64** (CI .51–.74; 18 samples). Normal and manipulated faces give the same value (.64). Independent indices .58. Western .73, non-Western .57 (Rhodes 2006).
-- Natural faces, rated femininity: r = .72, β = .70 (Foo 2017; 80 Australian women). Note this is a rated trait.
+- Natural faces, rated femininity: zero-order r = .87; partial r = .72 (β = .70) controlling age, averageness, symmetry and adiposity (Foo 2017, Tables 1 and 3; 80 Australian women). Note this is a rated trait. [Corrected in review 2026-12-02: the .72 is the regression-derived partial r, not the zero-order r.]
 - *Measured* GM femininity: b = .24 [89 % CI .16, .32] across 10 countries (Kleisner 2023); significant in Lee 2025. Both male- and female-face femininity was attractive in Kočnar 2019.
 - Cross-culturally, men in all 28 countries preferred feminised over masculinised female faces. *Strength* varied, and national health explained 50.4 % of between-country variance (Marcinkowska 2014).
 - *Saturation:* in 2AFC, extra feminisation of natural faces was chosen *less* often than the original (d = .34). Rated attractiveness did not change (d = .11 n.s.) (Jones & Jaeger 2019). Model as diminishing returns, not linear.
@@ -129,7 +129,7 @@ Individual face preferences are mostly shaped by individual experience: twin mod
 | Meta-analysis, all (Rhodes 2006) | r = −.12 (CI −.35, .14) — heterogeneous |
 | Normal faces, mostly rated masculinity | r = +.35 (CI .23–.45; N = 10); possible publication bias against small effects |
 | Morphed sex continua | r = −.47 (feminised male faces preferred; Perrett 1998) |
-| Rated masculinity, Foo 2017 | r = .41 |
+| Rated masculinity, Foo 2017 | zero-order r = .30; partial r = .41 (β = .35) controlling age, averageness, symmetry, adiposity |
 | Measured GM masculinity, Kleisner 2023 (10 countries) | b = −.03 [−.10, .05] (null) |
 | Measured, Lee 2025 | null (estimate −.013, SE .138) |
 | Measured, Kočnar 2019 | more *feminine* male faces rated more attractive |
@@ -147,10 +147,10 @@ Individual face preferences are mostly shaped by individual experience: twin mod
 
 ### 6.1 Adiposity — supported (class 2), measurable (class 1)
 - **Validity.** Perceived facial adiposity tracks BMI or % body fat with meta-analytic r = .71 (n = 458; de Jager 2018 [FT]). Quantifiable 2D cues of BMI are the width-to-height ratio, perimeter-to-area ratio and cheek-to-jaw-width ratio. All three relate to BMI in men; WHR and CJWR do in women (Caucasian and African samples, Coetzee 2010).
-- **Attractiveness.** Correlations across studies tabulated by de Jager 2018 range from r −.13 to −.59. Foo 2017 reports r −.50 (men) and −.35 (women) in its regression table; de Jager lists −.58 for Foo's women, a discrepancy noted. Measured BMI gives b = −.18 for women across 8 countries, except African samples, where there was no effect; in Namibian men higher BMI was *more* attractive (Kleisner 2023).
+- **Attractiveness.** Correlations across studies tabulated by de Jager 2018 range from r −.13 to −.59. Foo 2017 (rated adiposity): zero-order r −.50 (men) and −.58 (women) (Table 1, which is what de Jager lists); the regression table's −.50/−.35 are partial correlations controlling age, dimorphism, averageness and symmetry, so there is no discrepancy. [Corrected in review 2026-12-02.] Measured BMI gives b = −.18 for women across 8 countries, except African samples, where there was no effect; in Namibian men higher BMI was *more* attractive (Kleisner 2023).
 - **Shape of the curve.** Inverted U. In interactive transform tasks, optimal BMI for female faces was 18.2–20.0 and for male faces 22.5–23.8 (Coetzee 2011; Re & Perrett 2014; Re & Rule 2016; via de Jager table). Women chose lower adiposity for female attractiveness than for female health (Coetzee 2011). The attractiveness optimum is thinner than the leadership optimum (Re & Perrett 2014). The just-noticeable change is about 1.3–1.6 BMI units (Re et al. 2013 and Re & Rule 2016, via de Jager 2018).
 - **Moderators.** Rural Malaysia, El Salvador and groups without internet access preferred higher adiposity in *female* faces (d .69–.97) but not in male faces.
-- **Photo caveat.** Wide-angle, close-range capture widens and rounds the lower face. Head pitch changes jaw and neck contours.
+- **Photo caveat.** Close-range / short-focal-length capture distorts face shape: in Třebický 2016 the 50 mm images had a *smaller* measured fWHR (the face outline looks narrower relative to central features), and selfie distance enlarges the nose (Ward 2018). So 2D adiposity proxies are biased by capture distance. Head pitch changes jaw and neck contours. [Corrected in review 2026-12-02: the earlier text said close range "widens" the face, which is the opposite of the cited evidence.]
 
 ### 6.2 Facial width-to-height ratio (fWHR)
 - Meta-analyses (Geniole 2015): fWHR relates to perceived threat r .46, dominance r .20, masculinity (men) r .35, **attractiveness r −.26** (721 faces; stronger when women judge), and BMI r .31. The sex difference is tiny (d = .11, n = 10,853).
@@ -170,7 +170,7 @@ Individual face preferences are mostly shaped by individual experience: twin mod
 
 **Colour (class 2 in manipulations, disputed in natural variation).**
 - When manipulating calibrated Caucasian faces to look healthy, people increase redness, yellowness and lightness (Stephen et al. 2009, both papers). Carotenoid colouration is preferred over melanin, especially in female faces (Lefevre & Perrett 2015).
-- In *natural variation*, skin colour did not significantly predict attractiveness: yellowness r .18 (men, p = .07), .10 (women) (Foo 2017).
+- In *natural variation*, skin colour did not significantly predict attractiveness in Foo 2017's colour-only regression: partial r for yellowness .18 (men, p = .07), .10 (women). Zero-order correlations for men were significant, however: yellowness r .23 (p = .02) and lightness r −.28 (p = .01) (Foo 2017, Table 1). [Corrected in review 2026-12-02: the earlier text presented the partial r values as plain correlations.]
 - Lightness preferences are contradictory. Darker skin was preferred in Fink 2001. Black South African raters relied more on colour cues than shape cues for African female faces (Coetzee 2014).
 - **Engine decision: do not score skin tone or lightness.** The evidence is weak and contradictory, smartphone white balance invalidates it, and it carries a serious colourism risk. Redness or evenness may be described only under calibrated capture.
 
@@ -178,7 +178,7 @@ Individual face preferences are mostly shaped by individual experience: twin mod
 
 **Makeup (class 2).**
 - Self-applied cosmetics explained 2 % of attractiveness variance vs 69 % for identity (Jones & Kramer 2015).
-- Professional makeup explained 33 % (YouTube models) and 25 % (supermodels) vs identity 45 % and 43 %. There were large cosmetics × identity interactions (η² .14, .23), and less attractive models gained more (r −.53/−.48) (Jones & Kramer 2016, FT).
+- Professional makeup explained 33 % (YouTube models) and 25 % (supermodels) vs identity 45 % and 43 %. There were large cosmetics × identity interactions (η² .14, .23), and less attractive models gained more (r −.53/−.48 for female/male raters in Study 1; −.40/−.42 in Study 2) (Jones & Kramer 2016, FT).
 - Implication: makeup should be detected or flagged. It shifts skin, contrast, lip and brow metrics more than it shifts overall attractiveness.
 
 ---
@@ -188,7 +188,7 @@ Individual face preferences are mostly shaped by individual experience: twin mod
 **Golden ratio (phi ≈ 1.618) — contradicted (class 5).**
 - Kiekens 2008a: 64 adolescents rated by 76 lay people. Only 4 of 19 Ricketts golden proportions related to ratings; together they explained 16 % of variance, "too small to be of clinical importance".
 - Rossetti 2013: 3D stereophotogrammetry of 400 adults, extremes analysed. 9 of 10 ratios were unrelated to attractiveness, and 7 of 10 differed from 1.618.
-- Alam 2015: 286 Malaysian students. Only 17.1 % conformed, with no association with appearance evaluation.
+- Alam 2015: 286 Malaysian students. Only 17.1 % had a facial index classed as "ideal". There was no association with the students' *self-evaluation* of their own appearance; attractiveness was not rated by others.
 - Mantelakis 2018: professional Black models. Only 1 of 12 ratios was near phi, with no correlation.
 - Zwahlen 2022: Hong Kong Chinese 3D photos. Few "ideal" parameters were related to attractiveness.
 - Khoshab 2022: raw data from 27 studies across 6 ethnic groups. "No ethnic/gender group showed consistent approximation of the 'ideal'."
@@ -223,7 +223,7 @@ Individual face preferences are mostly shaped by individual experience: twin mod
 - **Canthal tilt / palpebral fissure inclination — weak and ethnicity-dependent (class 4 as a "positive tilt ideal").**
   - Rhee 2012 measured *seven composites*. Attractive Asian composites had a *less* steep slant than average Asian composites, while attractive Caucasian and African composites had a *steeper* slant.
   - Bashour & Geist 2007: Photoshop-accentuated medial canthal tilt was chosen 93 % of the time in forced choice (single study, n not reported in the abstract).
-  - Wang 2026: in 3,517 SCUT faces, AI-derived scores were higher with larger canthal tilt. The outcome is a model's output, the sample East-Asian, and the study unreplicated.
+  - Wang 2026: in 3,517 SCUT faces, AI-derived scores were higher with larger canthal tilt. The primary outcome is a model's output; the abstract reports that sensitivity analyses with mean human ratings and age adjustment "generally supported" the main pattern. The sample is East-Asian and the study unreplicated.
   - Canthal angle also changes with head pitch, expression, age-related lid laxity and ethnicity. **Do not score against a fixed "positive tilt" target.**
 - **Limbal ring** (class 2, disputed by scarcity of evidence). Dark, distinct rings raised attractiveness in manipulations (Peshek 2011; Brown & Sacco 2018). They are not measurable reliably from ordinary photos.
 - **Sclera, pupil and iris.** In 60 women's eye regions (80 raters), iris colour was unrelated to attractiveness. Whiter sclera and larger pupils were associated with younger perceived age and higher attractiveness, and eye-region attractiveness fell strongly with age (Gründl 2012). "Blue eyes are more attractive" is class 5.

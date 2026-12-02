@@ -48,8 +48,10 @@ def _load_cached(reg: str):
     params = json.loads(pfile.read_text()) if pfile.exists() else None
     if params is not None:
         sh = params["shape"]
-        params["_shape"] = {k: np.asarray(sh[k], dtype=float) for k in ("mean_all", "mean_female", "mean_male", "dimorph_axis")}
-        params["_shape"]["idx"] = np.asarray(sh["landmark_index"], dtype=int)
+        params["_shape"] = {"idx": np.asarray(sh["landmark_index"], dtype=int)}
+        for mode, m in sh["models"].items():
+            params["_shape"][mode] = {k: (None if m.get(k) is None else np.asarray(m[k], dtype=float))
+                                      for k in ("mean_all", "mean_female", "mean_male", "dimorph_axis", "ref3d")}
         app = params.get("appearance_model")
         if app:
             params["_app"] = {k: np.asarray(app[k], dtype=float) for k in ("coef", "emb_mean", "emb_sd")}
@@ -109,10 +111,14 @@ def _fmt(x, nd=1):
 
 
 # ---------------------------------------------------------------------------------------------- components
-def shape_components(landmarks: np.ndarray, sex: str, P: dict) -> dict:
-    sh = P["_shape"]
+def shape_components(landmarks: np.ndarray, sex: str, P: dict, mode: str = "2d") -> dict:
+    sh = P["_shape"][mode]
     L = np.asarray(landmarks, dtype=float)
-    xy = L[sh["idx"], :2]
+    if mode == "3d" and sh.get("ref3d") is not None and L.shape[1] >= 3:
+        xy, _ = S.procrustes_align(L[P["_shape"]["idx"], :3], sh["ref3d"])
+        xy = xy[:, :2]
+    else:
+        xy = L[P["_shape"]["idx"], :2]
     ref = sh["mean_female"] if sex == "female" else sh["mean_male"]
     typ = S.typicality(xy, ref)
     v = S.shape_vector(xy, sh["mean_all"])
@@ -122,8 +128,8 @@ def shape_components(landmarks: np.ndarray, sex: str, P: dict) -> dict:
     return out
 
 
-def raw_components(landmarks, meas: dict, feats: Optional[dict], sex: str, P: dict) -> dict:
-    raw = shape_components(landmarks, sex, P) if landmarks is not None else {}
+def raw_components(landmarks, meas: dict, feats: Optional[dict], sex: str, P: dict, mode: str = "2d") -> dict:
+    raw = shape_components(landmarks, sex, P, mode) if landmarks is not None else {}
     for fam, cols in P["families"].items():
         for c in cols:
             if c.startswith("m:"):
@@ -137,13 +143,22 @@ def raw_components(landmarks, meas: dict, feats: Optional[dict], sex: str, P: di
     return raw
 
 
-def standardise(raw: dict, sex: str, P: dict, cols: list[str]) -> dict:
-    st = P["component_stats"][sex]
+def standardise(raw: dict, sex: str, block: dict, cols: list[str]) -> dict:
+    """z-score components with the model block's reference statistics for the selected sex; interaction columns
+    'ix:a*b' are products of the standardised a and b (present only if both are); 'c^2' = z_c^2 - 1."""
+    st = block["component_stats"][sex]
     out = {}
     for c in cols:
         if c in raw and raw[c] is not None and math.isfinite(raw[c]) and c in st:
             mu, sd = st[c]
             out[c] = (raw[c] - mu) / (sd if sd else 1.0)
+    for c in cols:
+        if c.startswith("ix:"):
+            a, b = c[3:].split("*")
+            if a in out and b in out:
+                out[c] = out[a] * out[b]
+        elif c.endswith("^2") and c[:-2] in out:
+            out[c] = out[c[:-2]] ** 2 - 1.0          # centred squared deviation (inverted-U / U terms)
     return out
 
 
@@ -183,16 +198,16 @@ def predict_input(inp: dict, meas: dict, sex: str, cfg: dict, P: dict, rng: np.r
     emb = feats.get("embedding")
     p_app = appearance_predict(emb, sex, P) if P.get("appearance_model") else None
     mode = "hybrid" if p_app is not None else "geometry"
-    raw = raw_components(lm, meas, feats, sex, P)
+    block = P["interpretable_model"] if mode == "hybrid" else P["geometry_model"]
+    smode = block.get("shape_mode", "2d")
+    raw = raw_components(lm, meas, feats, sex, P, smode)
+    model = block["by_sex"][sex]
+    cols = block["columns"]
     if mode == "hybrid":
-        model = P["interpretable_model"]["by_sex"][sex]
-        cols = P["interpretable_model"]["columns"]
         w_a, w_i, w0 = P["hybrid"]["w_appearance"], P["hybrid"]["w_interpretable"], P["hybrid"]["intercept"]
     else:
-        model = P["geometry_model"]["by_sex"][sex]
-        cols = P["geometry_model"]["columns"]
         w_a, w_i, w0 = 0.0, 1.0, 0.0
-    x = standardise(raw, sex, P, cols)
+    x = standardise(raw, sex, block, cols)
     p_int, contrib, miss_var = linear_predict(x, model)
     z = w0 + w_i * p_int + (w_a * p_app if p_app is not None else 0.0)
     # ---- measurement uncertainty: Monte Carlo over landmark SDs (shape/adiposity) and measurement SDs
@@ -210,14 +225,14 @@ def predict_input(inp: dict, meas: dict, sex: str, cfg: dict, P: dict, rng: np.r
             L2 = lm.copy()
             L2[:, :2] += rng.normal(size=(lm.shape[0], 2)) * sd
             r2 = dict(raw)
-            r2.update(shape_components(L2, sex, P))
+            r2.update(shape_components(L2, sex, P, smode))
             for c in cols:
                 if c.startswith("m:") and c in raw:
                     m = meas.get(c[2:]) or {}
                     msd = m.get("sd")
                     if msd is not None and math.isfinite(float(msd)):
                         r2[c] = raw[c] + rng.normal() * float(msd)
-            x2 = standardise(r2, sex, P, cols)
+            x2 = standardise(r2, sex, block, cols)
             pz, c2, _ = linear_predict(x2, model)
             sims.append(w_i * pz)
             fam_sims.append({f: w_i * sum(v for c in fc if (v := c2.get(c)) is not None) for f, fc in P["families"].items()})
@@ -250,10 +265,12 @@ def eligibility(inp: dict, cfg: dict) -> tuple[bool, list[str], dict]:
     if p["off_axis"] is not None and p["off_axis"] > 10:
         cond["near_frontal"] = p["off_axis"]
     expr = ((inp.get("expression") or {}).get("state") or "unknown")
-    if expr not in W["expressions_scored"] and expr != "unknown":
-        reasons.append(f"expression '{expr}': the model was calibrated on neutral and smiling faces only")
-    if expr in ("smile", "smile_closed", "smile_open", "smiling"):
+    if expr not in W["expressions_scored"]:
+        reasons.append(f"expression '{expr}' (eye and lid features are not valid in this state)")
+    elif expr in W.get("smiling_states", ["smile", "broad_smile", "open_mouth"]):
         cond["smiling"] = True
+    elif expr not in ("neutral", "unknown"):
+        cond["other_expression"] = expr
     ql = (inp.get("quality") or {}).get("overall_label")
     if ql in W["quality_labels_withheld"]:
         reasons.append(f"photo quality '{ql}'")
@@ -279,6 +296,9 @@ def condition_sd(conds: dict, cfg: dict, P: dict) -> tuple[float, list[str]]:
         s = (P.get("stability") or {}).get("smiling_extra_sd", infl.get("smiling", 0.0)) or infl.get("smiling", 0.0)
         terms.append(float(s))
         notes.append("smiling photo (model shift between neutral and smiling photos of the same people)")
+    if conds.get("other_expression"):
+        terms.append(infl.get("other_expression", 0.15))
+        notes.append(f"non-neutral expression ({conds['other_expression']})")
     if conds.get("near_frontal"):
         terms.append(infl["near_frontal_15_20deg"])
         notes.append(f"head turned {conds['near_frontal']:.0f}° (reference photos were frontal)")
@@ -301,35 +321,26 @@ def condition_sd(conds: dict, cfg: dict, P: dict) -> tuple[float, list[str]]:
 FAMILY_NAMES = {
     "holistic_appearance": "Holistic appearance (image model)",
     "typicality": "Shape typicality (closeness to the reference average shape)",
-    "sex_typicality": "Shape sex-typicality",
-    "adiposity_cues": "Facial width / fullness cues",
+    "sex_typicality": "Shape sex-typicality (female faces)",
     "skin_evenness": "Skin evenness (colour and texture)",
-    "symmetry": "Bilateral symmetry",
-    "feature_proportions": "Feature size and spacing proportions",
 }
+# Scored families only (D-015: adiposity, symmetry, canthal tilt and feature-proportion proxies are descriptive).
 FAMILY_TEXT = {
     "typicality": ("Face shape close to the reference average", "Face shape more distinctive than most reference faces",
-                   "Faces closer to the population-average shape tend to be rated higher (meta-analysis r ≈ .37–.40; "
-                   "replicated in these panels). Distinctive is not a defect: average is attractive but not optimal."),
+                   "In these panels, faces whose landmark shape was closer to the same-sex average were rated somewhat "
+                   "higher (measured r = -0.33 for female and -0.24 for male reference faces). Distinctive is not a defect, "
+                   "and the average is not the most attractive shape."),
     "sex_typicality": ("Shape on the feminine side of the reference faces", "Shape on the less feminine side of the reference faces",
-                       "For female faces, more sex-typical (feminine) shape was rated higher in these panels and in the "
-                       "literature (measured-shape b ≈ .24). For male faces no consistent effect exists and none is used."),
-    "adiposity_cues": ("Facial width/fullness proportions associated with higher ratings",
-                       "Wider / fuller lower-face proportions than most reference faces",
-                       "Facial width and fullness cues (adiposity proxies) relate to ratings (r −.13 to −.59 in the literature). "
-                       "They are strongly affected by camera distance and head tilt; this is not weight advice."),
+                       "For female faces, more sex-typical (feminine) landmark shape was rated higher in these panels "
+                       "(r = -0.42 on the male-typical axis), with diminishing returns. Not used for male faces, where no "
+                       "consistent effect exists (r = -0.02 here)."),
     "skin_evenness": ("Even skin colour and texture in this photo", "Less even skin colour/texture than most reference photos",
-                      "Skin colour homogeneity and texture relate to ratings under controlled lighting (r > .40 in skin-patch "
-                      "studies). Lighting, makeup, filters and compression change this measurement; skin tone itself is never scored."),
-    "symmetry": ("High bilateral symmetry", "Noticeable bilateral asymmetry",
-                 "Symmetry has only a weak association with ratings once typicality is accounted for."),
-    "feature_proportions": ("Feature proportions associated with higher panel ratings",
-                            "Feature proportions associated with lower panel ratings",
-                            "Data-driven association within these panels (no fixed 'ideal' ratios are used; community ideals are "
-                            "conventions and are not scoring targets)."),
+                      "Skin colour and texture evenness related to ratings of female reference faces (r = -0.38 to -0.45 for "
+                      "unevenness) but only weakly for male faces. Lighting, makeup, filters and compression change this "
+                      "measurement; skin tone itself is never scored."),
     "holistic_appearance": ("Overall appearance rated favourably by the image model", "Overall appearance rated less favourably by the image model",
                             "Holistic image model (DINOv2 embedding + ridge) trained on the reference panels; it is not decomposable "
-                            "into named features and also reflects hair, grooming and expression in the photo."),
+                            "into named features and also reflects hair, grooming, expression and facial fullness in the photo."),
 }
 PHOTO_ISSUE_TEXT = {
     "camera.close_distance": ("Camera too close", "Close camera distance enlarges the nose and central face relative to face width "
@@ -595,6 +606,8 @@ def _basis_id(c: str) -> str:
         return c[2:]
     if c.startswith("skin:"):
         return "aesthetic_features.skin." + c[5:]
+    if c.startswith("ix:"):
+        return "interaction:" + c[3:]
     return {"typ": "landmarks:shape_typicality", "dimorph": "landmarks:shape_sex_typicality"}.get(
         c, "landmarks:" + c.replace("adi:", "adiposity_"))
 

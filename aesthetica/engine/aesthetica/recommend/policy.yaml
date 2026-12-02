@@ -60,7 +60,8 @@ title_overrides:
 # inputs are presented as general tips (personalised: false), not as findings about this user
 # (research/reviews/recommendation_audit_v1.md, firing-rate table).
 general_tip_threshold: 0.5
-general_tip_rules: []
+general_tip_rules: [expression.neutral_for_analysis, photo.fix_colour_cast, photo.hard_light_diffuse,
+                    photo.step_back_and_zoom, posture.level_head_for_analysis]   # audit v1, dev faces, 2026-12-02
 
 # §5.4 well-being override
 wellbeing:

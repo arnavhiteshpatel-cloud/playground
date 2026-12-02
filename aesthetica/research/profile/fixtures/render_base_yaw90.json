@@ -1,0 +1,105 @@
+{
+ "source": "render of the Lee Perry-Smith head scan (CC BY 3.0, Infinite-Realities / Lee Perry-Smith; see validation/harness/assets/ATTRIBUTION.md) with the validation harness renderer; yaw 90 deg (face points to image right), f35 85 mm, 1.2 m, cropped [300:1900, 300:1500] and resized x0.5",
+ "gt_landmarks_px": {
+  "prn": [
+   404.82,
+   388.28
+  ],
+  "ls": [
+   381.64,
+   437.88
+  ],
+  "sto": [
+   369.81,
+   450.48
+  ],
+  "li": [
+   376.76,
+   463.03
+  ],
+  "sl": [
+   367.27,
+   484.33
+  ],
+  "pg": [
+   374.9,
+   510.42
+  ],
+  "sn": [
+   378.17,
+   410.32
+  ],
+  "c": [
+   395.99,
+   401.93
+  ],
+  "s_pt": [
+   389.7,
+   403.89
+  ],
+  "me": [
+   368.73,
+   530.37
+  ],
+  "cer": [
+   262.12,
+   581.08
+  ],
+  "nk": [
+   207.21,
+   680.54
+  ],
+  "gn": [
+   373.76,
+   520.71
+  ],
+  "n": [
+   360.99,
+   315.64
+  ],
+  "g": [
+   367.78,
+   282.93
+  ],
+  "dorsum_pt": [
+   400.26,
+   376.08
+  ],
+  "fh_pt": [
+   352.87,
+   218.68
+  ]
+ },
+ "px_per_mm_midsagittal": 1.9040310506556346,
+ "gt_fh_angle_deg": -2.8636563370487162,
+ "gt_measurements": {
+  "facial_convexity_angle_deg": 173.452,
+  "nasomental_angle_deg": 135.081,
+  "nasofrontal_angle_deg": 137.138,
+  "nasolabial_angle_deg": 107.963,
+  "nasofacial_angle_deg": 29.34,
+  "mentolabial_angle_deg": 139.655,
+  "cervicomental_angle": 144.278,
+  "e_line_upper_lip_mm": -5.635,
+  "e_line_lower_lip_mm": -4.982,
+  "lower_face_proportion": 0.556,
+  "thirds_mid_to_lower_ratio": 1.069,
+  "lower_third_lip_chin_ratio": 0.498,
+  "nasal_height_proportion": 0.444,
+  "chin_height_proportion": 0.386,
+  "total_facial_convexity_angle_deg": 146.817,
+  "e_line_upper_lip_ratio": -8.532,
+  "e_line_lower_lip_ratio": -7.543,
+  "s_line_upper_lip_ratio": -3.081,
+  "s_line_lower_lip_ratio": -4.36,
+  "s_line_upper_lip_mm": -1.741,
+  "s_line_lower_lip_mm": -2.463,
+  "chin_projection_zero_meridian_ratio": 1.975,
+  "chin_projection_sn_vertical_ratio": -3.835,
+  "nasal_dorsum_convexity_ratio": -0.282,
+  "nasal_tip_projection_sn_ratio": 0.327,
+  "lower_face_throat_angle_deg": 120.595,
+  "lower_vertical_height_depth_ratio": 0.871,
+  "forehead_inclination_deg": 10.24
+ }
+}

@@ -166,7 +166,13 @@ def simulate(analysis_dir: Optional[str] = None, input_id: Optional[str] = None,
     k = _norm_kind(kind)
     if k == "capabilities":
         return capabilities()
+    if isinstance(kind, str) and kind.strip().lower() == "sunglasses":
+        params = dict(params or {})
+        if not any(a in params for a in ("lens_tint", "tint")):
+            params["lens_tint"] = "grey"
     common, raw = _split(k, params)
+    if k == "geometry_warp" and not (isinstance(params, dict) and "compare" in params):
+        common["compare"] = True          # educational warps are always shown side by side unless disabled
     if k != "combo":   # validate feature params before the (slow) photo loading
         validate(k, _module(k).SPECS, raw)
     from .context import load_context

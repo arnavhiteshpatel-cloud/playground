@@ -217,8 +217,8 @@ findings:
   direction: positive (more feminine = more attractive), probably with diminishing returns at extremes
   effect_size:
     metric: r (meta); standardized b
-    value: meta r .64 (normal faces .64; independent indices .58); Foo 2017 rated femininity r .72; Kleisner measured b =
-      .24
+    value: meta r .64 (normal faces .64; independent indices .58); Foo 2017 rated femininity zero-order r .87 (partial
+      r .72 controlling age/averageness/symmetry/adiposity); Kleisner measured b = .24
     ci_or_se: meta 95% CI .51-.74; Kleisner 89% CI .16-.32
     note: 'Jones & Jaeger 2019: feminised-vs-natural ratings ns (d .11) and 2AFC slightly AGAINST extra feminisation (d .34)
       -> extreme feminisation not better'
@@ -251,7 +251,8 @@ findings:
   effect_size:
     metric: r (meta); standardized b
     value: 'meta overall r -.12 (CI -.35 to .14); normal faces +.35; sex-continuum manipulations -.47; Foo rated masculinity
-      r .41; Kleisner measured b = -.03 (CI -.10 to .05); Lee 2025 ns; Kočnar: feminine male faces more attractive'
+      zero-order r .30 (partial r .41); Kleisner measured b = -.03 (CI -.10 to .05); Lee 2025 ns; Kočnar: feminine male
+      faces more attractive'
     ci_or_se: see value
     note: method-dependent sign
   study:
@@ -361,8 +362,8 @@ findings:
   direction: negative over most of the observed range; inverted U (very low adiposity also suboptimal)
   effect_size:
     metric: r; optimal BMI chosen in face-transform tasks
-    value: 'r from -.13 to -.59 across studies (Foo 2017: men -.50, women -.35 in its regression table); optimum BMI ~18-20
-      for female faces, ~22-24 for male faces'
+    value: 'r from -.13 to -.59 across studies (Foo 2017 rated adiposity: zero-order men -.50, women -.58; partial r in
+      its regression table -.50/-.35); optimum BMI ~18-20 for female faces, ~22-24 for male faces'
     ci_or_se: n/a
     note: Kleisner 2023 measured BMI b = -.18 [-.29,-.08] for women (not African samples); Namibian men opposite
   study:
@@ -447,8 +448,9 @@ findings:
   direction: positive in manipulation studies; weak/ns in natural variation
   effect_size:
     metric: r (natural variation)
-    value: 'Foo 2017: yellowness r .18 (men, p=.07), .10 (women, ns); redness ns'
-    ci_or_se: 95% CI men -.01 to .37
+    value: 'Foo 2017 colour-only regression (partial r): yellowness .18 (men, p=.07), .10 (women, ns); redness ns. Zero-order
+      (Table 1, men): yellowness .23 (p=.02), lightness -.28 (p=.01), redness .17 (p=.09)'
+    ci_or_se: 95% CI men (partial r, yellowness) -.01 to .37
     note: manipulation studies (Stephen 2009; Lefevre 2015) show consistent direction
   study:
     design: manipulation experiments + cross-sectional
@@ -554,7 +556,8 @@ findings:
     value: 'self-applied: cosmetics .02 vs identity .69; professional: cosmetics .33/.25 vs identity .45/.43; cosmetics x
       identity .14/.23'
     ci_or_se: n/a
-    note: gain negatively correlated with baseline attractiveness r -.53 (women raters), -.48 (men)
+    note: gain negatively correlated with baseline attractiveness r -.53 (women raters), -.48 (men) in Study 1; -.40/-.42
+      in Study 2
   study:
     design: within-identity experiments
     n_stimuli: 33 YouTube models; 45 supermodels; student set
@@ -577,7 +580,8 @@ findings:
   effect_size:
     metric: '% variance; counts of ratios'
     value: 4/19 golden proportions related to ratings, together 16% (Kiekens 2008); 9/10 3D ratios unrelated to attractiveness
-      (Rossetti 2013); only 17.1% of Malaysians conform, no association (Alam 2015); 1/12 ratios near phi in professional
+      (Rossetti 2013); only 17.1% of Malaysians conform, no association with self-rated appearance (Alam 2015; attractiveness
+      not rated by others); 1/12 ratios near phi in professional
       Black models (Mantelakis 2018)
     ci_or_se: n/a
     note: no ethnic/gender group consistently approximates phi or canon ideals (Khoshab 2022)
@@ -695,7 +699,7 @@ findings:
     metric: r (meta-analytic)
     value: attractiveness r = -.26; perceived threat r = .46; perceived dominance r = .20; masculinity (men) r = .35; BMI
       r = .31
-    ci_or_se: n faces 721 / observers 335 (attractiveness)
+    ci_or_se: attractiveness 95% CI -.40 to -.10; k = 14; n faces 721 (659 male) / observers 335
     note: 'Valentine 2014: higher fWHR men more desired for short-term at speed dating'
   study:
     design: meta-analyses
@@ -703,7 +707,8 @@ findings:
     n_raters: '335'
     population: mostly young Western adults
     method: 2D photo fWHR (bizygomatic width / upper-face height)
-  replication: Meta-analytic; moderate heterogeneity not verified here.
+  replication: 'Meta-analytic; significant heterogeneity (Q13 = 50.69, p < .0001). The single study that manipulated fWHR
+    in one face found no attractiveness difference (d = 0.06; not meta-analysed).'
   limitations: Strongly confounded with adiposity and with camera distance/focal length and head pitch.
   photo_applicability: medium
   applies_to_sex: male
@@ -775,7 +780,8 @@ findings:
     value: accentuated medial canthal tilt preferred 93% in one forced-choice study; attractive Asian composites had LESS
       steep slant than average Asian composites, attractive Caucasian/African composites steeper
     ci_or_se: n/a
-    note: AI-score study in 3,517 SCUT faces found larger canthal tilt in higher-scoring group (Wang 2026)
+    note: AI-score study in 3,517 SCUT faces found larger canthal tilt in higher-scoring group (Wang 2026); its abstract
+      reports that sensitivity analyses with mean human ratings and age adjustment generally supported the pattern
   study:
     design: composite photogrammetry (n=7 composites); forced choice; AI-score correlation
     n_stimuli: 7 composites; not in abstract; 3,517
@@ -1422,8 +1428,9 @@ findings:
     note: female attractiveness declined with age in age-diverse samples (Kleisner 2023)
   study:
     design: large rating datasets; eye-tracking experiment
-    n_stimuli: 3,069 faces; 128 faces aged 20-89
-    n_raters: 6,985; not in abstract
+    n_stimuli: 'Hehman variance components (31.6%): Analysis 3, 50 Chicago Face Database faces; dimension structure: Analysis
+      2, 3,069 faces; 128 faces aged 20-89 (Kwart)'
+    n_raters: 'Hehman Analysis 3: 211 MTurk raters (each rated one trait twice); Analysis 2: 6,985; Kwart: not in abstract'
     population: US/UK online; Canada
     method: ratings
   replication: Robust.
@@ -1542,8 +1549,8 @@ findings:
   study:
     design: twin study
     n_stimuli: 200 faces
-    n_raters: 547 MZ + 214 DZ pairs
-    population: US online
+    n_raters: 547 MZ + 214 DZ pairs (+660 singletons)
+    population: Australian twins (Australian Twin Registry; mean age ~45), tested online via TestMyBrain.org
     method: individual-preference scores
   replication: Single large twin study; consistent with social-organisation findings.
   limitations: Online sample.
@@ -1622,8 +1629,8 @@ findings:
     design: benchmark modelling
     n_stimuli: 5,500
     n_raters: '60'
-    population: Asian & Caucasian faces; 60 raters aged 18-27 recruited by a Chinese university team (rater nationality not
-      stated in text read)
+    population: Asian & Caucasian faces aged 15-60 (mostly internet images); 60 raters aged 18-27 recruited by a Chinese
+      university team, referred to in the paper as Asian labelers (Sec. III.C)
     method: CNN regression vs landmark features
   replication: Many follow-up papers report similar SCUT numbers (not reviewed here).
   limitations: Predicts THAT dataset's rater consensus (60 young raters, specific culture); includes hair/makeup/expression/image-quality

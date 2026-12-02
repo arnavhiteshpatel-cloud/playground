@@ -75,7 +75,7 @@ def test_single_face_end_to_end(tmp_path, face_jpg):
 def test_no_face_is_insufficient_and_never_scored(tmp_path):
     p = tmp_path / "noise.png"
     Image.fromarray(np.random.default_rng(0).integers(0, 255, (400, 500, 3), dtype=np.uint8)).save(p)
-    res = analyze([str(p)], {"output_dir": str(tmp_path / "o")})
+    res = analyze([str(p)], {"reconstruct": False, "output_dir": str(tmp_path / "o")})
     assert res["status"] == "insufficient"
     ov = res["assessment"]["overall"]
     assert ov["score"] is None and "no face detected" in ov["withheld_reason"]
@@ -91,12 +91,12 @@ def test_corrupted_and_non_image_inputs(tmp_path, face_jpg):
     txt.write_text("hello")
     one = tmp_path / "one.png"
     Image.new("RGB", (1, 1)).save(one)
-    res = analyze([str(trunc), str(txt), str(one)], {"output_dir": str(tmp_path / "o")})
+    res = analyze([str(trunc), str(txt), str(one)], {"reconstruct": False, "output_dir": str(tmp_path / "o")})
     assert res["status"] == "insufficient" and res["assessment"]["overall"]["score"] is None
     codes = [e["error"]["code"] for e in res["inputs"]]
     assert codes == ["corrupted", "unsupported_format", "too_small"]
     # mixed: one good input -> analysis continues, failed input reported
-    res2 = analyze([str(face_jpg), str(trunc)], {"output_dir": str(tmp_path / "o2"), "tta": 2})
+    res2 = analyze([str(face_jpg), str(trunc)], {"reconstruct": False, "output_dir": str(tmp_path / "o2"), "tta": 2})
     assert res2["status"] != "insufficient" and res2["inputs"][0]["face_detected"]
     assert any("img1" in x and "corrupted" in x for x in res2["limitations"])
 
@@ -106,7 +106,7 @@ def test_two_faces_reported(tmp_path):
     canvas = np.concatenate([f, f], axis=1)       # horizontally concatenated: two equal faces
     p = tmp_path / "two.jpg"
     Image.fromarray(canvas).save(p, quality=92)
-    res = analyze([str(p)], {"output_dir": str(tmp_path / "o"), "tta": 2})
+    res = analyze([str(p)], {"reconstruct": False, "output_dir": str(tmp_path / "o"), "tta": 2})
     e = res["inputs"][0]
     assert e["n_faces"] == 2 and len(e["detection"]["other_faces"]) == 1
     assert any("faces of similar size" in x for x in res["limitations"])
@@ -118,7 +118,7 @@ def test_tiny_face_insufficient(tmp_path):
     canvas.paste(small, (200, 150))
     p = tmp_path / "tiny.png"
     canvas.save(p)
-    res = analyze([str(p)], {"output_dir": str(tmp_path / "o"), "tta": 2})
+    res = analyze([str(p)], {"reconstruct": False, "output_dir": str(tmp_path / "o"), "tta": 2})
     assert res["status"] == "insufficient" and res["assessment"]["overall"]["score"] is None
     r = " ".join(res["inputs"][0]["reasons"])
     assert ("too small" in r) or ("no face detected" in r)
@@ -146,7 +146,7 @@ def test_adversarial_but_valid_inputs(tmp_path, variant):
         canvas.paste(f.resize((900, 900), Image.LANCZOS), (2500, 1500))
         p = tmp_path / "huge.jpg"
         canvas.save(p, "JPEG", quality=85)
-    res = analyze([str(p)], {"output_dir": str(tmp_path / "o"), "tta": 2})
+    res = analyze([str(p)], {"reconstruct": False, "output_dir": str(tmp_path / "o"), "tta": 2})
     e = res["inputs"][0]
     assert e["face_detected"], (variant, res["limitations"])
     assert abs(e["pose"]["roll"]) < 15, variant  # upright after orientation handling
@@ -156,14 +156,14 @@ def test_cancellation(tmp_path, face_jpg):
     ev = threading.Event()
     ev.set()
     with pytest.raises(CancelledError):
-        analyze([str(face_jpg)], {"output_dir": str(tmp_path / "o")}, None, ev)
+        analyze([str(face_jpg)], {"reconstruct": False, "output_dir": str(tmp_path / "o")}, None, ev)
     ev2 = threading.Event()
 
     def prog(stage, frac, msg):
         if stage == "detect":
             ev2.set()
     with pytest.raises(CancelledError):
-        analyze([str(face_jpg)], {"output_dir": str(tmp_path / "o2")}, prog, ev2)
+        analyze([str(face_jpg)], {"reconstruct": False, "output_dir": str(tmp_path / "o2")}, prog, ev2)
     assert not (tmp_path / "o2" / "result.json").exists()
 
 
@@ -173,7 +173,7 @@ def test_stage_failure_degrades_gracefully(tmp_path, face_jpg, monkeypatch):
     def boom(*a, **k):
         raise RuntimeError("synthetic failure")
     monkeypatch.setattr(seg, "segment", boom, raising=False)
-    res = analyze([str(face_jpg)], {"output_dir": str(tmp_path / "o"), "tta": 2})
+    res = analyze([str(face_jpg)], {"reconstruct": False, "output_dir": str(tmp_path / "o"), "tta": 2})
     assert res["inputs"][0]["face_detected"]
     assert any("segment failed for img0" in x and "synthetic failure" in x for x in res["limitations"])
     assert res["status"] in ("partial", "qualitative_only")
@@ -186,13 +186,13 @@ def test_withheld_score_is_stripped(tmp_path, face_jpg, monkeypatch):
         return {"overall": {"score": 7.0, "interval": [6, 8], "withheld_reason": "test: insufficient evidence"},
                 "regions": [{"id": "nose"}]}
     monkeypatch.setattr(aes, "assess", fake_assess, raising=False)
-    res = analyze([str(face_jpg)], {"output_dir": str(tmp_path / "o"), "tta": 2})
+    res = analyze([str(face_jpg)], {"reconstruct": False, "output_dir": str(tmp_path / "o"), "tta": 2})
     assert res["assessment"]["overall"]["score"] is None and res["assessment"]["overall"]["interval"] is None
     assert res["status"] == "qualitative_only" and res["regions"] == [{"id": "nose"}]
 
 
 def test_invalid_sex_option_coerced(tmp_path, face_jpg):
-    res = analyze([str(face_jpg)], {"output_dir": str(tmp_path / "o"), "tta": 1, "sex_presentation": "robot"})
+    res = analyze([str(face_jpg)], {"reconstruct": False, "output_dir": str(tmp_path / "o"), "tta": 1, "sex_presentation": "robot"})
     assert res["options"]["sex_presentation"] == "unspecified"
 
 
@@ -201,7 +201,7 @@ def test_video_input(tmp_path, face_jpg):
     v = tmp_path / "face.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-loop", "1", "-i", str(face_jpg), "-t", "2", "-r", "10",
                     "-c:v", "libx264", "-pix_fmt", "yuv420p", str(v)], check=True)
-    res = analyze([str(v)], {"output_dir": str(tmp_path / "o"), "tta": 1, "max_video_frames": 3})
+    res = analyze([str(v)], {"reconstruct": False, "output_dir": str(tmp_path / "o"), "tta": 1, "max_video_frames": 3})
     assert len(res["inputs"]) == 3 and all(e["kind"] == "video_frame" for e in res["inputs"])
     assert all(e["face_detected"] for e in res["inputs"])
     assert res["inputs"][0]["input_id"].startswith("vid0_f")
@@ -223,3 +223,73 @@ def test_cli_analyze(tmp_path, face_jpg):
     assert summary["faces_detected"] == 1
     disk = _strict_json(out / "result.json")
     assert disk["options"]["sex_presentation"] == "female"
+
+
+# ------------------------------------------------------------------------------------------------ VAL-v1 fixes
+def test_distance_numeric_only_with_trusted_exif(tmp_path, face_jpg):
+    res = analyze([str(face_jpg)], {"reconstruct": False, "output_dir": str(tmp_path / "o"), "tta": 2})
+    cam = res["inputs"][0]["camera"]
+    assert cam["distance_m"]["est"] is None and cam["distance_m"]["numeric"] is False and cam["exif_trusted"] is False
+    assert cam["distance_m"]["lo"] < cam["distance_m"]["hi"] and "class" in cam["distance_m"]
+    ex = Image.Exif()
+    ex.get_ifd(0x8769)[0xA405] = 30
+    p = tmp_path / "exif.jpg"
+    _face().save(p, "JPEG", exif=ex.tobytes(), quality=92)
+    res2 = analyze([str(p)], {"reconstruct": False, "output_dir": str(tmp_path / "o2"), "tta": 2})
+    cam2 = res2["inputs"][0]["camera"]
+    assert cam2["exif_trusted"] is True and cam2["distance_m"]["numeric"] and cam2["distance_m"]["est"] > 0
+
+
+def test_stale_exif_flagged(tmp_path):
+    ex = Image.Exif()
+    ex[0x0131] = "Snapseed 2.0"
+    ex.get_ifd(0x8769)[0xA405] = 26
+    p = tmp_path / "edited.jpg"
+    _face().save(p, "JPEG", exif=ex.tobytes(), quality=92)
+    res = analyze([str(p)], {"reconstruct": False, "output_dir": str(tmp_path / "o"), "tta": 2})
+    e = res["inputs"][0]
+    assert e["camera"]["exif_trusted"] is False and e["camera"]["distance_m"]["est"] is None
+    ids = [i.get("id") if isinstance(i, dict) else getattr(i, "id", None) for i in e["quality"]["issues"]]
+    assert "camera.exif_focal_untrusted" in ids
+    assert any("EXIF focal length untrusted" in x for x in res["limitations"])
+
+
+def test_iris_scale_disabled_by_quality_glasses(tmp_path, face_jpg, monkeypatch):
+    import aesthetica.quality as q
+
+    def fake_assess(img, face, pose, masks):
+        return {"issues": [{"id": "occlusion.glasses", "type": "occlusion.glasses", "severity": "minor",
+                            "detection": "reliable_detection"}], "metrics": {}, "region_reliability": {},
+                "overall_label": "usable"}
+    monkeypatch.setattr(q, "assess", fake_assess, raising=False)
+    res = analyze([str(face_jpg)], {"reconstruct": False, "output_dir": str(tmp_path / "o"), "tta": 2})
+    cam = res["inputs"][0]["camera"]
+    assert cam["iris_scale"]["used"] is False and any("glasses" in b for b in cam["iris_scale"]["blocked_by"])
+    assert any("iris scale not used" in x for x in res["limitations"])
+
+
+def test_profile_routing(tmp_path, monkeypatch):
+    import aesthetica.profile as prof
+    from aesthetica.types import MeasurementResult
+    calls = []
+
+    class _Res:
+        status = "analyzed"
+        measurements = [MeasurementResult(id="nasolabial_angle_deg", name="Nasolabial angle", region="nose",
+                                          value=101.0, unit="deg", sd=3.0, ci95=(95.0, 107.0), status="measured",
+                                          reliability="moderate")]
+
+        def to_dict(self):
+            return {"status": self.status}
+
+    def fake(img, face=None, pose=None, options=None):
+        calls.append((face is None, pose is None))
+        return _Res()
+    monkeypatch.setattr(prof, "analyze_profile", fake, raising=False)
+    p = tmp_path / "blank.png"
+    Image.fromarray(np.full((480, 640, 3), 120, np.uint8)).save(p)   # no frontal face -> lateral module is asked
+    res = analyze([str(p)], {"reconstruct": False, "output_dir": str(tmp_path / "o"), "tta": 2})
+    assert calls == [(True, True)]
+    assert res["status"] == "qualitative_only" and res["assessment"]["overall"]["score"] is None
+    assert res["inputs"][0]["profile"]["status"] == "analyzed"
+    assert [m["id"] for m in res["measurements"]] == ["nasolabial_angle_deg"]

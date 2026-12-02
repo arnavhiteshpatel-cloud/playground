@@ -27,7 +27,7 @@ Started: 2026-12-02. Deadline for Claude-assisted work: 2026-12-05.
 | Multi-view (T8 + video/fusion) | video selection, fusion, 3D mesh + multiview refinement | engine/aesthetica/{video,fusion,reconstruct} | running |
 | Profile analysis | lateral silhouette landmarks + profile measurements | engine/aesthetica/profile, research/profile | running |
 | T11 Simulation | hair colour, glasses, facial hair, brows, educational warps | engine/aesthetica/simulate, research/simulation | running |
-| Report & knowledge | PDF/HTML/JSON export, offline knowledge base | engine/aesthetica/report, knowledge/ | running |
+| Report & knowledge | PDF/HTML/JSON export, offline knowledge base | engine/aesthetica/report, knowledge/ | done (153 articles, 473 sources, 25 tests) |
 | Reviewer wave 1 | independent challenge of T1/T4/T6/T10/T15 | research/reviews/ | running |
 | T10b Guidance & recommendation engine | retake guidance, observation mapping, rule engine, audit | engine/aesthetica/{guidance,recommend}, registry/observation_mapping.yaml | running |
 
@@ -43,3 +43,12 @@ Started: 2026-12-02. Deadline for Claude-assisted work: 2026-12-05.
 - Write only inside your assigned paths.
 - Never fabricate sources, numbers, or results. Every citation must be something you actually located.
 - Save work incrementally so another agent can resume.
+
+## Integration TODO (coordinator)
+- [ ] pipeline: copy original inputs to `<analysis_dir>/inputs/<input_id>.<ext>` (report export + library need them).
+- [ ] Rebuild knowledge base (`scripts/build_knowledge.py`) after science/registry/methodology changes; `--check` in CI.
+- [ ] Wire aesthetics.assess() result into report (pending methodology team).
+- [ ] Wire profile.analyze_profile() for lateral inputs (core team routing profile-classified inputs).
+- [ ] Re-run independent validation after core/measure fixes (iris ÷1.06, SD inflation, envelope) — incl. absolute scale re-check (D-013).
+- [ ] Quality: warp detector redesign-or-disable; smoothing FP on real photos (in progress).
+- [ ] App: verify first green macOS build; Vision pitch sign on a real Mac (user check).

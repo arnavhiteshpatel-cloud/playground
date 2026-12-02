@@ -52,7 +52,9 @@ def personalise(rule: dict, ev: dict, obs: dict) -> tuple[str, list]:
     po = obs.get(primary_key)
     tpl = str(rule.get("rationale_template") or "")
     rep = {
-        "{observation}": (po.phrase if po else primary_key),
+        # {observation} names a PHOTO observation; for rules triggered only by answers it is left empty
+        # (templates such as "You reported using sunscreen {key:user.sunscreen_use}{observation}." rely on that)
+        "{observation}": (po.phrase if (po and photo) else ""),
         "{level}": _lv(po.level if po else None),
         "{photo_count}": str(max((obs[x["key"]].n_photos for x in photo if x["key"] in obs), default=0)),
     }

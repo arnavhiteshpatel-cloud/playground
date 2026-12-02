@@ -4,7 +4,8 @@ All statistics are computed on the canonical-scale face crop over the soft 'clea
 (face oval minus eyes/brows/lips/nostrils, times P(face_skin) and 1-P(hair) when segmentation is available).
 Skin lightness differs strongly between people, so under-exposure is NOT inferred from skin lightness alone:
 it additionally requires that the whole frame lacks highlights (or that shadows clip), and over-exposure requires
-highlight clipping on skin. Backlighting compares face and background luminance in linear light.
+highlight clipping on skin. Backlighting compares background luminance with the light on the face, probed by the
+sclera (eye whites) when the eyes are open - skin-based ratios are confounded by skin tone.
 """
 from __future__ import annotations
 import numpy as np
@@ -52,7 +53,8 @@ def assess_exposure(ctx: Context) -> DetectorResult:
                  "skin_L_p05": Lq[0], "skin_L_median": Lq[1], "skin_L_p95": Lq[2],
                  "skin_contrast_stops": float(np.log2((q[2] + 1e-3) / (q[0] + 1e-3))),
                  "skin_any_channel_clip_frac": float((w * ((mx >= 254) | (mn <= 1))).sum() / wsum)})
-    # backlighting: background ring vs face
+    # backlighting: background ring vs face. Skin-based ratios are confounded by skin tone (London studio set:
+    # r = -0.98 between skin L* and the skin-based ratio), so the primary probe is the sclera (eye whites).
     bg = v.seg("background")
     if bg is not None:
         oval = v.region("face_oval")
@@ -62,6 +64,11 @@ def assess_exposure(ctx: Context) -> DetectorResult:
             bgY = float(weighted_quantile(Y, ring, 0.5))
             vals["background_Y_median"] = bgY
             vals["backlight_ratio_stops"] = float(np.log2((bgY + 1e-3) / (q[1] + 1e-3)))
+            from .eyes import sclera_luminance
+            ys = sclera_luminance(ctx)
+            if ys is not None:
+                vals["sclera_Y"] = ys
+                vals["backlight_sclera_stops"] = float(np.log2((bgY + 1e-3) / (ys + 1e-3)))
     res.values = vals
     L_med = Lq[1]
 
@@ -101,16 +108,23 @@ def assess_exposure(ctx: Context) -> DetectorResult:
                       evidence={"skin_L_median": L_med, "skin_clip_high_frac": clip_hi},
                       affected_measurements=[TAG_COLOUR, TAG_TEXTURE, TAG_CONTOUR],
                       impact="The face is overexposed: skin tone and shading cues are washed out.")
-    # backlighting
-    bl = vals.get("backlight_ratio_stops")
-    if bl is not None and bl >= cfg["backlight_stops"]:
-        t = float(np.clip((bl - cfg["backlight_stops"]) / 2.0, 0, 1))
+    # backlighting (sclera-based when eyes are open, else skin-based with a stricter threshold, suspected only)
+    bls = vals.get("backlight_sclera_stops")
+    blk = vals.get("backlight_ratio_stops")
+    bl, det, thr = None, None, None
+    if bls is not None:
+        bl, det, thr = bls, "measured", cfg["backlight_sclera_stops"]
+    elif blk is not None:
+        bl, det, thr = blk, "suspected", cfg["backlight_skin_stops"]
+    if bl is not None and bl >= thr:
+        t = float(np.clip((bl - thr) / 2.0, 0, 1))
         pen = {"skin": 0.15 + 0.3 * t, "jaw": 0.1 + 0.3 * t, "profile": 0.1 + 0.3 * t, "hair": 0.1 + 0.2 * t,
                "hairline": 0.1 + 0.2 * t, "facial_hair": 0.1 * t}
-        res.add_issue(id="light.backlit", type="light.backlit", detection="measured", penalty_by_region=pen,
-                      evidence={"backlight_ratio_stops": bl, "background_Y_median": vals.get("background_Y_median"),
-                                "skin_Y_median": q[1]},
+        res.add_issue(id="light.backlit", type="light.backlit", detection=det, penalty_by_region=pen,
+                      evidence={"backlight_stops": bl, "probe": "sclera" if bls is not None else "skin",
+                                "background_Y_median": vals.get("background_Y_median"), "skin_Y_median": q[1],
+                                "sclera_Y": vals.get("sclera_Y")},
                       affected_measurements=[TAG_CONTOUR, TAG_COLOUR, TAG_TEXTURE],
-                      impact=f"Background is {bl:.1f} stops brighter than the face (backlit): flare/halo at the face "
-                             "outline makes jawline/hairline contours and skin colour less reliable.")
+                      impact=f"Background is {bl:.1f} stops brighter than the light falling on the face (backlit): "
+                             "flare/halo at the face outline makes jawline/hairline contours and skin colour less reliable.")
     return res

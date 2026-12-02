@@ -80,8 +80,8 @@ families:
       measured shape null, morphed masculinity negative).'
     nonlinearity: 'female: diminishing returns / possible downturn at extreme feminisation (Jones & Jaeger: extra feminisation
       not preferred over natural). male: plausibly inverted U around moderate masculinity (Rhodes 2006 citing Cunningham 1990).'
-    magnitude: 'female: meta r .64 (rated, independent .58); measured GM b .24 (Kleisner 2023); Foo 2017 rated r .72. male:
-      meta overall -.12 (CI -.35 to .14); normal faces +.35; measured b -.03 (CI -.10 to .05).'
+    magnitude: 'female: meta r .64 (rated, independent .58); measured GM b .24 (Kleisner 2023); Foo 2017 rated zero-order
+      r .87 (partial r .72). male: meta overall -.12 (CI -.35 to .14); normal faces +.35; measured b -.03 (CI -.10 to .05).'
     sex_dependence: strongly sex-specific
     population_dependence: preference strength varies with national health/development (Marcinkowska 2014, 2019; Scott 2014)
     photo_requirements: needs sex-specific reference axis per population; adiposity, age and head pitch shift apparent sex-typicality;
@@ -112,12 +112,14 @@ families:
     direction: lower adiposity -> more attractive over most of the range
     nonlinearity: 'inverted U: optimum near low-normal BMI (female faces ~18-20, male faces ~22-24 kg/m2 in transform tasks);
       very low adiposity also suboptimal'
-    magnitude: r -.13 to -.59 across studies (de Jager 2018 table; Foo 2017 men -.50, women -.35); measured BMI b -.18 (women,
-      Kleisner 2023). Perceived facial adiposity vs BMI r .71 (meta).
+    magnitude: r -.13 to -.59 across studies, mostly RATED adiposity (de Jager 2018 table; Foo 2017 zero-order men -.50,
+      women -.58; partial -.50/-.35); measured BMI b -.18 (women, Kleisner 2023). Perceived facial adiposity vs BMI r .71
+      (meta).
     sex_dependence: both; optimum higher for male faces; preference for thinness stronger for female faces
     population_dependence: higher female adiposity preferred in some rural/low-media populations; African samples showed no
       BMI effect for women (Kleisner 2023)
-    photo_requirements: strongly affected by camera distance/focal length (wide-angle widens face), head pitch, double chin
+    photo_requirements: strongly affected by camera distance/focal length (close range / short focal length gives a SMALLER
+      measured fWHR, i.e. a narrower-looking outline, and a larger nose; Třebický 2016, Ward 2018), head pitch, double chin
       from posture; require >= ~1 m capture and pitch gating.
     recommendation: score (with inverted-U, sex-specific optimum and culture caveat); never present as health or weight advice
     relative_importance: high
@@ -183,7 +185,8 @@ families:
     direction: 'manipulation studies: more yellow/red (carotenoid/blood) -> healthier/more attractive; natural variation effects
       weak'
     nonlinearity: unknown
-    magnitude: 'natural variation: yellowness r .18 (men, ns), .10 (women) (Foo 2017)'
+    magnitude: 'natural variation: partial r yellowness .18 (men, p=.07), .10 (women) in a colour-only regression; zero-order
+      men yellowness .23 (p=.02), lightness -.28 (p=.01) (Foo 2017)'
     sex_dependence: carotenoid preference stronger for female faces (Lefevre 2015)
     population_dependence: lightness/tone preferences culturally loaded and contradictory
     photo_requirements: requires colour calibration; uncontrolled white balance invalidates

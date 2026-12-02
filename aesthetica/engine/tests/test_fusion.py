@@ -2,7 +2,6 @@
 view complementarity gating, explanations and the consistency report. Pure computation - no models needed."""
 from __future__ import annotations
 
-import math
 
 import numpy as np
 import pytest
@@ -253,3 +252,22 @@ def test_identity_consistency_flags_systematically_different_input():
     flagged = [p["input_id"] for p in rep["identity_check"]["per_input"] if p["flag"]]
     assert flagged == ["img3"]
     assert rep["identity_check"]["warnings"]
+
+
+def test_reconstruction_pseudo_input_used_only_for_profile_measurements():
+    prof, fr = "nasomental_angle_deg", "fwhr"
+    photos = [_inp("img0", [_m(prof, 128.0, sd=4.0, status="estimated", reliability="low", unit="deg"), _m(fr, 1.9)]),
+              _inp("img1", [_m(prof, 131.0, sd=4.0, status="estimated", reliability="low", unit="deg"), _m(fr, 1.91)],
+                   yaw=25.0, view_class="oblique")]
+    recon = {"input_id": "mv3d", "kind": "reconstruction", "face": None, "pose": None, "quality": None,
+             "measurements": [_m(prof, 122.0, sd=3.8, status="estimated", reliability="moderate", unit="deg"),
+                              _m(fr, 2.5)],
+             "summary": {"source_name": "3D"}, "label": "multi-view 3D reconstruction (2 views)",
+             "view_override": {"view_class": "3d", "yaw": None}}
+    out, rep = fuse_with_report(photos + [recon])
+    m = {x.id: x for x in out}
+    assert m[prof].value == pytest.approx(122.0)
+    assert "near-frontal" in [e for e in m[prof].per_input if e["input_id"] == "img0"][0]["excluded_reason"]
+    assert m[fr].value == pytest.approx(1.9)               # img1 is oblique -> excluded; reconstruction never used
+    e3d = [e for e in m[fr].per_input if e["input_id"] == "mv3d"][0]
+    assert e3d["weight"] == 0.0 and "only used for profile" in e3d["excluded_reason"]

@@ -112,3 +112,30 @@ def eye_state(ctx: Context) -> dict:
         out[side] = {"state": state, "detection": det, "conflict": bool(model and appearance and model != appearance),
                      "votes": {"model": model, "appearance": appearance}, "blink": blink, "eye_aspect": ear, **app}
     return out
+
+
+def sclera_luminance(ctx: Context, min_px: int = 30) -> float | None:
+    """Median linear luminance of the brighter sclera pixels of open eyes (eye opening minus iris disc), or None.
+    Sclera reflectance varies far less between people than skin, so it is a skin-tone-independent probe of the
+    light falling on the face (used for backlight detection)."""
+    import cv2
+    v = ctx.canon
+    P = v.landmarks[:, :2]
+    vals = []
+    for side, e in EYES.items():
+        ear = np.linalg.norm(P[e["upper"]] - P[e["lower"]]) / max(np.linalg.norm(P[e["c1"]] - P[e["c2"]]), 1e-6)
+        if ear < 0.18:
+            continue
+        m = v.region(e["open"]) > 0.5
+        c, ring = e["iris"]
+        r = float(np.mean(np.linalg.norm(P[list(ring)] - P[c], axis=1)))
+        iris = np.zeros(v.shape, np.uint8)
+        cv2.circle(iris, tuple(np.round(P[c]).astype(int)), int(np.ceil(r * 1.15)), 1, -1)
+        m &= iris == 0
+        if m.sum() >= min_px // 2:
+            Y = v.Y[m]
+            vals.append(Y[Y >= np.percentile(Y, 60)])
+    if not vals:
+        return None
+    allv = np.concatenate(vals)
+    return float(np.median(allv)) if allv.size >= min_px // 2 else None

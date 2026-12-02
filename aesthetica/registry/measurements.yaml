@@ -303,11 +303,13 @@ measurements:
   community_sources:
   - registry/community_measurements.yaml#total_facial_index
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/); Face elongation is a component of perceived dimorphism/adiposity; no direct
       validated attractiveness function.
     source_ids:
-    - research/science/_notes.md
+    - coetzee2010
+    - trebicky2016
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - adiposity
@@ -349,6 +351,14 @@ measurements:
         claim: Univariate ratio/feature models explain little; multivariate and holistic (face-space) models explain substantially more, and out-of-sample
           performance of theory-based geometric models can be near zero.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/); Face elongation is a component of perceived dimorphism/adiposity; no direct
+        validated attractiveness function.
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: moderate
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -693,16 +703,18 @@ measurements:
   - research/community/notes/02_looksmax_org_threads.md
   - registry/community_measurements.yaml#fwhr
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 2
     note: fWHR is studied mainly as a cue to perceived dominance/aggression (Geniole et al. 2015 meta-analysis) and adiposity (Coetzee et al.
       2010); Valentine et al. 2014 report an association with short-term (not long-term) attractiveness in speed dating; sexual dimorphism of
       fWHR is disputed (Kramer 2012, 2017). Pending Team 2 grading.
     source_ids:
     - geniole2015
-    - coetzee2010
-    - valentine2014
+    - kramer2012
     - kramer2017
-    - research/science/_notes.md
+    - valentine2014
+    - kosinski2017
+    - trebicky2016
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - fwhr
@@ -734,6 +746,19 @@ measurements:
         claim: 'Facial adiposity is visible in 2D: perceived facial adiposity tracks measured BMI, and 2D landmark ratios (fWHR, perimeter-to-area,
           cheek-to-jaw width) relate to BMI.'
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: fWHR is studied mainly as a cue to perceived dominance/aggression (Geniole et al. 2015 meta-analysis) and adiposity (Coetzee et al.
+        2010); Valentine et al. 2014 report an association with short-term (not long-term) attractiveness in speed dating; sexual dimorphism of
+        fWHR is disputed (Kramer 2012, 2017). Pending Team 2 grading.
+      source_ids:
+      - geniole2015
+      - coetzee2010
+      - valentine2014
+      - kramer2017
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: moderate
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -1007,10 +1032,14 @@ measurements:
   - staka_2017_kosovo
   community_sources: []
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - rhodes2006
+    - scheib1999
+    - sforza2009
+    - farkas1985
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - thirds_proportions
@@ -1039,6 +1068,13 @@ measurements:
         claim: Univariate ratio/feature models explain little; multivariate and holistic (face-space) models explain substantially more, and out-of-sample
           performance of theory-based geometric models can be near zero.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: moderate
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -3724,10 +3760,11 @@ measurements:
   - research/community/notes/01_truerateme_guides.md
   - registry/community_measurements.yaml#bitemporal_width
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - sforza2009
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - thirds_proportions
@@ -3756,6 +3793,13 @@ measurements:
         claim: Univariate ratio/feature models explain little; multivariate and holistic (face-space) models explain substantially more, and out-of-sample
           performance of theory-based geometric models can be near zero.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -4008,10 +4052,11 @@ measurements:
   - research/community/notes/01_truerateme_guides.md
   - registry/community_measurements.yaml#bitemporal_width
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - sforza2009
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - thirds_proportions
@@ -4040,6 +4085,13 @@ measurements:
         claim: Univariate ratio/feature models explain little; multivariate and holistic (face-space) models explain substantially more, and out-of-sample
           performance of theory-based geometric models can be near zero.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -4237,11 +4289,14 @@ measurements:
   - registry/community_measurements.yaml#upper_eyelid_exposure
   - registry/community_measurements.yaml#brow_position
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 2
     note: 'Association evidence pending Team 2 (research/science/); Related community notions: ''upper eyelid exposure'', ''hooded eyes'', ''low-set
       brows''.'
     source_ids:
-    - research/science/_notes.md
+    - wang2026
+    - rhee2012
+    - witkower_tracy2019
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - eye_region_metrics
@@ -4292,6 +4347,14 @@ measurements:
         status: supported
         claim: Eyebrow thickness and lower brow position matter for attractiveness and masculinity judgments.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: 'Association evidence pending Team 2 (research/science/); Related community notions: ''upper eyelid exposure'', ''hooded eyes'', ''low-set
+        brows''.'
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -4553,10 +4616,13 @@ measurements:
   - research/community/notes/01_truerateme_guides.md
   - registry/community_measurements.yaml#brow_position
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 3
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - feser2007
+    - ding2021
+    - yalcinkaya2016
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - eyebrows
@@ -4579,6 +4645,13 @@ measurements:
         status: supported
         claim: Eyebrow thickness and lower brow position matter for attractiveness and masculinity judgments.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: moderate
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -4848,10 +4921,13 @@ measurements:
   academic_sources: []
   community_sources: []
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 3
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - feser2007
+    - ding2021
+    - yalcinkaya2016
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - eyebrows
@@ -4874,6 +4950,13 @@ measurements:
         status: supported
         claim: Eyebrow thickness and lower brow position matter for attractiveness and masculinity judgments.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -5127,10 +5210,11 @@ measurements:
   community_sources:
   - research/community/notes/01_truerateme_guides.md
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 3
     note: Association evidence pending Team 2 (research/science/); Grooming feature.
     source_ids:
-    - research/science/_notes.md
+    - mogilski_welling2018
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - eyebrows
@@ -5153,6 +5237,13 @@ measurements:
         status: supported
         claim: Eyebrow thickness and lower brow position matter for attractiveness and masculinity judgments.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/); Grooming feature.
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -5418,10 +5509,10 @@ measurements:
   academic_sources: []
   community_sources: []
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/); Grooming feature.
     source_ids:
-    - research/science/_notes.md
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - eyebrows
@@ -5444,6 +5535,13 @@ measurements:
         status: supported
         claim: Eyebrow thickness and lower brow position matter for attractiveness and masculinity judgments.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/); Grooming feature.
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -6102,10 +6200,13 @@ measurements:
   - research/community/notes/01_truerateme_guides.md
   - registry/community_measurements.yaml#eye_aspect_ratio
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 3
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - wang2026
+    - rhee2012
+    - nakamura2019
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - eye_region_metrics
@@ -6140,6 +6241,13 @@ measurements:
         status: unsupported
         claim: Blue (or any particular) iris colour is more attractive.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -7655,10 +7763,15 @@ measurements:
   - othman_2016_malay
   community_sources: []
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 3
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - pallett2010
+    - naran2018
+    - rhee2012
+    - sforza2015
+    - wang2026
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - eye_region_metrics
@@ -7693,6 +7806,13 @@ measurements:
         status: unsupported
         claim: Blue (or any particular) iris colour is more attractive.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: high
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -8765,10 +8885,11 @@ measurements:
   - research/community/notes/01_truerateme_guides.md
   - registry/community_measurements.yaml#scleral_show
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/); Community attributes scleral show to 'under-eye support'; causal claims unsupported.
     source_ids:
-    - research/science/_notes.md
+    - grundl2012
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - eye_region_metrics
@@ -8803,6 +8924,13 @@ measurements:
         status: unsupported
         claim: Blue (or any particular) iris colour is more attractive.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/); Community attributes scleral show to 'under-eye support'; causal claims unsupported.
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -9544,10 +9672,13 @@ measurements:
   - research/community/notes/01_truerateme_guides.md
   - registry/community_measurements.yaml#cheekbone_height
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - rhodes2006
+    - scheib1999
+    - mogilski_welling2018
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - thirds_proportions
@@ -9576,6 +9707,13 @@ measurements:
         claim: Univariate ratio/feature models explain little; multivariate and holistic (face-space) models explain substantially more, and out-of-sample
           performance of theory-based geometric models can be near zero.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -10257,10 +10395,13 @@ measurements:
   - farkas_1994_book
   community_sources: []
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - nakamura2019
+    - farkas1985
+    - khoshab2022
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - nose
@@ -10274,6 +10415,13 @@ measurements:
         status: supported
         claim: Smaller noses are rated more attractive (feminine cue); apparent nose size is strongly inflated by short camera distance.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: moderate
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -10971,10 +11119,14 @@ measurements:
   - research/community/notes/01_truerateme_guides.md
   - registry/community_measurements.yaml#mouth_nose_width
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - sforza2009
+    - nakamura2019
+    - kiekens2008a
+    - rossetti2013
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - nose
@@ -10988,6 +11140,13 @@ measurements:
         status: supported
         claim: Smaller noses are rated more attractive (feminine cue); apparent nose size is strongly inflated by short camera distance.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: high
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -11651,10 +11810,12 @@ measurements:
   - farkas_2005_international
   community_sources: []
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - farkas1985
+    - kiekens2008b
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - nose
@@ -11668,6 +11829,13 @@ measurements:
         status: supported
         claim: Smaller noses are rated more attractive (feminine cue); apparent nose size is strongly inflated by short camera distance.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: moderate
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -12343,10 +12511,14 @@ measurements:
   - research/community/notes/01_truerateme_guides.md
   - registry/community_measurements.yaml#symmetry
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/); 'Crooked nose' listed as a flaw in community guides.
     source_ids:
-    - research/science/_notes.md
+    - vandongen2011
+    - kleisner2023
+    - lee2025
+    - jones_jaeger2019
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - symmetry
@@ -12369,6 +12541,13 @@ measurements:
         status: unsupported
         claim: 'Popular claim: facial symmetry is a primary driver of beauty and an honest signal of genetic quality.'
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/); 'Crooked nose' listed as a flaw in community guides.
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: moderate
   population_limitations: Small deviations are common in the general population; no population norm located (to_be_sourced).
@@ -12592,10 +12771,10 @@ measurements:
   - research/community/notes/01_truerateme_guides.md
   - registry/community_measurements.yaml#nasofrontal_angle
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - nose
@@ -12626,6 +12805,13 @@ measurements:
         claim: Sagittal chin prominence has an inverted-U relationship with attractiveness centred near the soft-tissue norm, with a tolerance
           band of about +/-4 mm.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -12878,10 +13064,11 @@ measurements:
   - research/community/notes/01_truerateme_guides.md
   - registry/community_measurements.yaml#nasolabial_angle
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 2
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - naini2015_uli
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - nose
@@ -12912,6 +13099,13 @@ measurements:
         claim: Sagittal chin prominence has an inverted-U relationship with attractiveness centred near the soft-tissue norm, with a tolerance
           band of about +/-4 mm.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -13166,10 +13360,11 @@ measurements:
   - research/community/notes/01_truerateme_guides.md
   - registry/community_measurements.yaml#nasal_projection
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 2
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - rezaei2021
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - nose
@@ -13200,6 +13395,13 @@ measurements:
         claim: Sagittal chin prominence has an inverted-U relationship with attractiveness centred near the soft-tissue norm, with a tolerance
           band of about +/-4 mm.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -14794,10 +14996,15 @@ measurements:
   community_sources:
   - research/community/notes/01_truerateme_guides.md
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 2
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - rhodes2006
+    - popenko2017
+    - sforza2009
+    - gunn2009
+    - heidekrueger2017
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - lips
@@ -14815,6 +15022,13 @@ measurements:
         status: supported
         claim: Redder / higher-contrast lips increase attractiveness and femininity of female faces.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: moderate
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -15094,10 +15308,10 @@ measurements:
   community_sources:
   - research/community/notes/01_truerateme_guides.md
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - lips
@@ -15115,6 +15329,13 @@ measurements:
         status: supported
         claim: Redder / higher-contrast lips increase attractiveness and femininity of female faces.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -15401,10 +15622,11 @@ measurements:
   academic_sources: []
   community_sources: []
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - golle2014
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - lips
@@ -15422,6 +15644,13 @@ measurements:
         status: supported
         claim: Redder / higher-contrast lips increase attractiveness and femininity of female faces.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: moderate
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -16251,10 +16480,11 @@ measurements:
   - othman_2016_malay
   community_sources: []
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - gunn2009
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - lips
@@ -16294,6 +16524,13 @@ measurements:
         claim: Univariate ratio/feature models explain little; multivariate and holistic (face-space) models explain substantially more, and out-of-sample
           performance of theory-based geometric models can be near zero.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: moderate
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -17144,10 +17381,12 @@ measurements:
   - wilson_2023_black_sa
   community_sources: []
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - rhodes2006
+    - sforza2009
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - chin_jaw
@@ -17166,6 +17405,13 @@ measurements:
         status: disputed
         claim: A prominent (masculine) jaw is more attractive in male than female faces; a less prominent jaw is better in female faces.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: moderate
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -17418,10 +17664,12 @@ measurements:
   community_sources:
   - research/community/notes/01_truerateme_guides.md
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - mogilski_welling2018
+    - kleisner2023
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - chin_jaw
@@ -17440,6 +17688,13 @@ measurements:
         status: disputed
         claim: A prominent (masculine) jaw is more attractive in male than female faces; a less prominent jaw is better in female faces.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -17681,10 +17936,10 @@ measurements:
   community_sources:
   - research/community/notes/01_truerateme_guides.md
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - chin_jaw
@@ -17703,6 +17958,13 @@ measurements:
         status: disputed
         claim: A prominent (masculine) jaw is more attractive in male than female faces; a less prominent jaw is better in female faces.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -17940,10 +18202,11 @@ measurements:
   community_sources:
   - registry/community_measurements.yaml#facial_convexity
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - modarai2013
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - chin_jaw
@@ -17974,6 +18237,13 @@ measurements:
         status: supported
         claim: Preferred lip position relative to Ricketts' E-line differs by rater (and target) ethnicity and has a broad acceptable range.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -18588,12 +18858,14 @@ measurements:
   - research/community/notes/01_truerateme_guides.md
   - registry/community_measurements.yaml#bigonial_bizygomatic
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Its inverse (cheek-to-jaw-width ratio) is a validated 2D cue to perceived facial adiposity/BMI (Coetzee et al. 2010); attractiveness
       association via adiposity is indirect - pending Team 2.
     source_ids:
     - coetzee2010
-    - research/science/_notes.md
+    - mogilski_welling2018
+    - mommaerts2023
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - adiposity
@@ -18625,6 +18897,15 @@ measurements:
         status: disputed
         claim: A prominent (masculine) jaw is more attractive in male than female faces; a less prominent jaw is better in female faces.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Its inverse (cheek-to-jaw-width ratio) is a validated 2D cue to perceived facial adiposity/BMI (Coetzee et al. 2010); attractiveness
+        association via adiposity is indirect - pending Team 2.
+      source_ids:
+      - coetzee2010
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: moderate
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -19734,10 +20015,12 @@ measurements:
   community_sources:
   - registry/community_measurements.yaml#facial_convexity
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 2
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - johnston2005
+    - bronfman2015
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - profile
@@ -19761,6 +20044,13 @@ measurements:
         claim: Sagittal chin prominence has an inverted-U relationship with attractiveness centred near the soft-tissue norm, with a tolerance
           band of about +/-4 mm.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -20003,10 +20293,12 @@ measurements:
   - research/community/notes/01_truerateme_guides.md
   - registry/community_measurements.yaml#lip_lines
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 3
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - nomura2009
+    - naini2021
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - profile
@@ -20030,6 +20322,13 @@ measurements:
         claim: Sagittal chin prominence has an inverted-U relationship with attractiveness centred near the soft-tissue norm, with a tolerance
           band of about +/-4 mm.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: 'Adult soft-tissue dimensions differ systematically by population and sex (e.g. Farkas et al. 2005: zy-zy North American
@@ -20270,10 +20569,12 @@ measurements:
   community_sources:
   - registry/community_measurements.yaml#lip_lines
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 3
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - nomura2009
+    - naini2021
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - profile
@@ -20297,6 +20598,13 @@ measurements:
         claim: Sagittal chin prominence has an inverted-U relationship with attractiveness centred near the soft-tissue norm, with a tolerance
           band of about +/-4 mm.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: 'Adult soft-tissue dimensions differ systematically by population and sex (e.g. Farkas et al. 2005: zy-zy North American
@@ -20529,10 +20837,10 @@ measurements:
   - research/community/notes/01_truerateme_guides.md
   - registry/community_measurements.yaml#nasomental_angle
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 4
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - profile
@@ -20556,6 +20864,13 @@ measurements:
         claim: Sagittal chin prominence has an inverted-U relationship with attractiveness centred near the soft-tissue norm, with a tolerance
           band of about +/-4 mm.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: community
   interpretation_confidence: low
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -20791,10 +21106,10 @@ measurements:
   - research/community/notes/01_truerateme_guides.md
   - registry/community_measurements.yaml#nasofacial_angle
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 4
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - profile
@@ -20818,6 +21133,13 @@ measurements:
         claim: Sagittal chin prominence has an inverted-U relationship with attractiveness centred near the soft-tissue norm, with a tolerance
           band of about +/-4 mm.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: community
   interpretation_confidence: low
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific
@@ -21388,10 +21710,14 @@ measurements:
   community_sources:
   - registry/community_measurements.yaml#symmetry
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
     source_ids:
-    - research/science/_notes.md
+    - vandongen2011
+    - kleisner2023
+    - lee2025
+    - jones_jaeger2019
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - symmetry
@@ -21414,6 +21740,13 @@ measurements:
         status: unsupported
         claim: 'Popular claim: facial symmetry is a primary driver of beauty and an honest signal of genetic quality.'
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Some asymmetry is universal in healthy adults (directional + fluctuating); no validated population norm for this MediaPipe-based
@@ -21676,10 +22009,14 @@ measurements:
   community_sources:
   - registry/community_measurements.yaml#symmetry
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
     source_ids:
-    - research/science/_notes.md
+    - vandongen2011
+    - kleisner2023
+    - lee2025
+    - jones_jaeger2019
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - symmetry
@@ -21702,6 +22039,13 @@ measurements:
         status: unsupported
         claim: 'Popular claim: facial symmetry is a primary driver of beauty and an honest signal of genetic quality.'
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Some asymmetry is universal in healthy adults (directional + fluctuating); no validated population norm for this MediaPipe-based
@@ -21954,10 +22298,14 @@ measurements:
   community_sources:
   - registry/community_measurements.yaml#symmetry
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
     source_ids:
-    - research/science/_notes.md
+    - vandongen2011
+    - kleisner2023
+    - lee2025
+    - jones_jaeger2019
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - symmetry
@@ -21980,6 +22328,13 @@ measurements:
         status: unsupported
         claim: 'Popular claim: facial symmetry is a primary driver of beauty and an honest signal of genetic quality.'
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Some asymmetry is universal in healthy adults (directional + fluctuating); no validated population norm for this MediaPipe-based
@@ -22254,10 +22609,14 @@ measurements:
   community_sources:
   - registry/community_measurements.yaml#symmetry
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
     source_ids:
-    - research/science/_notes.md
+    - vandongen2011
+    - kleisner2023
+    - lee2025
+    - jones_jaeger2019
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - symmetry
@@ -22280,6 +22639,13 @@ measurements:
         status: unsupported
         claim: 'Popular claim: facial symmetry is a primary driver of beauty and an honest signal of genetic quality.'
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Some asymmetry is universal in healthy adults (directional + fluctuating); no validated population norm for this MediaPipe-based
@@ -22518,10 +22884,14 @@ measurements:
   community_sources:
   - registry/community_measurements.yaml#symmetry
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
     source_ids:
-    - research/science/_notes.md
+    - vandongen2011
+    - kleisner2023
+    - lee2025
+    - jones_jaeger2019
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - symmetry
@@ -22544,6 +22914,13 @@ measurements:
         status: unsupported
         claim: 'Popular claim: facial symmetry is a primary driver of beauty and an honest signal of genetic quality.'
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Some asymmetry is universal in healthy adults (directional + fluctuating); no validated population norm for this MediaPipe-based
@@ -22810,10 +23187,14 @@ measurements:
   community_sources:
   - registry/community_measurements.yaml#symmetry
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
     source_ids:
-    - research/science/_notes.md
+    - vandongen2011
+    - kleisner2023
+    - lee2025
+    - jones_jaeger2019
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - symmetry
@@ -22836,6 +23217,13 @@ measurements:
         status: unsupported
         claim: 'Popular claim: facial symmetry is a primary driver of beauty and an honest signal of genetic quality.'
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Some asymmetry is universal in healthy adults (directional + fluctuating); no validated population norm for this MediaPipe-based
@@ -23113,10 +23501,14 @@ measurements:
   community_sources:
   - registry/community_measurements.yaml#symmetry
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
     source_ids:
-    - research/science/_notes.md
+    - vandongen2011
+    - kleisner2023
+    - lee2025
+    - jones_jaeger2019
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - symmetry
@@ -23139,6 +23531,13 @@ measurements:
         status: unsupported
         claim: 'Popular claim: facial symmetry is a primary driver of beauty and an honest signal of genetic quality.'
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: moderate
   population_limitations: Some asymmetry is universal in healthy adults (directional + fluctuating); no validated population norm for this MediaPipe-based
@@ -23417,10 +23816,14 @@ measurements:
   community_sources:
   - registry/community_measurements.yaml#symmetry
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
     source_ids:
-    - research/science/_notes.md
+    - vandongen2011
+    - kleisner2023
+    - lee2025
+    - jones_jaeger2019
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - symmetry
@@ -23443,6 +23846,13 @@ measurements:
         status: unsupported
         claim: 'Popular claim: facial symmetry is a primary driver of beauty and an honest signal of genetic quality.'
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Some asymmetry is universal in healthy adults (directional + fluctuating); no validated population norm for this MediaPipe-based
@@ -23712,10 +24122,14 @@ measurements:
   community_sources:
   - registry/community_measurements.yaml#symmetry
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
     source_ids:
-    - research/science/_notes.md
+    - vandongen2011
+    - kleisner2023
+    - lee2025
+    - jones_jaeger2019
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - symmetry
@@ -23738,6 +24152,13 @@ measurements:
         status: unsupported
         claim: 'Popular claim: facial symmetry is a primary driver of beauty and an honest signal of genetic quality.'
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: moderate
   population_limitations: Some asymmetry is universal in healthy adults (directional + fluctuating); no validated population norm for this MediaPipe-based
@@ -23974,10 +24395,14 @@ measurements:
   - research/community/notes/01_truerateme_guides.md
   - registry/community_measurements.yaml#symmetry
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
     source_ids:
-    - research/science/_notes.md
+    - vandongen2011
+    - kleisner2023
+    - lee2025
+    - jones_jaeger2019
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - symmetry
@@ -24000,6 +24425,13 @@ measurements:
         status: unsupported
         claim: 'Popular claim: facial symmetry is a primary driver of beauty and an honest signal of genetic quality.'
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: moderate
   population_limitations: Some asymmetry is universal in healthy adults (directional + fluctuating); no validated population norm for this MediaPipe-based
@@ -24249,10 +24681,14 @@ measurements:
   community_sources:
   - registry/community_measurements.yaml#symmetry
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
     source_ids:
-    - research/science/_notes.md
+    - vandongen2011
+    - kleisner2023
+    - lee2025
+    - jones_jaeger2019
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - symmetry
@@ -24275,6 +24711,13 @@ measurements:
         status: unsupported
         claim: 'Popular claim: facial symmetry is a primary driver of beauty and an honest signal of genetic quality.'
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: moderate
   population_limitations: Some asymmetry is universal in healthy adults (directional + fluctuating); no validated population norm for this MediaPipe-based
@@ -24512,10 +24955,14 @@ measurements:
   community_sources:
   - registry/community_measurements.yaml#symmetry
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
     source_ids:
-    - research/science/_notes.md
+    - vandongen2011
+    - kleisner2023
+    - lee2025
+    - jones_jaeger2019
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - symmetry
@@ -24538,6 +24985,13 @@ measurements:
         status: unsupported
         claim: 'Popular claim: facial symmetry is a primary driver of beauty and an honest signal of genetic quality.'
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: 'Regional/feature asymmetry: association evidence pending Team 2; global-symmetry evidence is weak (see facial_asymmetry_index).'
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Some asymmetry is universal in healthy adults (directional + fluctuating); no validated population norm for this MediaPipe-based
@@ -24992,10 +25446,15 @@ measurements:
   community_sources:
   - registry/community_measurements.yaml#skin_quality
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 2
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - fink2001
+    - jones2004
+    - fink2025
+    - gunn2009
+    - ritvo2011
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - skin_texture
@@ -25018,6 +25477,13 @@ measurements:
         claim: Visible markers of looking older for one's age include skin wrinkling, hair greying, reduced lip height, sun damage, reduced facial
           contrast and uneven skin colour.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Depends on the upstream estimator's validation population (skin tone, hair type).
@@ -25108,10 +25574,13 @@ measurements:
   community_sources:
   - registry/community_measurements.yaml#skin_quality
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 2
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - matts2007
+    - fink2012
+    - jones_jaeger2019
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - skin_homogeneity
@@ -25130,6 +25599,13 @@ measurements:
         claim: Facial contrast (luminance/colour contrast between eyes/lips/brows and surrounding skin) is higher in women, declines with age,
           and increases perceived femininity and youth.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Depends on the upstream estimator's validation population (skin tone, hair type).
@@ -25218,10 +25694,12 @@ measurements:
   academic_sources: []
   community_sources: []
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 2
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - jones2016_periorbital
+    - fink2025
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - skin_homogeneity
@@ -25253,6 +25731,13 @@ measurements:
         claim: Visible markers of looking older for one's age include skin wrinkling, hair greying, reduced lip height, sun damage, reduced facial
           contrast and uneven skin colour.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Depends on the upstream estimator's validation population (skin tone, hair type).
@@ -25340,10 +25825,13 @@ measurements:
   academic_sources: []
   community_sources: []
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 3
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - mesko2004
+    - muscarella1996
+    - henss2024
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - hair_facial_hair
@@ -25366,6 +25854,13 @@ measurements:
         status: supported
         claim: Long or medium-length hair increases women's rated attractiveness relative to faces without visible hair.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Depends on the upstream estimator's validation population (skin tone, hair type).
@@ -25451,10 +25946,14 @@ measurements:
   academic_sources: []
   community_sources: []
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 3
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - dixson_vasey2012
+    - janif2014
+    - dixson2018
+    - jach2020
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - hair_facial_hair
@@ -25477,6 +25976,13 @@ measurements:
         status: supported
         claim: Long or medium-length hair increases women's rated attractiveness relative to faces without visible hair.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Depends on the upstream estimator's validation population (skin tone, hair type).
@@ -25562,10 +26068,18 @@ measurements:
   academic_sources: []
   community_sources: []
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - pausch2020
+    - research/reviews/proposed_measurement_evidence_grades.yaml
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Depends on the upstream estimator's validation population (skin tone, hair type).
@@ -25650,10 +26164,18 @@ measurements:
   academic_sources: []
   community_sources: []
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 2
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - naini2016_cervical
+    - research/reviews/proposed_measurement_evidence_grades.yaml
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Depends on the upstream estimator's validation population (skin tone, hair type).
@@ -25739,10 +26261,12 @@ measurements:
   academic_sources: []
   community_sources: []
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 2
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - kokich1999
+    - maleki2024
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - dental_smile
@@ -25765,6 +26289,13 @@ measurements:
         status: supported
         claim: Gingival display > 2 mm at maximal smile is 'excessive'.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Depends on the upstream estimator's validation population (skin tone, hair type).
@@ -25849,10 +26380,12 @@ measurements:
   academic_sources: []
   community_sources: []
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 5
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - janson2011
+    - cheng2016
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - dental_smile
@@ -25875,6 +26408,13 @@ measurements:
         status: supported
         claim: Gingival display > 2 mm at maximal smile is 'excessive'.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Depends on the upstream estimator's validation population (skin tone, hair type).
@@ -26105,10 +26645,10 @@ measurements:
   academic_sources: []
   community_sources: []
   aesthetic_association_evidence:
-    class: to_be_reviewed
+    class: 1
     note: Association evidence pending Team 2 (research/science/);
     source_ids:
-    - research/science/_notes.md
+    - research/reviews/proposed_measurement_evidence_grades.yaml
     science_team:
       families:
       - dental_smile
@@ -26138,6 +26678,13 @@ measurements:
         status: supported
         claim: Smiling increases rated attractiveness; smile intensity can compensate for lower structural attractiveness.
       source: research/science/feature_priors.yaml + evidence.yaml (Team 2)
+    provenance:
+    - class: to_be_reviewed
+      note: Association evidence pending Team 2 (research/science/);
+      source_ids:
+      - research/science/_notes.md
+      set_by: Team 3 (initial registry)
+    graded_by: independent reviewer (research/reviews/proposed_measurement_evidence_grades.yaml)
   role: descriptive
   interpretation_confidence: low
   population_limitations: Ratios remove absolute size but still vary by population, sex, age and adiposity; published values below are population-specific

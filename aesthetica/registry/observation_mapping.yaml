@@ -8,9 +8,12 @@
 #   * Uncertainty is propagated, not thresholded away: every level gets a probability (normal model around the value
 #     with the measurement's SD, inflated by unremoved perspective bias at the estimated camera distance
 #     [spec c.2 'unremoved bias added in quadrature']; detector outputs use the detection class / miss-rate caps
-#     below). certainty = P(most likely level) x caps. confident >= 0.75, uncertain >= 0.5, else unknown.
-#     Rules fire normally only on confident observations; on `uncertain` they may fire only in the low_confidence
-#     tier when the rule is low-risk (see engine/aesthetica/recommend/policy.yaml). Rules NEVER fire on unknown.
+#     below). certainty = P(most likely level) x caps. confident >= 0.75 (anatomical keys >= 0.975), uncertain
+#     >= 0.5, `ambiguous` below that (data exist but no single level is likely), `unknown` = no usable data or a
+#     failed gate. A trigger is evaluated on P(observed level in its allowed SET) x cap, so 'short_beard|full_beard'
+#     can hold while each level alone is ambiguous. Rules fire normally only when every trigger holds; when one is
+#     only `uncertain` they may fire in the low_confidence tier if the rule is low-risk (policy.yaml); never when the
+#     uncertain key comes from a low-reliability measurement. Rules NEVER fire on unknown.
 #   * Photo-dependent keys are computed per photo and aggregated by averaging the level probabilities over the
 #     analysable photos; `n_photos` = photos whose own most likely level equals the aggregate level.
 #   * Sex presentation is user-selected (options.sex_presentation) and is NEVER inferred; no key estimates
@@ -26,9 +29,12 @@
 #       F-07 'reliable' in the vocabulary means automatic, NOT validated: photo keys are capped by the quality
 #            detector's own class (measured / reliable_detection / suspected) and by T6's R/M/S class
 #            (measurability_cap below); measurement keys follow the measure module's reliability/status.
-#       F-08 capture gates follow T6: anatomical keys are `unknown` unless P(camera distance >= 1.2 m) >= 0.5 for
-#            perspective-sensitive measurements and |yaw|, |pitch| <= 8 deg (T6 warn limit; pose drift inside the
-#            limit is already in the measurement SD); distance/resolution bins use T6 values.
+#       F-08 capture conditions are handled by UNCERTAINTY, not by a hard distance gate (coordinator, 2026-12-02):
+#            the perspective bias of each anatomical measurement is propagated as an interval (see
+#            `perspective_bias:`) and a level is confident only if the 95% interval INCLUDING that bias interval
+#            clears the cutpoint (P >= 0.975 at the least favourable end). |yaw|, |pitch| <= 8 deg (T6 warn limit)
+#            stays a hard gate for frontal measurements (pose drift inside it is already in the measurement SD).
+#            Distance/resolution bins of photo keys use T6 values.
 #   * Cutpoints are NOT norms or ideals and must never be shown as such. Provenance tags:
 #       [dev-calibration]  median +/- 1.2816 SD (= 10th/90th percentile under normality) of the between-face
 #                          distribution of 34 synthetic StyleGAN2 / text-to-image faces measured with MediaPipe
@@ -58,13 +64,23 @@ certainty_model:
   reliability_order: [unavailable, low, moderate, high]
   perspective_bias_source: guidance/sensitivity_table.json distance drift vs 3 m at the estimated distance (dev renders)
 
-anatomy_gate:                          # T6 capture gates for measurement-derived (anatomical) keys (reviewer F-08)
-  min_distance_m: 1.2
-  min_p_distance: 0.5
-  perspective_levels: [high, medium]   # registry sensitivity.perspective_distance levels subject to the distance gate
+anatomy_gate:                          # T6 pose gate for frontal anatomical keys (reviewer F-08)
   max_abs_yaw_deg: 8
   max_abs_pitch_deg: 8
-  bypass_if_validated_correction: true # NormalizedFace.validated / correction.validated (none validated yet)
+
+perspective_bias:                      # replaces the former hard 'distance >= 1.2 m' gate
+  method: "per photo: geometry 95% camera-distance interval -> [min, max] of the anatomy team's empirical drift curve
+    (measurement minus its 3 m value, harness DEV renders, guidance/sensitivity_table.json) over that interval = bias
+    interval [b_lo, b_hi]; far-view value in [x - b_hi, x - b_lo]; level probabilities evaluated at both ends and the
+    minimum used (worst case). Fused measurements: weight-averaged per-photo intervals (and the fused SD is smaller,
+    so several photos tighten the result)."
+  trusted_distance: "only with an EXIF 35 mm-equivalent focal length (geometry f35_source == exif); the upper bound is
+    widened by the iris-scale systematic. Without EXIF the prior-dominated posterior interval is used as a bound (never
+    a point value), which is wide and therefore conservative."
+  iris_systematic_rel: 0.12            # engine README 'Iris scale discrepancy' / reviewer F-09: distances may read <= 12% short
+  corrected_residual_fraction: 0.15    # status 'corrected' (validated normalisation only): residual / bias ~0.14-0.15 (formulas.md §2.6)
+  curve_domain_m: [0.25, 3.0]          # drift curve sampled 0.25-3 m; beyond 3 m drift vs 3 m taken as 0
+  unknown_distance_m: [0.25, 3.0]      # no distance estimate at all
 
 fairness:                              # reviewer F-06
   person_relative_required:
@@ -534,8 +550,8 @@ keys:
     beard_min: 0.30
     moustache_min: 0.35
     none_max: 0.10
-    absent_cap: 0.75
-    provenance: "[quality] beard_cov 0.30 / moustache_cov 0.35 [heuristic]; hair segmenter labels beards as hair, misses short dark beards on dark skin -> 'none'/'light_stubble' capped (uncertain); length (stubble vs beard) is not measured, so beard levels share probability"
+    absent_cap: 0.70
+    provenance: "[quality] beard_cov 0.30 / moustache_cov 0.35 [heuristic]; hair segmenter labels beards as hair and MISSES short dark beards on dark skin (quality README) -> 'none'/'light_stubble' capped at 0.70 = never confident (fairness: a 'no beard' reading must not drive suggestions); length (stubble vs beard) is not measured, so beard levels share probability"
     phrase: "facial hair"
   facial_hair.density_uniformity: {status: unmappable, needs: "segment metric: CV of facial-hair coverage over lower-face cells"}
   facial_hair.neckline: {status: unmappable, needs: "neck-visible photo + beard boundary detection"}

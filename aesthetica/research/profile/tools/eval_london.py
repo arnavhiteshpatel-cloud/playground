@@ -58,6 +58,9 @@ def run(tta=2, limit=None):
                        "face_height_px": (abs(r.landmarks["me"].xy[1] - r.landmarks["n"].xy[1])
                                           if r.landmarks.get("me") and r.landmarks["me"].xy is not None
                                           and r.landmarks.get("n") and r.landmarks["n"].xy is not None else None),
+                       "view": {k: v for k, v in r.view.items() if k != "evidence"},
+                       "ear_depth_ratio": r.view.get("evidence", {}).get("ear_depth_ratio"),
+                       "reasons": r.reasons[:6],
                        "measures": {m.id: {"value": m.value, "sd": m.sd, "rel": m.reliability} for m in r.measurements}}
                 fo.write(json.dumps(rec) + "\n")
                 fo.flush()

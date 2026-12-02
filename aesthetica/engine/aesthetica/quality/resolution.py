@@ -95,5 +95,5 @@ def assess_resolution(ctx: Context, sigma_excess: float = float("nan")) -> Detec
         res.add_issue(id="resolution.low_texture", type="resolution.low", detection="measured",
                       penalty_by_region={"skin": p, "hair": 0.5 * p, "facial_hair": 0.5 * p},
                       evidence={"iod_px": iod, "px_per_mm_approx": iod / 63.0}, affected_measurements=[TAG_TEXTURE],
-                      impact=txt)
+                      impact=txt, severity="info" if iod >= cfg["iod_texture_coarse"] else None)
     return res

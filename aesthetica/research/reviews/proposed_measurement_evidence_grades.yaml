@@ -1,0 +1,734 @@
+# Proposed evidence grades for the 57 registry/measurements.yaml entries whose aesthetic_association_evidence.class is
+# 'to_be_reviewed'. Independent science review, 2026-12-02. PROPOSAL ONLY - the registry was not edited.
+# Structure: {measurement_id: {evidence_class, association_summary, source_ids, confidence, science_coverage, role_recommendation}}
+_meta:
+  schema_version: 1
+  generated: '2026-12-02'
+  author: independent science reviewer (research/reviews)
+  status: 'PROPOSAL ONLY: registry/measurements.yaml was not edited. Grades apply to the aesthetic_association_evidence field
+    of the 57 entries marked to_be_reviewed.'
+  evidence_classes:
+    1: directly measurable characteristic (no validated attractiveness association)
+    2: statistically supported association
+    3: subjective/variable preference
+    4: community-specific convention
+    5: speculative/unsupported/contradicted
+  decision_rules:
+  - Class 2 only where at least one study with rated attractiveness tested this variable (or a near-identical one) and found
+    an association that is not contradicted. Single-model tolerance-band studies (silhouettes, Photoshop increments) qualify
+    with confidence low, consistent with Team 2 CHIN-01/PROF-01.
+  - A single contest-selected group comparison, pilot or composite study does not lift a measurement above class 1; it is
+    noted in the summary.
+  - Class 3 where tested preferences depend on rater age, culture or ethnicity, or where studies give contradictory directions.
+  - Class 4 where only a community convention exists; class 5 where the claimed association is tested and contradicted.
+  - confidence = confidence in the grade (high/moderate/low), not in the effect.
+  - Indirect proxies of an existing feature family (e.g. adiposity proxies) are graded on their direct evidence and must not
+    be scored separately from that family (double counting).
+  - Only sources whose abstract or full text the reviewer read are cited. Ids resolve to research/science/sources.json, except
+    those listed under new_sources.
+  new_sources:
+    sforza2009:
+      citation: Sforza C, et al. Soft-tissue facial characteristics of attractive Italian women as compared to normal women.
+        Angle Orthod 2009;79(1):17-23
+      doi: 10.2319/122707-605.1
+      access: abstract
+    sforza2015:
+      citation: Sforza C, Dolci C, Grandi G, Tartaglia GM, Laino A, Ferrario VF. Comparison of soft-tissue orbital morphometry
+        in attractive and normal Italian subjects. Angle Orthod 2015;85:127-133
+      doi: 10.2319/012814-75.1
+      access: abstract (PMC8634804)
+    naini2015_uli:
+      citation: Naini FB, Cobourne MT, McDonald F, Wertheim D. The aesthetic impact of upper lip inclination in orthodontics
+        and orthognathic surgery. Eur J Orthod 2015;37(1):81-86
+      doi: 10.1093/ejo/cju015
+      access: abstract
+    naini2016_cervical:
+      citation: 'Naini FB, Cobourne MT, McDonald F, Wertheim D. Submental-cervical angle: perceived attractiveness and threshold
+        values of desire for surgery. J Maxillofac Oral Surg 2016;15(4):469-477'
+      doi: 10.1007/s12663-015-0872-4
+      access: abstract
+    pausch2020:
+      citation: Pausch NC, et al. The ideal auricular protrusion - an interactive perceptual pilot study. J Craniomaxillofac
+        Surg 2020;48(9):853-858
+      doi: 10.1016/j.jcms.2020.06.002
+      access: abstract
+    fink2025:
+      citation: Fink B, Campiche R, Shackelford TK, Voegeli R. Effects of under-eye skin and crow's feet on perceived facial
+        appearance in women of five ethnic groups. Int J Cosmet Sci 2025;47(3):510-522
+      doi: 10.1111/ics.13045
+      access: abstract
+    jones2016_periorbital:
+      citation: 'Jones AL, Porcheron A, Sweda JR, Morizot F, Russell R. Coloration in different areas of facial skin is a
+        cue to health: the role of cheek redness and periorbital luminance in health perception. Body Image 2016;17:57-66'
+      doi: 10.1016/j.bodyim.2016.02.001
+      access: abstract
+    mommaerts2023:
+      citation: 'Mommaerts MY, Cleymaet R. The ideal shape of the female jaw angle: an online survey. J Craniomaxillofac Surg
+        2023;51(10):597-602'
+      doi: 10.1016/j.jcms.2023.08.009
+      access: abstract
+  coverage_summary:
+    n_graded: 57
+    n_with_no_coverage_in_feature_priors_or_evidence: 18
+    no_coverage:
+    - bitemporal_bizygomatic_ratio
+    - cervicomental_angle
+    - chin_contour_angle_deg
+    - commissure_tilt_deg
+    - cupids_bow_depth_ratio
+    - ear_protrusion
+    - face_width_level
+    - facial_index
+    - forehead_width_ratio
+    - interbrow_distance_ratio
+    - mentolabial_angle_deg
+    - nasofacial_angle_deg
+    - nasofrontal_angle_deg
+    - nasomental_angle_deg
+    - nose_to_mouth_width_ratio
+    - periorbital_darkness
+    - philtrum_to_upper_vermilion_ratio
+    - smile_width_ratio
+    n_covered_only_by_global_symmetry_evidence: 13
+    n_with_family_level_coverage: 26
+    note: Team 2 graded none of the 57 fields individually; its files never reference registry/measurements.yaml.
+    class_counts:
+      1: 34
+      2: 11
+      3: 9
+      4: 2
+      5: 1
+facial_index:
+  evidence_class: 1
+  association_summary: 'No validated attractiveness function. Face width relative to height co-varies with BMI (2D width-to-height
+    cues relate to BMI; Coetzee 2010) and with sex-typical shape. Any attractiveness link is indirect, through the adiposity
+    and dimorphism families, and must not be scored separately (double counting). Very sensitive to camera distance: close
+    range gives a smaller fWHR (Třebický 2016), and Team 3 measured +9.9 index points from 3 m to 0.3 m.'
+  source_ids:
+  - coetzee2010
+  - trebicky2016
+  confidence: moderate
+  science_coverage: none direct (adiposity family, indirectly)
+  role_recommendation: descriptive
+fwhr:
+  evidence_class: 2
+  association_summary: 'Small negative association with rated attractiveness: meta-analytic r = -.26 (95% CI -.40 to -.10;
+    k = 14; 721 faces, 659 male; significant heterogeneity; stronger with female raters). Manipulating fWHR alone in one face
+    changed nothing (d = .06). fWHR relates to BMI (r = .31) and to perceived threat and dominance. Sexual dimorphism in faces
+    is weak or absent. One speed-dating study found higher-fWHR men chosen more for short-term relationships. The community
+    claim ''high fWHR = attractive'' is class 5. Largely redundant with adiposity, and capture-distance sensitive.'
+  source_ids:
+  - geniole2015
+  - kramer2012
+  - kramer2017
+  - valentine2014
+  - kosinski2017
+  - trebicky2016
+  confidence: moderate
+  science_coverage: 'fwhr family: FWHR-01, FWHR-02'
+  role_recommendation: descriptive
+lower_face_proportion:
+  evidence_class: 1
+  association_summary: No direct test of this ratio. There are indirect, sex-specific hints only. Generated beautiful female
+    faces have a smaller lower face and chin (Rhodes 2006, citing Johnston & Franklin 1993). A relatively longer lower face
+    was a masculinity cue related to male attractiveness (Scheib 1999). Attractive contest-selected Italian women had a reduced
+    mandible (Sforza 2009). Equal thirds are not a population norm (Farkas 1985). Head pitch strongly shifts the value.
+  source_ids:
+  - rhodes2006
+  - scheib1999
+  - sforza2009
+  - farkas1985
+  confidence: low
+  science_coverage: 'thirds_proportions family (partial): PROP-02'
+  role_recommendation: descriptive
+forehead_width_ratio:
+  evidence_class: 1
+  association_summary: No validated association. One contest-selected group comparison found greater upper-facial width and
+    a relatively large forehead in attractive Italian women (Sforza 2009; 24 attractive women; many comparisons; unreplicated).
+    The community '1.04' ideal is class 4.
+  source_ids:
+  - sforza2009
+  confidence: moderate
+  science_coverage: none
+  role_recommendation: descriptive
+bitemporal_bizygomatic_ratio:
+  evidence_class: 1
+  association_summary: No validated association. The only related finding is greater upper-facial width in contest-selected
+    attractive Italian women (Sforza 2009; unreplicated). The community claim 'bitemporal about as wide as the jaw' is class
+    4.
+  source_ids:
+  - sforza2009
+  confidence: moderate
+  science_coverage: none
+  role_recommendation: descriptive
+brow_to_lid_distance_ratio:
+  evidence_class: 2
+  association_summary: 'Weak, low-certainty association. In 3,517 East-Asian SCUT-FBP5500 faces, a smaller brow-to-lid distance
+    was among the strongest correlates of higher AI-derived scores, and human-rating and age-adjusted sensitivity analyses
+    generally agreed (Wang 2026; cross-sectional, unreplicated). Attractive composites of all ethnicities had lower brows
+    (Rhee 2012; 7 composites). The measure is strongly state-dependent: brow raise, age-related lid hooding, and head pitch
+    (a downward tilt creates illusory lowered brows; Witkower & Tracy 2019). Lower brows are also a masculine trait, so the
+    direction may differ by sex.'
+  source_ids:
+  - wang2026
+  - rhee2012
+  - witkower_tracy2019
+  confidence: low
+  science_coverage: 'eyebrows / eye_region_metrics (partial): BROW-03'
+  role_recommendation: descriptive
+brow_slope_deg:
+  evidence_class: 3
+  association_summary: 'Brow slope itself has not been tested. Brow-shape preferences depend on rater age (Feser 2007: raters
+    under 30 preferred lower brows peaking laterally, raters over 50 arched brows; ''not one single beauty ideal''). The canonical
+    ''ideal brow'' is a make-up and clinical convention (Ding 2021, Level of Evidence V; Yalçınkaya 2016). The community ''positively
+    tilted brows'' claim is class 4.'
+  source_ids:
+  - feser2007
+  - ding2021
+  - yalcinkaya2016
+  confidence: low
+  science_coverage: 'eyebrows family (partial): BROW-01, BROW-02'
+  role_recommendation: descriptive
+brow_apex_position:
+  evidence_class: 3
+  association_summary: Preference for apex position (arched/central vs lateral-third peak) depends on rater age, with no single
+    ideal (Feser 2007; 7 portraits; 357 raters aged 12-85). 'Apex above the lateral limbus' is a narrative-review convention
+    (Ding 2021; Yalçınkaya 2016) and has not been tested against ratings.
+  source_ids:
+  - feser2007
+  - ding2021
+  - yalcinkaya2016
+  confidence: moderate
+  science_coverage: 'eyebrows family: BROW-01, BROW-02'
+  role_recommendation: descriptive
+brow_thickness_ratio:
+  evidence_class: 3
+  association_summary: 'Eyebrow thickness was among the most salient features in a conjoint ranking task (N = 922), but its
+    direction was marginal and sex-dependent: thicker brows were marginally more attractive in female than in male faces (Mogilski
+    & Welling 2018). It can be changed by grooming and makeup and follows fashion. The community ''dark, dense brows'' (men)
+    claim is class 4.'
+  source_ids:
+  - mogilski_welling2018
+  confidence: low
+  science_coverage: 'eyebrows family: BROW-03'
+  role_recommendation: descriptive
+interbrow_distance_ratio:
+  evidence_class: 1
+  association_summary: No attractiveness evidence located. It can be changed by grooming.
+  source_ids: []
+  confidence: moderate
+  science_coverage: none
+  role_recommendation: descriptive
+eye_aspect_ratio:
+  evidence_class: 3
+  association_summary: The direction depends on population and on eye state. Greater eyelid height and shorter fissure length
+    (higher EAR) went with higher scores in East-Asian faces (Wang 2026), and attractive Korean composites had greater fissure
+    height. Attractive Caucasian and African composites had narrower fissure height (Rhee 2012). Larger eyes are a femininity
+    cue in synthetic East-Asian faces (Nakamura 2019), but that concerns size, not this ratio. The value changes with expression,
+    alertness and head pitch. The community '3:1 ideal' is class 4.
+  source_ids:
+  - wang2026
+  - rhee2012
+  - nakamura2019
+  confidence: low
+  science_coverage: 'eye_region_metrics (partial): EYE-04'
+  role_recommendation: descriptive
+intercanthal_index:
+  evidence_class: 3
+  association_summary: Disputed, with contradictory directions. Average spacing was optimal in manipulated Caucasian female
+    faces (Pallett 2010, measured as IPD/face width). Wider (+10%) intercanthal width was preferred in 16 manipulated faces
+    (Naran 2018). Attractive composites were wide-set (Rhee 2012). Attractive Italians had a reduced intercanthal width (Sforza
+    2015), and smaller intercanthal distance went with higher scores in East-Asian faces (Wang 2026). The best-supported reading
+    is typicality relative to a population reference; no direction is reliably better.
+  source_ids:
+  - pallett2010
+  - naran2018
+  - rhee2012
+  - sforza2015
+  - wang2026
+  confidence: low
+  science_coverage: 'eye_region_metrics: EYE-03, PROP-03'
+  role_recommendation: descriptive
+inferior_scleral_show_ratio:
+  evidence_class: 1
+  association_summary: No peer-reviewed attractiveness study located (Team 2 lists this as a gap; the reviewer's search also
+    found none). Whiter sclera, which is colour rather than exposure, went with a younger look and higher attractiveness (Gründl
+    2012). 'Minimal scleral show' is a community convention (class 4), and the causal 'under-eye support' claims are class
+    5. Lower-lid position depends on gaze and expression.
+  source_ids:
+  - grundl2012
+  confidence: moderate
+  science_coverage: eye_region_metrics (listed as gap)
+  role_recommendation: descriptive
+face_width_level:
+  evidence_class: 1
+  association_summary: 'No direct test. Indirect evidence only: attractive female composites had higher cheekbones (Rhodes
+    2006, citing Perrett 1994), and cheekbone prominence was a masculinity cue related to male attractiveness (Scheib 1999).
+    In a conjoint task cheekbones were less salient than brows and jaw (Mogilski & Welling 2018). ''High-set cheekbones''
+    is a community convention (class 4). Adiposity, lighting and pitch confound the measure.'
+  source_ids:
+  - rhodes2006
+  - scheib1999
+  - mogilski_welling2018
+  confidence: low
+  science_coverage: none
+  role_recommendation: descriptive
+nasal_index:
+  evidence_class: 1
+  association_summary: A strongly population-specific descriptor with no validated association. Relatively smaller noses were
+    more attractive in a data-driven model of synthetic East-Asian faces (Nakamura 2019), but that concerns size, not this
+    shape ratio. Never score it against another population's norm (Farkas 1985; Khoshab 2022).
+  source_ids:
+  - nakamura2019
+  - farkas1985
+  - khoshab2022
+  confidence: moderate
+  science_coverage: 'nose family (partial): NOSE-01'
+  role_recommendation: descriptive
+nose_to_mouth_width_ratio:
+  evidence_class: 1
+  association_summary: 'No direct test. Attractive Italian women had larger mouths (Sforza 2009), and smaller noses are a
+    femininity cue (Nakamura 2019). The community ''1.42-1.618'' range is golden-ratio-derived: as a convention it is class
+    4, and the phi framing is class 5 (Kiekens 2008a; Rossetti 2013).'
+  source_ids:
+  - sforza2009
+  - nakamura2019
+  - kiekens2008a
+  - rossetti2013
+  confidence: moderate
+  science_coverage: none
+  role_recommendation: descriptive
+nasal_height_proportion:
+  evidence_class: 1
+  association_summary: A descriptive vertical proportion. The equal-thirds canon is not a population norm (Farkas 1985), and
+    few literature 'ideal' ratios relate to ratings (Kiekens 2008b). Head pitch shifts the value.
+  source_ids:
+  - farkas1985
+  - kiekens2008b
+  confidence: moderate
+  science_coverage: 'nose / thirds_proportions (partial): PROP-02'
+  role_recommendation: descriptive
+nasal_deviation_deg:
+  evidence_class: 1
+  association_summary: No region-specific attractiveness study located. Evidence on global shape symmetry is weak and, in
+    natural faces, not independent of averageness (Kleisner 2023; Lee 2025; Jones & Jaeger 2019). Associations are stronger
+    where asymmetry is visible (Van Dongen 2011), so only gross, clearly visible asymmetries plausibly matter. Measured values
+    are dominated by head yaw/roll, lighting and expression unless pose-normalised. Nasal dorsum deviation is midline asymmetry;
+    no rated-attractiveness data were located for it.
+  source_ids: &id001
+  - vandongen2011
+  - kleisner2023
+  - lee2025
+  - jones_jaeger2019
+  confidence: moderate
+  science_coverage: 'symmetry family (global only): SYM-01..SYM-03'
+  role_recommendation: descriptive; flag only gross asymmetry
+nasofrontal_angle_deg:
+  evidence_class: 1
+  association_summary: 'No attractiveness study located. The community ranges are class 4. Needs a true profile view: frontal
+    estimates are biased (Team 3: -15.5 deg).'
+  source_ids: []
+  confidence: low
+  science_coverage: none
+  role_recommendation: descriptive
+nasolabial_angle_deg:
+  evidence_class: 2
+  association_summary: Tolerance-band evidence for its lower component only. On an idealised male Caucasian silhouette, upper-lip
+    inclination of 79-85 deg was ideal and 73-88 deg acceptable (Naini 2015; 185 raters; single profile). Population norms
+    differ widely. The community numeric ranges are internally inconsistent (class 4). Profile view only.
+  source_ids:
+  - naini2015_uli
+  confidence: low
+  science_coverage: nose family (listed, no evidence cited)
+  role_recommendation: descriptive
+nasal_tip_projection_ratio:
+  evidence_class: 2
+  association_summary: A single-model profile manipulation found normal or small nose prominence (Crumley ratios) rated attractive
+    and a prominent nose less so (Rezaei 2021; one female profile). This is a tolerance band, not a population effect size.
+    The Goode-type '0.55-0.60' ideal is class 4. Profile view only.
+  source_ids:
+  - rezaei2021
+  confidence: low
+  science_coverage: 'nose family: NOSE-01'
+  role_recommendation: descriptive
+lip_fullness_ratio:
+  evidence_class: 2
+  association_summary: Fuller lips go with female attractiveness as a femininity and youth cue. Generated beautiful female
+    faces have fuller lips (Rhodes 2006, citing Johnston & Franklin 1993). A +53.5% lip area was optimal in white female morphs,
+    with an inverted U (Popenko 2017). Attractive Italian women had more voluminous lips (Sforza 2009). Loss of lip height
+    makes women look older (Gunn 2009). The preferred amount differs by country and ethnicity (Heidekrueger 2017). There is
+    no evidence for male faces. Lipstick and expression change the measure.
+  source_ids:
+  - rhodes2006
+  - popenko2017
+  - sforza2009
+  - gunn2009
+  - heidekrueger2017
+  confidence: moderate
+  science_coverage: 'lips family: LIP-01'
+  role_recommendation: descriptive (at most a weak, saturating, female-only term inside the femininity family)
+cupids_bow_depth_ratio:
+  evidence_class: 1
+  association_summary: No attractiveness evidence located. 'Defined cupid's bow' is a community convention (class 4).
+  source_ids: []
+  confidence: moderate
+  science_coverage: none
+  role_recommendation: descriptive
+commissure_tilt_deg:
+  evidence_class: 1
+  association_summary: No attractiveness evidence for resting commissure tilt. Expression dominates it (smiling raises attractiveness;
+    Golle 2014), so treat it as a state variable.
+  source_ids:
+  - golle2014
+  confidence: moderate
+  science_coverage: none (expression family indirectly)
+  role_recommendation: descriptive
+philtrum_to_upper_vermilion_ratio:
+  evidence_class: 1
+  association_summary: No direct test. Upper-lip height declines with age, and lip height independently predicts looking older
+    in women (Gunn 2009), so the ratio may carry an age signal. Keep it descriptive and age-referenced.
+  source_ids:
+  - gunn2009
+  confidence: low
+  science_coverage: none (YOUTH-02 indirectly)
+  role_recommendation: descriptive
+chin_height_proportion:
+  evidence_class: 1
+  association_summary: 'A sex-dimorphic descriptor with no direct test. Indirect evidence: smaller chins in beautiful or attractive
+    female faces (Rhodes 2006, citing Johnston & Franklin 1993 and Perrett 1994) and a reduced mandible in attractive Italian
+    women (Sforza 2009). The ''1/3 : 2/3'' lower-third rule is a convention.'
+  source_ids:
+  - rhodes2006
+  - sforza2009
+  confidence: low
+  science_coverage: chin_jaw family (listed)
+  role_recommendation: descriptive
+chin_width_ratio:
+  evidence_class: 1
+  association_summary: No direct test. Jaw prominence effects are sex-specific in a conjoint task (Mogilski & Welling 2018),
+    whereas whole-face measured masculinity has no effect on male attractiveness (Kleisner 2023).
+  source_ids:
+  - mogilski_welling2018
+  - kleisner2023
+  confidence: low
+  science_coverage: chin_jaw family (listed)
+  role_recommendation: descriptive
+chin_contour_angle_deg:
+  evidence_class: 1
+  association_summary: No attractiveness evidence located.
+  source_ids: []
+  confidence: moderate
+  science_coverage: none
+  role_recommendation: descriptive
+mentolabial_angle_deg:
+  evidence_class: 1
+  association_summary: No direct test. Lower-lip prominence and chin prominence interact in profile judgments (Modarai 2013),
+    so the angle may matter only jointly. Profile view only. MediaPipe depth is unreliable around the chin and lower lip (Team
+    3).
+  source_ids:
+  - modarai2013
+  confidence: low
+  science_coverage: none (CHIN-01 interaction)
+  role_recommendation: descriptive
+bigonial_bizygomatic_ratio:
+  evidence_class: 1
+  association_summary: This is the inverse of the cheek-to-jaw-width ratio, a validated 2D cue to BMI in both sexes (Coetzee
+    2010). Any attractiveness link runs through the adiposity family (class 2), so it must not be scored separately (double
+    counting). Preference for jaw prominence is sex-specific in a conjoint task (Mogilski & Welling 2018). An online consensus
+    survey on female jaw angles proposed 0.83 (Mommaerts & Cleymaet 2023; weak design, no effect sizes). The community 85-100%
+    ranges are class 4.
+  source_ids:
+  - coetzee2010
+  - mogilski_welling2018
+  - mommaerts2023
+  confidence: moderate
+  science_coverage: 'chin_jaw + adiposity families: ADI-02, JAW-01'
+  role_recommendation: descriptive
+facial_convexity_angle_deg:
+  evidence_class: 2
+  association_summary: Inverted U around the population-normal profile. In silhouettes varying mandibular position, the normal
+    profile was rated most attractive and ratings fell with divergence; mild Class III was preferred to mild Class II (Johnston
+    2005; 102 students; single silhouette series). Norms and preferences are population-dependent (Bronfman 2015). Needs a
+    lateral photo in natural head position; hard-tissue norms cannot be measured from photos.
+  source_ids:
+  - johnston2005
+  - bronfman2015
+  confidence: low
+  science_coverage: 'profile family: PROF-01'
+  role_recommendation: descriptive
+e_line_upper_lip_mm:
+  evidence_class: 3
+  association_summary: 'The preferred lip position relative to the Ricketts E-line depends on judge and target ethnicity:
+    mean -2.1 to -3.5 mm, SD about 2 mm (Nomura 2009). There is a broad acceptable plateau, with lower ratings only at extremes
+    (Naini 2021; male white silhouette). The value also depends on nose and chin projection. Profile view only.'
+  source_ids:
+  - nomura2009
+  - naini2021
+  confidence: moderate
+  science_coverage: 'profile family: PROF-02'
+  role_recommendation: descriptive
+e_line_lower_lip_mm:
+  evidence_class: 3
+  association_summary: The preferred lip position relative to the Ricketts E-line depends on judge and target ethnicity (Nomura
+    2009), with a broad acceptable plateau (Naini 2021). The value depends on nose and chin projection. Profile view only.
+  source_ids:
+  - nomura2009
+  - naini2021
+  confidence: moderate
+  science_coverage: 'profile family: PROF-02'
+  role_recommendation: descriptive
+nasomental_angle_deg:
+  evidence_class: 4
+  association_summary: Community metric only; no academic association evidence located. Profile view only.
+  source_ids: []
+  confidence: moderate
+  science_coverage: none
+  role_recommendation: community
+nasofacial_angle_deg:
+  evidence_class: 4
+  association_summary: Community metric only; no academic association evidence located. Profile view only.
+  source_ids: []
+  confidence: moderate
+  science_coverage: none
+  role_recommendation: community
+eyes_region_asymmetry:
+  evidence_class: 1
+  association_summary: No region-specific attractiveness study located. Evidence on global shape symmetry is weak and, in
+    natural faces, not independent of averageness (Kleisner 2023; Lee 2025; Jones & Jaeger 2019). Associations are stronger
+    where asymmetry is visible (Van Dongen 2011), so only gross, clearly visible asymmetries plausibly matter. Measured values
+    are dominated by head yaw/roll, lighting and expression unless pose-normalised.
+  source_ids: *id001
+  confidence: moderate
+  science_coverage: 'symmetry family (global only): SYM-01..SYM-03'
+  role_recommendation: descriptive; flag only gross asymmetry
+brows_region_asymmetry:
+  evidence_class: 1
+  association_summary: No region-specific attractiveness study located. Evidence on global shape symmetry is weak and, in
+    natural faces, not independent of averageness (Kleisner 2023; Lee 2025; Jones & Jaeger 2019). Associations are stronger
+    where asymmetry is visible (Van Dongen 2011), so only gross, clearly visible asymmetries plausibly matter. Measured values
+    are dominated by head yaw/roll, lighting and expression unless pose-normalised.
+  source_ids: *id001
+  confidence: moderate
+  science_coverage: 'symmetry family (global only): SYM-01..SYM-03'
+  role_recommendation: descriptive; flag only gross asymmetry
+nose_region_asymmetry:
+  evidence_class: 1
+  association_summary: No region-specific attractiveness study located. Evidence on global shape symmetry is weak and, in
+    natural faces, not independent of averageness (Kleisner 2023; Lee 2025; Jones & Jaeger 2019). Associations are stronger
+    where asymmetry is visible (Van Dongen 2011), so only gross, clearly visible asymmetries plausibly matter. Measured values
+    are dominated by head yaw/roll, lighting and expression unless pose-normalised.
+  source_ids: *id001
+  confidence: moderate
+  science_coverage: 'symmetry family (global only): SYM-01..SYM-03'
+  role_recommendation: descriptive; flag only gross asymmetry
+mouth_region_asymmetry:
+  evidence_class: 1
+  association_summary: No region-specific attractiveness study located. Evidence on global shape symmetry is weak and, in
+    natural faces, not independent of averageness (Kleisner 2023; Lee 2025; Jones & Jaeger 2019). Associations are stronger
+    where asymmetry is visible (Van Dongen 2011), so only gross, clearly visible asymmetries plausibly matter. Measured values
+    are dominated by head yaw/roll, lighting and expression unless pose-normalised. Mouth asymmetry is strongly expression-dependent.
+  source_ids: *id001
+  confidence: moderate
+  science_coverage: 'symmetry family (global only): SYM-01..SYM-03'
+  role_recommendation: descriptive; flag only gross asymmetry
+jaw_region_asymmetry:
+  evidence_class: 1
+  association_summary: No region-specific attractiveness study located. Evidence on global shape symmetry is weak and, in
+    natural faces, not independent of averageness (Kleisner 2023; Lee 2025; Jones & Jaeger 2019). Associations are stronger
+    where asymmetry is visible (Van Dongen 2011), so only gross, clearly visible asymmetries plausibly matter. Measured values
+    are dominated by head yaw/roll, lighting and expression unless pose-normalised.
+  source_ids: *id001
+  confidence: moderate
+  science_coverage: 'symmetry family (global only): SYM-01..SYM-03'
+  role_recommendation: descriptive; flag only gross asymmetry
+cheeks_region_asymmetry:
+  evidence_class: 1
+  association_summary: No region-specific attractiveness study located. Evidence on global shape symmetry is weak and, in
+    natural faces, not independent of averageness (Kleisner 2023; Lee 2025; Jones & Jaeger 2019). Associations are stronger
+    where asymmetry is visible (Van Dongen 2011), so only gross, clearly visible asymmetries plausibly matter. Measured values
+    are dominated by head yaw/roll, lighting and expression unless pose-normalised.
+  source_ids: *id001
+  confidence: moderate
+  science_coverage: 'symmetry family (global only): SYM-01..SYM-03'
+  role_recommendation: descriptive; flag only gross asymmetry
+eye_height_difference:
+  evidence_class: 1
+  association_summary: No region-specific attractiveness study located. Evidence on global shape symmetry is weak and, in
+    natural faces, not independent of averageness (Kleisner 2023; Lee 2025; Jones & Jaeger 2019). Associations are stronger
+    where asymmetry is visible (Van Dongen 2011), so only gross, clearly visible asymmetries plausibly matter. Measured values
+    are dominated by head yaw/roll, lighting and expression unless pose-normalised. Head roll and lighting dominate; Team
+    3 found extreme lighting shifts eye/brow asymmetry by up to about 3 between-face SDs.
+  source_ids: *id001
+  confidence: moderate
+  science_coverage: 'symmetry family (global only): SYM-01..SYM-03'
+  role_recommendation: descriptive; flag only gross asymmetry
+brow_height_difference:
+  evidence_class: 1
+  association_summary: No region-specific attractiveness study located. Evidence on global shape symmetry is weak and, in
+    natural faces, not independent of averageness (Kleisner 2023; Lee 2025; Jones & Jaeger 2019). Associations are stronger
+    where asymmetry is visible (Van Dongen 2011), so only gross, clearly visible asymmetries plausibly matter. Measured values
+    are dominated by head yaw/roll, lighting and expression unless pose-normalised. Unilateral brow raise, head roll and lighting
+    dominate; Team 3 found extreme lighting shifts brow asymmetry by up to about 3 between-face SDs.
+  source_ids: *id001
+  confidence: moderate
+  science_coverage: 'symmetry family (global only): SYM-01..SYM-03'
+  role_recommendation: descriptive; flag only gross asymmetry
+mouth_corner_height_difference:
+  evidence_class: 1
+  association_summary: No region-specific attractiveness study located. Evidence on global shape symmetry is weak and, in
+    natural faces, not independent of averageness (Kleisner 2023; Lee 2025; Jones & Jaeger 2019). Associations are stronger
+    where asymmetry is visible (Van Dongen 2011), so only gross, clearly visible asymmetries plausibly matter. Measured values
+    are dominated by head yaw/roll, lighting and expression unless pose-normalised. Mouth-corner height is strongly expression-dependent.
+  source_ids: *id001
+  confidence: moderate
+  science_coverage: 'symmetry family (global only): SYM-01..SYM-03'
+  role_recommendation: descriptive; flag only gross asymmetry
+nasal_tip_deviation:
+  evidence_class: 1
+  association_summary: No region-specific attractiveness study located. Evidence on global shape symmetry is weak and, in
+    natural faces, not independent of averageness (Kleisner 2023; Lee 2025; Jones & Jaeger 2019). Associations are stronger
+    where asymmetry is visible (Van Dongen 2011), so only gross, clearly visible asymmetries plausibly matter. Measured values
+    are dominated by head yaw/roll, lighting and expression unless pose-normalised.
+  source_ids: *id001
+  confidence: moderate
+  science_coverage: 'symmetry family (global only): SYM-01..SYM-03'
+  role_recommendation: descriptive; flag only gross asymmetry
+chin_deviation:
+  evidence_class: 1
+  association_summary: No region-specific attractiveness study located. Evidence on global shape symmetry is weak and, in
+    natural faces, not independent of averageness (Kleisner 2023; Lee 2025; Jones & Jaeger 2019). Associations are stronger
+    where asymmetry is visible (Van Dongen 2011), so only gross, clearly visible asymmetries plausibly matter. Measured values
+    are dominated by head yaw/roll, lighting and expression unless pose-normalised.
+  source_ids: *id001
+  confidence: moderate
+  science_coverage: 'symmetry family (global only): SYM-01..SYM-03'
+  role_recommendation: descriptive; flag only gross asymmetry
+hemiface_width_asymmetry:
+  evidence_class: 1
+  association_summary: No region-specific attractiveness study located. Evidence on global shape symmetry is weak and, in
+    natural faces, not independent of averageness (Kleisner 2023; Lee 2025; Jones & Jaeger 2019). Associations are stronger
+    where asymmetry is visible (Van Dongen 2011), so only gross, clearly visible asymmetries plausibly matter. Measured values
+    are dominated by head yaw/roll, lighting and expression unless pose-normalised. Head yaw dominates measured hemiface width.
+  source_ids: *id001
+  confidence: moderate
+  science_coverage: 'symmetry family (global only): SYM-01..SYM-03'
+  role_recommendation: descriptive; flag only gross asymmetry
+skin_texture_index:
+  evidence_class: 2
+  association_summary: Smoother, more homogeneous skin texture goes with higher attractiveness. Co-occurrence texture homogeneity
+    in female faces correlated with male raters' attractiveness ratings (Fink 2001). Apparent cheek-skin health affected male
+    attractiveness independently of shape (Jones 2004). Under-eye and crow's-feet wrinkles were major predictors of rated
+    age, health and attractiveness in women of five ethnic groups (Fink 2025). Wrinkling predicts looking older (Gunn 2009).
+    Acne draws attention and negative attributions (Ritvo 2011). Strongly age-confounded. Valid only on unfiltered, high-resolution,
+    evenly lit images.
+  source_ids:
+  - fink2001
+  - jones2004
+  - fink2025
+  - gunn2009
+  - ritvo2011
+  confidence: moderate
+  science_coverage: 'skin_texture family: SKN-01, SKN-05, YOUTH-02'
+  role_recommendation: score only inside an age-referenced, image-quality-gated skin family; else descriptive
+skin_tone_evenness:
+  evidence_class: 2
+  association_summary: Colour homogeneity (melanin/haemoglobin distribution) correlated with attractiveness, health and youthfulness
+    (all r > .40) in cropped cheek images of 170 females aged 11-76. Homogeneity also correlated with estimated age (r = -.45),
+    so the effect is largely age (Matts 2007). Cheek-only skin ratings predicted whole-face ratings of 160 men aged 10-70
+    (Fink 2012). Texture (colour) symmetry was an informative predictor in Jones & Jaeger 2019. Keep this separate from skin
+    tone or lightness, which must not be scored. Needs calibrated, unfiltered capture.
+  source_ids:
+  - matts2007
+  - fink2012
+  - jones_jaeger2019
+  confidence: moderate
+  science_coverage: 'skin_homogeneity family: SKN-01'
+  role_recommendation: score only inside an age-referenced, image-quality-gated skin family; else descriptive
+periorbital_darkness:
+  evidence_class: 2
+  association_summary: Weak and indirect. Lower periorbital luminance reduced the perceived HEALTH of Caucasian female faces
+    in correlational and manipulation studies (Jones et al. 2016). In women of five ethnic groups, under-eye wrinkles rather
+    than colour were the dominant predictors of rated attractiveness (Fink 2025). Lighting, skin pigmentation (and therefore
+    ethnicity) and makeup all confound the measure, so scoring it risks colourism.
+  source_ids:
+  - jones2016_periorbital
+  - fink2025
+  confidence: low
+  science_coverage: none
+  role_recommendation: descriptive only
+hair_forehead_coverage:
+  evidence_class: 3
+  association_summary: Hairstyle effects depend on fashion and culture. Long and medium hair increased women's attractiveness
+    relative to no visible hair (Mesko & Bereczkei 2004). Less cranial hair made men look older and less attractive (Muscarella
+    & Cunningham 1996; toupee vs bald d = .67, Henss 2024). Most research masks hair. Forehead coverage is mainly a landmark-occlusion
+    variable.
+  source_ids:
+  - mesko2004
+  - muscarella1996
+  - henss2024
+  confidence: low
+  science_coverage: 'hair_facial_hair family (partial): HAIR-02, HAIR-03'
+  role_recommendation: descriptive / occlusion flag
+facial_hair_coverage:
+  evidence_class: 3
+  association_summary: Beards were not rated more attractive by NZ European or Samoan women, but made men look older and higher
+    in status (Dixson & Vasey 2012). Their appeal is negatively frequency-dependent (Janif 2014). One 2AFC study found an
+    overall preference for bearded faces (Dixson 2018). Women's stated preferences are ambiguous (Jach & Moroń 2020). Beards
+    occlude jaw and chin landmarks.
+  source_ids:
+  - dixson_vasey2012
+  - janif2014
+  - dixson2018
+  - jach2020
+  confidence: moderate
+  science_coverage: 'hair_facial_hair family: HAIR-01'
+  role_recommendation: descriptive / occlusion flag
+ear_protrusion:
+  evidence_class: 1
+  association_summary: 'Only a pilot study was located: 44 dental students rated cloned images of one male and one female
+    model. About 22 deg was judged ideal; protrusion beyond roughly 42-54 deg lowered ratings, and tolerance differed by sex
+    of face and rater (Pausch 2020). Evidence is insufficient for class 2. No ear landmarks are available in the engine.'
+  source_ids:
+  - pausch2020
+  confidence: low
+  science_coverage: none
+  role_recommendation: descriptive
+cervicomental_angle:
+  evidence_class: 2
+  association_summary: 'Tolerance band from a single idealised profile silhouette: 90-105 deg was acceptable, and 125-130
+    deg was very unattractive to all rater groups (Naini 2016; 185 raters). Larger angles reflect submental fat, age and head
+    posture, so the measure overlaps the adiposity and youth families. Profile view only; posture-sensitive.'
+  source_ids:
+  - naini2016_cervical
+  confidence: low
+  science_coverage: none
+  role_recommendation: descriptive
+smile_gingival_display:
+  evidence_class: 2
+  association_summary: Lay observers rated a 4 mm gingiva-to-lip distance as noticeably unattractive; orthodontists did so
+    at 2 mm (Kokich 1999). The '> 2 mm = excessive' cut-off is a clinical definition (class 4; Maleki 2024). Needs a smiling,
+    close-up capture.
+  source_ids:
+  - kokich1999
+  - maleki2024
+  confidence: moderate
+  science_coverage: 'dental_smile family: DENT-01, DENT-03'
+  role_recommendation: descriptive
+smile_buccal_corridor_ratio:
+  evidence_class: 5
+  association_summary: In studies of real smiles, buccal corridor size alone does not seem to affect smile attractiveness
+    (Janson 2011 systematic review). Extraction does not change esthetic scores or buccal corridor ratio (Cheng 2016; meta-analysis
+    of 6 studies). Some single-image manipulation studies report effects. 'Narrow corridors are essential' is unsupported.
+  source_ids:
+  - janson2011
+  - cheng2016
+  confidence: moderate
+  science_coverage: 'dental_smile family: DENT-02'
+  role_recommendation: descriptive
+smile_width_ratio:
+  evidence_class: 1
+  association_summary: No attractiveness evidence located. It is an expression-state variable.
+  source_ids: []
+  confidence: moderate
+  science_coverage: none
+  role_recommendation: descriptive

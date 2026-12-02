@@ -91,7 +91,6 @@ def bench_analyze(path: Path, gt: dict | None = None, max_frames: int = 8) -> di
 def interframe_correlation(ident: str = "base", step: int = 3) -> dict:
     """Errors of raw 2D ratio measurements vs GT per frame (TTA-1 full-res detection on every ``step``-th frame);
     correlation of the error between frame pairs binned by |d yaw| and |d t|."""
-    from ..io import load_image  # noqa: F401
     from ..detect import detect_faces
     from ..types import ImageInput
     from ..measure import compute_from_landmarks
@@ -124,7 +123,6 @@ def interframe_correlation(ident: str = "base", step: int = 3) -> dict:
     cap.release()
     idxs = np.array(idxs)
     yaw = gt["yaw"][idxs]
-    t = gt["t"][idxs]
     E = np.array([errs[m] for m in mids]).T            # (frames, measurements)
     E = (E - np.nanmean(E, 0)) / np.nanstd(E, 0)       # centre per measurement (removes the common bias)
     E_raw = np.array([errs[m] for m in mids]).T
@@ -149,14 +147,17 @@ def interframe_correlation(ident: str = "base", step: int = 3) -> dict:
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--skip-corr", action="store_true")
+    ap.add_argument("--skip-decode", action="store_true")
     a = ap.parse_args(argv)
     RES.mkdir(parents=True, exist_ok=True)
     res = {}
     long = OUT / "head_turn" / "base" / "long_base_2min_1920p.mp4"
     if long.exists():
-        res["decode_long"] = bench_decode(long)
+        if not a.skip_decode:
+            res["decode_long"] = [bench_decode(long, s) for s in (5, 15, 60)]
+            print(json.dumps(res["decode_long"]), flush=True)
         res["analyze_long"] = bench_analyze(long)
-        print(json.dumps(res["decode_long"]), flush=True)
+        print(json.dumps({k: v for k, v in res["analyze_long"].items() if k != "selected"}, default=str), flush=True)
     for ident in ("base", "id03"):
         p = OUT / "head_turn" / ident / f"head_turn_{ident}.mp4"
         if p.exists():
@@ -165,9 +166,13 @@ def main(argv=None):
     w = OUT / "warp" / "warp_synthetic.mp4"
     if w.exists():
         res["analyze_warp_synthetic_LABELLED_2D_WARP"] = bench_analyze(w)
+        print(json.dumps({k: v for k, v in res["analyze_warp_synthetic_LABELLED_2D_WARP"].items() if k != "selected"},
+                         default=str), flush=True)
     if not a.skip_corr:
         res["interframe_correlation_base"] = interframe_correlation("base")
         print(json.dumps(res["interframe_correlation_base"]), flush=True)
+    import os
+    res["load_average_at_end"] = os.getloadavg()
     (RES / "video_bench.json").write_text(json.dumps(res, indent=1, default=str))
 
 

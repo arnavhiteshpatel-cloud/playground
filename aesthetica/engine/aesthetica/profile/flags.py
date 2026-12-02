@@ -12,7 +12,7 @@ from aesthetica.types import QualityIssue
 HAIR_FRAC_FOREHEAD = 0.30       # fraction of the forehead contour (g .. 35 mm above) inside hair
 BEARD_FRAC_CHIN = 0.35          # fraction of the chin/submental contour inside hair (beard)
 PITCH_MINOR, PITCH_MAJOR = 10.0, 20.0
-CLUTTER_EDGE_DENSITY = 0.08     # fraction of strong-gradient px in the background band
+CLUTTER_EDGE_DENSITY = 0.05     # fraction of strong-gradient px in the background band
 LOW_CONTRAST = 18.0             # |F-B| below which the edge is weak (0..255 RGB distance)
 OPEN_MOUTH_GAP = 0.06           # lip gap (along the contour) / n-me height
 
@@ -169,6 +169,13 @@ def evaluate(rgb: np.ndarray, sil, sil_idx: dict, lm_img: dict, face_h_px: Optio
     c = np.array([(hb[0] + hb[2]) / 2, (hb[1] + hb[3]) / 2])
     if np.mean(np.sum((A + 5 * nrm - c) ** 2, 1)) < np.mean(np.sum((A - 5 * nrm - c) ** 2, 1)):
         nrm = -nrm
+    # evaluate on the facial part of the outline only (g .. cervical point): hair strands at the scalp outline are
+    # not background clutter
+    i0 = sil_idx.get("g", sil_idx.get("n", 0)); i1 = sil_idx.get("cer", sil_idx.get("me", N - 1))
+    sel = np.arange(min(i0, i1), max(i0, i1) + 1)
+    if len(sel) < 10:
+        sel = np.arange(N)
+    A = A[sel]; nrm = nrm[sel]
     vals = []
     for off in np.linspace(4, 16, 4):
         P = A + nrm * off * max(1.0, unit / 2.0) - 0.5
@@ -176,7 +183,7 @@ def evaluate(rgb: np.ndarray, sil, sil_idx: dict, lm_img: dict, face_h_px: Optio
         vals.append(mag[yi, xi])
     vals = np.concatenate(vals)
     dens = float((vals > 60.0).mean())
-    lowc = float((sil.contrast < LOW_CONTRAST).mean()) if len(sil.contrast) else 1.0
+    lowc = float((sil.contrast[sel] < LOW_CONTRAST).mean()) if len(sil.contrast) == N else 1.0
     flags["background_clutter"] = {"value": bool(dens > CLUTTER_EDGE_DENSITY), "edge_density": dens,
                                    "low_contrast_fraction": lowc}
     if dens > CLUTTER_EDGE_DENSITY or lowc > 0.25:

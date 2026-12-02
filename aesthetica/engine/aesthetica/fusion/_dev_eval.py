@@ -33,12 +33,30 @@ def _sys_path():
 
 
 def run(ids=DEV_IDS) -> dict:
+    """Per identity (cached in results/fusion_eval_<id>.json so that a killed run can resume)."""
+    rows, dup = [], []
+    for ident in ids:
+        p = OUT / "results" / f"fusion_eval_{ident}.json"
+        if not p.exists():
+            r = run_one(ident)
+            if r is None:
+                continue
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(json.dumps(r, default=float))
+        r = json.loads(p.read_text())
+        rows += r["rows"]
+        dup += r["duplicate_check"]
+    return {"rows": rows, "duplicate_check": dup}
+
+
+def run_one(ident: str) -> dict | None:
     _sys_path()
     from validation.harness.dataset import Dataset
     from aesthetica.measure import compute_from_landmarks, measurement_specs
     from aesthetica.pipeline import analyze
     from aesthetica.reconstruct._dev_eval import gt_to_engine_mm
     ds = Dataset("dev")
+    ids = (ident,)
     specs = {s["id"]: s for s in measurement_specs()}
     scored = [m for m, s in specs.items() if s.get("view") == "frontal" and s.get("dims") != "3d"
               and not s.get("absolute_scale_required")]
@@ -69,7 +87,10 @@ def run(ids=DEV_IDS) -> dict:
             if m["id"] not in gt or m["value"] is None:
                 continue
             g = gt[m["id"]]
-            per = {p["input_id"]: p for p in m["per_input"] if p.get("value") is not None}
+            per = {}
+            for p in m["per_input"]:          # first entry per input = its primary value (secondaries follow)
+                if p.get("value") is not None and not str(p.get("excluded_reason") or "").startswith("secondary"):
+                    per.setdefault(p["input_id"], p)
             errs = {k: abs(p["value"] - g) for k, p in per.items()}
             used = [k for k, p in per.items() if (p.get("weight") or 0) > 0]
             rows.append({"identity": ident, "id": m["id"], "unit": m["unit"], "gt": g, "fused": m["value"],
@@ -118,7 +139,8 @@ def summarise(out: dict) -> str:
 
 
 def main():
-    out = run()
+    ids = tuple(a for a in sys.argv[1:] if a in DEV_IDS) or DEV_IDS
+    out = run(ids)
     res = OUT / "results"
     res.mkdir(parents=True, exist_ok=True)
     (res / "fusion_eval.json").write_text(json.dumps(out, indent=1, default=float))

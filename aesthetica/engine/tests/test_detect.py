@@ -227,3 +227,61 @@ def test_overlay_draws(tmp_path):
     faces = detect_faces(_img(rgb), tta=1)
     ov = draw_overlay(rgb, faces)
     assert ov.shape == rgb.shape and np.abs(ov.astype(int) - rgb.astype(int)).mean() > 1.0
+
+
+# ------------------------------------------------------------------------------------------------ VAL-v1 fixes
+@needs_model
+def test_landmark_sd_inflation_applied_once():
+    from aesthetica.detect import detect_faces
+    from aesthetica.detect.faces import landmark_regions, landmark_sd_factors
+    f = detect_faces(_img(_face_rgb()), tta=6)[0]
+    infl = f.meta["landmark_sd_inflation"]
+    assert infl["applied_to_samples"] is True and set(infl["factors"]) >= {"iris", "lips", "nose", "face_oval"}
+    kf, table = landmark_sd_factors()
+    assert np.allclose(f.landmark_sd, f.meta["landmark_sd_tta"] * kf[:, None])
+    # sample spread scaled by the same factors around the (unchanged) mean
+    raw_sd = f.meta["landmark_samples_tta"][:, :, :2].std(0, ddof=1)
+    assert np.allclose(f.landmark_samples[:, :, :2].std(0, ddof=1), raw_sd * kf[:, None])
+    assert np.allclose(f.landmarks, f.landmark_samples.mean(0))
+    reg = landmark_regions()
+    assert reg[468] == "iris" and reg[13] == "lips" and reg[234] == "face_oval"
+    assert 2.9 < table["brows"] < 3.0 and 4.7 < table["other_mesh"] < 4.9   # VAL-v1 k95 x 4.50/3.61
+    g = detect_faces(_img(_face_rgb()), tta=6, inflate_sd=False)[0]
+    assert g.meta["landmark_sd_inflation"]["applied_to_samples"] is False
+
+
+def test_lateral_decision_rules():
+    from aesthetica.detect.lateral import decide
+    good = {"tta_success": 1.0, "tta_max_dev_iod": 0.01, "symmetry": 0.8, "nose_silhouette": 0.2}
+    assert not decide(good, 5.0)["profile"]
+    assert decide({**good, "tta_success": 0.5}, 5.0)["misfit_suspected"]          # unstable re-detection
+    assert decide({**good, "tta_max_dev_iod": 0.2}, 10.0)["misfit_suspected"]     # passes disagree
+    assert not decide({**good, "tta_max_dev_iod": 0.08}, 48.0)["misfit_suspected"]  # large yaw: deviation expected
+    d = decide({**good, "symmetry": 0.05}, 3.0)
+    assert d["misfit_suspected"] and d["asymmetric"] and d["profile"]           # "frontal" mesh on an ear
+    assert not decide({**good, "symmetry": 0.05}, 30.0)["asymmetric"]           # symmetry only tested near-frontal
+    s = decide(good, 56.0)
+    assert s["profile"] and s["steep_yaw"] and not s["misfit_suspected"]       # genuine half-face fit
+
+
+@needs_model
+def test_mirror_symmetry_separates_face_from_misfit():
+    from aesthetica.detect import detect_faces
+    from aesthetica.detect.lateral import mirror_symmetry
+    from aesthetica.geometry import estimate_camera_pose
+    rgb = _face_rgb()
+    f = detect_faces(_img(rgb), tta=4)[0]
+    sym, n = mirror_symmetry(rgb, f.landmarks)
+    assert sym > 0.5 and n > 100
+    # doctor the image: subject's left half replaced by unrelated texture (mesh no longer on a symmetric face)
+    bad = rgb.copy()
+    xm = int(round(f.landmarks[168, 0]))
+    rng = np.random.default_rng(0)
+    bad[:, xm:] = (rng.normal(150, 40, bad[:, xm:].shape)).clip(0, 255).astype(np.uint8)
+    sym_bad, _ = mirror_symmetry(bad, f.landmarks)
+    assert sym_bad < 0.2
+    f.meta.pop("lateral_features", None)
+    img = _img(bad)
+    pose = estimate_camera_pose(img, f)
+    assert pose.view_class == "profile" and pose.meta["lateral"]["misfit_suspected"]
+    assert not pose.meta["frontal_measurements_allowed"]

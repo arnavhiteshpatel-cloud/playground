@@ -173,7 +173,6 @@ VIEW_SETS = {
 def evaluate(ids=DEV_IDS, include_video: bool = True) -> dict:
     _sys_path()
     from validation.harness.dataset import Dataset
-    from aesthetica.geometry.shape import ipd_proxy
     from . import multiview as mv
     ds = Dataset("dev")
     prof_ids, fr_ids = measurement_ids()

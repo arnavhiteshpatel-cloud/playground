@@ -40,11 +40,10 @@ def canonical_landmarks(scale=14.0, cx=600.0, cy=650.0) -> np.ndarray:
 
 
 FAMILIES = {
-    "typicality": ["typ"], "sex_typicality": ["dimorph"],
-    "adiposity_cues": ["adi:whr", "adi:cjwr", "adi:par", "adi:lfw"],
+    "typicality": ["typ"], "sex_typicality": ["dimorph", "dimorph^2"],
     "skin_evenness": ["skin:L_mid_sd", "skin:a_coarse_sd", "skin:b_coarse_sd", "skin:L_fine_sd"],
-    "symmetry": ["m:facial_asymmetry_index"],
-    "feature_proportions": ["m:eye_to_face_width_ratio", "m:lip_fullness_ratio"],
+    # a measurement-based family is kept in the SYNTHETIC params only to test measurement handling / missing data
+    "feature_proportions": ["m:lip_fullness_ratio"],
 }
 
 
@@ -66,11 +65,12 @@ def synthetic_params(rng_seed=0) -> dict:
                    "m:eye_to_face_width_ratio": [0.21, 0.01], "m:lip_fullness_ratio": [0.35, 0.03]})
         stats[s] = st
     geo_cols = [c for c in sum(FAMILIES.values(), []) if not c.startswith("skin:")]
+    geo_cols = [c for c in geo_cols if c != "dimorph^2"]
     all_cols = sum(FAMILIES.values(), [])
 
     def model(cols, female=True):
         coef = {c: 0.0 for c in cols}
-        coef.update({"typ": -0.3, "adi:lfw": -0.2, "m:lip_fullness_ratio": -0.15})
+        coef.update({"typ": -0.3, "m:lip_fullness_ratio": -0.15})
         if female:
             coef["dimorph"] = -0.2
         if "skin:L_mid_sd" in cols:
@@ -82,13 +82,15 @@ def synthetic_params(rng_seed=0) -> dict:
     coef = rng.normal(size=768) * 0.01
     return {
         "version": "test", "families": FAMILIES,
-        "shape": {"landmark_index": S.SHAPE_IDX.tolist(), "mean_all": mean.tolist(), "mean_female": mean.tolist(),
-                  "mean_male": mean.tolist(), "dimorph_axis": axis.tolist()},
-        "component_stats": stats,
-        "geometry_model": {"columns": geo_cols, "by_sex": {"female": model(geo_cols), "male": model(geo_cols, False)},
+        "shape": {"landmark_index": S.SHAPE_IDX.tolist(),
+                  "models": {"2d": {"mean_all": mean.tolist(), "mean_female": mean.tolist(), "mean_male": mean.tolist(),
+                                    "dimorph_axis": axis.tolist(), "ref3d": None}}},
+        "geometry_model": {"shape_mode": "2d", "component_stats": stats, "columns": geo_cols + ["dimorph^2"],
+                           "by_sex": {"female": model(geo_cols), "male": model(geo_cols, False)},
                            "resid_sd": {"female": 0.9, "male": 0.95},
                            "heldout": {"female": ho(0.25), "male": ho(0.05)}},
-        "interpretable_model": {"columns": all_cols, "by_sex": {"female": model(all_cols), "male": model(all_cols, False)}},
+        "interpretable_model": {"shape_mode": "2d", "component_stats": stats, "columns": all_cols,
+                                "by_sex": {"female": model(all_cols), "male": model(all_cols, False)}},
         "appearance_model": {"alpha": 100.0, "intercept": 0.0, "coef": coef.tolist(), "male_indicator_coef": 0.0,
                              "emb_mean": [0.0] * 768, "emb_sd": [1.0] * 768},
         "hybrid": {"w_appearance": 0.8, "w_interpretable": 0.4, "intercept": 0.0,
@@ -219,7 +221,7 @@ def test_no_landmarks_withheld(reg):
 def test_profile_and_expression_withheld(reg):
     r = run(reg, yaw=45.0)
     assert r["overall"]["score"] is None and "frontal" in r["overall"]["withheld_reason"]
-    r = run(reg, expr="eyes_closed")
+    r = run(reg, expr="eyes_closed")  # not a scored state
     assert r["overall"]["score"] is None
 
 
@@ -284,7 +286,7 @@ def test_missing_measurement_not_unfavourable(reg):
 
 def test_monotonic_typicality(reg):
     P = synthetic_params()
-    ref = np.asarray(P["shape"]["mean_female"])
+    ref = np.asarray(P["shape"]["models"]["2d"]["mean_female"])
     base = canonical_landmarks()
     distorted = base.copy()
     # stretch the lower face (y below the nose) by 12 % -> more distinctive
@@ -348,9 +350,11 @@ def test_input_features_without_model(monkeypatch):
     assert f["skin"] is not None and not any(k.startswith("audit_") for k in f["skin"])
 
 
-def test_family_texts_cover_families():
-    for fam in FAMILIES:
+def test_family_texts_cover_scored_families():
+    for fam in ("typicality", "sex_typicality", "skin_evenness", "holistic_appearance"):
         assert fam in FAMILY_TEXT
+    # D-015: adiposity / symmetry are never scored families
+    assert not any(k in FAMILY_TEXT for k in ("adiposity_cues", "symmetry"))
 
 
 # ---------------------------------------------------------------------------------------------- committed registry

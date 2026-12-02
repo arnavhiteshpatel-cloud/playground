@@ -1,0 +1,12 @@
+# aesthetica.profile (lateral-view / profile analysis) runtime requirements.
+# No new Python packages beyond engine/pyproject.toml; versions verified in the dev venv on 2026-12-02.
+mediapipe>=0.10.14            # ImageSegmenter: selfie_multiclass_256x256 + hair_segmenter (via aesthetica.segment.models); verified 1.2.3
+opencv-python-headless>=4.9   # GrabCut, remap, Sobel, contours; verified 5.1.0 (no contrib module needed)
+numpy>=1.26                   # verified 2.5.5
+scipy>=1.11                   # cKDTree (label transfer after GrabCut); verified 1.18.1
+pyyaml>=6                     # reads registry/measurements.yaml for names/regions of registry ids
+# Models (already listed in registry/models.yaml / REQUIREMENTS_quality.txt): models/mediapipe/selfie_multiclass_256x256.tflite,
+#   models/mediapipe/hair_segmenter.tflite. The Face Landmarker is NOT required (it is only used as optional evidence).
+#
+# Development / validation only (research/profile/tools):
+#   trimesh (validation harness mesh loading), matplotlib (figures), node + playwright (validation/harness renderer).

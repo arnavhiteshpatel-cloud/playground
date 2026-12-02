@@ -23,12 +23,19 @@ DATA = repo_root() / "data"
 EVAL = OUT / "real_eval"
 
 
-def image_list() -> list[tuple[str, str, Path]]:
+# Evaluation subset (CPU budget in the shared container): all front views (neutral + smiling) and all 3DSK images,
+# every 3rd identity of the 3/4 views and every 6th identity of the profile views.
+STRIDE = {"front": 1, "3quarter": 3, "profile": 6}
+
+
+def image_list(full: bool = False) -> list[tuple[str, str, Path]]:
     items = []
     for d in sorted((DATA / "face_research_lab_london" / "images").glob("*")):
         if d.is_dir():
-            for p in sorted(d.glob("*.jpg")):
-                items.append(("london", d.name, p))
+            kind = "front" if d.name.endswith("front") else ("3quarter" if "3quarter" in d.name else "profile")
+            for k, p in enumerate(sorted(d.glob("*.jpg"))):
+                if full or k % STRIDE[kind] == 0:
+                    items.append(("london", d.name, p))
     for p in sorted((DATA / "3dsk_face_set" / "images").glob("*/*.jpg")):
         items.append(("3dsk", "neutral_front", p))
     return items
@@ -42,7 +49,7 @@ def _compact(m):
     return m
 
 
-def run(limit: int | None, name: str):
+def run(limit: int | None, name: str, start: int = 0):
     from aesthetica.io import load_image
     from aesthetica.detect import detect_faces
     from aesthetica.segment import segment
@@ -56,7 +63,7 @@ def run(limit: int | None, name: str):
                 done.add(json.loads(line)["file"])
             except Exception:
                 pass
-    items = image_list()[:limit]
+    items = image_list()[start:limit]
     t0 = time.time()
     with open(out, "a") as fh:
         for k, (dset, view, p) in enumerate(items):
@@ -108,7 +115,14 @@ def summarize(name: str) -> dict:
                     seen.add(key)
                     if i["severity"] not in ("info", "minor"):
                         cs[key] += 1
+        eyes = Counter()
+        for r in det:
+            es = (r.get("expression") or {}).get("eye_state") or {}
+            for side in ("r", "l"):
+                if side in es:
+                    eyes[es[side]["state"]] += 1
         out[f"{g[0]}/{g[1]}"] = {"n": n, "n_face": len(det), "errors": sum("error" in r for r in rs),
+                                 "eye_state_per_eye": dict(eyes),
                                  "labels": dict(Counter(r.get("overall_label") for r in det)),
                                  "issue_rate": {k: round(v / max(len(det), 1), 3) for k, v in c.most_common()},
                                  "issue_rate_moderate_plus": {k: round(v / max(len(det), 1), 3) for k, v in cs.most_common()}}
@@ -121,8 +135,9 @@ if __name__ == "__main__":
     ap.add_argument("cmd", choices=["run", "summarize"])
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--out", default="v1")
+    ap.add_argument("--start", type=int, default=0)
     a = ap.parse_args()
     if a.cmd == "run":
-        run(a.limit, a.out)
+        run(a.limit, a.out, a.start)
     else:
         print(json.dumps(summarize(a.out), indent=1))

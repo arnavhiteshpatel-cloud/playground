@@ -22,7 +22,7 @@ RES_PX_PER_MM = 3.0
 
 def _grid(lm_hits: dict, unit: float):
     n = lm_hits["n"].xy; sn = lm_hits["sn"].xy
-    x0, x1 = n[0] - 135 * unit, n[0] - 35 * unit
+    x0, x1 = n[0] - 145 * unit, n[0] - 55 * unit
     y0, y1 = n[1] - 25 * unit, sn[1] + 45 * unit
     nx = int((x1 - x0) / unit * RES_PX_PER_MM); ny = int((y1 - y0) / unit * RES_PX_PER_MM)
     xs = np.linspace(x0, x1, nx); ys = np.linspace(y0, y1, ny)
@@ -31,9 +31,9 @@ def _grid(lm_hits: dict, unit: float):
 
 
 def detect(rgb: np.ndarray, sil, lm, pitch_deg: float, ctr: np.ndarray, unit: float) -> Optional[dict]:
-    """lm: ProfileLandmarks in the head frame (needs n, sn, me). Returns dict with head-frame and image points or
+    """lm: ProfileLandmarks in the head frame (needs n, sn). Returns dict with head-frame and image points or
     None when no ear-like structure is found."""
-    if not all(k in lm.hits for k in ("n", "sn", "me")):
+    if not all(k in lm.hits for k in ("n", "sn")):
         return None
     H, W = rgb.shape[:2]
     X, Y = _grid(lm.hits, unit)
@@ -98,8 +98,8 @@ def detect(rgb: np.ndarray, sil, lm, pitch_deg: float, ctr: np.ndarray, unit: fl
         if sil.facing < 0:
             img = np.array([W - img[0], img[1]])
         out[name + "_img"] = img
-    n = lm.hits["n"].xy; me = lm.hits["me"].xy
-    hf = abs(me[1] - n[1])
-    out["ear_depth_ratio"] = float((n[0] - out["ear_pt_head"][0]) / max(hf, 1e-6))
-    out["ear_height_ratio"] = float((out["ear_pt_head"][1] - n[1]) / max(hf, 1e-6))
+    n = lm.hits["n"].xy; sn = lm.hits["sn"].xy
+    hn = abs(sn[1] - n[1])          # nasal height n'-sn (robustly located; yaw-invariant)
+    out["ear_depth_ratio"] = float((n[0] - out["ear_pt_head"][0]) / max(hn, 1e-6))
+    out["ear_height_ratio"] = float((out["ear_pt_head"][1] - n[1]) / max(hn, 1e-6))
     return out

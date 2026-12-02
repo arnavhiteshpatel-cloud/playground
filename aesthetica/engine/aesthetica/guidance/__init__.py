@@ -95,7 +95,9 @@ def _analysis_findings(inputs: list[dict], meas: list[dict], ctx: dict) -> list[
             out.append((Finding("view_profile", None, p_real=multi, data={"views": sorted(views), "caveat": caveat}), ben))
     # three-quarter
     if not any(v.startswith("three_quarter") for v in views):
-        ben = {m["id"]: 0.25 for m in meas if "contour" in specs.get(m["id"], {}).get("tags", [])
+        # [heuristic] fusion works at the measurement level, so an oblique view helps frontal contour measurements
+        # only indirectly (multi-view 3D fit / consistency checks): small benefit
+        ben = {m["id"]: 0.1 for m in meas if "contour" in specs.get(m["id"], {}).get("tags", [])
                and m.get("status") != "not_measurable"}
         if ben:
             out.append((Finding("view_oblique", None, p_real=multi, data={"views": sorted(views), "caveat": caveat}), ben))
@@ -248,8 +250,9 @@ def explain(inputs_summary, measurements, assessment=None, options: Optional[dic
         it["priority"] = n
     k = 0
     for it in items:
-        if k < MAX_RETAKE_ITEMS and not it["informational"] and it["scope"] in ("input", "analysis") \
-                and it["factor"] not in ("smile_photo", "video", "view_oblique", "intrinsics"):
+        # the retake card shows fixes for the photos already taken (spec e.1 rule 2); added views live in the plan
+        if k < MAX_RETAKE_ITEMS and not it["informational"] and (it["kind"] == "measured_adjustment" or it["blocking"]) \
+                and it["factor"] not in ("intrinsics",):
             it["show_in_retake"] = True
             k += 1
 

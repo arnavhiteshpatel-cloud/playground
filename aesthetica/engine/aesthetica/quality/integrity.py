@@ -6,8 +6,8 @@ facts (an EXIF Software tag naming a beauty app is reported as metadata, still n
   (beauty filters) leaves skin cleaner than the rest of the frame while edges stay sharp. Only assessed when the
   face is large enough to resolve skin texture.
 * colour saturation: skin chroma (CIELAB C*ab) far outside the range of natural skin.
-* geometric warp: long, smooth background edges near the face that are bent (quadratic sagitta) rather than
-  straight, compared with straight lines elsewhere (liquify / face-slimming tools bend nearby straight lines).
+* geometric warp (liquify / face slimming): NOT implemented - the bent-line prototypes failed validation
+  (see calibration/warp_experimental.py and README); no warp issue is emitted.
 """
 from __future__ import annotations
 import numpy as np
@@ -84,22 +84,29 @@ def assess_integrity(ctx: Context, sharp_values: dict | None = None, noise_value
             sharp_ok = (not np.isfinite(se)) or se <= cfg["smoothing_max_blur_excess"]
         r_ns = vals["skin_to_nonskin_ratio"]
         r_br = vals["skin_to_brow_ratio"]
+        # glasses frames / other accessories over the brows add non-brow edges -> brow reference invalid
+        oth = v.seg("other")
+        brow_ok = not (oth is not None and brows.sum() > 0 and float((oth * brows).sum() / brows.sum()) > 0.2)
+        # (A) relative to the photo's own hair-edge energy at the same band-pass scale: brows keep their texture under
+        #     skin-only smoothing, so skin/brow falls (retouch sweep: 0.34-0.36 -> 0.24 -> 0.13-0.15 -> 0.09-0.10 at
+        #     strength 0/0.35/0.7/1.0; global denoising 0.25-0.40; unfiltered real studio photos: see README)
+        cue_a = brow_ok and np.isfinite(r_br) and r_br <= cfg["smoothing_skin_brow_ratio"]
+        # (B) relative to the noise/texture floor of non-skin areas of the same photo (only when that floor is
+        #     measurable: plain or heavily compressed backgrounds carry no noise to compare against)
+        cue_b = np.isfinite(r_ns) and r_ns <= cfg["smoothing_skin_nonskin_ratio"] and e_bg >= cfg["smoothing_min_nonskin_sd"]
         cues = []
-        if np.isfinite(r_ns) and r_ns <= cfg["smoothing_skin_nonskin_ratio"] and e_bg >= cfg["smoothing_min_nonskin_sd"]:
-            cues.append(f"skin texture {e_skin:.2f} is {r_ns:.2f}x the noise/texture of non-skin areas")
-        if np.isfinite(r_br) and r_br <= cfg["smoothing_skin_brow_ratio"]:
-            cues.append(f"skin texture is {r_br:.2f}x the brow texture (edges crisp, skin flat)")
-        if np.isfinite(vals["skin_texture_rel"]) and vals["skin_texture_rel"] <= cfg["smoothing_rel_sd"]:
-            cues.append(f"relative skin texture {vals['skin_texture_rel']:.4f} is very low for this resolution")
+        if cue_a:
+            cues.append(f"skin band-pass texture is {r_br:.2f}x the eyebrow-hair texture (brows crisp, skin flat)")
+        if cue_b:
+            cues.append(f"skin texture {e_skin:.2f} is {r_ns:.2f}x the noise/texture floor of non-skin areas")
         vals["smoothing_cues"] = cues
-        # primary cue = skin cleaner than non-skin areas of the same photo (retouch sweep: ratio falls from ~1.5-1.9
-        # to 0.4-0.7 with skin-only smoothing and stays >= ~1 with global denoising); the others are supporting
-        primary = np.isfinite(r_ns) and r_ns <= cfg["smoothing_skin_nonskin_ratio"] and e_bg >= cfg["smoothing_min_nonskin_sd"]
-        if sharp_ok and primary and len(cues) >= cfg["smoothing_min_cues"]:
+        vals["smoothing_brow_reference_valid"] = bool(brow_ok)
+        if sharp_ok and cues:
             res.add_issue(id="integrity.skin_smoothing", type="integrity.retouch", detection="suspected",
-                          penalty_by_region={"skin": 0.55},
+                          penalty_by_region={"skin": 0.55 if (cue_a and cue_b) else 0.35},
                           evidence={"cues": cues, "skin_texture_sd": e_skin, "nonskin_texture_sd": e_bg,
-                                    "brow_texture_sd": e_brow},
+                                    "brow_texture_sd": e_brow, "skin_to_brow_ratio": r_br,
+                                    "skin_to_nonskin_ratio": r_ns},
                           affected_measurements=[TAG_TEXTURE],
                           impact="Skin looks smoother than the rest of this photo would allow (beauty filter, "
                                  "retouching, heavy noise reduction or makeup): skin-texture evaluation is not "
@@ -137,187 +144,9 @@ def assess_integrity(ctx: Context, sharp_values: dict | None = None, noise_value
                       evidence={"grayscale": True}, affected_measurements=[TAG_COLOUR],
                       impact="Black-and-white image: no colour information (skin tone, lip/hair colour, redness).")
 
-    # ---------------- geometric warp near the face ----------------
-    w = warp_lines(ctx)
-    vals["warp"] = w
-    if w.get("suspected"):
-        res.add_issue(id="integrity.warp", type="integrity.warp", detection="suspected",
-                      penalty_by_region={"jaw": 0.3, "cheekbones": 0.25, "overall": 0.2, "chin": 0.2, "temples": 0.2,
-                                         "nose": 0.1},
-                      evidence={k: w[k] for k in ("n_long_lines", "n_bent", "n_straight", "bent_examples")},
-                      affected_measurements=[TAG_H, TAG_CONTOUR, TAG_V],
-                      impact="Straight background lines close to the face appear bent: local geometric warping "
-                             "(face-slimming/liquify) or strong lens distortion is possible; face-outline widths may "
-                             "not be authentic. Indicator only.")
+    # Geometric warp (liquify / face slimming): NOT IMPLEMENTED. Two bent-background-line detectors were tried
+    # (quality/calibration/warp_experimental.py): edge chains 0/36 warped renders detected; LSD chains 3/12 at the
+    # strongest warp but 28/34 false positives on natural backgrounds. No warp issue is ever emitted.
+    vals["warp"] = "not_implemented"
     res.values = vals
     return res
-
-
-def _chains(edges: np.ndarray, min_len: int, gray: np.ndarray | None = None):
-    """Edge chains of roughly constant orientation. Edge pixels are grouped into overlapping 30-degree orientation
-    bins (step 15) before connected-component labelling, so crossing lines / corners do not merge into one blob;
-    duplicates from overlapping bins are kept (see below)."""
-    import cv2
-    if gray is None:
-        bins = [edges]
-    else:
-        g = cv2.GaussianBlur(gray.astype(np.float32), (0, 0), 1.0)
-        gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3)
-        gy = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3)
-        ang = (np.degrees(np.arctan2(gy, gx)) + 180.0) % 180.0
-        bins = []
-        for c in np.arange(0, 180, 15):
-            d = np.abs(((ang - c) + 90.0) % 180.0 - 90.0)
-            bins.append(edges & (d <= 15.0))
-    cands = []
-    for b in bins:
-        n, lab = cv2.connectedComponents(b.astype(np.uint8), connectivity=8)
-        if n <= 1:
-            continue
-        ys, xs = np.nonzero(lab)
-        ids = lab[ys, xs]
-        order = np.argsort(ids)
-        ys, xs, ids = ys[order], xs[order], ids[order]
-        starts = np.searchsorted(ids, np.arange(1, n))
-        ends = np.append(starts[1:], len(ids))
-        for s0, e0 in zip(starts, ends):
-            if e0 - s0 >= min_len:
-                cands.append(np.stack([xs[s0:e0], ys[s0:e0]], 1))
-    # near-duplicates across overlapping bins are kept on purpose: a locally bent line is split in one bin but
-    # stays connected in a neighbouring one; counts are therefore of chains, not of distinct lines
-    return [p.astype(np.float64) for p in cands]
-
-
-def warp_lines(ctx: Context) -> dict:
-    """Bent-line analysis in the background ring around the face (canonical grid)."""
-    import cv2
-    cfg = ctx.cfg["integrity"]
-    v = ctx.canon
-    S = ctx.face_size * v.s
-    oval = (v.region("face_oval") > 0.5).astype(np.uint8)
-    hair = v.hair_prob > 0.4
-    dist = cv2.distanceTransform(1 - oval, cv2.DIST_L2, 5)
-    ring = (dist > 0.04 * S) & (dist < cfg["warp_ring_rel"] * S) & ~hair
-    bg = v.seg("background")
-    if bg is not None:
-        ring &= bg > 0.6
-    if ring.sum() < 500:
-        return {"assessable": False, "reason": "too little background near the face"}
-    g = cv2.GaussianBlur((v.gray * 255).astype(np.uint8), (0, 0), 1.0)
-    edges = cv2.Canny(g, 40, 100) > 0
-    edges &= ring
-    min_len = int(cfg["warp_min_len_rel"] * S)
-    chains = _chains(edges, min_len, v.gray)
-    straight, bent, ex = 0, 0, []
-    c_face = v.landmarks[:, :2].mean(0)
-    for pts in chains:
-        mu = pts.mean(0)
-        U, Sv, Vt = np.linalg.svd(pts - mu, full_matrices=False)
-        t = (pts - mu) @ Vt[0]
-        d = (pts - mu) @ Vt[1]
-        length = t.max() - t.min()
-        if length < min_len or Sv[1] / max(Sv[0], 1e-9) > 0.25:
-            continue
-        # straight-line residual vs a smooth (moving-average) profile along the chain: a warp produces a smooth,
-        # localised bump (not necessarily quadratic), edge noise produces high-frequency residual
-        o = np.argsort(t)
-        ts, ds = t[o], d[o]
-        lin = np.polyval(np.polyfit(ts, ds, 1), ts)
-        resid = ds - lin
-        k = max(5, int(0.08 * len(ts)) | 1)
-        sm = np.convolve(np.pad(resid, k // 2, mode="edge"), np.ones(k) / k, mode="valid")
-        r1 = float(np.sqrt(np.mean(resid ** 2)))
-        hf = float(np.sqrt(np.mean((resid - sm) ** 2)))
-        sag = float(np.max(np.abs(sm)))
-        thr = max(cfg["warp_min_sagitta_px"], cfg["warp_min_sagitta_rel"] * length)
-        if sag < thr or r1 <= 0.5 * cfg["warp_straight_rms"]:
-            straight += 1
-        elif hf <= cfg["warp_smooth_rms"]:
-            bent += 1
-            if len(ex) < 5:
-                ex.append({"length_px": float(length), "max_deviation_px": sag,
-                           "dist_to_face_rel": float(np.linalg.norm(mu - c_face) / S)})
-    n = straight + bent
-    out = {"assessable": True, "n_long_lines": n, "n_straight": straight, "n_bent": bent, "bent_examples": ex}
-    out["suspected"] = bool(bent >= cfg["warp_min_bent"] and bent >= cfg["warp_bent_fraction"] * max(n, 1))
-    return out
-
-
-def _lsd_segments(gray8: np.ndarray, mask: np.ndarray, min_len: float):
-    import cv2
-    lsd = cv2.createLineSegmentDetector()
-    lines = lsd.detect(gray8)[0]
-    if lines is None:
-        return np.zeros((0, 4))
-    L = lines.reshape(-1, 4)
-    ln = np.hypot(L[:, 2] - L[:, 0], L[:, 3] - L[:, 1])
-    mid = ((L[:, 0] + L[:, 2]) / 2).astype(int).clip(0, mask.shape[1] - 1), ((L[:, 1] + L[:, 3]) / 2).astype(int).clip(0, mask.shape[0] - 1)
-    keep = (ln >= min_len) & mask[mid[1], mid[0]]
-    return L[keep]
-
-
-def warp_lines_lsd(ctx: Context) -> dict:
-    """Line-segment (LSD, von Gioi et al. 2010) variant: segments near the face are chained into lines by endpoint
-    proximity and direction (< 12 deg); a straight line split into several segments stays collinear, a line bent by a
-    local warp does not. Deviation = max distance of segment endpoints from the chain's total-least-squares line."""
-    import cv2
-    cfg = ctx.cfg["integrity"]
-    v = ctx.canon
-    S = ctx.face_size * v.s
-    oval = (v.region("face_oval") > 0.5).astype(np.uint8)
-    dist = cv2.distanceTransform(1 - oval, cv2.DIST_L2, 5)
-    ring = (dist > 0.02 * S) & (dist < cfg["warp_ring_rel"] * S) & ~(v.hair_prob > 0.4)
-    bg = v.seg("background")
-    if bg is not None:
-        clo = v.seg("clothes")
-        ring &= (bg + (clo if clo is not None else 0)) > 0.6
-    if ring.sum() < 500:
-        return {"assessable": False, "reason": "too little background near the face"}
-    g8 = np.clip(v.gray * 255, 0, 255).astype(np.uint8)
-    segs = _lsd_segments(g8, ring, 0.04 * S)
-    n = len(segs)
-    if n < 2:
-        return {"assessable": True, "n_segments": int(n), "n_chains": 0, "n_bent": 0, "n_straight": 0, "suspected": False}
-    ang = np.degrees(np.arctan2(segs[:, 3] - segs[:, 1], segs[:, 2] - segs[:, 0])) % 180
-    # union-find over segment pairs that continue each other
-    parent = list(range(n))
-
-    def find(i):
-        while parent[i] != i:
-            parent[i] = parent[parent[i]]
-            i = parent[i]
-        return i
-    ends = segs.reshape(n, 2, 2)
-    gap = cfg["warp_chain_gap_rel"] * S
-    for i in range(n):
-        for j in range(i + 1, n):
-            da = abs((ang[i] - ang[j] + 90) % 180 - 90)
-            if da > cfg["warp_chain_angle_deg"]:
-                continue
-            dmin = np.min(np.linalg.norm(ends[i][:, None] - ends[j][None], axis=2))
-            if dmin <= gap:
-                parent[find(i)] = find(j)
-    groups = {}
-    for i in range(n):
-        groups.setdefault(find(i), []).append(i)
-    straight, bent, ex = 0, 0, []
-    for idx in groups.values():
-        if len(idx) < 2:
-            continue
-        pts = ends[idx].reshape(-1, 2)
-        mu = pts.mean(0)
-        _, sv, vt = np.linalg.svd(pts - mu, full_matrices=False)
-        span = float(np.ptp((pts - mu) @ vt[0]))
-        if span < cfg["warp_min_len_rel"] * S:
-            continue
-        dev = float(np.max(np.abs((pts - mu) @ vt[1])))
-        if dev >= max(cfg["warp_min_sagitta_px"], cfg["warp_min_sagitta_rel"] * span):
-            bent += 1
-            if len(ex) < 5:
-                ex.append({"span_px": span, "max_deviation_px": dev, "n_segments": len(idx)})
-        else:
-            straight += 1
-    nl = straight + bent
-    return {"assessable": True, "n_segments": int(n), "n_chains": nl, "n_long_lines": nl, "n_straight": straight,
-            "n_bent": bent, "bent_examples": ex,
-            "suspected": bool(bent >= cfg["warp_min_bent"] and bent >= cfg["warp_bent_fraction"] * max(nl, 1))}

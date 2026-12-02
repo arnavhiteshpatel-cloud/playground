@@ -8,9 +8,9 @@ Frame: x = anterior (the direction the face points), y = down. The caller rotate
 for sources):
 
 * ``prn``  pronasale - most anterior point of the nasal tip (local maximum of x with the largest protrusion)
-* ``n``    soft-tissue nasion - deepest (most posterior) point of the nasofrontal concavity (first local min of x above prn)
-* ``g``    soft-tissue glabella - most prominent point of the forehead above n (local max of x; fallback: most convex
-           point relative to the chord n - forehead point 45 mm above)
+* ``n``    soft-tissue nasion - deepest point of the nasofrontal concavity, behind the chord g - prn (frame invariant)
+* ``g``    soft-tissue glabella - most prominent point of the forehead above n, measured from the chord n - forehead
+           point 45 mm (arc) above n (frame invariant)
 * ``sn``   subnasale - columella-lip junction: point between prn and the first concavity below it with the largest
            distance behind the chord prn - ls
 * ``c``    columella tangent point - tangent point of the line from sn to the lower nasal contour (upper arm of the
@@ -21,7 +21,8 @@ for sources):
 * ``sl``   soft-tissue B point / sublabiale - deepest point of the labiomental fold
 * ``pg``   soft-tissue pogonion - most anterior point of the chin
 * ``gn``   soft-tissue gnathion - chin-contour point farthest outside the chord pg - me
-* ``me``   soft-tissue menton - tangent point of the submental line (from the cervical point) on the chin
+* ``me``   soft-tissue menton - strongest convex turn (curvature at 3 mm scale) of the chin outline into the
+           submental outline, 3-40 mm below pg
 * ``cer``  cervical point - innermost point between the submental area and the neck (Legan & Burstone: intersection
            of the submental and neck tangents, snapped to the contour)
 * ``nk``   neck tangent point - tangent point of the anterior neck line from ``cer``
@@ -231,7 +232,7 @@ def locate(P: np.ndarray, unit: float, smooth_mm: float = 0.35, step_mm: float =
             k0 = int(np.searchsorted(s, s[ipg] + 3.0 * mm))
             k1 = int(np.searchsorted(s, min(s[ic0] - 5.0 * mm, s[ipg] + 40.0 * mm)))
             if k1 - k0 >= 3:
-                Qs = C.smooth(Q, 2.0 * mm / step)
+                Qs = C.smooth(Q, 3.0 * mm / step)
                 kap = C.curvature(Qs) * mm               # 1/mm
                 kk = k0 + int(np.argmax(kap[k0:k1]))
                 ime = kk
@@ -275,31 +276,58 @@ def locate(P: np.ndarray, unit: float, smooth_mm: float = 0.35, step_mm: float =
                 R.missing["gn"] = "chin contour between pogonion and menton too short"
 
     # ---------------------------------------------------------------- above the nose: nasion, glabella, forehead
-    j0, j1 = _win(s, s[ip], -90.0 * mm, -8.0 * mm)
-    mins = c2f("min", j0, j1, prom)
-    if not mins:
-        R.missing["n"] = "no nasofrontal concavity found above the nasal tip"
+    # Frame-invariant constructions (rotation of the head frame must not move n/g): (1) provisional nasion =
+    # deepest point behind the chord from the forehead point 60 mm (arc) above prn to prn; (2) glabella = most
+    # prominent point in front of the chord from n to the forehead point 45 mm above n; (3) nasion refined as the
+    # deepest point behind the chord g -> prn (deepest point of the nasofrontal concavity).
+    def deepest(a, b, lo_gap=3.0):
+        seg_ = np.arange(a + 1, b)
+        seg_ = seg_[(s[seg_] - s[a] >= lo_gap * mm) & (s[b] - s[seg_] >= 8.0 * mm)]
+        if len(seg_) < 3:
+            return None, None, None
+        d_ = C.point_line_signed(Q[seg_], Q[a], Q[b])
+        k_ = int(np.argmax(d_))
+        return int(seg_[k_]), d_, k_
+    jF = int(np.searchsorted(s, s[ip] - 60.0 * mm))
+    inn = None
+    if s[ip] - s[max(jF, 0)] < 35 * mm:
+        R.missing["n"] = "forehead/nasal contour too short above the nasal tip"
         R.missing["g"] = R.missing["n"]
     else:
-        inn = max(mins)                       # the first concavity going up from the nose
-        if s[ip] - s[inn] > 75 * mm:
-            R.missing["n"] = "nasofrontal concavity implausibly far from the nasal tip"
-        else:
-            hit("n", inn, "local_min_x", _flat(x, inn, tol, j0, j1, s))
-            g0, g1 = _win(s, s[inn], -40.0 * mm, -2.0 * mm)
-            maxs = c2f("max", g0, g1, 0.3 * mm)
-            if maxs:
-                ig = max(maxs)
-                hit("g", ig, "local_max_x", _flat(x, ig, tol, g0, g1, s))
+        inn, dd, kk = deepest(max(jF, 0), ip)
+        if inn is None or dd[kk] < 0.5 * mm:
+            R.missing["n"] = "no nasofrontal concavity found above the nasal tip"
+            R.missing["g"] = R.missing["n"]
+            inn = None
+    if inn is not None:
+        if True:
+            f0, _ = _win(s, s[inn], -45.0 * mm, 0)
+            seg = np.arange(f0, inn)
+            ig = None
+            if len(seg) >= 3 and s[inn] - s[f0] >= 20 * mm:
+                d = -C.point_line_signed(Q[seg], Q[f0], Q[inn])
+                kq = int(np.argmax(d))
+                ig = int(seg[kq])
+                half = _flat(d, kq, tol, 0, len(d), s[seg])
+                has_max = bool(c2f("max", max(f0, inn - int(40 * mm / step)), inn, 0.3 * mm))
+                hit("g", ig, "max_prominence_chord(n,forehead45)", half,
+                    note="" if has_max else "no glabellar prominence (sloping/flat forehead)")
             else:
-                f0, _ = _win(s, s[inn], -45.0 * mm, 0)
-                seg = np.arange(f0, inn)
-                if len(seg) >= 3:
-                    d = -C.point_line_signed(Q[seg], Q[f0], Q[inn])
-                    ig = int(seg[np.argmax(d)])
-                    hit("g", ig, "max_convexity_chord(n,forehead45)", note="no glabellar prominence (sloping forehead)")
+                R.missing["g"] = "forehead contour too short above nasion"
+            if ig is not None:
+                inn2, dd, kk = deepest(ig, ip, lo_gap=1.0)
+                if inn2 is not None and dd[kk] > 0:
+                    inn = inn2
+                    seg_n = np.arange(ig + 1, ip)
+                    dn = C.point_line_signed(Q[seg_n], Q[ig], Q[ip])
+                    hit("n", inn, "max_depth_behind_chord(g,prn)", _flat(dn, inn - ig - 1, tol, 0, len(dn), s[seg_n]))
                 else:
-                    R.missing["g"] = "forehead contour too short above nasion"
+                    hit("n", inn, "max_depth_behind_chord(forehead60,prn)")
+            else:
+                hit("n", inn, "max_depth_behind_chord(forehead60,prn)")
+            if s[ip] - s[inn] > 75 * mm:
+                R.missing["n"] = "nasofrontal concavity implausibly far from the nasal tip"
+                R.hits.pop("n", None)
             # nasal dorsum relative to the n - prn chord (+ = convex hump, - = concave/scooped)
             seg = np.arange(inn, ip + 1)
             d = -C.point_line_signed(Q[seg], Q[inn], Q[ip])
@@ -322,10 +350,55 @@ def locate(P: np.ndarray, unit: float, smooth_mm: float = 0.35, step_mm: float =
         R.extras["forehead_arc_mm"] = float((s[ig] - s[0]) / mm)
         if s[ig] - s[0] >= 20.0 * mm:
             hit("fh_pt", f0, "contour_35mm_above_g")
+    plausibility(R)
     return R
 
 
 PSEUDO = ("s_pt", "dorsum_pt", "fh_pt")
+
+# Vertical-spacing plausibility bounds as fractions of the n-pg height (head frame). Wide anthropometric envelopes
+# (typical adult values: n-sn ~0.55, sn-sto ~0.25, sto-pg ~0.25 of n-pg); they only catch gross extremum
+# mis-assignments (e.g. an extra lip extremum at oblique views), not anatomical variation.
+PLAUSIBLE = {("n", "sn"): (0.38, 0.72), ("sn", "sto"): (0.12, 0.38), ("sto", "pg"): (0.14, 0.42),
+             ("sn", "ls"): (0.04, 0.26), ("sto", "li"): (0.02, 0.20), ("li", "sl"): (0.03, 0.24),
+             ("sl", "pg"): (0.03, 0.25)}
+ORDER_Y = ("n", "prn", "sn", "ls", "sto", "li", "sl", "pg", "me")
+
+
+def plausibility(R: ProfileLandmarks) -> None:
+    """Remove lip/chin landmarks whose vertical order/spacing is implausible (moved to R.missing with a reason)."""
+    h = R.hits
+    if "n" not in h or "pg" not in h:
+        return
+    H = h["pg"].xy[1] - h["n"].xy[1]
+    if H <= 0:
+        for k in ("ls", "sto", "li", "sl", "pg", "gn", "me", "cer", "nk"):
+            if k in h:
+                R.missing[k] = "implausible landmark order (pogonion above nasion)"
+                del h[k]
+        return
+    bad = set()
+    ys = [(k, h[k].xy[1]) for k in ORDER_Y if k in h]
+    for (a, ya), (b, yb) in zip(ys, ys[1:]):
+        if yb < ya - 0.01 * H:
+            bad.add(b)
+    for (a, b), (lo, hi) in PLAUSIBLE.items():
+        if a in h and b in h:
+            r = (h[b].xy[1] - h[a].xy[1]) / H
+            if not (lo <= r <= hi):
+                bad.add(b if b != "sn" else a)
+                R.extras.setdefault("implausible", []).append(f"{a}-{b}: {r:.2f} of n-pg (allowed {lo}-{hi})")
+    if bad:
+        # a failed lip/chin extremum invalidates the rest of the alternating sequence below it
+        chain = ["ls", "sto", "li", "sl", "pg", "gn", "me", "cer", "nk"]
+        first = min((chain.index(k) for k in bad if k in chain), default=None)
+        drop = set(chain[first:]) if first is not None else set()
+        drop |= {k for k in bad if k not in chain}
+        for k in drop:
+            if k in h:
+                R.missing[k] = "implausible vertical spacing of the lip/chin extrema (likely oblique view, open " \
+                               "mouth or occlusion): " + "; ".join(R.extras.get("implausible", []))
+                del h[k]
 
 
 def _intersect(a1, b1, a2, b2):

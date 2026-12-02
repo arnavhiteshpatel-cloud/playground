@@ -92,9 +92,11 @@ def _distance(inp: dict) -> Optional[dict]:
     cam = inp.get("camera") or {}
     d = cam.get("distance_m") or {}
     est = finite(d.get("est"))
+    lo, hi = finite(d.get("lo")), finite(d.get("hi"))
+    if (not est or est <= 0) and lo and hi and lo > 0:
+        est = math.sqrt(lo * hi)      # geometry reports no number without EXIF: bounds only (never shown as a number)
     if not est or est <= 0:
         return None
-    lo, hi = finite(d.get("lo")), finite(d.get("hi"))
     lsd = finite(d.get("log_sd"))
     if lsd is None and lo and hi and lo > 0:
         lsd = (math.log(hi) - math.log(lo)) / (2 * 1.96)
@@ -192,6 +194,10 @@ def extract_findings(inp: dict, all_inputs: list[dict]) -> list[Finding]:
     ex = inp.get("exif") or {}
     if dist is not None:
         p_warn = _p_below(dist, DIST_WARN)
+        cp = get(inp, "camera", "distance_m", "class_probabilities")
+        if not finite(get(inp, "camera", "distance_m", "est")) and isinstance(cp, dict) and cp:
+            # geometry withholds the number without EXIF and reports class probabilities: use its own statement
+            p_warn = float(sum(v for k, v in cp.items() if not str(k).startswith("far")))
         if p_warn >= 0.5 or by_factor.get("distance"):
             lens_kind = None
             f35_exif = finite(ex.get("focal_35mm"))

@@ -37,6 +37,7 @@ class Obs:
     phrase: str = ""
     low_reliability: bool = False
     confident_min: Optional[float] = None            # per-key override (anatomical keys: 0.975)
+    probs_alt: Optional[list] = None                 # level distributions at the ends of the perspective-bias interval
 
     def finalize(self, cm: dict):
         if self.values is not None:
@@ -49,7 +50,8 @@ class Obs:
         tot = sum(self.probs.values()) or 1.0
         self.probs = {k: v / tot for k, v in self.probs.items()}
         self.level = max(self.probs, key=self.probs.get)
-        self.certainty = round(self.probs[self.level] * self.cap, 4)
+        p_level = self.p_allowed([self.level])
+        self.certainty = round(p_level * self.cap, 4)
         if self.certainty >= (self.confident_min or cm["confident_min"]):
             self.state = "confident"
         elif self.certainty >= cm["uncertain_min"]:
@@ -64,6 +66,10 @@ class Obs:
     def p_allowed(self, allowed: list) -> float:
         if self.values is not None:
             return 1.0 if (self.values & set(allowed)) or ("none" in allowed and not self.values) else 0.0
+        if self.probs_alt:
+            # worst case over the perspective-bias interval: P(level set) is unimodal in the shift, so its minimum
+            # over the interval is at one of the two ends
+            return min(sum(pr.get(a, 0.0) for a in allowed) for pr in self.probs_alt)
         return sum(self.probs.get(a, 0.0) for a in allowed)
 
     def summary(self) -> dict:
@@ -78,6 +84,17 @@ class Obs:
 def _levels_probs(x: float, sd: float, cuts: list, levels: list) -> dict:
     sd = max(float(sd), 1e-9)
     cdf = [_phi((c - x) / sd) for c in cuts]
+    out, prev = {}, 0.0
+    for lv, c in zip(levels, cdf + [1.0]):
+        out[lv] = max(0.0, c - prev)
+        prev = c
+    return out
+
+
+def _levels_probs_abs(mu: float, sd: float, cuts: list, levels: list) -> dict:
+    """Levels of |X| for X ~ N(mu, sd) (folded normal)."""
+    sd = max(float(sd), 1e-9)
+    cdf = [_phi((c - mu) / sd) - _phi((-c - mu) / sd) for c in cuts]
     out, prev = {}, 0.0
     for lv, c in zip(levels, cdf + [1.0]):
         out[lv] = max(0.0, c - prev)
@@ -242,7 +259,7 @@ class Observer:
             x = abs(x)
         sens = self.sens.get(mid, {})
         o.confident_min = self.cm.get("confident_min_measurement", self.cm.get("confident_min"))
-        gate = self._anatomy_gate(m, mid)
+        gate = self._pose_gate(m, mid)
         if gate:
             o.reason = gate
             o.basis = [{"measurement_id": mid, "status": m.get("status"), "reliability": m.get("reliability"),
@@ -251,16 +268,16 @@ class Observer:
         sd = finite(m.get("sd"))
         if sd is None:
             sd = 0.3 * (sens.get("between_sd") or abs(x) * 0.05 or 1.0)
-        # unremoved perspective bias at the estimated camera distance (spec c.2: added in quadrature)
+        # perspective bias as an INTERVAL (not a point): the value seen from far away lies in
+        # [x - b_hi, x - b_lo] where [b_lo, b_hi] is the drift range over the camera-distance interval
         srcs = [p.get("input_id") for p in (m.get("per_input") or []) if (p.get("weight") or 0) > 0]
-        bias = 0.0
-        for inp in self.usable:
-            if inp.get("input_id") in srcs:
-                d = finite(get(inp, "camera", "distance_m", "est"))
-                if d and d < 3.0 and sens.get("distance"):
-                    bias = max(bias, abs(interp(sens["distance"], d) or 0.0))
-        sd_tot = math.hypot(sd, bias)
-        o.probs = _levels_probs(x, sd_tot, cuts, spec["levels"])
+        b_lo, b_hi, binfo = self._bias_interval(m, mid, srcs)
+        xs = float(m["value"])
+        lv = spec["levels"]
+        prob = (lambda mu: _levels_probs_abs(mu, sd, cuts, lv)) if spec.get("abs") else (lambda mu: _levels_probs(mu, sd, cuts, lv))
+        o.probs = prob(xs - 0.5 * (b_lo + b_hi))
+        o.probs_alt = [prob(xs - b_lo), prob(xs - b_hi)]
+        sd_tot = sd
         o.n_photos = o.n_inputs = max(1, len(set(srcs)))
         rel = m.get("reliability") or "unavailable"
         order = self.cm.get("reliability_order", ["unavailable", "low", "moderate", "high"])
@@ -278,39 +295,83 @@ class Observer:
                 o.cap = min(o.cap, 0.6)
                 o.reason = f"confounded by {k2} = {o2.level}"
         o.basis = [{"measurement_id": mid, "name": m.get("name"), "value": round(float(m["value"]), 4),
-                    "unit": m.get("unit"), "sd": round(sd, 4), "sd_incl_perspective_bias": round(sd_tot, 4),
+                    "unit": m.get("unit"), "sd": round(sd, 4), "perspective_bias_interval": [round(b_lo, 4), round(b_hi, 4)],
+                    "perspective_bias_basis": binfo,
                     "ci95": m.get("ci95"), "reliability": rel, "status": m.get("status"), "input_ids": srcs,
                     "cutpoints": cuts, "cutpoint_provenance": spec.get("provenance")}]
 
-    def _anatomy_gate(self, m: dict, mid: str) -> Optional[str]:
-        """T6 capture gates for anatomical keys (reviewer F-08): None if passed, else the reason."""
+    def _pose_gate(self, m: dict, mid: str) -> Optional[str]:
+        """T6 pose gate for frontal anatomical keys (|yaw|, |pitch| <= 8 deg); None if passed."""
         g = self.map.get("anatomy_gate") or {}
-        if not g:
-            return None
         from ..guidance._data import measurement_specs
         spec = measurement_specs().get(mid, {})
+        if spec.get("view") != "frontal" or not g:
+            return None
         srcs = {p.get("input_id") for p in (m.get("per_input") or []) if (p.get("weight") or 0) > 0}
-        lvl = (spec.get("levels") or {}).get("perspective_distance")
-        validated = any(p.get("method") == "normalized" for p in (m.get("per_input") or []) if (p.get("weight") or 0) > 0) \
-            and m.get("status") == "corrected"
         for inp in self.usable:
             if inp.get("input_id") not in srcs:
                 continue
             pose = inp.get("pose") or {}
-            if spec.get("view") == "frontal":
-                for f, lim in (("yaw", g.get("max_abs_yaw_deg")), ("pitch", g.get("max_abs_pitch_deg"))):
-                    v = finite(pose.get("view_" + f)) if finite(pose.get("view_" + f)) is not None else finite(pose.get(f))
-                    if lim is not None and v is not None and abs(v) > lim and not validated:
-                        return f"capture gate: |{f}| {abs(v):.0f} deg > {lim} deg in {inp.get('input_id')} (T6 gate)"
-            d = get(inp, "camera", "distance_m") or {}
-            est = finite(d.get("est"))
-            if est and lvl in (g.get("perspective_levels") or []) and not (validated and g.get("bypass_if_validated_correction")):
-                lsd = finite(d.get("log_sd")) or 0.5
-                p_far = 1.0 - _phi((math.log(g["min_distance_m"]) - math.log(est)) / max(lsd, 1e-3))
-                if p_far < g.get("min_p_distance", 0.5):
-                    return (f"capture gate: camera probably closer than {g['min_distance_m']} m in {inp.get('input_id')} "
-                            f"(P(far enough) = {p_far:.2f}); perspective-sensitive measurement (T6 gate)")
+            for f, lim in (("yaw", g.get("max_abs_yaw_deg")), ("pitch", g.get("max_abs_pitch_deg"))):
+                v = finite(pose.get("view_" + f)) if finite(pose.get("view_" + f)) is not None else finite(pose.get(f))
+                if lim is not None and v is not None and abs(v) > lim and m.get("status") != "corrected":
+                    return f"capture gate: |{f}| {abs(v):.0f} deg > {lim} deg in {inp.get('input_id')} (T6 gate)"
         return None
+
+    def _bias_interval(self, m: dict, mid: str, srcs: list) -> tuple:
+        """Perspective-bias interval [b_lo, b_hi] (measurement units, observed minus far-view value).
+
+        Per contributing photo: the camera-distance 95% interval from the geometry module (trusted only as
+        reported when the EXIF focal length is present - widened by the iris-scale systematic; without EXIF the
+        prior-dominated posterior interval, never a point), mapped through the anatomy team's empirical drift curve
+        (drift vs 3 m) -> [min, max] of the drift over the interval. 'corrected' (validated normalisation) values keep
+        only the residual fraction of the drift, symmetric. Fused values: weighted mean of the per-photo intervals.
+        """
+        pb = self.map.get("perspective_bias") or {}
+        curve = (self.sens.get(mid) or {}).get("distance")
+        if not curve:
+            return 0.0, 0.0, {"note": "no drift curve for this measurement: no perspective term"}
+        dmin, dmax = pb.get("curve_domain_m", [0.25, 3.0])
+        w_by = {p.get("input_id"): float(p.get("weight") or 0) for p in (m.get("per_input") or []) if (p.get("weight") or 0) > 0}
+        acc_lo = acc_hi = wsum = 0.0
+        info = []
+        for inp in self.usable:
+            iid = inp.get("input_id")
+            if iid not in w_by:
+                continue
+            cam = inp.get("camera") or {}
+            d = cam.get("distance_m") or {}
+            trusted = cam.get("f35_source") == "exif" and finite((inp.get("exif") or {}).get("focal_35mm"))
+            lo, hi = finite(d.get("lo")), finite(d.get("hi"))
+            if not lo or not hi:
+                lo, hi = pb.get("unknown_distance_m", [0.25, 3.0])
+                src = "no distance estimate: full default range"
+            elif trusted:
+                hi = hi * (1.0 + pb.get("iris_systematic_rel", 0.12))
+                src = "EXIF focal + geometry 95% interval (+iris systematic)"
+            else:
+                # no trusted EXIF: the bounds are prior-dominated and biased short (geometry VAL-v1: median -38.5%),
+                # so only the LOWER bound is used and the far end (drift ~0) is always included
+                hi = dmax
+                src = "no EXIF: geometry lower bound, far end always included"
+            a, b = max(dmin, lo), min(dmax, hi)
+            grid = [a * (b / a) ** (i / 14) for i in range(15)] if b > a else [a]
+            vals = [interp(curve, D) or 0.0 for D in grid]
+            if hi >= dmax:
+                vals.append(0.0)                      # beyond the curve domain the drift vs 3 m is ~0
+            blo, bhi = min(vals), max(vals)
+            if m.get("status") == "corrected":
+                r = pb.get("corrected_residual_fraction", 0.15) * max(abs(blo), abs(bhi))
+                blo, bhi = -r, r
+            w = w_by[iid]
+            acc_lo += w * blo
+            acc_hi += w * bhi
+            wsum += w
+            info.append({"input_id": iid, "distance_interval_m": [round(lo, 3), round(hi, 3)], "source": src,
+                         "bias_interval": [round(blo, 4), round(bhi, 4)]})
+        if wsum <= 0:
+            return 0.0, 0.0, {"note": "no contributing photo"}
+        return acc_lo / wsum, acc_hi / wsum, info
 
     # ---- per-photo methods
     def _per_input(self, o: Obs, fn) -> None:
@@ -371,10 +432,12 @@ class Observer:
         def fn(inp):
             d = get(inp, "camera", "distance_m") or {}
             est = finite(d.get("est"))
+            lo, hi = finite(d.get("lo")), finite(d.get("hi"))
+            if not est and lo and hi:
+                est = math.sqrt(lo * hi)          # geometry withholds the number without EXIF: use the bounds only
             if not est:
                 return None
             lsd = finite(d.get("log_sd"))
-            lo, hi = finite(d.get("lo")), finite(d.get("hi"))
             if lsd is None and lo and hi:
                 lsd = (math.log(hi) - math.log(lo)) / 3.92
             lsd = lsd or 0.5

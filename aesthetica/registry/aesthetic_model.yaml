@@ -67,7 +67,8 @@ uncertainty:
     individual raters from the reference panels would rank the face, from the empirical regression of each
     rater's own ranking on the consensus position (research/methodology/results/rater_model.json).
   inflation:
-    smiling: 0.0            # filled from the London smiling-vs-neutral stability analysis (params file)
+    smiling: 0.35           # fallback only; the measured value (params stability.smiling_extra_sd) is used
+    other_expression: 0.15  # judgement (mild non-neutral states also occur in the reference photos)
     near_frontal_15_20deg: 0.15
     camera_close_major: 0.10
     integrity_suspected_editing: 0.30
@@ -80,7 +81,11 @@ withholding:
   max_interval80_width: 3.2       # score10 points; wider -> numeric score withheld
   min_heldout_r_lower95: 0.20     # model mode must have demonstrated held-out validity for this sex
   min_key_components: 2           # in geometry-only mode: of typicality, sex-typicality, adiposity (2+ measurable)
-  expressions_scored: [neutral, smile_closed, smile]   # others (e.g. eyes closed, mouth open, frown) -> withheld
+  expressions_scored: [neutral, smile, broad_smile, open_mouth, squint, brow_raise, frown, lips_pursed, gaze_off, asymmetric, unknown]
+  # quality-module states (aesthetica.quality.expression). Not scored: eyes_closed. smile / broad_smile / open_mouth
+  # add the measured 'smiling' condition term; the other non-neutral states add 'other_expression'. The reference
+  # neutral photos themselves are classified 93-94 % neutral (rest: mild brow_raise / frown / lips_pursed / smile).
+  smiling_states: [smile, broad_smile, open_mouth]
   quality_labels_withheld: [insufficient]
   integrity_withhold_severity: [critical]
 
@@ -114,48 +119,44 @@ tiers:
     mostly UK/European online panel rated studio photos of ~100 young adults per sex.
 
 components:
-  # family -> how it is computed and how it may be phrased. evidence_class per docs/ARCHITECTURE.md taxonomy.
-  holistic_appearance:
-    name: Holistic appearance (image model)
-    evidence_class: 2
-    inputs: [aesthetic_features.embedding]
-    phrasing: overall appearance model; not decomposable into named features
-  typicality:
-    name: Shape typicality (closeness to the reference average shape)
-    evidence_class: 2
-    direction: more typical -> higher (Rhodes 2006 meta r ~ .37-.40; replicated here)
-    inputs: [landmarks]
-  sex_typicality:
-    name: Shape sex-typicality (position on the reference male-female shape axis)
-    evidence_class: 2
-    direction: female faces - more feminine -> higher (saturating); male faces - no consistent direction (describe only)
-    inputs: [landmarks]
-  adiposity_cues:
-    name: Facial width / fullness cues (adiposity proxies)
-    evidence_class: 2
-    direction: lower apparent facial adiposity -> higher over the observed range (de Jager 2018); camera-distance sensitive
-    inputs: [landmarks, fwhr, bigonial_bizygomatic_ratio]
-  skin_evenness:
-    name: Skin evenness (colour and texture homogeneity)
-    evidence_class: 2
-    direction: more even -> higher (Matts 2007; Fink 2001); requires unfiltered, evenly lit photos; skin TONE never used
-    inputs: [aesthetic_features.skin]
-  symmetry:
-    name: Bilateral symmetry
-    evidence_class: 2
-    direction: weak; not independent of typicality (Kleisner 2023); descriptive, flagged only when large
-    inputs: [facial_asymmetry_index]
-  feature_proportions:
-    name: Feature size and spacing proportions
-    evidence_class: 2
-    direction: data-driven within-sex coefficients; community ideals NOT used as targets
-    inputs: [eye_to_face_width_ratio, eye_aspect_ratio, lip_fullness_ratio, nose_to_face_width_ratio,
-             bigonial_bizygomatic_ratio, eye_separation_ratio, lower_face_proportion]
+  # Eligibility is decided by the literature (Team 2 + review_science) and binding decisions; WEIGHTS ARE NEVER
+  # TAKEN FROM THE LITERATURE (D-015) - they are fitted on the rated reference faces with held-out validation.
+  scored:
+    holistic_appearance:
+      name: Holistic appearance (image model)
+      evidence_class: 2
+      inputs: [aesthetic_features.embedding]
+      note: DINOv2-small embedding + ridge; not decomposable; implicitly responds to hair, grooming, expression and facial fullness
+    typicality:
+      name: Shape typicality (closeness to the same-sex reference average shape)
+      evidence_class: 2
+      sexes: [female, male]
+      inputs: [landmarks]
+    sex_typicality:
+      name: Shape sex-typicality
+      evidence_class: 2
+      sexes: [female]          # male masculinity: sign depends on method/culture; null here -> descriptive only
+      terms: [linear, squared]  # diminishing returns
+      inputs: [landmarks]
+    skin_evenness:
+      name: Skin colour / texture evenness
+      evidence_class: 2
+      sexes: [female, male]
+      inputs: [aesthetic_features.skin]
+      gate: hybrid mode only (needs the image); skin TONE (mean colour) is never an input
+  descriptive_only:
+    adiposity: D-015 - never scored, never a weakness driver or recommendation trigger (fwhr, facial_index, bigonial/bizygomatic, width/height/perimeter proxies)
+    symmetry: D-015 / review_science F8 - describe; flag only gross asymmetry
+    canthal_tilt: D-015 / review_science F6
+    feature_proportions: lip fullness, eye size, nose width, chin/jaw ratios are proxies of sex-typicality (review_science F10) - descriptive positions only
+    community_ideals: never scoring targets (evaluated as rejected candidate a)
+  redundancy_policy: a proxy measurement is never scored next to the family it belongs to (map in the params file `redundancy_map`)
 
 interactions:
   policy: >-
-    Interaction terms are retained only if they improve held-out (subject-grouped CV) error; the literature
-    interactions are reported only as context. See params file `interactions_tested`.
+    Interaction terms are retained only if they improve held-out (subject-grouped repeated CV) error with a
+    Bonferroni-adjusted bootstrap CI excluding 0. Of 16 tests, one passed (sex-typicality x lower-face fullness,
+    male faces) but it involves an adiposity proxy and is excluded by D-015. No interaction is in the shipped model.
 
 fairness:
   never_inputs: [ethnicity, race, skin tone / mean lightness / hue, inferred sex, inferred age]

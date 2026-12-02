@@ -100,8 +100,11 @@ rater × face matrix of each panel (bootstrap over raters and faces for CIs).
 **Ceiling for individuals.** Leave-one-rater-out correlation between a rater's ratings and the mean of all other
 raters (across faces): mean r = 0.61 (London F), 0.52 (London M), 0.54 (3DSK F), 0.53 (3DSK M); interquartile
 range ≈ 0.43–0.71. This is what a *perfect* predictor of the panel mean would achieve against a new individual,
-and matches the theoretical c / √(c + (1−c)/N) with c = ICC(3,1) (0.59 / 0.50 / 0.53 / 0.51) and Team 2's
-literature range (0.55–0.75). Predicting single ratings from the panel mean leaves a mean absolute error of
+and matches the theoretical c / √(c + (1−c)/N) with c = ICC(3,1) (0.59 / 0.50 / 0.53 / 0.51). It is estimated
+here directly from the reference rating matrices, not quoted: it is specific to these homogeneous young-adult,
+within-sex face sets and would be higher for face sets that vary more in age or ethnicity (review_science F4).
+The ratings are single-occasion, so stable private taste and momentary inconsistency cannot be separated; the
+individual band below includes both. Predicting single ratings from the panel mean leaves a mean absolute error of
 1.06–1.14 rating points on the 1–7 scale (0.77–0.83 when the rater's leniency is known).
 
 **Ceiling for the panel mean.** Split-half reliability of the panel means is 0.988–0.999, so the maximum
@@ -121,6 +124,34 @@ The assessment reports the 10th–90th percentile of individual placements for t
 individual raters typically place it between ≈ 4.1 and ≈ 5.9. This band does not shrink with better photos.
 
 ---
+## 4. Candidate methodologies and evaluation protocol (Task 3)
+
+### 4.1 Candidates (`research/methodology/evaluate.py`)
+| Id | Description | Fitted parameters |
+|---|---|---|
+| (a) `a_community_ideals` | Additive community-ideal ratio score: for 9 community metrics with claimed ideal ranges (canthal tilt, ESR, fWHR, midface ratio, chin/philtrum, bigonial/bizygomatic, mouth/nose, lip ratio, eye aspect; ranges from `registry/measurements.yaml community_claimed_ideal`, converted to the registry definitions) 0 inside the range, −distance/SD outside, plus −max(0, z asymmetry); equal-weight mean | 2 (linear calibration per sex) |
+| (b) `b_prior_*` | Literature-prior composite: z-scored typicality (−0.37), female sex-typicality (−0.24 on the male-axis; 0 for men), adiposity composite (−0.35), skin evenness composite (−0.40), asymmetry (−0.10). Weights = zero-order effect sizes from Team 2 (Rhodes 2006; Kleisner 2023; de Jager 2018; Matts 2007); variants without skin and with 3D (MediaPipe x,y,z) alignment. Evaluated as the requested literature-prior baseline only: D-015 forbids literature effect sizes as product weights (they are upper bounds from rated/manipulated traits, review_science F3) and makes adiposity and symmetry descriptive | 2 (linear calibration per sex) |
+| (c) `c_interp_*` | Within-sex ridge over ALL interpretable components (typicality, sex-typicality, 4 adiposity proxies, 4 skin terms, asymmetry, 7 feature-proportion ratios; linear; + squared terms; without skin; + 12 face-space PCs); `c_facespace_pcs`: ridge on 12 Procrustes shape PCs only. Run before D-015; kept as evidence of how much the now-excluded families add | ridge, α by leave-one-out GCV inside each training fold |
+| (c′) `c_elig_*` | D-015-eligible interpretable model: female — typicality, sex-typicality + its square (saturation); male — typicality only; optional skin-evenness family (4 terms, both sexes); 2D or 3D alignment | ridge per sex, α by LOO GCV |
+| (d) `d_*` | Image-embedding ceiling models: ridge on DINOv2-small or SigLIP-B/16 embeddings (loose/tight crop), within sex or pooled across sexes with a sex indicator (target always within-sex z) | ridge, α by LOO GCV |
+| (e) `e_hybrid_elig_dinov2` | Stacking of (d) DINOv2 pooled loose and (c′) with skin, weights fitted on inner-fold (3-fold) out-of-fold predictions | ridges + 3 stacking weights |
+
+### 4.2 Protocol
+* Unit = face; one neutral-front photo per face; 200 faces (98 F, 102 M). Subject-grouped, stratified
+  (panel × sex) 10-fold CV repeated 5× (2× for the expensive hybrids); every fitted quantity — reference mean
+  shapes, sex axis, PCA, z-scoring statistics, ridge α, stacking weights — is estimated inside the training
+  folds only.
+* Metrics on the averaged out-of-fold predictions: Pearson r (bootstrap 95 % CI over faces), Spearman ρ, MAE in
+  score10 points, calibration slope (regression of target on prediction; 1 = calibrated), mean bias, and 80 %
+  interval coverage with the interval SD taken from the out-of-fold residuals of the *other* folds.
+* Within sex and pooled; per panel; cross-panel transfer (train London → test 3DSK and the reverse, within-sex
+  models refit on the training panel only).
+* Same-person stability on London's other photos (§5.5), photo-jitter measurement noise (§5.6), interactions
+  (§5.3), residual audit by group (§8).
+* Multiple comparisons: 16 candidates are compared descriptively; the selection rule was fixed in advance:
+  choose the simplest model whose pooled held-out r is within the CI of the best model **and** whose cross-panel
+  transfer does not collapse; interactions require a Bonferroni-adjusted CI.
+
 <!-- RESULTS_PLACEHOLDER -->
 
 ---
@@ -139,15 +170,25 @@ Ineligible inputs are listed with reasons in `limitations` and the trace.
 ### 7.2 Components
 Computed per eligible input (`aesthetics/shape.py`, `assess.py`):
 
-| Family (component id) | Inputs | Computation |
-|---|---|---|
-| `typicality` | landmarks (78 stable mesh points incl. the jaw contour; 2D image x,y) | full Procrustes distance × 100 to the sex-specific reference mean shape (GPA of the reference faces) |
-| `sex_typicality` | landmarks | projection of the Procrustes tangent coordinates on the reference male-minus-female mean axis (+ = more male-typical); used as a scoring term for female faces only where the data support it |
-| `adiposity_cues` | landmarks | width-to-height (bizygomatic / brow–upper-lip), cheek-to-jaw width, lower-face perimeter-to-area × biocular width, lower-face width at mouth level / bizygomatic (Coetzee 2010 family; unit-free) |
-| `symmetry` | `facial_asymmetry_index` (registry) | Procrustes asymmetry, pose-normalised by the measurement team |
-| `feature_proportions` | registry ratios: eye width / face width, eye aspect, lip fullness, nose / face width, bigonial / bizygomatic, eye separation, lower-face proportion | z-scored within sex; data-driven coefficients (no "ideal" targets) |
-| `skin_evenness` | `aesthetic_features.skin` (hybrid mode only) | band-pass SD of L*, a*, b* on cheek / forehead / chin patches after illumination removal (`aesthetics/skin.py`); mean skin colour (tone) is never returned to the model |
-| `holistic_appearance` | `aesthetic_features.embedding` (hybrid mode only) | DINOv2-small embedding of the aligned loose crop → ridge |
+**Scored families** (eligibility from the literature and binding decisions; weights fitted on the rated reference
+faces with held-out validation — never transcribed from the literature, D-015):
+
+| Family (component id) | Sexes | Inputs | Computation |
+|---|---|---|---|
+| `typicality` | F, M | landmarks (78 stable mesh points incl. the jaw contour; 2D image x,y) | full Procrustes distance × 100 to the same-sex reference mean shape (GPA of the reference faces) |
+| `sex_typicality` | F only | landmarks | projection of the Procrustes tangent coordinates on the reference male-minus-female mean axis (+ = more male-typical), linear + centred square (saturation). Male faces: descriptive only (masculinity effects are method/culture dependent; null in our data, r = −0.02) |
+| `skin_evenness` | F, M (hybrid mode only) | `aesthetic_features.skin` | band-pass SD of L*, a*, b* on cheek / forehead / chin patches after illumination removal (`aesthetics/skin.py`); mean skin colour (tone) is stripped before it reaches the model |
+| `holistic_appearance` | F, M (hybrid mode only) | `aesthetic_features.embedding` | DINOv2-small embedding of the aligned loose crop → ridge |
+
+**Descriptive only** (reported in `regions` as positions among the reference faces, never scored, never a weakness
+driver or recommendation trigger): facial adiposity proxies (fWHR, facial index, bigonial/bizygomatic, the
+width-to-height / cheek-to-jaw / perimeter-to-area / lower-face-width proxies) — D-015, because the literature
+"optimum" for female faces straddles the underweight threshold and rests on small samples of rated adiposity;
+symmetry and canthal tilt (D-015; review_science F6, F8); feature-proportion ratios (lip fullness, eye size, nose
+width, chin/jaw) because they are proxies of the sex-typicality family (review_science F10). The family redundancy
+map is stored in the params file (`redundancy_map`): no proxy is ever scored next to its family. The holistic image
+model cannot be prevented from responding to facial fullness, symmetry or feature proportions implicitly; it is
+reported as one undifferentiated component and never used to name such features as weaknesses.
 
 No absolute (mm) measurement is used anywhere (D-013). Each component is standardised with the reference
 faces' within-sex mean and SD (params file).
@@ -213,9 +254,10 @@ boundary label if two neighbours together ≥ 0.8; otherwise "Most likely <tier>
 to <tier>" (the tiers touched by the 80 % interval). There is no blanket "indeterminate" label.
 
 ### 7.8 Strengths, weaker points, interactions, sensitivity, regions
-* Strengths / weaker points come from component contributions (score points vs a reference-average face) with
-  |contribution| ≥ 0.12, only for families with support in our reference data for that sex (§5.2;
-  `family_support` in the params file); sex-typicality is never listed for male faces. Categories: `anatomy`
+* Strengths / weaker points come from the scored component contributions (score points vs a reference-average face)
+  with |contribution| ≥ 0.12, only for families with support in our reference data for that sex (§5.2;
+  `family_support` in the params file); sex-typicality is never listed for male faces; adiposity, symmetry and
+  canthal tilt never appear (D-015). Categories: `anatomy`
   (shape families), `grooming` (skin evenness), `expression` (smiling photo), `photography` (quality issues of
   severity ≥ moderate: camera distance, lighting, pose, occlusion, filters, resolution, blur, exposure, noise,
   compression). Each item carries the evidence class, basis ids and a confidence label (moderate only if the
@@ -237,3 +279,51 @@ and in `_input_json`: `entry["aesthetic_features"] = rec.get("aesthetic_features
 `models/aesthetics/dinov2_small.onnx` (Xenova/dinov2-small `onnx/model.onnx`, Apache-2.0, SHA-256
 `83141175ec78b4ff9a2bb58a4c7c264ba0054d1c2e122e5a8114b79a8d4179ea`, 88.5 MB) + `onnxruntime` (macOS arm64
 wheels exist). Until wired, every analysis runs in geometry mode.
+
+---
+
+## 9. Limitations (also emitted in `assessment.limitations`)
+1. **Narrow reference.** ~100 faces per sex, studio photos, ages 18–54 with only 17 faces ≥ 35 and 3 ≥ 45, 69 %
+   white in London and an apparently all-white Central European 3DSK set; raters are young online panels. The
+   estimate says how *these* panels rated *these kinds* of photos. Users outside this range (older, other
+   ethnicities, other cultural contexts) get an extrapolation; the residual audit (§8) cannot rule out bias for
+   groups with ≤ 8 faces.
+2. **Unlinked panels.** London and 3DSK are joined only by within-panel standardisation (§1.2).
+3. **Limited predictability.** Even the best model leaves most panel-to-panel variation unexplained (§5); intervals
+   are wide by necessity and tiers are rarely certain.
+4. **Individuals disagree.** A single person's opinion correlates only ~0.5–0.6 with the panel average.
+5. **Photo dependence.** Reference photos are standardised studio images; phone photos differ in distance, lens,
+   lighting, processing and expression. Condition terms widen the interval but are partly heuristic (only the
+   smiling term and the jitter term are measured here).
+6. **Image model opacity.** The holistic component also responds to hair, grooming, expression and photographic
+   style; it cannot be decomposed into named features and is reported as one component.
+7. **Measurement noise floors.** TTA landmark SDs under-state real landmark error; the Monte Carlo uses a 1 % IOD
+   floor that is a judgement, not a validated value.
+8. **Not a health, worth or dating-outcome measure.** Attractiveness ratings are not health indicators (Team 2
+   §15); none of the outputs should be read that way.
+
+## 10. Reproduction
+```
+.venv/bin/python research/methodology/extract_features.py --workers 3      # Task 1 cache (data/derived/features)
+.venv/bin/python research/methodology/embed.py                             # embeddings (data/derived)
+.venv/bin/python research/methodology/rater_model.py                       # Task 2 -> results/rater_model.json
+.venv/bin/python research/methodology/univariate.py                        # prior check -> results/univariate.json
+.venv/bin/python research/methodology/evaluate.py                          # candidates -> results/candidates.json
+.venv/bin/python research/methodology/interactions.py                      # -> results/interactions.json
+.venv/bin/python research/methodology/stability.py                         # -> results/stability.json
+.venv/bin/python research/methodology/photo_jitter.py && … photo_jitter.py analyse   # -> results/jitter.json
+.venv/bin/python research/methodology/audit.py                             # -> results/audit.json
+.venv/bin/python research/methodology/fit_final.py                         # -> registry/aesthetic_model_params.json
+.venv/bin/python -m pytest engine/tests/test_aesthetics.py
+```
+Dev models (git-ignored): `data/derived/models/{dinov2_small.onnx, siglip_b16_vision.onnx}`.
+
+## 11. Open items
+1. A linking study (one panel rates a mixed subset of London and 3DSK faces), and older / more diverse rated
+   reference faces before any claim beyond young adults.
+2. Wire `input_features` into the pipeline (§7.9) and ship the DINOv2 ONNX file; otherwise only geometry mode
+   runs, and male faces are withheld in geometry mode (§5).
+3. Validate the condition terms (camera distance, lighting, filters) on rated phone photos; until then they are
+   documented heuristics.
+4. Re-fit when the measurement team changes landmark definitions or gating (the component statistics depend on
+   them); the params file records its provenance.

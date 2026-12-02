@@ -14,6 +14,12 @@ options = {sex_presentation (user-selected, never inferred), frameworks, user_pr
 makeup_interest, facial_hair_openness, photo_purpose, appearance_distress, ... any vocabulary key or alias,
 show_all_styling_options: bool, max_visible: int}}.
 
+Reviewer wave 1 (research/reviews/review_wave1.md F-05..F-08) is enforced here and in registry/observation_mapping.yaml:
+anatomical keys use 10th/90th-percentile cutpoints, need P >= 0.975 (95% CI excludes the boundary), pass T6 capture
+gates (distance >= 1.2 m, |yaw|,|pitch| <= 8 deg) and the measurement's own reliability >= moderate; face-shape styling
+rules need the user's goal opt-in; contrast / eyelid keys are never derived against population cutpoints (fairness);
+rules found firing for most inputs in the audit are labelled general tips.
+
 Each recommendation: rule_id, title, domain, category, priority_tier (high | optional | low_confidence), section
 (suggested | more | learn_more | safety), visible, rank, score, observation_basis [...], proposed_change, rationale
 (personalised), evidence {class, label, summary, source_ids}, limitations, cost, effort, maintenance, reversibility,
@@ -54,11 +60,15 @@ def _registered_inputs(measurements):
 @lru_cache(maxsize=1)
 def load_registries() -> dict:
     import yaml
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+    def load(p):
+        return yaml.load(Path(p).read_text(), Loader=loader) or {}
     reg = registry_dir()
-    rules = (yaml.safe_load((reg / "recommendations.yaml").read_text()) or {}).get("rules", [])
-    vocab = {k["key"]: k for k in (yaml.safe_load((reg / "observation_vocabulary.yaml").read_text()) or {}).get("keys", [])}
-    mapping = yaml.safe_load((reg / "observation_mapping.yaml").read_text()) or {}
-    policy = yaml.safe_load((_HERE / "policy.yaml").read_text()) or {}
+    rules = load(reg / "recommendations.yaml").get("rules", [])
+    vocab = {k["key"]: k for k in load(reg / "observation_vocabulary.yaml").get("keys", [])}
+    mapping = load(reg / "observation_mapping.yaml")
+    policy = load(_HERE / "policy.yaml")
     return {"rules": rules, "vocab": vocab, "mapping": mapping, "policy": policy}
 
 

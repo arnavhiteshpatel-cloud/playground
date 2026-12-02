@@ -88,3 +88,6 @@ the proposed change. Nothing here has been edited by us.
     DEV sensitivity curves and the quality team's heuristic region penalties.
 20. **Observation calibration set**: stratified by sex presentation, age and ancestry, to replace the 34-face
     synthetic dev distribution behind the 10th/90th-percentile cutpoints.
+21. **Template quirk** (T10): `skin.daily_broad_spectrum_sunscreen` reads "You reported using sunscreen
+    {key:user.sunscreen_use}{observation}." The engine renders `{observation}` as empty for rules triggered only by
+    answers; please drop the placeholder there.

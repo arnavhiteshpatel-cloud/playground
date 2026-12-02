@@ -1,0 +1,17 @@
+{
+ "n_faces": 60,
+ "n_variants": 360,
+ "appearance_pred_sd": 0.20861623069563429,
+ "appearance_pred_sd_median": 0.17582759083171212,
+ "appearance_pred_sd_p90": 0.3143569674778987,
+ "appearance_mean_shift_vs_original": -0.013307170135109958,
+ "component_sd_over_between_face_sd": {
+  "typ": 0.0634075741655033,
+  "dimorph": 0.024989662229733783,
+  "adi:whr": 0.0387188508006222,
+  "adi:cjwr": 0.08470904323620757,
+  "adi:par": 0.07095421237179053,
+  "adi:lfw": 0.04108007974377898
+ },
+ "note": "perturbations: gamma 0.8-1.25, gain 0.85-1.15, white balance +-7%, downscale 0.45-1, rotation +-4 deg, shift +-4%, blur 0-1.5 px, JPEG 55-95; landmarks re-detected (TTA 4). Units: z (= score10 points)."
+}

@@ -31,7 +31,7 @@ from __future__ import annotations
 import math
 import os
 from dataclasses import replace
-from typing import Any, Optional
+from typing import Optional
 
 import numpy as np
 
@@ -269,6 +269,20 @@ def _tier(spec: dict, info: dict, m: MeasurementResult, method: str) -> tuple[in
     return (0, "any view")
 
 
+def _secondary_entries(m: MeasurementResult, input_id: str) -> list:
+    """The measurement module's alternative-method entries (weight 0), kept for transparency."""
+    out = []
+    for e in m.per_input or []:
+        if (e.get("weight") or 0) > 0:
+            continue
+        d = dict(e)
+        d["input_id"] = d.get("input_id") or input_id
+        d["weight"] = 0.0
+        d["excluded_reason"] = d.get("excluded_reason") or "secondary method (not used)"
+        out.append(d)
+    return out
+
+
 def _primary_method(m: MeasurementResult) -> str:
     for e in m.per_input or []:
         if (e.get("weight") or 0) > 0 and e.get("value") is not None:
@@ -307,6 +321,7 @@ def fuse_with_report(per_input: list[dict], options: Optional[dict] = None) -> t
                 order.append(r.id)
         by_input.append(d)
     R_all = correlation_matrix(infos, rho_sys=rho_sys)
+    single_input = len(per_input) == 1
     fused: list[MeasurementResult] = []
     outliers: list[dict] = []
     vary: list[dict] = []
@@ -321,6 +336,17 @@ def fuse_with_report(per_input: list[dict], options: Optional[dict] = None) -> t
         except Exception:
             spec = {"id": mid, "view": "any", "dims": "2d"}
         ms = [(k, by_input[k][mid]) for k in range(len(per_input)) if mid in by_input[k]]
+        if single_input:          # nothing to fuse: keep the measurement module's result untouched
+            m0 = ms[0][1]
+            fused.append(m0)
+            if m0.value is not None:
+                usage[infos[0]["input_id"]]["used"] += 1
+                usage[infos[0]["input_id"]]["weight_sum"] += 1.0
+                most_inf[mid] = infos[0]["input_id"]
+            else:
+                usage[infos[0]["input_id"]]["excluded_quality"] += 1
+            continue
+        secondary = [e for k, m in ms for e in _secondary_entries(m, infos[k]["input_id"])]
         entries: dict[int, dict] = {}
         cands = []
         for k, m in ms:
@@ -361,7 +387,7 @@ def fuse_with_report(per_input: list[dict], options: Optional[dict] = None) -> t
                     reasons.append(f"{infos[k]['label']}: {e['excluded_reason']}")
             fused.append(MeasurementResult(id=mid, name=base.name, region=base.region, value=None, unit=base.unit,
                                            sd=None, ci95=None, status="not_measurable", reliability="unavailable",
-                                           reasons=reasons[:6], per_input=[entries[k] for k in sorted(entries)],
+                                           reasons=reasons[:6], per_input=[entries[k] for k in sorted(entries)] + secondary,
                                            role=base.role))
             continue
         if len(cands) == 1:
@@ -374,23 +400,25 @@ def fuse_with_report(per_input: list[dict], options: Optional[dict] = None) -> t
             reasons = list(m.reasons)
             if len(ms) > 1:
                 reasons = [f"from {infos[k]['label']} only (other inputs excluded: see per_input)"] + reasons
-            fused.append(replace(m, reasons=reasons, per_input=[entries[kk] for kk in sorted(entries)]))
+            fused.append(replace(m, reasons=reasons, per_input=[entries[kk] for kk in sorted(entries)] + secondary))
             continue
         # ---- numerical fusion
         x = np.array([by_input[k][mid].value for k in cands], float)
         sds = [by_input[k][mid].sd for k in cands]
         finite = [s for s in sds if s is not None and np.isfinite(s) and s > 0]
         fallback = (2.0 * max(finite)) if finite else None
-        v = []
+        v, v_rep = [], []
         notes = []
         for k, s in zip(cands, sds):
             if s is None or not np.isfinite(s) or s <= 0:
                 s = fallback if fallback else max(0.1 * abs(by_input[k][mid].value), 1e-6)
                 notes.append(f"{infos[k]['label']}: no uncertainty reported, conservative SD {s:.3g} assumed")
-            v.append(s ** 2 * _rel_inflation(by_input[k][mid].reliability))
+            v.append(s ** 2 * _rel_inflation(by_input[k][mid].reliability))   # weighting
+            v_rep.append(s ** 2)                                                # reported uncertainty
         v = np.array(v)
+        v_rep = np.array(v_rep)
         rho = R_all[np.ix_(cands, cands)]
-        res = core.fuse_with_outliers(x, v, rho)
+        res = core.fuse_with_outliers(x, v, rho, v_report=v_rep)
         z = res["z_loo"]
         unit = base.unit
         for j, k in enumerate(cands):
@@ -402,7 +430,7 @@ def fuse_with_report(per_input: list[dict], options: Optional[dict] = None) -> t
         for j in res["outliers"]:
             k = cands[j]
             others = [cands[q] for q in range(len(cands)) if res["keep"][q]]
-            mu_o = float(np.average(x[res["keep"]], weights=1.0 / v[res["keep"]]))
+            mu_o = float(np.average(x[res["keep"]], weights=1.0 / v[res["keep"]]))   # consensus of the kept inputs
             why, causes = explain(k, others, infos, spec)
             txt = (f"{infos[k]['label']} disagrees on {base.name.split(' (')[0].lower()} ({x[j]:.3g} vs ~{mu_o:.3g} "
                    f"{unit} from the other inputs, z = {z[j]:+.1f}); {why}")
@@ -453,7 +481,7 @@ def fuse_with_report(per_input: list[dict], options: Optional[dict] = None) -> t
         fused.append(MeasurementResult(id=mid, name=base.name, region=base.region, value=float(mu), unit=unit, sd=float(sd),
                                        ci95=(float(lo), float(hi)), status=status, reliability=rel,
                                        reasons=list(dict.fromkeys(reasons)),
-                                       per_input=[entries[k] for k in sorted(entries)], role=base.role))
+                                       per_input=[entries[k] for k in sorted(entries)] + secondary, role=base.role))
         spread = float(np.std(x[res["keep"]], ddof=1)) if len(kept) >= 2 else 0.0
         if heterogeneous or res["outliers"]:
             likely = [o["explanation"] for o in outliers if o["measurement_id"] == mid]
@@ -462,7 +490,7 @@ def fuse_with_report(per_input: list[dict], options: Optional[dict] = None) -> t
                 likely = [f"{infos[k_far]['label']} deviates most ({x[cands.index(k_far)]:.3g} {unit}); "
                           + explain(k_far, [k for k in kept if k != k_far], infos, spec)[0]]
             vary.append({"id": mid, "name": base.name, "n_inputs": len(cands), "n_used": len(kept),
-                         "spread_sd": spread, "expected_sd": float(np.sqrt(np.mean(v[res["keep"]]))),
+                         "spread_sd": spread, "expected_sd": float(np.sqrt(np.mean(v_rep[res["keep"]]))),
                          "I2": res["I2"], "Q_p": p_q, "likely_reasons": likely})
         else:
             agree.append(mid)

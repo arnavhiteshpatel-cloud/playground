@@ -11,6 +11,7 @@ import numpy as np
 
 from aesthetica.types import CameraPose, FaceObservation, ImageInput, QualityIssue
 from . import curve as C
+from . import ear as EAR
 from . import flags as F
 from . import landmarks as PL
 from . import measures as M
@@ -18,7 +19,7 @@ from . import silhouette as S
 from .result import ProfileLandmark, ProfileResult
 
 DEFAULTS = {
-    "tta": 4,                         # silhouette passes (1 = no TTA); crop jitter in scale/position
+    "tta": 3,                         # silhouette passes (1 = no TTA); crop jitter in scale/position
     "refine": "edge+grabcut",         # "edge+grabcut" (default) | "edge" | "none"
     "facial_angle_prior_deg": 91.0,   # Holdaway soft-tissue facial angle (FH to n'-pg'), population norm
     "facial_angle_prior_sd": 4.5,     # deg; population SDs 3.4-4.6 reported in later samples (README)
@@ -30,7 +31,21 @@ DEFAULTS = {
     "scale_source": None,
     "assume_nhp": False,              # True: image vertical is the true vertical (natural head position photo)
     "min_face_height_px": 90.0,       # n'-me' below this -> refuse (too small)
-    "lateral_min_mp_yaw_deg": 35.0,   # MediaPipe |yaw| below this -> not a lateral view
+    "lateral_min_mp_yaw_deg": 35.0,   # MediaPipe |yaw| below this counts as (weak) evidence against a lateral view
+    "min_nasal_protrusion_mm": 9.5,   # prn protrusion from the outline within +-25 mm arc; London 3/4 views 3.6-8.2,
+    "strong_nasal_protrusion_mm": 12.0,  # profiles 12.3-22 (24 dev images); renders 60-110 deg yaw: 10.9-16.5
+    # ear-based residual-yaw cue: r = (x(n') - x(ear_pt)) / (n'-sn height) ~ a cos(d) - b sin(d), d = yaw - 90.
+    # a: reference ratio at a true profile (population median from the London profile photos, dev-tuned; stored in
+    # sd_calibration.json "ear_yaw"), b = lateral ear offset / nasal height (~70 / 52 mm).
+    "ear_ratio_ref": None, "ear_ratio_ref_sd": None, "ear_b": 1.35,
+    "max_abs_yaw_offset_deg": 20.0,   # estimated |yaw - 90| beyond this -> refuse (not lateral enough)
+    "detect_ear": True,
+    "use_ear_yaw_cue": False,         # experimental: the ear heuristic jumps between concha and cast shadow (README)
+    "frontal_skin_both_sides": 0.45,  # face-skin fraction on BOTH head-outline sides above this -> frontal/oblique
+    "pitch_override_deg": None,       # known head pitch (chin-down +) relative to the image, e.g. from multi-view fusion
+    "pitch_override_sd": 2.0,
+    "yaw_offset_override_deg": None,  # known residual yaw (yaw - 90, deg): AP coordinates are de-foreshortened
+    "yaw_offset_override_sd": 2.0,
 }
 TTA_JITTER = [None, {"scale": 0.92, "dx": 0.03, "dy": -0.02}, {"scale": 1.08, "dx": -0.03, "dy": 0.02},
               {"scale": 0.96, "dx": -0.02, "dy": -0.03}, {"scale": 1.05, "dx": 0.025, "dy": 0.03},
@@ -82,7 +97,8 @@ def _landmarks_with_pitch(canon: np.ndarray, unit: float, opts: dict, fixed_pitc
     arc = _face_arc(canon, labels, unit)
     pitch = 0.0 if fixed_pitch is None else float(fixed_pitch)
     lm = None
-    for it in range(int(opts["pitch_iters"]) if fixed_pitch is None else 1):
+    guessed = False
+    for it in range(int(opts["pitch_iters"]) + 1 if fixed_pitch is None else 1):
         Pf = C.rotate(canon, -np.radians(pitch), ctr)
         lm = PL.locate(Pf, unit, prn_arc=arc)
         if "n" in lm.hits and "me" in lm.hits:
@@ -91,6 +107,18 @@ def _landmarks_with_pitch(canon: np.ndarray, unit: float, opts: dict, fixed_pitc
                 unit = h / float(opts["face_height_prior_mm"])
         if fixed_pitch is not None:
             break
+        if "pg" not in lm.hits and "n" in lm.hits and "prn" in lm.hits and not guessed:
+            # the lip/chin extrema are frame dependent: with a strongly tilted head (or receding chin) pogonion is
+            # not a local maximum of x in the image frame. Initial frame from the line n' -> contour point 80 mm
+            # (arc) below the nasal tip (approximately the soft-tissue chin), then iterate as usual.
+            guessed = True
+            ip = lm.hits["prn"].index
+            k = int(np.searchsorted(lm.s, lm.s[ip] + 80.0 * unit))
+            if k < len(lm.curve):
+                n = lm.hits["n"].xy; q = lm.curve[k]
+                beta = np.degrees(np.arctan2(q[0] - n[0], q[1] - n[1]))
+                pitch += _alpha(opts) - beta
+                continue
         if "n" in lm.hits and "pg" in lm.hits:
             n = lm.hits["n"].xy; pg = lm.hits["pg"].xy
             beta = np.degrees(np.arctan2(pg[0] - n[0], pg[1] - n[1]))
@@ -141,22 +169,17 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
     input_id = getattr(img, "input_id", "img")
     view = {"lateral": None, "yaw_offset_deg": None, "yaw_sd_deg": None, "evidence": {}}
 
-    # ------------------------------------------------------------------ lateral gate from MediaPipe evidence
+    # ------------------------------------------------------------------ MediaPipe evidence (weak)
+    # On real profile photos (London set, 80 images) MediaPipe still returned a "face" for ~50 %, with yaw either
+    # saturated at ~42-57 deg or a spurious fit near 0 deg; on renders it found faces only up to 70 deg yaw. So a
+    # detection does not mean "not a profile", and a small MediaPipe yaw is only believed when the silhouette
+    # itself does not look like a profile (see the protrusion gate below).
+    mp_yaw = None
     if pose is not None and getattr(pose, "yaw", None) is not None and np.isfinite(pose.yaw):
-        view["evidence"]["mediapipe_yaw_deg"] = float(pose.yaw)
-        if abs(pose.yaw) < opts["lateral_min_mp_yaw_deg"]:
-            view["lateral"] = False
-            return _refuse(img, "not_lateral",
-                           [f"MediaPipe pose yaw {pose.yaw:.0f} deg: not a lateral view (profile analysis needs "
-                            "~75-105 deg; use the frontal/oblique analysis)"], view=view)
+        mp_yaw = float(pose.yaw)
+        view["evidence"]["mediapipe_yaw_deg"] = mp_yaw
     if face is not None:
         view["evidence"]["mediapipe_face_detected"] = True
-        # MediaPipe Face Landmarker found the face: on development renders this happened only up to 70 deg yaw
-        # (it reported 44-47 deg at true 60-70 deg) -> treat as oblique, analyse with inflated uncertainty
-        view["yaw_offset_deg"] = None
-        view["yaw_sd_deg"] = 12.0
-        view["evidence"]["note"] = ("face found by MediaPipe: true yaw probably <= ~72 deg (development renders), "
-                                    "so the silhouette may include far-side contours")
 
     # ------------------------------------------------------------------ silhouette passes
     try:
@@ -179,15 +202,23 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
             errors.append(f"pass {k}: facing disagreement")
             continue
         unit = sil.px_per_mm_guess
-        lm, pitch, ctr, unit = _landmarks_with_pitch(sil.anterior_canon, unit, opts,
-                                                     fixed_pitch=0.0 if opts["assume_nhp"] else None,
+        fixed = 0.0 if opts["assume_nhp"] else opts["pitch_override_deg"]
+        if fixed is not None:
+            # first pass at pitch 0 only to obtain the scale, then the fixed frame
+            _, _, _, unit = _landmarks_with_pitch(sil.anterior_canon, unit, opts, fixed_pitch=0.0, labels=sil.labels)
+        lm, pitch, ctr, unit = _landmarks_with_pitch(sil.anterior_canon, unit, opts, fixed_pitch=fixed,
                                                      labels=sil.labels)
-        if opts["assume_nhp"]:
-            pitch = 0.0
+        if fixed is not None:
+            pitch = float(fixed)
         passes.append({"sil": sil, "lm": lm, "pitch": pitch, "ctr": ctr, "unit": unit, "jitter": jit})
     p0 = passes[0]
     sil0, lm0 = p0["sil"], p0["lm"]
     facing = "right" if sil0.facing > 0 else "left"
+    ev = sil0.facing_evidence
+    if min(ev.get("face_skin_boundary_L", 0.0), ev.get("face_skin_boundary_R", 0.0)) > opts["frontal_skin_both_sides"]:
+        return _refuse(img, "not_lateral",
+                       ["face skin forms both the left and the right head outline: frontal or oblique view, not a "
+                        "profile"], view=dict(view, lateral=False, evidence=dict(view["evidence"], silhouette=ev)))
     if pose is not None and getattr(pose, "yaw", None) is not None and np.isfinite(pose.yaw):
         mp_facing = "right" if pose.yaw > 0 else "left"
         view["evidence"]["mediapipe_facing_agrees"] = bool(mp_facing == facing)
@@ -196,6 +227,16 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
                        + [f"{k}: {v}" for k, v in lm0.missing.items()], view=view, facing=facing,
                        conf=sil0.facing_confidence)
     unit0 = p0["unit"]
+    prot_mm = float(lm0.extras.get("prn_protrusion_mm", 0.0))
+    view["evidence"]["prn_protrusion_mm"] = prot_mm
+    mp_not_lateral = mp_yaw is not None and abs(mp_yaw) < opts["lateral_min_mp_yaw_deg"]
+    if prot_mm < opts["min_nasal_protrusion_mm"] or (mp_not_lateral and prot_mm < opts["strong_nasal_protrusion_mm"]):
+        why = (f"nasal tip protrudes only {prot_mm:.1f} mm from the neighbouring outline (profiles: >= "
+               f"{opts['min_nasal_protrusion_mm']:.0f} mm on development data): frontal or oblique view")
+        if mp_not_lateral:
+            why += f"; MediaPipe yaw {mp_yaw:.0f} deg agrees"
+        return _refuse(img, "not_lateral", [why], view=dict(view, lateral=False), facing=facing,
+                       conf=sil0.facing_confidence)
     face_h = None
     if "n" in lm0.hits and "me" in lm0.hits:
         face_h = abs(lm0.hits["me"].xy[1] - lm0.hits["n"].xy[1])
@@ -242,6 +283,54 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
                                        fidelity=LANDMARK_FIDELITY.get(k, "approximate"), method=h.method,
                                        on_silhouette=True, reason=h.note)
 
+    # ------------------------------------------------------------------ ear: visibility + residual-yaw cue
+    ear = None
+    if opts["detect_ear"]:
+        try:
+            ear = EAR.detect(rgb, sil0, lm0, p0["pitch"], p0["ctr"], unit0)
+        except Exception as e:  # indicator only; never fatal
+            ear = {"detected": False, "reason": f"ear detection error: {type(e).__name__}"}
+    ear_flag = {"value": None}
+    if ear is not None:
+        ear_flag = {"value": bool(ear.get("detected")), "hair_fraction": ear.get("hair_fraction"),
+                    "contrast": ear.get("contrast"), "reason": ear.get("reason", "")}
+        if ear.get("detected"):
+            cal = _sd_calibration().get("ear_yaw", {})
+            a = opts["ear_ratio_ref"] if opts["ear_ratio_ref"] is not None else cal.get("ratio_ref")
+            a_sd = opts["ear_ratio_ref_sd"] if opts["ear_ratio_ref_sd"] is not None else cal.get("ratio_ref_sd")
+            b = float(opts["ear_b"])
+            r = ear["ear_depth_ratio"]
+            view["evidence"]["ear_depth_ratio"] = r
+            if opts["use_ear_yaw_cue"] and a is not None and a_sd is not None:
+                # solve r = a cos d - b sin d  ->  d = atan2(a, b) - asin(r / hypot(a, b))  (|d| small branch)
+                rr = float(np.clip(r / np.hypot(a, b), -1, 1))
+                d = float(np.degrees(np.arctan2(a, b) - np.arcsin(rr)))
+                d_sd = float(np.degrees(a_sd / max(b, 1e-3)))
+                view["yaw_offset_deg"] = d
+                view["yaw_sd_deg"] = d_sd
+                view["evidence"]["ear_yaw_model"] = {"a": a, "a_sd": a_sd, "b": b}
+            xy = ear["ear_pt_img"]
+            landmarks["ear"] = ProfileLandmark(
+                id="ear", name="Ear point (anterior concha border; tragion proxy)", xy=np.asarray(xy),
+                sd_px=np.array([6.0, 6.0]) * unit0, sd_along_px=0.0, fidelity="poor", method="ear_heuristic",
+                on_silhouette=False, reason="indicator-level heuristic; ~7-8 mm from the tragion on renders")
+        else:
+            landmarks["ear"] = ProfileLandmark(id="ear", name="Ear point (tragion proxy)", xy=None, sd_px=None,
+                                               sd_along_px=0.0, fidelity="not_available", method="ear_heuristic",
+                                               on_silhouette=False,
+                                               occluded_by="hair" if (ear.get("hair_fraction") or 0) > 0.3 else None,
+                                               reason=ear.get("reason") or "no ear-like structure found")
+    yo = view.get("yaw_offset_deg")
+    if yo is not None and abs(yo) > opts["max_abs_yaw_offset_deg"] + 1.0 * (view.get("yaw_sd_deg") or 0.0):
+        r = _refuse(img, "not_lateral",
+                    [f"estimated view {90 + yo:.0f} deg from frontal (ear-position cue, SD {view['yaw_sd_deg']:.0f} deg): "
+                     f"too far from a true profile (needs ~{90 - opts['max_abs_yaw_offset_deg']:.0f}-"
+                     f"{90 + opts['max_abs_yaw_offset_deg']:.0f} deg)"], view=dict(view, lateral=False),
+                    facing=facing, conf=sil0.facing_confidence)
+        r.silhouette_px = A0
+        r.landmarks = landmarks
+        return r
+
     # ------------------------------------------------------------------ mouth gap cue
     mouth_gap = None
     if "ls" in lm0.hits and "li" in lm0.hits and face_h:
@@ -252,7 +341,10 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
 
     # ------------------------------------------------------------------ pitch summary
     pitch_deg = float(np.median(pitch_vals))
-    if opts["assume_nhp"]:
+    if opts["pitch_override_deg"] is not None and not opts["assume_nhp"]:
+        pitch_sd = float(opts["pitch_override_sd"])
+        pitch_src = "caller-provided pitch"
+    elif opts["assume_nhp"]:
         pitch_sd = 3.0
         pitch_src = "image_vertical (natural head position assumed by caller)"
     else:
@@ -260,10 +352,12 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
         pitch_src = "facial_line_prior (Holdaway soft-tissue facial angle)"
     head_pitch = {"deg": pitch_deg, "sd": pitch_sd, "source": pitch_src,
                   "tta_sd": float(pitch_vals.std(ddof=1)) if len(pitch_vals) > 2 else None,
-                  "frame_source": "image_vertical" if opts["assume_nhp"] else "facial_line_prior"}
+                  "frame_source": "image_vertical" if opts["assume_nhp"] else
+                  ("caller" if opts["pitch_override_deg"] is not None else "facial_line_prior")}
 
     # ------------------------------------------------------------------ flags & quality issues
     flags, issues = F.evaluate(rgb, sil0, sil_idx, lm_img, face_h, head_pitch, mouth_gap)
+    flags["ear_visible"] = ear_flag
     flags["contour_end"] = {"value": sil0.stop_reason, "neck_length_below_cer_mm":
                             lm0.extras.get("neck_length_below_cer_mm")}
     flags["facing_confidence"] = {"value": float(sil0.facing_confidence), "evidence": sil0.facing_evidence}
@@ -271,13 +365,13 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
         issues.append(QualityIssue(id="profile.facing", type="pose.facing_ambiguous", severity="minor",
                                    detection="suspected", evidence=sil0.facing_evidence, affected_regions=["profile"],
                                    affected_measurements=[], impact="Facing direction cues disagree."))
-    if face is not None:
+    if mp_yaw is not None and abs(mp_yaw) < opts["lateral_min_mp_yaw_deg"]:
         issues.append(QualityIssue(
-            id="profile.oblique", type="pose.yaw", severity="major", detection="suspected",
-            evidence=view["evidence"], affected_regions=["profile", "nose", "lips", "chin"],
-            affected_measurements=["*profile*"],
-            impact="MediaPipe still detects a face, so the view is probably oblique (<= ~70 deg) rather than a true "
-                   "profile: the outline near the nasion, lips and chin may be formed by off-midline features."))
+            id="profile.mediapipe_disagrees", type="pose.view_disagreement", severity="minor", detection="suspected",
+            evidence={"mediapipe_yaw_deg": mp_yaw, "prn_protrusion_mm": prot_mm}, affected_regions=["profile"],
+            affected_measurements=[],
+            impact="MediaPipe reported a near-frontal pose but the silhouette shows a profile-like nasal "
+                   "protrusion; MediaPipe fits on profile photos are often spurious, the silhouette is trusted."))
 
     # ------------------------------------------------------------------ measurement gates
     gates = {}
@@ -310,9 +404,6 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
         lowrel.setdefault("cervicomental_angle", "collar/clothing close below the cervical point")
     if abs(pitch_deg) > F.PITCH_MAJOR:
         lowrel.setdefault("cervicomental_angle", "head strongly pitched: neck angle depends on posture")
-    if face is not None:
-        for sp in M.SPECS:
-            lowrel.setdefault(sp.id, "probably oblique view (MediaPipe found the face)")
 
     # ------------------------------------------------------------------ measurement samples (head frame, px)
     rng = np.random.default_rng(7)
@@ -337,7 +428,7 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
             samples.append(Lj)
     mm_per_px = opts.get("mm_per_px")
     scale_src = opts.get("scale_source") or ("caller-provided mm_per_px" if mm_per_px else None)
-    vertical_ok = bool(opts["assume_nhp"])
+    vertical_ok = bool(opts["assume_nhp"] or opts["pitch_override_deg"] is not None)
     ctx = {"mm_per_unit": mm_per_px, "scale_source": scale_src, "vertical_ok": vertical_ok,
            "vertical_reason": "no independent true vertical: the head pitch is estimated from the facial line itself "
                               "(Holdaway prior), so chin projection against a nasion/subnasale vertical would be "
@@ -346,14 +437,19 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
            "sd_inflation": _sd_calibration().get("inflation", SD_INFLATION_DEFAULT),
            "sd_floor": _sd_calibration().get("floor", {}), "input_id": input_id,
            "low_reliability": lowrel, "extra_reasons": {}}
-    if face is None:
-        ctx["yaw"] = {"sd_deg": 6.0}   # unknown residual yaw of a 'profile' photo (assumed |dev| ~ 6 deg)
+    if True:
+        # residual yaw is not corrected (its effect on sagittal angles is second order and the ear cue is too
+        # coarse; see README); its uncertainty enters the Monte Carlo spread
+        ctx["yaw"] = {"sd_deg": float(view.get("yaw_sd_deg") or 6.0)}
+    if opts["yaw_offset_override_deg"] is not None:
+        ctx["yaw"] = {"offset_deg": float(opts["yaw_offset_override_deg"]), "sd_deg": float(opts["yaw_offset_override_sd"])}
     measurements = M.compute(samples, ctx, gates)
 
     status = "analyzed"
     reasons = []
     n_ok = sum(1 for m in measurements if m.value is not None)
-    if any(m.value is None for m in measurements) or lm0.missing:
+    core = ("g", "n", "prn", "sn", "ls", "li", "pg")
+    if any(k not in lm0.hits for k in core) or any(m.id in gates for m in measurements):
         status = "partial"
     if n_ok == 0:
         status = "failed"
@@ -363,7 +459,7 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
     scale = {"mm_per_px": mm_per_px, "known": bool(mm_per_px), "source": scale_src,
              "px_per_mm_estimate_from_prior": float(unit0), "note": "px_per_mm_estimate_from_prior assumes n'-me' = "
              f"{opts['face_height_prior_mm']} mm and is only used to size search windows"}
-    view["lateral"] = True if face is None else None
+    view["lateral"] = True
     return ProfileResult(
         input_id=input_id, status=status, facing=facing, facing_confidence=float(sil0.facing_confidence), view=view,
         head_pitch=head_pitch, silhouette_px=A0, landmarks=landmarks, measurements=measurements,
@@ -371,7 +467,8 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
         meta={"n_passes": len(passes), "elapsed_s": round(time.time() - t0, 3), "refine": opts["refine"],
               "silhouette": sil0.meta, "stop_reason": sil0.stop_reason, "crop_box": sil0.crop_box,
               "landmarks_head_frame": {k: h.xy.tolist() for k, h in lm0.hits.items()}, "pitch_passes": pitch_vals.tolist(),
-              "mouth_gap_ratio": mouth_gap, "extras": lm0.extras})
+              "mouth_gap_ratio": mouth_gap, "extras": lm0.extras,
+              "ear": None if ear is None else {k: (v.tolist() if isinstance(v, np.ndarray) else v) for k, v in ear.items()}})
 
 
 _CAL = None

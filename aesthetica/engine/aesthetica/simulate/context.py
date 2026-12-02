@@ -157,6 +157,14 @@ class FaceContext:
             self._head = self.camera.backproject(self.P, canonical_shape())
         return self._head
 
+    def yaw_deg(self) -> float:
+        """Head yaw (deg, + = subject turned to their own left, camera sees the right cheek)."""
+        from ..geometry.pose import euler_from_R
+        try:
+            return float(euler_from_R(self.camera.R)[0])
+        except Exception:  # noqa: BLE001
+            return 0.0
+
     def up_vector(self) -> np.ndarray:
         P = self.P
         v = P[10] - P[152]

@@ -35,16 +35,17 @@ CANONICAL_SCALE_PRIOR = 0.948
 FACE_SIZE_LOG_SD = 0.06
 
 # ------------------------------------------------------------------------------------------------ pose SD by view band
-# Inflation factors on the reported pose SD, by band of the ESTIMATED |view yaw| (the estimator under-reads |yaw| beyond
-# 40 deg). Source: VAL-v1 section 3 z-score 95th percentiles / 1.96 (worst of exif/noexif):
-#   true |yaw| <= 15: z95 yaw 0.71, pitch 1.66, roll 0.46            -> no inflation
-#   true |yaw| 25-35: z95 yaw 2.13, pitch 2.17, roll 2.40            -> x1.10 / x1.11 / x1.23
-#   true |yaw| 45-55: z95 yaw 5.04, pitch 0.92, roll 4.81            -> x2.57 / x1.00 / x2.45
-# Mapped to estimated yaw (median signed error at true 35/45/55 = -2.4/-4.9/-10.1 deg): band edges 20 and 35 deg.
+# Inflation factors on the reported pose SD (yaw, pitch, roll), by band of the ESTIMATED |view yaw| (the estimator
+# under-reads |yaw| beyond 40 deg). Each factor = max(VAL-v1, DEV) of z95 / 1.96 where z = |error| / base SD:
+#   VAL-v1 section 3 (true-yaw bands; median signed error at true 35/45/55 = -2.4/-4.9/-10.1 deg):
+#     true |yaw| <= 15: z95 0.71/1.66/0.46; 25-35: 2.13/2.17/2.40; 45-55: 5.04/0.92/4.81
+#   DEV split (952 renders, estimated-yaw bands, exif and noexif pooled worst case):
+#     <20: 0.65/1.77/0.68 (n~810); 20-35: 2.06/2.75/1.69 (n~115); 35-45: 4.00/1.08/3.85 (n~13); >=45: 6.53/1.11/4.73 (n~11)
 POSE_SD_BANDS = (
     {"max_abs_yaw": 20.0, "inflate": (1.0, 1.0, 1.0), "label": "|yaw|<20"},
-    {"max_abs_yaw": 35.0, "inflate": (1.10, 1.11, 1.23), "label": "20<=|yaw|<35"},
-    {"max_abs_yaw": 999.0, "inflate": (2.57, 1.00, 2.45), "label": "|yaw|>=35 (under-estimated; lower bound)"},
+    {"max_abs_yaw": 35.0, "inflate": (1.10, 1.40, 1.23), "label": "20<=|yaw|<35"},
+    {"max_abs_yaw": 45.0, "inflate": (2.57, 1.00, 2.45), "label": "35<=|yaw|<45 (under-estimated; lower bound)"},
+    {"max_abs_yaw": 999.0, "inflate": (3.33, 1.00, 2.45), "label": "|yaw|>=45 (under-estimated; lower bound)"},
 )
 OBLIQUE_EXCLUSION_YAW = 35.0   # estimated |view yaw| at/above which frontal measurements are excluded
 
@@ -75,4 +76,6 @@ DISTANCE_CLASSES = (
     (0.5, 1.2, "conversational (0.5-1.2 m)"),
     (1.2, 99.0, "far (> 1.2 m)"),
 )
-DISTANCE_CLASS_MIN_PROB = 0.6
+# DEV (952 renders without EXIF): class assigned at posterior probability >= 0.6 was right for 216/357 only (the device
+# prior pulls conversational-distance renders to "close"); at >= 0.9 16/16 correct -> 0.9, otherwise "undetermined".
+DISTANCE_CLASS_MIN_PROB = 0.9

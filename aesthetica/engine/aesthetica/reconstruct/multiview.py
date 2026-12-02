@@ -401,7 +401,6 @@ def refine(views: list[ViewObs], *, ipd_target_mm: Optional[float] = None, refin
             f_var = np.array([Sinv[q, q] for q in fpos]) * s2
     except (RuntimeError, ValueError, np.linalg.LinAlgError):
         pass
-    cov = None
     X, P, lf = unpack(x)
     # ---- re-express in a frontal frame: rigid alignment of X to C0 on the rigid set
     _, Ra, ta = umeyama(X[RIGID_IDS], C0[RIGID_IDS], with_scale=False)

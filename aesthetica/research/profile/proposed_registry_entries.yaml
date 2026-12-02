@@ -1,0 +1,257 @@
+# Proposed registry entries from the Profile Analysis team (aesthetica.profile). NOT part of registry/ yet:
+# the measurement team owns registry/measurements.yaml and registry/landmark_map.yaml and decides adoption.
+# Computed by engine/aesthetica/profile/measures.py (ids below are emitted today as `role: descriptive`,
+# per_input.registry_id = false). Validation numbers: research/profile/README.md (development renders only).
+# Source ids: research/profile/sources.json.
+schema_version: 1
+version: 0.1.0
+updated: '2026-12-02'
+
+conventions:
+  frame: >-
+    Lateral silhouette, head frame: x = anterior (the direction the face points), y = down, pitch removed with the
+    Frankfort-horizontal proxy (Holdaway soft-tissue facial angle prior, see README) unless the caller asserts a
+    natural-head-position photo. Intrinsic angles and distances to lines are invariant to in-plane rotation and scale.
+  landmarks: >-
+    g, n, prn, c (columella tangent point), sn, ls, sto, li, sl (soft-tissue B point / labiomental fold), pg, gn, me,
+    cer (cervical point), nk (neck tangent point); operational definitions in engine/aesthetica/profile/landmarks.py.
+    These are SOFT-TISSUE profile landmarks located on the occluding contour (silhouette), not MediaPipe points.
+  sign: signed lip distances are positive when the lip lies anterior to (in front of) the reference line.
+  units: '"% of <segment>" = 100 x distance / length of the named segment (scale free).'
+
+proposed_measurements:
+- id: total_facial_convexity_angle_deg
+  name: Total facial convexity angle (g-prn-pg)
+  region: profile
+  view: profile
+  dims: 2d
+  unit: deg
+  definition: Angle glabella - pronasale - soft-tissue pogonion (includes the nose). Variants in the literature use
+    nasion instead of glabella (n-prn-pg = registry nasomental_angle_deg).
+  formula: angle(g - prn, pg - prn)
+  anatomical_landmarks: [g, prn, pg]
+  absolute_scale_required: false
+  academic_sources: [fernandez_riveiro_2003, legan_burstone_1980]
+  role: descriptive
+  notes: Definition variants differ between sources; report together with nasomental_angle_deg.
+
+- id: e_line_upper_lip_ratio
+  name: Upper lip to E-line (% of E-line length)
+  region: lips
+  view: profile
+  dims: 2d
+  unit: '% of prn-pg'
+  definition: Signed perpendicular distance of labrale superius (most anterior point of the upper lip) from the
+    Ricketts esthetic line pronasale - soft-tissue pogonion, as a percentage of the E-line length (scale free
+    counterpart of e_line_upper_lip_mm for photos without a metric scale).
+  formula: 100 * signed_dist(ls, line(prn, pg)) / |prn - pg|
+  anatomical_landmarks: [ls, prn, pg]
+  absolute_scale_required: false
+  academic_sources: [ricketts_1968]
+  role: descriptive
+  notes: For a typical E-line length of 45-55 mm, 1 % ~ 0.5 mm. Norms in the literature are in mm (registry
+    e_line_upper_lip_mm); conversion needs a scale.
+
+- id: e_line_lower_lip_ratio
+  name: Lower lip to E-line (% of E-line length)
+  region: lips
+  view: profile
+  dims: 2d
+  unit: '% of prn-pg'
+  definition: As e_line_upper_lip_ratio for labrale inferius (most anterior point of the lower lip).
+  formula: 100 * signed_dist(li, line(prn, pg)) / |prn - pg|
+  anatomical_landmarks: [li, prn, pg]
+  absolute_scale_required: false
+  academic_sources: [ricketts_1968]
+  role: descriptive
+
+- id: s_line_upper_lip_ratio
+  name: Upper lip to S-line (Steiner; % of S-line length)
+  region: lips
+  view: profile
+  dims: 2d
+  unit: '% of s-pg'
+  definition: Signed distance of the upper lip from the Steiner S-line (soft-tissue pogonion to the middle of the
+    S-shaped curve of the lower nasal outline between subnasale and pronasale), as % of the S-line length.
+  formula: 100 * signed_dist(ls, line(s_pt, pg)) / |s_pt - pg|
+  anatomical_landmarks: [ls, pg]
+  construction_points: {s_pt: inflection of the lower nasal outline between sn and prn (fallback - arc midpoint)}
+  absolute_scale_required: false
+  academic_sources: [steiner_1953, steiner_1959]
+  role: descriptive
+  notes: Steiner's convention is that the lips should touch the S-line; norms are orthodontic conventions.
+
+- id: s_line_lower_lip_ratio
+  name: Lower lip to S-line (Steiner; % of S-line length)
+  region: lips
+  view: profile
+  dims: 2d
+  unit: '% of s-pg'
+  definition: As s_line_upper_lip_ratio for the lower lip.
+  formula: 100 * signed_dist(li, line(s_pt, pg)) / |s_pt - pg|
+  anatomical_landmarks: [li, pg]
+  absolute_scale_required: false
+  academic_sources: [steiner_1953, steiner_1959]
+  role: descriptive
+
+- id: s_line_upper_lip_mm
+  name: Upper lip to S-line (Steiner)
+  region: lips
+  view: profile
+  dims: 2d
+  unit: mm
+  definition: Signed distance of the upper lip from the S-line in mm (only when an absolute scale is known).
+  formula: signed_dist(ls, line(s_pt, pg)) * mm_per_px
+  anatomical_landmarks: [ls, pg]
+  absolute_scale_required: true
+  academic_sources: [steiner_1953, steiner_1959]
+  role: descriptive
+
+- id: s_line_lower_lip_mm
+  name: Lower lip to S-line (Steiner)
+  region: lips
+  view: profile
+  dims: 2d
+  unit: mm
+  definition: As s_line_upper_lip_mm for the lower lip.
+  formula: signed_dist(li, line(s_pt, pg)) * mm_per_px
+  anatomical_landmarks: [li, pg]
+  absolute_scale_required: true
+  academic_sources: [steiner_1953, steiner_1959]
+  role: descriptive
+
+- id: chin_projection_zero_meridian_ratio
+  name: Chin projection relative to the nasion vertical (zero meridian)
+  region: chin
+  view: profile
+  dims: 2d
+  unit: '% of n-me'
+  definition: Horizontal (Frankfort-parallel) distance of soft-tissue pogonion from the line through soft-tissue
+    nasion perpendicular to the Frankfort horizontal (Gonzalez-Ulloa zero meridian), positive = anterior, as % of the
+    n-me height.
+  formula: 100 * (x(pg) - x(n)) / |y(me) - y(n)|   (head frame)
+  anatomical_landmarks: [pg, n, me]
+  absolute_scale_required: false
+  requires: an independent true vertical (natural-head-position photo, options.assume_nhp) or a Frankfort
+    horizontal from tragion/orbitale. With the default facial-line pitch prior the value would be circular, so the
+    engine reports not_measurable.
+  academic_sources: [gonzalez_ulloa_stevens_1968]
+  role: descriptive
+
+- id: chin_projection_sn_vertical_ratio
+  name: Chin projection relative to a vertical through subnasale
+  region: chin
+  view: profile
+  dims: 2d
+  unit: '% of n-me'
+  definition: Horizontal distance of soft-tissue pogonion from the true vertical through subnasale (Arnett-type true
+    vertical line), positive = anterior, as % of n-me height.
+  formula: 100 * (x(pg) - x(sn)) / |y(me) - y(n)|
+  anatomical_landmarks: [pg, sn, n, me]
+  absolute_scale_required: false
+  requires: independent true vertical (as above)
+  academic_sources: [arnett_bergman_1993, legan_burstone_1980]
+  role: descriptive
+
+- id: nasal_dorsum_convexity_ratio
+  name: Nasal dorsum convexity (mean deviation from the n-prn line)
+  region: nose
+  view: profile
+  dims: 2d
+  unit: '% of n-prn'
+  definition: Mean signed perpendicular deviation of the dorsal outline from the straight line soft-tissue nasion -
+    pronasale over the central 60 % of that line, as % of its length. + = convex (dorsal hump), - = concave.
+  formula: 100 * mean_{t in [0.2,0.8]} signed_dist(dorsum(t), line(n, prn)) / |n - prn|
+  anatomical_landmarks: [n, prn]
+  absolute_scale_required: false
+  academic_sources: []
+  role: descriptive
+  notes: Engineering summary of dorsal shape (no literature norm adopted). A max-deviation variant was unstable on
+    renders (sign flips when a radix concavity and a hump coexist).
+
+- id: nasal_tip_projection_sn_ratio
+  name: Nasal tip projection from subnasale / nasal length (silhouette proxy)
+  region: nose
+  view: profile
+  dims: 2d
+  unit: ratio
+  definition: Horizontal (head-frame) distance from subnasale to pronasale divided by the nasion-pronasale length.
+    Silhouette-only proxy; NOT the Goode ratio (which starts at the alar crease, an internal edge not on the
+    silhouette) and its values are lower than Goode's 0.55-0.60.
+  formula: (x(prn) - x(sn)) / |prn - n|
+  anatomical_landmarks: [prn, sn, n]
+  absolute_scale_required: false
+  academic_sources: [powell_humphreys_1984]
+  role: descriptive
+
+- id: lower_face_throat_angle_deg
+  name: Lower face - throat angle (sn-gn-cer)
+  region: neck
+  view: profile
+  dims: 2d
+  unit: deg
+  definition: Angle subnasale - soft-tissue gnathion - cervical point (Legan & Burstone lower face-throat angle).
+  formula: angle(sn - gn, cer - gn)
+  anatomical_landmarks: [sn, gn, cer]
+  absolute_scale_required: false
+  academic_sources: [legan_burstone_1980]
+  role: descriptive
+  notes: Changes with neck posture (head pitch), submental fat and beards (flagged, withheld under a beard).
+
+- id: lower_vertical_height_depth_ratio
+  name: Lower vertical height - depth ratio (sn-gn / cer-gn)
+  region: neck
+  view: profile
+  dims: 2d
+  unit: ratio
+  definition: Distance subnasale - soft-tissue gnathion divided by cervical point - gnathion (Legan & Burstone).
+  formula: '|sn - gn| / |cer - gn|'
+  anatomical_landmarks: [sn, gn, cer]
+  absolute_scale_required: false
+  academic_sources: [legan_burstone_1980]
+  role: descriptive
+
+- id: forehead_inclination_deg
+  name: Forehead inclination from the head vertical
+  region: forehead
+  view: profile
+  dims: 2d
+  unit: deg
+  definition: Angle between the line soft-tissue glabella - forehead point 35 mm (arc) above it and the head
+    vertical (perpendicular to the Frankfort proxy); + = forehead slopes backwards.
+  formula: atan2(x(g) - x(fh), y(g) - y(fh))
+  anatomical_landmarks: [g]
+  absolute_scale_required: false
+  academic_sources: []
+  role: descriptive
+  notes: Carries the head-pitch uncertainty (frame dependent). Withheld when hair forms the forehead outline.
+
+# Suggested changes to EXISTING registry entries (for the measurement team; not applied):
+existing_entry_notes:
+  cervicomental_angle:
+    proposal: 'compute: external ("aesthetica.profile", landmarks me - cer - nk), dims: 2d, view: profile'
+    definition_used: Angle at the cervical point between the submental line (to soft-tissue menton) and the anterior
+      neck tangent (Ellenbogen & Karlin 1980 visual criterion uses the cervicomental angle; 105-120 deg is often
+      quoted for it in secondary sources - not verified against the paper).
+    gates: withheld under a beard; low reliability with a collar close below the cervical point or |pitch| > 20 deg.
+    academic_sources: [ellenbogen_karlin_1980, legan_burstone_1980]
+  "nasofrontal_angle_deg, nasolabial_angle_deg, mentolabial_angle_deg, facial_convexity_angle_deg, nasomental_angle_deg, nasofacial_angle_deg, e_line_upper_lip_mm, e_line_lower_lip_mm":
+    proposal: add per_input method "profile_silhouette" (aesthetica.profile) as the preferred source when a lateral
+      view is available; the frontal MediaPipe-depth construction is biased (registry render bias for the nasofrontal
+      angle -15.5 deg) and should be descriptive-only or withheld when a profile measurement exists.
+    landmark_definitions: ls/li are the most ANTERIOR lip points in profile (soft-tissue cephalometric usage), which
+      differs from the Farkas vermilion-border midpoints used by the frontal landmark map.
+  nasal_tip_projection_ratio:
+    note: not measurable from the silhouette (needs the alar crease); see nasal_tip_projection_sn_ratio.
+  "lower_face_proportion, thirds_mid_to_lower_ratio, lower_third_lip_chin_ratio, nasal_height_proportion, chin_height_proportion":
+    note: >-
+      emitted from profile photos with method "profile_silhouette" (vertical distances in the pitch-corrected
+      head frame, soft-tissue n'/me' of the profile). Fusion should not average them blindly with frontal values -
+      the profile menton is the chin-to-submental turning point, the frontal one MediaPipe 152.
+
+proposed_landmark_map_entries:
+  note: >-
+    Profile landmarks located on the silhouette by aesthetica.profile (no MediaPipe index). Suggested entries use
+    mediapipe_construction type not_available with external_source "aesthetica.profile ProfileResult.landmarks[<id>]".
+  ids: {c: "columella tangent point (c')", sl: "soft-tissue B point (deepest point of the labiomental fold)",
+        cer: cervical point, nk: anterior neck tangent point, ear: "ear point (tragion proxy, poor)"}

@@ -28,18 +28,20 @@ GATES = {
                   "glasses": "off", "basis": "spec f.2 [TBC]"},
 }
 
+# yaw_tol_deg = auto-capture gate (spec f.2: frontal ±2°, oblique/profile target ±3°);
+# accept_tol_deg = acceptance window for an imported photo (spec f.1: frontal ≤3°, 40-50°, 85-95°)
 VIEWS = [
-    {"id": "frontal", "target_yaw_deg": 0, "yaw_tol_deg": 2, "pitch_tol_deg": 2, "burst": 5, "required": True,
+    {"id": "frontal", "target_yaw_deg": 0, "yaw_tol_deg": 2, "accept_tol_deg": 3, "pitch_tol_deg": 2, "burst": 5, "required": True,
      "primary_measurements": "M1-M6, M9-M11 (frontal ratios, angles, eye shape, symmetry, skin)"},
-    {"id": "three_quarter_left", "target_yaw_deg": 45, "yaw_tol_deg": 5, "pitch_tol_deg": 3, "burst": 3,
+    {"id": "three_quarter_left", "target_yaw_deg": 45, "yaw_tol_deg": 3, "accept_tol_deg": 5, "pitch_tol_deg": 3, "burst": 3,
      "required": False, "primary_measurements": "cheek/jaw contour, nasal dorsum, multi-view 3D fit"},
-    {"id": "three_quarter_right", "target_yaw_deg": -45, "yaw_tol_deg": 5, "pitch_tol_deg": 3, "burst": 3,
+    {"id": "three_quarter_right", "target_yaw_deg": -45, "yaw_tol_deg": 3, "accept_tol_deg": 5, "pitch_tol_deg": 3, "burst": 3,
      "required": False, "primary_measurements": "cheek/jaw contour, nasal dorsum, multi-view 3D fit"},
-    {"id": "profile_left", "target_yaw_deg": 90, "yaw_tol_deg": 5, "pitch_tol_deg": 3, "burst": 3, "required": False,
+    {"id": "profile_left", "target_yaw_deg": 90, "yaw_tol_deg": 3, "accept_tol_deg": 5, "pitch_tol_deg": 3, "burst": 3, "required": False,
      "primary_measurements": "profile angles (nasolabial, nasofrontal, mentolabial), chin projection, E-line"},
-    {"id": "profile_right", "target_yaw_deg": -90, "yaw_tol_deg": 5, "pitch_tol_deg": 3, "burst": 3,
+    {"id": "profile_right", "target_yaw_deg": -90, "yaw_tol_deg": 3, "accept_tol_deg": 5, "pitch_tol_deg": 3, "burst": 3,
      "required": False, "primary_measurements": "profile angles, symmetry of profile"},
-    {"id": "frontal_smile", "target_yaw_deg": 0, "yaw_tol_deg": 2, "pitch_tol_deg": 2, "burst": 3, "required": False,
+    {"id": "frontal_smile", "target_yaw_deg": 0, "yaw_tol_deg": 2, "accept_tol_deg": 3, "pitch_tol_deg": 2, "burst": 3, "required": False,
      "expression": "natural smile", "primary_measurements": "smile measurements only"},
 ]
 

@@ -93,7 +93,7 @@ def test_identical_photo_twice_does_not_shrink_interval(tmp_path, two_photos):
     common = [k for k in s1 if k in s2]
     assert common
     ratio = np.median([s2[k] / s1[k] for k in common])
-    assert ratio > 0.97          # rho = 1 for identical files: no artificial precision gain
+    assert 0.97 < ratio < 1.03   # rho = 1 for identical files: no artificial precision gain (and no loss)
 
 
 @pytest.fixture

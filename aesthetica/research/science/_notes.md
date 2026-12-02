@@ -4,7 +4,7 @@ Legend: [FT]=full text read, [ABS]=abstract only.
 ## Foo, Simmons & Rhodes 2017 Sci Rep doi:10.1038/srep39731 [FT, PMC5290736]
 - 101 Caucasian men, 80 Caucasian women (17–35 y), UWA; standardized photos (1.3 m, Nikon D7000, grey bg, hair back, neutral, no makeup, clean-shaven, ColorChecker).
 - Opposite-sex MTurk raters (16–31 per trait), 9-pt scale. IMPORTANT: dimorphism, averageness (reverse-coded distinctiveness), symmetry, adiposity were RATED (perceived), not measured; colour measured (CIELab from 10 patches).
-- Table 3 (multiple regression, controlling age), standardized beta / zero-order r [95% CI]:
+- Table 3 (multiple regression, controlling age), standardized beta / r [95% CI]. [Review correction 2026-12-02: Table 3's "r" is the effect-size r computed from t, i.e. a PARTIAL correlation, not the zero-order r. Zero-order correlations are in Table 1 (men below the diagonal, women above): men masculinity .30, averageness .33, symmetry .36, adiposity -.50, yellowness .23 (p=.02), lightness -.28 (p=.01); women femininity .87, averageness -.01, symmetry .57, adiposity -.58.]
   Men: dimorphism(masculinity) β .35, r .41 [.23,.56]; averageness β .28, r .37 [.19,.53]; symmetry β .30, r .39 [.21,.55]; adiposity β −.42, r −.50 [−.64,−.34].
   Women: femininity β .70, r .72 [.60,.81]; averageness β .05 ns, r .11; symmetry β .10 ns, r .17; adiposity β −.21, r −.35 [−.53,−.14]; adiposity² ns.
   Colour (separate model): yellowness men r .18 (p=.07), women r .10 ns; lightness, redness ns.
@@ -72,7 +72,7 @@ Legend: [FT]=full text read, [ABS]=abstract only.
 - Cites Hehman et al. 2017 multilevel: shared and private tastes contribute ~equally to attractiveness judgments.
 
 ## Germine et al. 2015 Curr Biol doi:10.1016/j.cub.2015.08.048 [FT PMC4629915 author manuscript]
-- 547 MZ + 214 DZ same-sex twin pairs (web, TestMyBrain), 200 faces (102 female, 98 male); lab sample (n=31) means r .96 with web.
+- 547 MZ + 214 DZ same-sex twin pairs (recruited via the Australian Twin Registry, mean age ~45; tested on the web via TestMyBrain) + 660 singletons, 200 faces (102 female, 98 male); lab sample (n=31) means r .96 with web.
 - Mean ratings by male vs female raters r = .99 for both female and male faces (consensus at the AVERAGE level is near-perfect).
 - Two random participants: on average 48% agreement vs 52% disagreement in face preferences (after removing self-inconsistency) -> stable private taste ≈ shared taste.
 - Individual-preference (IP) score: split-half .88, test-retest .75; IP variance: A 22%, C 0%, E 78% (unshared environment) -> idiosyncratic taste is learned/experiential, not familial.
@@ -114,7 +114,7 @@ Table 1 (all faces / normal faces only):
 - Coetzee, Perrett & Stephen 2009 Perception doi:10.1068/p6423 [ABS]: perceived facial adiposity predicts perceived health & attractiveness; linked to cardiovascular health & reported infections. (de Jager table: n=84, curvilinear R² .186 for attractiveness, .263 for health.)
 - Coetzee et al. 2010 Perception doi:10.1068/p6560 [ABS]: 2D measurable cues to BMI = width-to-height ratio, perimeter-to-area ratio, cheek-to-jaw-width ratio (all in males; WHR & CJWR in females); observers use them. Caucasian & African samples.
 - de Jager, Coetzee & Coetzee 2018 Front Psychol doi:10.3389/fpsyg.2018.02562 [FT PMC6308207] review + meta-analysis: perceived facial adiposity vs BMI/%fat summary r = 0.71 (n = 458).
-  Table 1 attractiveness: Coetzee 2012 r −.216 (45 F); Rantala 2013 r −.481 (52 F); Fisher 2013 r −.14 (M), −.19 (F); Fisher 2014a −.16/−.13; Han 2016 r −.59 (96 F); Foo 2017 −.50 (M), −.58 (F) [Foo's own Table 3 lists −.35 for women in its regression table — discrepancy noted]; Windhager 2018 curvilinear R² .22–.46 by rater age/sex.
+  Table 1 attractiveness: Coetzee 2012 r −.216 (45 F); Rantala 2013 r −.481 (52 F); Fisher 2013 r −.14 (M), −.19 (F); Fisher 2014a −.16/−.13; Han 2016 r −.59 (96 F); Foo 2017 −.50 (M), −.58 (F) [review 2026-12-02: no discrepancy — −.58 is Foo's zero-order r (Table 1); −.35 in Foo's Table 3 is a partial r]; Windhager 2018 curvilinear R² .22–.46 by rater age/sex.
   Optimal BMI chosen in interactive transforms: female faces 19.76 (female raters)/20.01 (male raters) [Coetzee 2011]; 18.19 F / 22.46 M [Re & Perrett 2014]; 19.11 F / 23.79 M [Re & Rule 2016] -> inverted U with optimum near low-normal BMI; men's optimum higher.
   JND: BMI changes ~1.3 (M) / 1.6 (F) kg/m² detectable from face (Re et al. 2013); 1.33 (Re & Rule 2016).
   Cultural moderation: rural Malaysia/El Salvador & no-internet groups prefer higher adiposity in FEMALE faces (d .69–.97), not male.
@@ -212,7 +212,7 @@ Table 1 (all faces / normal faces only):
 - Kagian et al. 2008 Vision Res doi:10.1016/j.visres.2007.11.007 [ABS]: automatic feature measurements, "human-level performance", "highly correlated with mean human ratings" (number not in abstract — commonly cited r ≈ .82 NOT verified here).
 - Peterson, Uddenberg, Griffiths, Todorov & Suchow 2022 PNAS doi:10.1073/pnas.2115228119 [FT PMC9169911]: StyleGAN latent space + >1M judgments, 34 attributes, 1,000 faces; most attributes R² .5–.8, approaching split-half-reliability ceiling; attractive–smart r .01 and attractive–electable r .05 in their diverse set; attractiveness-specific R² in figure only.
 - Jones, Schild & Jones 2021 Evol Hum Behav (preprint doi:10.31234/osf.io/2pkjm) [ABS]: manually vs automatically placed landmarks give highly correlated sexual dimorphism, distinctiveness, asymmetry, fWHR metrics; some metrics differ between White and East Asian faces with automatic landmarks.
-- Liang, Lin, Jin, Xie & Li 2018 ICPR "SCUT-FBP5500" arXiv:1801.06345 [FT]: 5,500 frontal faces (Asian/Caucasian × male/female, ages vary), rated 1–5 by 60 volunteers aged 18–27 (recruited by SCUT team; nationality not stated in text read); ~10% repeated for consistency check; 86 landmarks (ASM + manual).
+- Liang, Lin, Jin, Xie & Li 2018 ICPR "SCUT-FBP5500" arXiv:1801.06345 [FT]: 5,500 frontal faces (Asian/Caucasian × male/female, ages vary), rated 1–5 by 60 volunteers aged 18–27 (recruited by SCUT team; Sec. III.C refers to them as "male and female Asian labelers"; faces aged 15–60); ~10% repeated for consistency check; 86 landmarks (ASM + manual).
   * Score distributions per subset fit by a mixture of TWO Gaussians (not a single normal); per-face rater SD mostly 0.6–0.7 on 1–5 scale.
   * Male vs female labeler correlations (Table III) ≈ .74–.80.
   * Geometric features + shallow regressors (5-fold): whole dataset PC .59 (LR) / .67 (GR); per subset PC .61–.73.

@@ -158,7 +158,7 @@ def gt_measures(identity):
     return M.point_values(L, 1.0)
 
 
-def run(tag, groups=None, tta=5, refine="edge", limit=None):
+def run(tag, groups=None, tta=5, refine="edge", limit=None, oracle=None):
     from aesthetica.io import load_image
     from aesthetica.profile import analyze_profile
     from aesthetica.profile import curve as PC
@@ -175,14 +175,22 @@ def run(tag, groups=None, tta=5, refine="edge", limit=None):
             p = REN / f"{c['name']}.png"
             side = json.loads(p.with_suffix(".json").read_text())
             img = load_image(str(p))
-            t = time.time()
-            res = analyze_profile(img, options={"tta": tta, "refine": refine})
-            dt = time.time() - t
             L, pxmm, fh = gt_for(side, c["identity"])
+            opts = {"tta": tta, "refine": refine}
+            if oracle in ("pitch", "both"):
+                opts["pitch_override_deg"] = fh
+            if oracle in ("yaw", "both"):
+                opts["yaw_offset_override_deg"] = abs(side["view"].get("yaw", 90)) - 90.0
+            t = time.time()
+            res = analyze_profile(img, options=opts)
+            dt = time.time() - t
             rec = {"name": c["name"], "group": c["group"], "identity": c["identity"], "x": c["x"],
                    "status": res.status, "facing": res.facing, "time_s": dt, "px_per_mm": pxmm,
                    "true_facing": "right" if side["view"].get("yaw", 90) > 0 else "left",
                    "pitch_est": res.head_pitch.get("deg"), "pitch_sd": res.head_pitch.get("sd"), "pitch_gt": fh,
+                   "view": {k: v for k, v in res.view.items() if k != "evidence"},
+                   "ear_depth_ratio": res.view.get("evidence", {}).get("ear_depth_ratio"),
+                   "ear_detected": res.flags.get("ear_visible", {}).get("value"),
                    "reasons": res.reasons, "flags": {k: v.get("value") for k, v in res.flags.items()},
                    "landmarks": {}, "measures": {}}
             for k, lmk in res.landmarks.items():
@@ -299,11 +307,12 @@ if __name__ == "__main__":
     ap.add_argument("--refine", default="edge+grabcut")
     ap.add_argument("--groups", default=None)
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--oracle", default=None, choices=[None, "pitch", "yaw", "both"])
     a = ap.parse_args()
     if a.cmd == "render":
         render_all(conditions())
     elif a.cmd == "run":
-        run(a.tag, a.groups.split(",") if a.groups else None, a.tta, a.refine, a.limit)
+        run(a.tag, a.groups.split(",") if a.groups else None, a.tta, a.refine, a.limit, a.oracle)
         summarize(a.tag)
     else:
         s = summarize(a.tag)

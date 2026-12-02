@@ -695,7 +695,8 @@ def exp_warp(_sources=None):
                     for side in (172, 397):
                         im = _radial_warp(im, P[side], 0.45 * fw, strength if side == 172 else -strength)
                 masks = segment(im, f)
-                w = IN.warp_lines(_ctx(im, f, masks))
+                from .warp_experimental import warp_lines
+                w = warp_lines(_ctx(im, f, masks))
                 rows.append({"view": vw["name"], "trial": trial, "strength": strength, **{k: w.get(k) for k in ("assessable", "n_long_lines", "n_straight", "n_bent", "suspected")}})
     _save_csv("warp", rows)
     return {str(st): {"suspected_rate": float(np.mean([bool(r["suspected"]) for r in rows if r["strength"] == st])),

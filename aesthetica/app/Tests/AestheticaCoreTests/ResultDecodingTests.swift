@@ -92,6 +92,17 @@ final class ResultDecodingTests: XCTestCase {
         XCTAssertTrue(reason.contains("Head pose"))
     }
 
+    func testD011PanelFramingFields() throws {
+        let json = #"{"status":"complete","assessment":{"overall":{"score":8.6,"interval":[7.9,9.2],"reference_panel":{"name":"SCUT-FBP5500 raters"},"display":{"value":8.5,"beyond":"above","text":"8.5+ (above the reference panel's measurable range, top ~2%)"},"percentile":{"value":98,"beyond":"above","n":5500},"tier":"T6","tier_probabilities":{"T5":0.3,"T6":0.7}}}}"#
+        let o = try XCTUnwrap(AnalysisResult.decode(from: Data(json.utf8)).assessment?.overall)
+        XCTAssertEqual(o.referencePanel, "SCUT-FBP5500 raters")
+        XCTAssertEqual(o.displayText, "8.5+ (above the reference panel's measurable range, top ~2%)")
+        XCTAssertEqual(o.percentile, 98)
+        XCTAssertEqual(o.percentileBeyond, "above")
+        XCTAssertEqual(o.tierProbabilities.map { $0.tier }, ["T6", "T5"])
+        XCTAssertEqual(try AnalysisResult.decode(from: Data(#"{"assessment":{"overall":{"panel":"Panel A"}}}"#.utf8)).assessment?.overall?.referencePanel, "Panel A")
+    }
+
     func testMissingScoreIsWithheld() throws {
         let json = #"{"status":"complete","assessment":{"overall":{"interval":[1,2]}}}"#
         let r = try AnalysisResult.decode(from: Data(json.utf8))
@@ -216,5 +227,10 @@ final class ResultDecodingTests: XCTestCase {
         XCTAssertNotNil(ISO8601.parse("2026-12-02T10:15:30.123456"))
         XCTAssertNotNil(ISO8601.parse("2026-12-02T10:15:30"))
         XCTAssertNil(ISO8601.parse("yesterday"))
+        let micro = ISO8601.parse("2026-12-02T10:15:30.123456+00:00")
+        let milli = ISO8601.parse("2026-12-02T10:15:30.123Z")
+        XCTAssertNotNil(micro)
+        XCTAssertEqual(micro?.timeIntervalSince1970 ?? 0, milli?.timeIntervalSince1970 ?? 1, accuracy: 0.002)
+        XCTAssertNotNil(ISO8601.parse("2026-12-02T10:15:30+01:00"))
     }
 }

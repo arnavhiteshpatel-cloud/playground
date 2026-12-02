@@ -526,6 +526,28 @@ public struct Assessment: Decodable, Equatable, Sendable {
     }
 }
 
+public struct TierProbability: Equatable, Sendable, Identifiable {
+    public var tier: String
+    public var probability: Double
+    public var id: String { tier }
+    public init(tier: String, probability: Double) { self.tier = tier; self.probability = probability }
+
+    /// Accepts `{tier: p}` objects or `[{"tier":..,"p"|"probability":..}]` arrays; sorted by probability.
+    static func parse(_ v: JSONValue?) -> [TierProbability] {
+        var out: [TierProbability] = []
+        if let o = v?.objectValue {
+            for (k, x) in o { if let p = x.doubleValue, p.isFinite { out.append(TierProbability(tier: k, probability: p)) } }
+        } else if let a = v?.arrayValue {
+            for e in a {
+                if let t = (e["tier"] ?? e["id"] ?? e["name"])?.stringValue, let p = (e["p"] ?? e["probability"])?.doubleValue {
+                    out.append(TierProbability(tier: t, probability: p))
+                }
+            }
+        }
+        return out.sorted { $0.probability > $1.probability }
+    }
+}
+
 public struct OverallScore: Decodable, Equatable, Sendable {
     public var score: Double?
     public var interval: ClosedInterval?
@@ -533,6 +555,15 @@ public struct OverallScore: Decodable, Equatable, Sendable {
     public var confidenceLabel: String?
     public var basis: String?
     public var withheldReason: String?
+    // D-011 framing (optional fields; shown when present).
+    /// Name of the rater panel the score is relative to (`reference_panel`/`rater_panel`/`panel`).
+    public var referencePanel: String?
+    /// Capped display text, e.g. "8.5+ (above the reference panel's measurable range, top ~2%)".
+    public var displayText: String?
+    public var percentile: Double?
+    public var percentileBeyond: String?
+    public var tier: String?
+    public var tierProbabilities: [TierProbability]
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
         score = c.double("score")
@@ -541,6 +572,20 @@ public struct OverallScore: Decodable, Equatable, Sendable {
         confidenceLabel = c.string("confidence_label")
         if let b = c.json("basis") { basis = b.stringValue ?? b.displayString } else { basis = nil }
         withheldReason = c.string("withheld_reason")
+        var panel: String? = nil
+        for key in ["reference_panel", "rater_panel", "panel"] {
+            guard let v = c.json(key) else { continue }
+            panel = v.stringValue ?? (v["name"] ?? v["label"] ?? v["id"])?.stringValue
+            if panel != nil { break }
+        }
+        referencePanel = panel
+        let display = c.json("display")
+        displayText = display?["text"]?.stringValue ?? (display.flatMap { $0.objectValue == nil ? $0.stringValue : nil })
+        let pct = c.json("percentile")
+        percentile = pct?["value"]?.doubleValue ?? pct?.doubleValue
+        percentileBeyond = pct?["beyond"]?.stringValue
+        tier = c.string("tier")
+        tierProbabilities = TierProbability.parse(c.json("tier_probabilities"))
     }
 
     public enum Display: Equatable, Sendable {
@@ -832,7 +877,21 @@ public enum ValueFormatter {
 }
 
 public enum ISO8601 {
-    public static func parse(_ s: String) -> Date? {
+    public static func parse(_ raw: String) -> Date? {
+        // Python emits microseconds (".123456"); some ISO8601DateFormatter versions accept only
+        // milliseconds, so truncate the fraction to 3 digits first.
+        var s = raw.trimmingCharacters(in: .whitespaces)
+        if let dot = s.firstIndex(of: "."), s[..<dot].contains("T") {
+            let fracStart = s.index(after: dot)
+            let fracEnd = s[fracStart...].firstIndex { !$0.isNumber } ?? s.endIndex
+            let digits = String(s[fracStart..<fracEnd])
+            if digits.count > 3 {
+                let head = String(s[..<fracStart])
+                let tail = String(s[fracEnd...])
+                let kept = String(digits.prefix(3))
+                s = head + kept + tail
+            }
+        }
         let f1 = ISO8601DateFormatter()
         f1.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         if let d = f1.date(from: s) { return d }
@@ -843,7 +902,8 @@ public enum ISO8601 {
         let f3 = DateFormatter()
         f3.locale = Locale(identifier: "en_US_POSIX")
         f3.timeZone = TimeZone(identifier: "UTC")
-        for fmt in ["yyyy-MM-dd'T'HH:mm:ss.SSSSSS", "yyyy-MM-dd'T'HH:mm:ss.SSS", "yyyy-MM-dd'T'HH:mm:ss"] {
+        for fmt in ["yyyy-MM-dd'T'HH:mm:ss.SSSXXXXX", "yyyy-MM-dd'T'HH:mm:ssXXXXX",
+                    "yyyy-MM-dd'T'HH:mm:ss.SSS", "yyyy-MM-dd'T'HH:mm:ss"] {
             f3.dateFormat = fmt
             if let d = f3.date(from: s) { return d }
         }

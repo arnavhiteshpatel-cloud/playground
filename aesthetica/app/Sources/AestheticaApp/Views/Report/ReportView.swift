@@ -247,9 +247,18 @@ struct ScoreSummaryView: View {
             .accessibilityElement(children: .combine)
         case .score(let value, let interval, let confidence, let scale):
             VStack(alignment: .leading, spacing: 6) {
+                // D-011: the score is an estimated position relative to a named rater panel.
+                Text("Estimated position relative to \(panelName(scale))")
+                    .font(compact ? Font.caption : Font.callout).foregroundStyle(.secondary)
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(formatScore(value)).font(.system(size: compact ? 28 : 46, weight: .bold, design: .rounded)).monospacedDigit()
                     if let confidence { Badge(text: "\(confidence.humanized) confidence", color: confidenceColor(confidence)) }
+                }
+                if let shown = overall?.displayText, overall?.percentileBeyond != nil || shown != formatScore(value) {
+                    Text(shown).font(.callout)
+                }
+                if let p = overall?.percentile {
+                    Text(percentileText(p)).font(.caption).foregroundStyle(.secondary)
                 }
                 if let interval {
                     Text("Likely range \(formatInterval(interval))").font(.callout)
@@ -257,13 +266,31 @@ struct ScoreSummaryView: View {
                 }
                 if !compact, let scale { Text("Scale: \(scale)").font(.caption).foregroundStyle(.secondary) }
                 if !compact, let basis = overall?.basis { Text("Basis: \(basis)").font(.caption).foregroundStyle(.secondary) }
+                if !compact, let probs = overall?.tierProbabilities, !probs.isEmpty {
+                    TierProbabilityChart(probabilities: probs, highlighted: overall?.tier)
+                }
                 if !compact {
-                    Text("A model estimate with uncertainty — not a measurement of worth. Photos, lighting and pose shift it.")
+                    Text("An estimate of how this rater panel would rate these photos — not a measurement of worth. The range reflects rater disagreement and model error as well as photo conditions.")
                         .font(.caption2).foregroundStyle(.tertiary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel("Overall score \(formatScore(value))\(interval.map { ", likely range \(formatInterval($0))" } ?? ""), \(confidence ?? "unknown") confidence")
+        }
+    }
+
+    private func panelName(_ scale: String?) -> String {
+        if let p = overall?.referencePanel, !p.isEmpty { return p }
+        if let s = scale, !s.isEmpty { return "the reference rater panel (\(s))" }
+        return "the reference rater panel"
+    }
+
+    private func percentileText(_ p: Double) -> String {
+        switch overall?.percentileBeyond {
+        case "above"?: return "Above the panel's measurable range (top ~\(max(1, Int((100 - p).rounded())))%)"
+        case "below"?: return "Below the panel's measurable range (bottom ~\(max(1, Int(p.rounded())))%)"
+        default: return "≈ \(Int(p.rounded()))th percentile of the reference panel"
         }
     }
 
@@ -351,19 +378,11 @@ struct FrameworkCard: View {
                 Text("Score \(formatScore(s))" + (framework.interval.map { " (likely \(formatInterval($0)))" } ?? ""))
                     .font(.callout)
             }
-            if quantitative, !framework.tierProbabilities.isEmpty {
-                Chart {
-                    ForEach(framework.tierProbabilities, id: \.tier) { tp in
-                        BarMark(x: .value("Probability", tp.probability), y: .value("Tier", tp.tier))
-                            .foregroundStyle(tp.tier == framework.tier ? Color.accentColor : Color.secondary.opacity(0.5))
-                            .annotation(position: .trailing) {
-                                Text("\(Int((tp.probability * 100).rounded()))%").font(.caption2)
-                            }
-                    }
-                }
-                .chartXScale(domain: 0...1)
-                .frame(height: max(60, CGFloat(framework.tierProbabilities.count) * 24))
-                .accessibilityLabel("Tier probabilities for \(framework.name)")
+            if !framework.tierProbabilities.isEmpty {
+                // D-011: tier probabilities are always displayed alongside any tier.
+                TierProbabilityChart(probabilities: framework.tierProbabilities.map { TierProbability(tier: $0.tier, probability: $0.probability) },
+                                     highlighted: framework.tier)
+                    .accessibilityLabel("Tier probabilities for \(framework.name)")
             }
             ForEach(framework.notes, id: \.self) { n in
                 Text(n).font(.caption).foregroundStyle(.secondary)
@@ -412,5 +431,25 @@ struct ReliabilitySummary: View {
                 }
             }
         }
+    }
+}
+
+/// Horizontal bar chart of tier probabilities (D-011: always shown with a tier).
+struct TierProbabilityChart: View {
+    let probabilities: [TierProbability]
+    var highlighted: String? = nil
+
+    var body: some View {
+        Chart {
+            ForEach(probabilities) { tp in
+                BarMark(x: .value("Probability", tp.probability), y: .value("Tier", tp.tier))
+                    .foregroundStyle(tp.tier == highlighted ? Color.accentColor : Color.secondary.opacity(0.5))
+                    .annotation(position: .trailing) {
+                        Text("\(Int((tp.probability * 100).rounded()))%").font(.caption2)
+                    }
+            }
+        }
+        .chartXScale(domain: 0...1)
+        .frame(height: max(60, CGFloat(probabilities.count) * 24))
     }
 }

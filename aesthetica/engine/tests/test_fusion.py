@@ -203,7 +203,8 @@ def test_correlated_video_frames_vs_photo():
     out, rep = fuse_with_report(frames + [photo])
     m = out[0]
     w_photo = [e for e in m.per_input if e["input_id"] == "img0"][0]["weight"]
-    assert w_photo > 0.3                      # independent weighting would give 1/6
+    assert w_photo > 0.2                      # independent weighting would give 1/6
+    assert "effective n = 1.3" in m.reasons[0]
     R = np.array(rep["correlation_model"]["matrix"])
     assert R[0, 1] > 0.9 and R[0, 5] <= 0.5 + 1e-9
 

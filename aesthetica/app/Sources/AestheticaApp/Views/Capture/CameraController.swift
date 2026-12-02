@@ -304,9 +304,10 @@ final class CameraController: NSObject, ObservableObject {
             let bb = face.boundingBox   // normalised, origin bottom-left
             let rect = CaptureRect(x: Double(bb.minX), y: Double(1 - bb.maxY), width: Double(bb.width), height: Double(bb.height))
             sample.faceRect = rect
-            let visionYaw = face.yaw.map { $0.doubleValue * 180 / .pi }
-            let visionPitch = face.pitch.map { $0.doubleValue * 180 / .pi }
-            let visionRoll = face.roll.map { $0.doubleValue * 180 / .pi }
+            // Bridged through NSNumber so this compiles whether the SDK exposes NSNumber? or Float?.
+            let visionYaw = face.yaw.map { Double(truncating: $0 as NSNumber) * 180 / .pi }
+            let visionPitch = face.pitch.map { Double(truncating: $0 as NSNumber) * 180 / .pi }
+            let visionRoll = face.roll.map { Double(truncating: $0 as NSNumber) * 180 / .pi }
             diag.visionYaw = visionYaw
             diag.visionPitch = visionPitch
             diag.visionRoll = visionRoll
@@ -332,7 +333,10 @@ final class CameraController: NSObject, ObservableObject {
                 sample.yaw = visionYaw
                 sample.roll = visionRoll
             }
-            if let q = qualityFace?.faceCaptureQuality?.doubleValue {
+            // faceCaptureQuality is `Float?` in current SDKs (was `NSNumber?` in older ones);
+            // bridging through NSNumber compiles against both.
+            if let rawQ = qualityFace?.faceCaptureQuality {
+                let q = Double(truncating: rawQ as NSNumber)
                 sample.captureQuality = q
                 diag.quality = q
             }

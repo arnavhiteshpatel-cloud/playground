@@ -19,6 +19,7 @@ Pipeline
 """
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -227,7 +228,7 @@ def _normals(P: np.ndarray, outward_sign: float) -> np.ndarray:
 
 # ----------------------------------------------------------------------------------------------- main
 
-def extract(rgb: np.ndarray, face=None, tta_jitter: Optional[dict] = None, refine: str = "edge",
+def extract(rgb: np.ndarray, face=None, tta_jitter: Optional[dict] = None, refine: str = "edge+grabcut",
             head: Optional[dict] = None, with_hair: bool = True) -> Silhouette:
     """Extract the lateral silhouette. `tta_jitter` = {"scale": s, "dx": fx, "dy": fy} perturbs the crop
     (fractions of the crop side); `refine` in {"none", "edge"}."""
@@ -395,7 +396,8 @@ def extract(rgb: np.ndarray, face=None, tta_jitter: Optional[dict] = None, refin
     radius = max(3.0, 1.6 / ws * (long_side * ws / 256.0))
     offs = np.zeros(len(Ai)); con = np.zeros(len(Ai)); ok = np.zeros(len(Ai), bool)
     Ar = Ai
-    if refine == "edge":
+    gc_meta = {}
+    if refine in ("edge", "edge+grabcut"):
         Ar, offs, con, ok = refine_edges(img_f, Ai, nr, radius)
         # robustify: median filter of offsets along the contour, reject isolated jumps
         k = 7
@@ -408,6 +410,28 @@ def extract(rgb: np.ndarray, face=None, tta_jitter: Optional[dict] = None, refin
         Ar = Ai + nr * o[:, None]
         offs = o
     Ar = C.smooth(Ar, 0.6 / step)
+    if refine == "edge+grabcut":
+        # stage 2: GrabCut in a band around the stage-1 contour (recovers narrow notches such as the stomion and
+        # resists background clutter), then a short-radius edge refinement without median suppression
+        try:
+            t_gc = time.time()
+            seg, sc_gc = grabcut_band(rgb, _to_corner(Ar), facing, band=max(4.0, 1.2 * radius))
+            A2 = C.smooth(C.resample(seg - 0.5, step), 1.0 / step)
+            n2 = _normals(A2, 1.0)
+            # outward: the side away from the posterior (head interior) direction
+            if np.mean(n2[:, 0]) * facing < 0:
+                n2 = -n2
+            r2 = max(2.0, 1.5 / sc_gc)
+            A2r, off2, con2, ok2 = refine_edges(img_f, A2, n2, r2)
+            A2r = C.smooth(A2r, 0.6 / step)
+            # carry labels by nearest stage-1 sample
+            from scipy.spatial import cKDTree
+            _, nn = cKDTree(Ar).query(A2r)
+            labels = labels[nn]; hairp = hairp[nn]; hair_mc_c = hair_mc_c[nn]; hair_hm_c = hair_hm_c[nn]
+            Ar, offs, con, ok = A2r, off2, con2, ok2
+            gc_meta = {"grabcut_scale": float(sc_gc), "grabcut_s": round(time.time() - t_gc, 3), "radius2_px": r2}
+        except Exception as e:  # GrabCut failure -> keep stage 1
+            gc_meta = {"grabcut_error": f"{type(e).__name__}: {e}"}
     img_pts = _to_corner(Ar)
     canon_pts = img_pts.copy()
     if facing < 0:
@@ -420,4 +444,46 @@ def extract(rgb: np.ndarray, face=None, tta_jitter: Optional[dict] = None, refin
                       stop_reason=stop_reason, masks=masks, crop_scale=ws,
                       hair_multiclass=hair_mc_c, hair_model=hair_hm_c,
                       meta={"radius_px": float(radius), "seg_px_per_model_px": float(long_side / 256.0),
-                            "head_source": head["source"]})
+                            "head_source": head["source"], "refine": refine, **gc_meta})
+
+
+def grabcut_band(rgb: np.ndarray, A: np.ndarray, facing: int, band: float = 6.0, max_side: int = 900,
+                 iters: int = 3):
+    """GrabCut (Rother et al. 2004) restricted to a band of +-`band` px around the anterior contour A (corner px).
+    The region behind the contour (towards the back of the head) seeds the foreground. Works on a crop downscaled
+    to <= max_side px. Returns (new anterior contour in corner px, working scale)."""
+    H, W = rgb.shape[:2]
+    lo = np.maximum(np.floor(A.min(0) - 3 * band).astype(int), 0)
+    hi = np.minimum(np.ceil(A.max(0) + 3 * band).astype(int), [W, H])
+    crop = rgb[lo[1]:hi[1], lo[0]:hi[0]]
+    sc = min(1.0, max_side / max(crop.shape[:2]))
+    cs = cv2.resize(crop, None, fx=sc, fy=sc, interpolation=cv2.INTER_AREA) if sc < 1 else crop.copy()
+    h, w = cs.shape[:2]
+    P = (A - lo) * sc - 0.5
+    xb = 0 if facing > 0 else w - 1
+    poly = np.r_[P, [[xb, P[-1, 1]], [xb, P[0, 1]]]]
+    m = np.zeros((h, w), np.uint8)
+    cv2.fillPoly(m, [np.round(poly * 16).astype(np.int32)], 1, cv2.LINE_8, 4)
+    b = max(2, int(round(band * sc)))
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * b + 1, 2 * b + 1))
+    fg = cv2.erode(m, k)
+    bgm = 1 - cv2.dilate(m, k)
+    gm = np.where(fg > 0, cv2.GC_FGD, np.where(bgm > 0, cv2.GC_BGD,
+                                                 np.where(m > 0, cv2.GC_PR_FGD, cv2.GC_PR_BGD))).astype(np.uint8)
+    bgd = np.zeros((1, 65), np.float64); fgd = np.zeros((1, 65), np.float64)
+    cv2.grabCut(np.ascontiguousarray(cs[..., ::-1]), gm, None, bgd, fgd, iters, cv2.GC_INIT_WITH_MASK)
+    out = ((gm == cv2.GC_FGD) | (gm == cv2.GC_PR_FGD)).astype(np.uint8)
+    cnts, _ = cv2.findContours(out, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    c = max(cnts, key=cv2.contourArea)[:, 0, :].astype(float)
+    c = (c + 0.5) / sc + lo
+    i0 = C.nearest_index(c, A[0]); i1 = C.nearest_index(c, A[-1])
+    n = len(c)
+    f = [(i0 + q) % n for q in range((i1 - i0) % n + 1)]
+    bk = [(i0 - q) % n for q in range((i0 - i1) % n + 1)]
+    mid = A[len(A) // 2]
+    segf, segb = c[f], c[bk]
+    seg = segf if np.min(np.linalg.norm(segf - mid, axis=1)) < np.min(np.linalg.norm(segb - mid, axis=1)) else segb
+    # drop the artificial closing edge at the crop border
+    keep = (seg[:, 0] > lo[0] + 1.5 / sc) & (seg[:, 0] < hi[0] - 1.5 / sc) if True else slice(None)
+    seg = seg[keep] if keep.sum() > 10 else seg
+    return seg, sc

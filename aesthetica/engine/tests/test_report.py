@@ -8,9 +8,7 @@ import io as pyio
 import json
 import re
 import shutil
-import threading
 import time
-import zlib
 from pathlib import Path
 
 import pytest
@@ -216,6 +214,21 @@ def test_exif_strings_redacted_inside_messages(analysis):
     for s in EXIF_STRINGS:
         assert s not in blob
     assert "inputs[].exif" in removed
+
+
+def test_absolute_paths_never_exported(tmp_path):
+    r = {"analysis_id": "p", "status": "insufficient", "inputs": [
+        {"input_id": "img0", "source_name": "me.jpg", "face_detected": False,
+         "reasons": ["not_found: /Users/alice/Pictures/Private Album/me.jpg"],
+         "error": {"message": "cannot read C:\\Users\\bob\\Desktop\\me.jpg"}}],
+         "limitations": ["img0 (/home/carol/photos/me.jpg) not analysed"], "result_path": "/Users/alice/lib/result.json"}
+    for fn, ext in ((export_json, "json"), (export_html, "html"), (export_pdf, "pdf")):
+        p = fn(r, None, {}, tmp_path / f"p.{ext}")
+        txt = _pdf_text(p) if ext == "pdf" else Path(p).read_text()
+        for who in ("alice", "bob", "carol", "Private Album"):
+            assert who not in txt, (ext, who)
+    filt, removed = apply_privacy(r, Privacy())
+    assert "me.jpg" in json.dumps(filt) and "absolute file paths shortened to file names" in removed
 
 
 @needs_model

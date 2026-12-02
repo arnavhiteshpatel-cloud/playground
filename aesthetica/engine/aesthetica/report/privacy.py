@@ -14,6 +14,8 @@ Settings (all booleans; unknown keys are rejected so a typo can never silently f
 * ``include_landmarks`` (default True) - landmark coordinates, landmark SD, visibility, mesh / vertex masks and all
                                          landmark overlays drawn on photos.
 * ``include_source_names`` (default True) - original file names (replaced by neutral "Photo 1" style names).
+
+Always: ``result_path`` is dropped and absolute file paths inside any message are shortened to the file name.
 """
 from __future__ import annotations
 
@@ -135,6 +137,26 @@ def _drop_keys(o: Any, keys: set, log: FilterLog, where: str) -> Any:
     return o
 
 
+_ROOTS = r"(?:(?<![\w.])(?:/Users|/home|/private|/var/folders|/tmp|/Volumes|/mnt|/media|/root)/|[A-Za-z]:\\Users\\)"
+_EXTS = r"(?:jpe?g|png|heic|heif|webp|tiff?|bmp|gif|mov|mp4|m4v|avi|json|npz|pdf|html)"
+# 1) paths ending in a known file extension may contain spaces ("Private Album/me.jpg"); 2) other paths up to space
+_ABS_PATH = re.compile(_ROOTS + r"[^\n'\"<>|;()]*?\." + _EXTS + r"\b|" + _ROOTS + r"[^\s'\"<>|,;()]+", re.I)
+
+
+def _scrub_paths(o: Any, hits: list) -> Any:
+    """Shorten absolute file paths (which reveal user names / folder structure) to their last component."""
+    if isinstance(o, str):
+        def rep(m):
+            hits.append(1)
+            return re.split(r"[/\\]", m.group(0).rstrip("/\\"))[-1] or "[path]"
+        return _ABS_PATH.sub(rep, o)
+    if isinstance(o, list):
+        return [_scrub_paths(v, hits) for v in o]
+    if isinstance(o, dict):
+        return {k: _scrub_paths(v, hits) for k, v in o.items()}
+    return o
+
+
 def neutral_input_name(index: int, inp: dict) -> str:
     kind = inp.get("kind") or "image"
     if kind == "video_frame":
@@ -152,6 +174,10 @@ def apply_privacy(result: dict, privacy: Privacy) -> tuple[dict, list[str]]:
         if k in r:
             r.pop(k)
             log.add(k)
+    hits: list = []
+    r = _scrub_paths(r, hits)
+    if hits:
+        log.add("absolute file paths shortened to file names")
 
     if not privacy.include_exif:
         needles = _collect_exif_strings(r)

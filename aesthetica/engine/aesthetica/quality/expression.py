@@ -52,6 +52,11 @@ COMPROMISES = {
                  [TAG_V, TAG_ANGLE],
                  "Gaze is directed away from the camera: upper/lower lid positions and scleral show change with gaze "
                  "direction, and the iris is foreshortened (iris-based scale less precise)."),
+    "eye_state_uncertain": ({"eyes": 0.3, "periorbital": 0.15},
+                            [TAG_H, TAG_V, TAG_ANGLE],
+                            "Eye state is uncertain: the landmark model and the pixels disagree about whether the eye is "
+                            "open (typical under tinted glasses, deep shadow or low light); eye-shape and pupil-based "
+                            "measurements may be wrong."),
     "asymmetric": ({"lips": 0.35, "mouth": 0.35, "eyes": 0.25, "brows": 0.25, "overall": 0.2},
                    [TAG_H, TAG_ANGLE],
                    "Asymmetric expression: left/right comparisons (facial symmetry) would reflect expression, not "
@@ -170,6 +175,26 @@ def assess_expression(ctx: Context) -> tuple[DetectorResult, dict]:
         return res, {"state": "unknown", "states": {}, "scores": {}}
     geo = geometry_cues(ctx.L)
     out = classify(ctx.face.blendshapes, geo, cfg)
+    # eyes: replace the blendshape/geometry-only decision by the 2-source eye_state (model + pixel appearance)
+    from .eyes import eye_state
+    try:
+        es = eye_state(ctx)
+    except Exception:  # pragma: no cover - appearance needs a valid image crop
+        es = None
+    if es is not None:
+        out["eye_state"] = es
+        out["states"].pop("eyes_closed", None)
+        closed = [s for s, v in es.items() if v["state"] == "closed"]
+        unc = [s for s, v in es.items() if v["state"] == "uncertain" and v["conflict"]]
+        if closed:
+            det = "reliable_detection" if all(es[s]["detection"] == "reliable_detection" for s in closed) else "suspected"
+            out["states"]["eyes_closed"] = {"value": max((es[s]["blink"] or 0) for s in closed), "sides": closed,
+                                            "both": len(closed) == 2, "detection": det}
+            out["states"].pop("squint", None)
+        if unc:
+            out["states"]["eye_state_uncertain"] = {"value": None, "sides": unc, "detection": "suspected"}
+        if out["state"] in ("neutral", "squint") and closed:
+            out["state"] = "eyes_closed"
     res.values = out
     if not out["has_blendshapes"]:
         res.detection = "suspected"
@@ -192,4 +217,4 @@ def assess_expression(ctx: Context) -> tuple[DetectorResult, dict]:
                       impact=text + ("" if st["detection"] == "reliable_detection" else
                                      " (detected by one cue only)"))
     return res, {"state": out["state"], "states": {k: v["detection"] for k, v in out["states"].items()},
-                 "scores": out["scores"], "geometry": out["geometry"]}
+                 "scores": out["scores"], "geometry": out["geometry"], "eye_state": out.get("eye_state")}

@@ -93,10 +93,13 @@ corrections.
 * `NavigationSplitView` sidebar: Analyze · Capture · Library · Photo Lab · Style Lab · Encyclopedia · Settings,
   plus a `Settings` scene (⌘,). `AppModel` (`@Observable`, `@MainActor`) owns state; views read it from the
   environment.
+* **Attestation (D-014)**: before the first analysis (or Photo Lab comparison) of a session the user confirms
+  "the person in these photos is an adult (18+) who has consented to this analysis"; no age estimation is used.
 * **Analyze**: drop zone (`onDrop` of file URLs) + `fileImporter`, user-chosen reference norms (Unspecified /
   Female / Male, never inferred), budget/maintenance preferences, performance mode (TTA passes), live progress
   with stage names, fraction, elapsed time and Cancel (⌘.).
-* **Report** (Library → item): Overview (score with interval & confidence or "Score withheld" + reason,
+* **Report** (Library → item): Overview (score framed as "estimated position relative to <rater panel>" (D-011)
+  with interval, capped display/percentile and confidence — or "Score withheld" + reason; tier probabilities always shown,
   frameworks with tier-probability charts, reliability, key findings, strengths, most valuable improvements,
   limitations) · Regions (+ interactions) · Findings (category badges) · Photo (per-issue evidence, affected
   regions/measurements, correction, remaining uncertainty, impact, instruction; prioritised retake guidance) ·

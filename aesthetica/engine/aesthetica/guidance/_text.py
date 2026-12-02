@@ -97,7 +97,8 @@ def _r_distance(f, inp):
         meas = (f"The camera was about {fmt_m(d['est'])} from your face (95% range {fmt_m(d['lo'])}-{fmt_m(d['hi'])}).")
         if d.get("nose_pct") is not None and d.get("nose_lo") is not None and d.get("nose_hi") is not None:
             meas += (f" At that distance your nose appears roughly {round_to(d['nose_lo'], 1):.0f}-"
-                     f"{round_to(d['nose_hi'], 1):.0f}% wider relative to your face width than in a distant view.")
+                     f"{round_to(d['nose_hi'], 1):.0f}% wider relative to your face width than in a very distant "
+                     f"(orthographic) view (model estimate).")
     elif d["hi"] < 1.2:
         meas = (f"The camera was close to your face — somewhere between about {fmt_m(d['lo'])} and {fmt_m(d['hi'])}. "
                 "The photo has no lens information, so we cannot be more precise.")
@@ -123,9 +124,10 @@ def _r_distance(f, inp):
             "measured": meas, "instruction": instr, "quantified": quant,
             "target": "Camera 1.5-2 m from your face at eye level; rear camera 2x-3x (or 1x + crop).",
             "rationale": ("Perspective depends only on camera distance: close up, the nose and the centre of the face "
-                          "are enlarged relative to the face outline and the ears disappear (Ward et al. 2018; "
-                          "research/photography/formulas.md Table P1: ~25% at 0.3 m, ~5% at 1.5 m). Zoom and "
-                          "cropping change only the size, not the shape.")}
+                          "are enlarged relative to the face outline and the ears disappear. Ward et al. (2018) report "
+                          "~30% wider nasal base at 30 cm than in a very distant (orthographic) view - roughly 20% "
+                          "wider than in a 1.5 m photo (research/photography/formulas.md §2.3-2.4; model estimates, "
+                          "magnitude depends on face depth). Zoom and cropping change only the size, not the shape.")}
 
 
 def _r_intrinsics(f, inp):
@@ -134,8 +136,8 @@ def _r_intrinsics(f, inp):
                         "only be estimated within wide limits.",
             "instruction": "Import originals straight from the camera roll (not screenshots, edited exports or "
                            "messaging-app copies) so the lens data are kept.",
-            "rationale": "With the focal length known, the iris-based distance estimate narrows from roughly ±50% to "
-                         "about ±10% (geometry module), which makes perspective corrections and distance guidance precise."}
+            "rationale": "With the focal length known, the camera-distance estimate becomes much narrower, so distance "
+                         "guidance can state how far away the camera was instead of only a direction."}
 
 
 def _r_off_centre(f, inp):

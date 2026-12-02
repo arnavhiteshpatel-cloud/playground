@@ -6,17 +6,16 @@ reliability / severity chips that always carry a text label (colour is never the
 from __future__ import annotations
 
 import io
-from typing import Optional
 from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_LEFT, TA_RIGHT
+from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.pagesizes import A4, LETTER
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas as rl_canvas
-from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Flowable, Frame, KeepTogether, NextPageTemplate,
+from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Flowable, Frame, KeepInFrame, KeepTogether,
                                 PageBreak, PageTemplate, Paragraph, Spacer, Table, TableStyle)
 
 from . import fonts, images, texts
@@ -547,10 +546,15 @@ def _cover(M, S, CW):
             out.append(ChipRow([sev_chip(iss["severity"]), Paragraph(T(iss["title"]) + " <font color='#666666'>– "
                                                                      + T(iss["impact_short"]) + "</font>",
                                                                      ParagraphStyle("x", parent=S["small"]))]))
+    priv = Paragraph(T(texts.PRIVACY_STATEMENT + " " + " ".join(M["privacy_lines"])), S["small2"])
     if M["photos"]:
-        thumbs = [Thumb(p["thumbnail"], 26 * mm) for p in M["photos"][:4]]
-        out += [Spacer(1, 8), Table([thumbs], colWidths=[29 * mm] * len(thumbs), hAlign="LEFT")]
-    out += [Spacer(1, 8), Paragraph(T(texts.PRIVACY_STATEMENT + " " + " ".join(M["privacy_lines"])), S["small2"])]
+        thumbs = [Thumb(p["thumbnail"], 20 * mm) for p in M["photos"][:4]]
+        tw = 22 * mm * len(thumbs)
+        t = Table([thumbs + [priv]], colWidths=[22 * mm] * len(thumbs) + [CW - tw], hAlign="LEFT")
+        t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "BOTTOM"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
+        out += [Spacer(1, 6), t]
+    else:
+        out += [Spacer(1, 6), priv]
     return out
 
 
@@ -663,8 +667,13 @@ def _guidance(M, S, CW):
         data = [[Paragraph("<b>#</b>", S["cell"]), Paragraph("<b>What to do</b>", S["cell"]),
                  Paragraph("<b>Why</b>", S["cell"]), Paragraph("<b>Expected benefit</b>", S["cell"])]]
         for i, g in enumerate(M["guidance"], 1):
-            data.append([Paragraph(str(i), S["cell"]),
-                         [Paragraph(f"<b>{T(g['title'])}</b>", S["cell"]), Paragraph(T(g["instruction"]), S["small"])],
+            what = [Paragraph(f"<b>{T(g['title'])}</b>", S["cell"])]
+            if g.get("measured"):
+                what.append(Paragraph("<font color='#666666'>Measured:</font> " + T(g["measured"]), S["small"]))
+            what.append(Paragraph(T(g["instruction"]), S["small"]))
+            if g.get("target"):
+                what.append(Paragraph("<font color='#666666'>Target:</font> " + T(g["target"]), S["small"]))
+            data.append([Paragraph(str(i), S["cell"]), what,
                          Paragraph(T(g.get("rationale") or ""), S["small"]),
                          Paragraph(T(g.get("expected_benefit") or ""), S["small"])])
         out.append(_grid_table(data, [CW * 0.05, CW * 0.4, CW * 0.33, CW * 0.22]))
@@ -689,11 +698,11 @@ def _regions(M, S, CW):
     out.append(Paragraph(T("Value ± SD and the 95% interval include landmark scatter and modelled pose/scale "
                            "effects. Status: measured (direct), corrected (validated correction), estimated (scale "
                            "or geometry inferred; less reliable). Evidence: E-class of the measurement (E1 = directly "
-                           "measurable) and, below it, of its attractiveness association (A). Chart: dot = value, blue "
+                           "measurable) and, below it, of its attractiveness association (A; – = still under review). Chart: dot = value, blue "
                            "bar = 95% interval. " + texts.REFERENCE_NORMS_NOTE + " " + texts.PRECISION_CHART_NOTE),
                          S["small2"]))
-    chart_w = CW * 0.215
-    widths = [CW * 0.255, CW * 0.135, CW * 0.125, CW * 0.095, CW * 0.095, CW * 0.075, chart_w]
+    chart_w = CW * 0.23
+    widths = [CW * 0.25, CW * 0.13, CW * 0.12, CW * 0.09, CW * 0.11, CW * 0.07, chart_w]
     for reg in M["regions"]:
         head = ChipRow([Paragraph(T(reg["name"]), ParagraphStyle("rh", parent=S["h2"], spaceBefore=0, spaceAfter=0)),
                         rel_chip(reg["reliability"]["label"]) if reg["reliability"]["label"] else None], gap=6)
@@ -722,7 +731,7 @@ def _regions(M, S, CW):
                 spans.append(("SPAN", (1, len(data) - 1), (3, len(data) - 1)))
                 continue
             ev = [Paragraph(T(r["evidence"]["code"]), S["cell"]),
-                  Paragraph(T("A: " + (r["evidence"]["assoc_code"] if r["evidence"]["assoc_code"] != "-" else "pending")), S["small2"])]
+                  Paragraph(T("A: " + (r["evidence"]["assoc_code"] if r["evidence"]["assoc_code"] != "-" else "–")), S["small2"])]
             chart = RangeChart(r["chart"], chart_w - 8) if r.get("chart") else Paragraph("–", S["small2"])
             data.append([name, Paragraph(T(r["vsd_text"]), S["cell"]),
                          Paragraph(T(r["ci_text"]), S["cell"]), Paragraph(T(r["status_text"]), S["small"]),
@@ -782,8 +791,16 @@ def _recommendations(M, S, CW):
         body += [Spacer(1, 3), ft]
         if r.get("steps"):
             body.append(Paragraph("<font color='#666666'>Steps:</font> " + T(" · ".join(r["steps"][:5])), S["small"]))
+        if r.get("observation_basis"):
+            body.append(Paragraph("<font color='#666666'>Based on:</font> " + T("; ".join(r["observation_basis"][:4])),
+                                  S["small2"]))
         if r.get("limitations"):
             body.append(Paragraph("<font color='#666666'>Limitations:</font> " + T(r["limitations"]), S["small2"]))
+        for c in r.get("caveats") or []:
+            body.append(Paragraph("<font color='#666666'>Caveat:</font> " + T(c), S["small2"]))
+        if r.get("related_reading"):
+            body.append(Paragraph("<font color='#666666'>Read more in the encyclopedia:</font> "
+                                  + T("; ".join(r["related_reading"])), S["small2"]))
         out += [KeepTogether([_panel(body, CW, bg=colors.HexColor("#fafbfc"))]), Spacer(1, 6)]
     return out
 
@@ -870,7 +887,8 @@ def render_pdf(M: dict, out_path: str, page_size: str = "A4") -> str:
                   bottomPadding=0)
     doc.addPageTemplates([PageTemplate(id="page", frames=[frame], onPage=_on_page(M["meta"]))])
     story = []
-    story += _cover(M, S, CW)
+    # the overview always fits on page 1 (shrunk slightly in the rare case of very long content)
+    story.append(KeepInFrame(CW, H - 36 * mm, _cover(M, S, CW), mode="shrink"))
     story += [PageBreak()] + _photos(M, S, CW)
     story += [PageBreak()] + _quality(M, S, CW)
     story += [Spacer(1, 10)] + _guidance(M, S, CW)

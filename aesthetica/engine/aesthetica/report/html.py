@@ -93,8 +93,6 @@ def range_svg(ch: dict, w: int = 170, h: int = 26) -> str:
     if ch["kind"] == "reference":
         parts.append(f'<text x="0" y="{h - 1}" font-size="8" fill="#666">{E(fmt(lo, ch["dec"]))}</text>'
                      f'<text x="{w}" y="{h - 1}" font-size="8" fill="#666" text-anchor="end">{E(fmt(hi, ch["dec"]))}</text>')
-    else:
-        parts.append(f'<text x="0" y="{h - 1}" font-size="8" fill="#666">precision vs. between-face spread</text>')
     parts.append("</svg>")
     return "".join(parts)
 
@@ -295,7 +293,10 @@ def _guidance(M) -> str:
     h = ["<h3>Retake guidance</h3>"]
     if M["guidance"]:
         h.append("<table><thead><tr><th>#</th><th>What to do</th><th>Why</th><th>Expected benefit</th></tr></thead><tbody>"
-                 + "".join(f"<tr><td>{i}</td><td><b>{E(g['title'])}</b><br>{E(g['instruction'])}</td>"
+                 + "".join(f"<tr><td>{i}</td><td><b>{E(g['title'])}</b>"
+                           + (f"<div class='tiny'>Measured: {E(g['measured'])}</div>" if g.get("measured") else "")
+                           + f"<div>{E(g['instruction'])}</div>"
+                           + (f"<div class='tiny'>Target: {E(g['target'])}</div>" if g.get("target") else "") + "</td>"
                            f"<td class='small'>{E(g.get('rationale') or '')}</td><td class='small'>"
                            f"{E(g.get('expected_benefit') or '')}</td></tr>" for i, g in enumerate(M["guidance"], 1))
                  + "</tbody></table>")
@@ -318,7 +319,8 @@ def _regions(M) -> str:
     h.append("<p class='tiny'>Value ± SD and the 95% interval include landmark scatter and modelled pose/scale effects. "
              "Status: measured (direct), corrected (validated correction), estimated (scale or geometry inferred; less "
              "reliable). Evidence: E-class of the measurement (E1 = directly measurable) and of its attractiveness "
-             f"association (A). {E(texts.REFERENCE_NORMS_NOTE)}</p>")
+             f"association (A; – = still under review). Chart: dot = value, blue bar = 95% interval. "
+             f"{E(texts.REFERENCE_NORMS_NOTE)} {E(texts.PRECISION_CHART_NOTE)}</p>")
     for reg in M["regions"]:
         h.append(f"<h3>{E(reg['name'])} {rel_chip(reg['reliability']['label']) if reg['reliability']['label'] else ''}</h3>")
         if reg["reliability"]["reasons"]:
@@ -343,7 +345,7 @@ def _regions(M) -> str:
             rows.append(f"<tr>{name}<td class='num'>{E(r['value_text'])} {E(r['sd_text'])}</td>"
                         f"<td class='num'>{E(r['ci_text'])}</td><td class='small'>{E(r['status_text'])}</td>"
                         f"<td>{rel_chip(r['reliability'])}</td><td>{E(r['evidence']['code'])}<div class='tiny'>A: "
-                        f"{E(a if a != '-' else 'pending')}</div></td>"
+                        f"{E(a if a != '-' else '–')}</div></td>"
                         f"<td>{range_svg(r['chart']) if r.get('chart') else '–'}</td></tr>")
         h.append("<table><thead><tr><th>Measurement</th><th>Value ± SD</th><th>95% interval</th><th>Status</th>"
                  "<th>Reliability</th><th>Evidence</th><th>vs reference</th></tr></thead><tbody>" + "".join(rows)
@@ -381,7 +383,11 @@ def _recommendations(M) -> str:
                     + (f" [{E(', '.join(r['evidence_ids']))}]" if r["evidence_ids"] else "") + "</p>" if r.get("evidence_text") else "")
                  + "<div class='facts'>" + "".join(f"<div><span>{E(k)}</span>{E(v)}</div>" for k, v in facts) + "</div>"
                  + (("<ol class='small'>" + "".join(f"<li>{E(s)}</li>" for s in r["steps"]) + "</ol>") if r.get("steps") else "")
+                 + (f"<p class='tiny'>Based on: {E('; '.join(r['observation_basis'][:4]))}</p>" if r.get("observation_basis") else "")
                  + (f"<p class='tiny'>Limitations: {E(r['limitations'])}</p>" if r.get("limitations") else "")
+                 + "".join(f"<p class='tiny'>Caveat: {E(c)}</p>" for c in r.get("caveats") or [])
+                 + (f"<p class='tiny'>Read more in the encyclopedia: {E('; '.join(r['related_reading']))}</p>"
+                    if r.get("related_reading") else "")
                  + "</div>")
     return "".join(h)
 

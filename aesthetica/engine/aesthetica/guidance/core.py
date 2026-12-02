@@ -78,6 +78,9 @@ def _pose(inp: dict) -> Optional[dict]:
         return None
     sd = list(p.get("sd") or [2.0, 2.0, 1.0]) + [2.0, 2.0, 1.0]
     yaw = finite(p.get("view_yaw")) if finite(p.get("view_yaw")) is not None else finite(p.get("yaw"))
+    # [heuristic] the reported yaw SD under-covers at large yaw (engine README: |yaw| 25-45 deg MAE 3.7, bias -2.9;
+    # audit v1: 26/35 quantified statements within 2 SD) -> add 10% of |yaw| in quadrature
+    sd[0] = math.hypot(finite(sd[0]) or 2.0, 0.1 * abs(yaw or 0.0))
     pitch = finite(p.get("view_pitch")) if finite(p.get("view_pitch")) is not None else finite(p.get("pitch"))
     return {"yaw": yaw or 0.0, "pitch": pitch or 0.0, "roll": finite(p.get("roll")) or 0.0,
             "head_yaw": finite(p.get("yaw")) or 0.0, "head_pitch": finite(p.get("pitch")) or 0.0,
@@ -199,9 +202,12 @@ def extract_findings(inp: dict, all_inputs: list[dict]) -> list[Finding]:
                 lens_kind = "front"
             elif f35_exif and f35_exif <= 30:
                 lens_kind = "wide"
-            add("distance", by_factor.get("distance", []), p_real=max(p_warn, 0.5),
+            cav = ("Iris-based distances may read up to ~12% short until the photographic iris scale is validated "
+                   "(engine README 'Iris scale discrepancy'; review_wave1 F-09)." if "iris" in dist["method"] else None)
+            p_d = max(p_warn, 0.5) if dist.get("f35_source") == "exif" else min(max(p_warn, 0.5), 0.7)
+            add("distance", by_factor.get("distance", []), p_real=p_d,
                 data={**dist, "p_warn": p_warn, "p_retake": _p_below(dist, DIST_RETAKE),
-                      "lens_kind": lens_kind, "f35_exif": f35_exif, "ipd_px": ipd})
+                      "lens_kind": lens_kind, "f35_exif": f35_exif, "ipd_px": ipd, "caveat": cav})
         if dist.get("f35_source") == "prior" and not finite(ex.get("focal_35mm")):
             add("intrinsics", [], p_real=1.0, data={"log_sd": dist["log_sd"], "f35_interval": get(inp, "camera", "f35_interval95")})
     if dist is not None and dist.get("f35_source") == "exif" and dist.get("f_px") and inp.get("bbox") and inp.get("width"):

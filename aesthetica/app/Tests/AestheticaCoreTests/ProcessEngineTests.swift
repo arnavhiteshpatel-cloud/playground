@@ -15,7 +15,8 @@ final class ProcessEngineTests: XCTestCase {
         guard let python = findPython3() else { throw XCTSkip("python3 not available") }
         let launch = EngineLaunchConfiguration(
             executable: python, arguments: ["-u", Fixtures.url("fake_engine.py").path],
-            environment: ["PATH": "/usr/bin:/bin", "PYTHONUNBUFFERED": "1"], origin: "test")
+            environment: ProcessInfo.processInfo.environment.merging(["PYTHONUNBUFFERED": "1"]) { _, new in new },
+            origin: "test")
         var config = EngineClient.Configuration()
         config.defaultTimeout = 10
         config.startupTimeout = 10

@@ -47,6 +47,12 @@ struct RootView: View {
         } message: { a in
             Text(a.message)
         }
+        .sheet(isPresented: Binding(
+            get: { model.isAttestationPresented },
+            set: { if !$0 { model.declineAttestation() } }
+        )) {
+            AttestationSheet()
+        }
         .sheet(isPresented: $model.isExportSheetPresented) {
             if let doc = model.openDocument {
                 ExportSheet(document: doc)
@@ -180,5 +186,37 @@ struct ExportSheet: View {
             includePhotos = model.settings.exportIncludePhotos
             includeEXIF = model.settings.exportIncludeEXIF
         }
+    }
+}
+
+/// D-014: one-time-per-session attestation before any analysis. No automated age estimation is used.
+struct AttestationSheet: View {
+    @Environment(AppModel.self) private var model
+    @State private var confirmed = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Label("Before analysing", systemImage: "person.badge.shield.checkmark")
+                .font(.title2.bold())
+            Text("Aesthetica only analyses photos of adults who have agreed to it. Please confirm:")
+                .fixedSize(horizontal: false, vertical: true)
+            Toggle(isOn: $confirmed) {
+                Text("The person in these photos is an adult (18+) who has consented to this analysis.")
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .toggleStyle(.checkbox)
+            Text("You are asked once per session. Aesthetica does not estimate age from photos.")
+                .font(.caption).foregroundStyle(.secondary)
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { model.declineAttestation() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Continue") { model.confirmAttestation() }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!confirmed)
+            }
+        }
+        .padding(22)
+        .frame(width: 460)
     }
 }

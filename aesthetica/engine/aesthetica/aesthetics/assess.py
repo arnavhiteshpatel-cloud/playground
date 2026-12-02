@@ -1,0 +1,729 @@
+"""aesthetica.aesthetics.assess(measurements, inputs_summary, options) -> dict   (docs/ARCHITECTURE.md §4, §8)
+
+Specification: docs/METHODOLOGY.md.  Policy: registry/aesthetic_model.yaml.  Fitted parameters:
+registry/aesthetic_model_params.json (research/methodology/fit_final.py).
+
+Estimand: the position of the face's AVERAGE rating by a named reference rater panel among that panel's reference
+faces of the user-selected sex presentation (within-panel z), displayed as score10 = 5 + z (convention).
+Two model modes:
+  * hybrid   - holistic DINOv2 appearance embedding (needs ``inputs_summary[i]["aesthetic_features"]``, produced
+               by ``aesthetics.input_features(img, face, masks)``) stacked with the interpretable component model;
+  * geometry - interpretable landmark/measurement components only (no image access), with its own, larger,
+               held-out uncertainty and its own validity gate per sex.
+Uncertainty components are kept separate: model (held-out residual), measurement (Monte Carlo over landmark
+SDs + embedding jitter), photo conditions (inflation table), missing components (prior variance), and - never
+added to the panel-average interval - individual-rater disagreement.
+"""
+from __future__ import annotations
+
+import json
+import math
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Optional
+
+import numpy as np
+
+from . import shape as S
+from . import tiers as T
+
+Z80 = 1.2815515655446004
+VERSION = "aesthetica-methodology-0.1.0"
+
+
+# ---------------------------------------------------------------------------------------------- loading
+def _registry_dir() -> Path:
+    try:
+        from ..paths import registry_dir
+        return Path(registry_dir())
+    except Exception:  # noqa: BLE001
+        return Path(__file__).resolve().parents[3] / "registry"
+
+
+@lru_cache(maxsize=4)
+def _load_cached(reg: str):
+    import yaml
+    cfg = yaml.safe_load((Path(reg) / "aesthetic_model.yaml").read_text())
+    pfile = Path(reg) / cfg.get("params_file", "aesthetic_model_params.json")
+    params = json.loads(pfile.read_text()) if pfile.exists() else None
+    if params is not None:
+        sh = params["shape"]
+        params["_shape"] = {k: np.asarray(sh[k], dtype=float) for k in ("mean_all", "mean_female", "mean_male", "dimorph_axis")}
+        params["_shape"]["idx"] = np.asarray(sh["landmark_index"], dtype=int)
+        app = params.get("appearance_model")
+        if app:
+            params["_app"] = {k: np.asarray(app[k], dtype=float) for k in ("coef", "emb_mean", "emb_sd")}
+    return cfg, params
+
+
+def load_model(registry: Optional[str] = None):
+    return _load_cached(str(registry or _registry_dir()))
+
+
+# ---------------------------------------------------------------------------------------------- helpers
+def _get(o, k, d=None):
+    if o is None:
+        return d
+    if isinstance(o, dict):
+        return o.get(k, d)
+    return getattr(o, k, d)
+
+
+def _meas_dict(measurements) -> dict:
+    out = {}
+    for m in measurements or []:
+        mid = _get(m, "id")
+        if mid:
+            out[mid] = m if isinstance(m, dict) else {k: _get(m, k) for k in
+                                                      ("id", "name", "region", "value", "unit", "sd", "status",
+                                                       "reliability", "reasons", "role")}
+    return out
+
+
+def _usable_value(m) -> Optional[float]:
+    if not m or m.get("status") in (None, "not_measurable") or m.get("value") is None:
+        return None
+    try:
+        v = float(m["value"])
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) else None
+
+
+def _pose(inp) -> dict:
+    p = inp.get("pose") or {}
+    yaw, pitch = p.get("yaw"), p.get("pitch")
+    off = p.get("off_axis_deg")
+    if off is None and yaw is not None and pitch is not None:
+        off = math.degrees(math.acos(max(-1.0, min(1.0, math.cos(math.radians(yaw)) * math.cos(math.radians(pitch))))))
+    return {"yaw": yaw, "pitch": pitch, "off_axis": off, "view_class": p.get("view_class")}
+
+
+def _issues(inp) -> list[dict]:
+    q = inp.get("quality") or {}
+    return [i if isinstance(i, dict) else (i.to_dict() if hasattr(i, "to_dict") else {}) for i in (q.get("issues") or [])]
+
+
+def _fmt(x, nd=1):
+    return None if x is None else round(float(x), nd)
+
+
+# ---------------------------------------------------------------------------------------------- components
+def shape_components(landmarks: np.ndarray, sex: str, P: dict) -> dict:
+    sh = P["_shape"]
+    L = np.asarray(landmarks, dtype=float)
+    xy = L[sh["idx"], :2]
+    ref = sh["mean_female"] if sex == "female" else sh["mean_male"]
+    typ = S.typicality(xy, ref)
+    v = S.shape_vector(xy, sh["mean_all"])
+    out = {"typ": typ, "dimorph": float(v @ sh["dimorph_axis"])}
+    for k, val in S.adiposity_proxies(L).items():
+        out[f"adi:{k}"] = float(val)
+    return out
+
+
+def raw_components(landmarks, meas: dict, feats: Optional[dict], sex: str, P: dict) -> dict:
+    raw = shape_components(landmarks, sex, P) if landmarks is not None else {}
+    for fam, cols in P["families"].items():
+        for c in cols:
+            if c.startswith("m:"):
+                v = _usable_value(meas.get(c[2:]))
+                if v is not None:
+                    raw[c] = v
+            elif c.startswith("skin:") and feats and isinstance(feats.get("skin"), dict) and feats["skin"].get("ok"):
+                v = feats["skin"].get(c[5:])
+                if v is not None and math.isfinite(float(v)):
+                    raw[c] = float(v)
+    return raw
+
+
+def standardise(raw: dict, sex: str, P: dict, cols: list[str]) -> dict:
+    st = P["component_stats"][sex]
+    out = {}
+    for c in cols:
+        if c in raw and raw[c] is not None and math.isfinite(raw[c]) and c in st:
+            mu, sd = st[c]
+            out[c] = (raw[c] - mu) / (sd if sd else 1.0)
+    return out
+
+
+def linear_predict(x: dict, model: dict) -> tuple[float, dict, float]:
+    """Ridge prediction; missing columns contribute 0 (= reference mean; never unfavourable) and their prior
+    variance coef^2 (standardised feature has unit variance in the reference)."""
+    pred = model["intercept"]
+    contrib, miss_var = {}, 0.0
+    for c, b in model["coef"].items():
+        if c in x:
+            contrib[c] = b * x[c]
+            pred += contrib[c]
+        else:
+            contrib[c] = None
+            miss_var += b * b
+    return float(pred), contrib, float(miss_var)
+
+
+def appearance_predict(emb, sex: str, P: dict) -> Optional[float]:
+    if emb is None:
+        return None
+    e = np.asarray(emb, dtype=float).ravel()
+    a = P["_app"]
+    if e.shape != a["emb_mean"].shape or not np.all(np.isfinite(e)):
+        return None
+    xs = (e - a["emb_mean"]) / a["emb_sd"]
+    am = P["appearance_model"]
+    return float(am["intercept"] + xs @ a["coef"] + (am["male_indicator_coef"] if sex == "male" else 0.0))
+
+
+# ---------------------------------------------------------------------------------------------- per input
+def predict_input(inp: dict, meas: dict, sex: str, cfg: dict, P: dict, rng: np.random.Generator,
+                  n_mc: int = 48) -> dict:
+    lm = inp.get("landmarks")
+    lm = np.asarray(lm, dtype=float) if lm is not None else None
+    feats = inp.get("aesthetic_features") or {}
+    emb = feats.get("embedding")
+    p_app = appearance_predict(emb, sex, P) if P.get("appearance_model") else None
+    mode = "hybrid" if p_app is not None else "geometry"
+    raw = raw_components(lm, meas, feats, sex, P)
+    if mode == "hybrid":
+        model = P["interpretable_model"]["by_sex"][sex]
+        cols = P["interpretable_model"]["columns"]
+        w_a, w_i, w0 = P["hybrid"]["w_appearance"], P["hybrid"]["w_interpretable"], P["hybrid"]["intercept"]
+    else:
+        model = P["geometry_model"]["by_sex"][sex]
+        cols = P["geometry_model"]["columns"]
+        w_a, w_i, w0 = 0.0, 1.0, 0.0
+    x = standardise(raw, sex, P, cols)
+    p_int, contrib, miss_var = linear_predict(x, model)
+    z = w0 + w_i * p_int + (w_a * p_app if p_app is not None else 0.0)
+    # ---- measurement uncertainty: Monte Carlo over landmark SDs (shape/adiposity) and measurement SDs
+    sims, fam_sims = [], []
+    if lm is not None:
+        sd = inp.get("landmark_sd")
+        sd = np.asarray(sd, dtype=float) if sd is not None else None
+        iod = float(np.linalg.norm(lm[33, :2] - lm[263, :2])) or 1.0
+        if sd is None or sd.shape != (lm.shape[0], 2) or not np.isfinite(sd).any():
+            sd = np.full((lm.shape[0], 2), 0.005 * iod)
+        sd = np.where(np.isfinite(sd), sd, np.nanmedian(sd) if np.isfinite(sd).any() else 0.005 * iod)
+        # TTA scatter under-states true landmark error (engine README: ~1.5 % IOD vs 0.5-0.9 % TTA SD); floor at 1 % IOD
+        sd = np.maximum(sd, 0.01 * iod)
+        for _ in range(n_mc):
+            L2 = lm.copy()
+            L2[:, :2] += rng.normal(size=(lm.shape[0], 2)) * sd
+            r2 = dict(raw)
+            r2.update(shape_components(L2, sex, P))
+            for c in cols:
+                if c.startswith("m:") and c in raw:
+                    m = meas.get(c[2:]) or {}
+                    msd = m.get("sd")
+                    if msd is not None and math.isfinite(float(msd)):
+                        r2[c] = raw[c] + rng.normal() * float(msd)
+            x2 = standardise(r2, sex, P, cols)
+            pz, c2, _ = linear_predict(x2, model)
+            sims.append(w_i * pz)
+            fam_sims.append({f: w_i * sum(v for c in fc if (v := c2.get(c)) is not None) for f, fc in P["families"].items()})
+    sd_geom = float(np.std(sims)) if sims else 0.0
+    fam_sd = {f: float(np.std([d[f] for d in fam_sims])) for f in P["families"]} if fam_sims else {}
+    sd_app = 0.0
+    if mode == "hybrid":
+        sd_app = float(((P.get("jitter") or {}).get("appearance_pred_sd") or 0.15)) * abs(w_a)
+    contrib_scaled = {c: (None if v is None else w_i * v) for c, v in contrib.items()}
+    return {"input_id": inp.get("input_id"), "mode": mode, "z": float(z), "p_app": p_app, "p_int": p_int,
+            "w_app": w_a, "w_int": w_i, "contrib": contrib_scaled, "x": x, "raw": raw,
+            "sd_meas": math.hypot(sd_geom, sd_app), "sd_missing": math.sqrt(miss_var) * w_i, "fam_sd": fam_sd,
+            "missing": [c for c, v in contrib.items() if v is None]}
+
+
+# ---------------------------------------------------------------------------------------------- eligibility
+def eligibility(inp: dict, cfg: dict) -> tuple[bool, list[str], dict]:
+    W = cfg["withholding"]
+    reasons, cond = [], {}
+    if not inp.get("face_detected") or inp.get("landmarks") is None:
+        return False, ["no face landmarks"], cond
+    p = _pose(inp)
+    if p["off_axis"] is None:
+        reasons.append("head pose unknown")
+    elif p["off_axis"] > W["max_off_axis_deg"]:
+        reasons.append(f"head turned {p['off_axis']:.0f}° from the camera axis (limit {W['max_off_axis_deg']}°): "
+                       "the score is only defined for frontal-equivalent photos")
+    if p["pitch"] is not None and abs(p["pitch"]) > W["max_abs_pitch_deg"]:
+        reasons.append(f"head tilted {abs(p['pitch']):.0f}° up/down (limit {W['max_abs_pitch_deg']}°)")
+    if p["off_axis"] is not None and p["off_axis"] > 10:
+        cond["near_frontal"] = p["off_axis"]
+    expr = ((inp.get("expression") or {}).get("state") or "unknown")
+    if expr not in W["expressions_scored"] and expr != "unknown":
+        reasons.append(f"expression '{expr}': the model was calibrated on neutral and smiling faces only")
+    if expr in ("smile", "smile_closed", "smile_open", "smiling"):
+        cond["smiling"] = True
+    ql = (inp.get("quality") or {}).get("overall_label")
+    if ql in W["quality_labels_withheld"]:
+        reasons.append(f"photo quality '{ql}'")
+    for i in _issues(inp):
+        iid, sev = str(i.get("id") or ""), i.get("severity")
+        if iid.startswith("integrity") and sev in W.get("integrity_withhold_severity", []):
+            reasons.append(f"image integrity: {iid} ({sev})")
+        if iid.startswith("integrity") and sev in ("moderate", "major"):
+            cond["integrity"] = iid
+        if iid.startswith("camera.close_distance") and sev in ("major", "critical"):
+            cond["camera_close"] = iid
+        if iid.startswith("occlusion") and sev in ("moderate", "major", "critical"):
+            cond["occlusion"] = iid
+        if iid.startswith("resolution") and sev in ("moderate", "major", "critical"):
+            cond["low_resolution"] = iid
+    return (len(reasons) == 0), reasons, cond
+
+
+def condition_sd(conds: dict, cfg: dict, P: dict) -> tuple[float, list[str]]:
+    infl = cfg["uncertainty"]["inflation"]
+    terms, notes = [], []
+    if conds.get("smiling"):
+        s = (P.get("stability") or {}).get("smiling_extra_sd", infl.get("smiling", 0.0)) or infl.get("smiling", 0.0)
+        terms.append(float(s))
+        notes.append("smiling photo (model shift between neutral and smiling photos of the same people)")
+    if conds.get("near_frontal"):
+        terms.append(infl["near_frontal_15_20deg"])
+        notes.append(f"head turned {conds['near_frontal']:.0f}° (reference photos were frontal)")
+    if conds.get("camera_close"):
+        terms.append(infl["camera_close_major"])
+        notes.append("close camera distance (perspective changes face proportions)")
+    if conds.get("integrity"):
+        terms.append(infl["integrity_suspected_editing"])
+        notes.append("possible editing / beauty filter")
+    if conds.get("occlusion"):
+        terms.append(infl["occlusion_moderate"])
+        notes.append("part of the face occluded")
+    if conds.get("low_resolution"):
+        terms.append(infl["low_resolution"])
+        notes.append("low resolution")
+    return float(math.sqrt(sum(t * t for t in terms))), notes
+
+
+# ---------------------------------------------------------------------------------------------- texts
+FAMILY_NAMES = {
+    "holistic_appearance": "Holistic appearance (image model)",
+    "typicality": "Shape typicality (closeness to the reference average shape)",
+    "sex_typicality": "Shape sex-typicality",
+    "adiposity_cues": "Facial width / fullness cues",
+    "skin_evenness": "Skin evenness (colour and texture)",
+    "symmetry": "Bilateral symmetry",
+    "feature_proportions": "Feature size and spacing proportions",
+}
+FAMILY_TEXT = {
+    "typicality": ("Face shape close to the reference average", "Face shape more distinctive than most reference faces",
+                   "Faces closer to the population-average shape tend to be rated higher (meta-analysis r ≈ .37–.40; "
+                   "replicated in these panels). Distinctive is not a defect: average is attractive but not optimal."),
+    "sex_typicality": ("Shape on the feminine side of the reference faces", "Shape on the less feminine side of the reference faces",
+                       "For female faces, more sex-typical (feminine) shape was rated higher in these panels and in the "
+                       "literature (measured-shape b ≈ .24). For male faces no consistent effect exists and none is used."),
+    "adiposity_cues": ("Facial width/fullness proportions associated with higher ratings",
+                       "Wider / fuller lower-face proportions than most reference faces",
+                       "Facial width and fullness cues (adiposity proxies) relate to ratings (r −.13 to −.59 in the literature). "
+                       "They are strongly affected by camera distance and head tilt; this is not weight advice."),
+    "skin_evenness": ("Even skin colour and texture in this photo", "Less even skin colour/texture than most reference photos",
+                      "Skin colour homogeneity and texture relate to ratings under controlled lighting (r > .40 in skin-patch "
+                      "studies). Lighting, makeup, filters and compression change this measurement; skin tone itself is never scored."),
+    "symmetry": ("High bilateral symmetry", "Noticeable bilateral asymmetry",
+                 "Symmetry has only a weak association with ratings once typicality is accounted for."),
+    "feature_proportions": ("Feature proportions associated with higher panel ratings",
+                            "Feature proportions associated with lower panel ratings",
+                            "Data-driven association within these panels (no fixed 'ideal' ratios are used; community ideals are "
+                            "conventions and are not scoring targets)."),
+    "holistic_appearance": ("Overall appearance rated favourably by the image model", "Overall appearance rated less favourably by the image model",
+                            "Holistic image model (DINOv2 embedding + ridge) trained on the reference panels; it is not decomposable "
+                            "into named features and also reflects hair, grooming and expression in the photo."),
+}
+PHOTO_ISSUE_TEXT = {
+    "camera.close_distance": ("Camera too close", "Close camera distance enlarges the nose and central face relative to face width "
+                              "and was rated lower in experiments (Bryan et al. 2012; Ward et al. 2018). Use the rear camera from ≥1.2 m and crop."),
+    "light": ("Uneven lighting", "Directional or coloured light changes skin and contour measurements; use soft, even, frontal light."),
+    "pose": ("Head not facing the camera", "Turning or tilting the head shifts proportions; face the camera with a level head."),
+    "view": ("Head not facing the camera", "Turning or tilting the head shifts proportions; face the camera with a level head."),
+    "occlusion": ("Face partly covered", "Hair, glasses or hands over the face hide features that the analysis needs."),
+    "integrity": ("Possible editing or filter", "Beauty filters or edits change skin and shape; use an unedited photo."),
+    "resolution": ("Low resolution", "Fine detail (skin texture, eyelids) is not resolved; use a sharper, higher-resolution photo."),
+    "integrity.blur": ("Blurry photo", "Blur hides skin texture and shifts landmarks."),
+    "sharpness": ("Blurry photo", "Blur hides skin texture and shifts landmarks."),
+    "exposure": ("Exposure problem", "Over/under-exposure hides skin detail and contours."),
+    "noise": ("Noisy photo", "Sensor noise mimics skin texture."),
+    "compression": ("Heavy compression", "JPEG artefacts mimic skin texture."),
+}
+
+
+def _photo_points(inp: dict) -> list[dict]:
+    out, seen = [], set()
+    for i in _issues(inp):
+        iid = str(i.get("id") or "")
+        sev = i.get("severity")
+        if sev not in ("moderate", "major", "critical"):
+            continue
+        key = next((k for k in sorted(PHOTO_ISSUE_TEXT, key=len, reverse=True) if iid.startswith(k)), None)
+        if key is None or PHOTO_ISSUE_TEXT[key][0] in seen:
+            continue
+        seen.add(PHOTO_ISSUE_TEXT[key][0])
+        det = i.get("detection")
+        out.append({"title": PHOTO_ISSUE_TEXT[key][0],
+                    "explanation": PHOTO_ISSUE_TEXT[key][1] + (f" ({i.get('impact')})" if i.get("impact") else ""),
+                    "category": "photography", "basis": [iid], "evidence_class": 1,
+                    "confidence": "high" if det == "measured" else ("moderate" if det == "reliable_detection" else "low"),
+                    "issue_ids": [iid]})
+    return out
+
+
+# ---------------------------------------------------------------------------------------------- main
+def _withheld(reason: str, cfg: dict, extra_limits: list[str], strengths=None, weaker=None, components=None,
+              trace=None, sensitivity=None, regions=None) -> dict:
+    return {"status": "qualitative_only", "methodology_version": VERSION,
+            "overall": {"score": None, "interval": None, "scale_id": cfg["score"]["scale_id"] if cfg else None,
+                        "confidence_label": None, "basis": None, "withheld_reason": reason},
+            "components": components or [], "frameworks": [], "strengths": strengths or [],
+            "weaker_points": weaker or [], "interactions": [], "explanation_trace": trace or [],
+            "sensitivity": sensitivity or {}, "limitations": [reason] + extra_limits, "regions": regions or []}
+
+
+def _base_limitations(cfg, P, sex) -> list[str]:
+    lim = [
+        "The score estimates how one young, mostly UK/European online rater panel (London set) and a Central European "
+        "panel (3DSK set) rated studio photos of ~100 young adults per sex; it is not a property of the person and "
+        "other people or cultures may disagree.",
+        "Individual raters agree with the panel average only modestly (single-rater vs panel r ≈ 0.52–0.61); the "
+        "individual-rater range is shown separately and does not shrink with better photos.",
+        "Reference faces are 18–54 years old (only 17 of 200 aged 35+) and mostly white; estimates for faces outside "
+        "this range are extrapolations.",
+        "The 1–10 scale, the 5 = median / 1 point = 1 SD anchor, tier names and tier boundaries are display "
+        "conventions, not scientific facts.",
+        "Studio reference photos differ from phone photos; camera distance, lighting, expression, hair and makeup "
+        "change both the measurements and how people rate a face.",
+    ]
+    return lim
+
+
+def assess(measurements, inputs_summary, options) -> dict:  # noqa: C901
+    options = dict(options or {})
+    cfg, P = load_model(options.get("_registry_dir"))
+    sex = options.get("sex_presentation") or "unspecified"
+    inputs = [i for i in (inputs_summary or []) if isinstance(i, dict)]
+    meas = _meas_dict(measurements)
+    trace: list[dict] = []
+    if P is None:
+        return _withheld("methodology parameters not installed (registry/aesthetic_model_params.json missing)", cfg, [])
+    rng = np.random.default_rng(int(options.get("_seed", 20261202)))
+    lim = _base_limitations(cfg, P, sex)
+    # ---------------- choose inputs
+    cands = [i for i in inputs if i.get("face_detected") and i.get("landmarks") is not None]
+    sel = [i for i in cands if i.get("selected")] or cands
+    trace.append({"step": "inputs", "n_inputs": len(inputs), "n_with_landmarks": len(cands),
+                  "considered": [i.get("input_id") for i in sel]})
+    photo_points = []
+    for i in sel:
+        for p in _photo_points(i):
+            if p["title"] not in {q["title"] for q in photo_points}:
+                photo_points.append(p)
+    if not sel:
+        return _withheld("no face with landmarks available", cfg, lim, weaker=photo_points, trace=trace)
+    elig, excluded, conds = [], {}, {}
+    for i in sel:
+        ok, why, c = eligibility(i, cfg)
+        if ok:
+            elig.append(i)
+            for k, v in c.items():
+                conds.setdefault(k, v)
+        else:
+            excluded[i.get("input_id")] = why
+    trace.append({"step": "eligibility", "eligible": [i.get("input_id") for i in elig], "excluded": excluded,
+                  "conditions": conds})
+    regions = describe_regions(meas, sex, P) if sex in ("female", "male") else []
+    if sex not in ("female", "male"):
+        reason = ("No reference selected: the score is only defined within a reference panel of the same sex "
+                  "presentation, and sex presentation is never inferred from the photo. Choose 'female' or 'male' "
+                  "reference in settings to see the estimate (you may view both).")
+        return _withheld(reason, cfg, lim, weaker=photo_points, trace=trace, regions=regions)
+    if not elig:
+        why = "; ".join(sorted({w for v in excluded.values() for w in v}))
+        return _withheld(f"no frontal-equivalent photo suitable for scoring ({why})", cfg, lim, weaker=photo_points,
+                         trace=trace, regions=regions)
+    # ---------------- predict per input and combine
+    preds = [predict_input(i, meas, sex, cfg, P, rng) for i in elig]
+    modes = {p["mode"] for p in preds}
+    mode = "hybrid" if "hybrid" in modes else "geometry"
+    preds = [p for p in preds if p["mode"] == mode]
+    n = len(preds)
+    z = float(np.mean([p["z"] for p in preds]))
+    between = float(np.var([p["z"] for p in preds], ddof=1)) if n > 1 else 0.0
+    sd_meas = math.sqrt(np.mean([p["sd_meas"] ** 2 for p in preds]) / n + between)
+    sd_missing = float(np.mean([p["sd_missing"] for p in preds]))
+    mp = P["hybrid"] if mode == "hybrid" else P["geometry_model"]
+    sd_model = float(mp["resid_sd"][sex])
+    sd_cond, cond_notes = condition_sd(conds, cfg, P)
+    sd_total = math.sqrt(sd_model ** 2 + sd_meas ** 2 + sd_cond ** 2 + sd_missing ** 2)
+    var_parts = {"model": sd_model ** 2, "measurement": sd_meas ** 2, "photo_conditions": sd_cond ** 2,
+                 "missing_components": sd_missing ** 2}
+    tot_var = sum(var_parts.values())
+    shares = {k: v / tot_var for k, v in var_parts.items()}
+    input_share = shares["measurement"] + shares["photo_conditions"] + shares["missing_components"]
+    trace.append({"step": "prediction", "mode": mode, "n_inputs_used": n, "z_estimate": round(z, 3),
+                  "per_input": [{"input_id": p["input_id"], "z": round(p["z"], 3),
+                                 "appearance_part": None if p["p_app"] is None else round(p["w_app"] * p["p_app"], 3),
+                                 "interpretable_part": round(p["w_int"] * p["p_int"], 3), "missing": p["missing"]} for p in preds],
+                  "sd": {"model": round(sd_model, 3), "measurement": round(sd_meas, 3), "photo_conditions": round(sd_cond, 3),
+                         "missing_components": round(sd_missing, 3), "total": round(sd_total, 3)}})
+    # ---------------- validity / withholding
+    W = cfg["withholding"]
+    ho = mp["heldout"][sex]
+    comps = build_components(preds, mode, sex, P, sd_meas)
+    strengths, weaker = strengths_weaker(comps, sex, P, photo_points, conds)
+    sens = sensitivity(comps, var_parts, shares, cond_notes)
+    if ho["r_ci"][0] < W["min_heldout_r_lower95"]:
+        reason = (f"The {'geometry-only' if mode == 'geometry' else 'hybrid'} model has no demonstrated held-out validity for "
+                  f"{sex} faces (cross-validated r = {ho['r']:.2f}, 95% CI {ho['r_ci'][0]:.2f} to {ho['r_ci'][1]:.2f}); "
+                  "a numeric estimate would be essentially noise." +
+                  (" The image-based model (needs the appearance model installed) is required for a score." if mode == "geometry" else ""))
+        return _withheld(reason, cfg, lim, strengths, weaker, comps, trace, sens, regions)
+    width = 2 * Z80 * sd_total
+    if width > W["max_interval80_width"]:
+        reason = (f"uncertainty too large for a meaningful estimate (80% interval would span {width:.1f} points; "
+                  f"limit {W['max_interval80_width']}); main sources: " +
+                  ", ".join(k.replace('_', ' ') for k, v in sorted(shares.items(), key=lambda kv: -kv[1])[:2]))
+        return _withheld(reason, cfg, lim, strengths, weaker, comps, trace, sens, regions)
+    # ---------------- score, interval, tiers, percentiles
+    s = T.z_to_score10(z)
+    lo, hi = s - Z80 * sd_total, s + Z80 * sd_total
+    ds, dlo, dhi = T.display_score(s), T.display_score(lo), T.display_score(hi)
+    tiers = cfg["tiers"]["bands"]
+    probs = T.tier_probabilities(s, sd_total, tiers)
+    disp = T.tier_display(probs, (lo, hi), tiers, cfg["tiers"]["rules"])
+    retake = input_share > cfg["tiers"]["rules"].get("retake_photos_if_input_share_over", 0.5)
+    unc_text = ("Most of the uncertainty comes from the photo/measurements: better photos (frontal, neutral, even light, "
+                "≥1.2 m) would narrow it." if retake else
+                "Most of the uncertainty is the model's limit (how well photos predict panel ratings), not the photo: "
+                f"the estimate cannot be narrower than about ±{Z80 * sd_model:.1f} points even with perfect photos.")
+    pct = {d: T.reference_percentile(z, np.asarray(P["reference_z"][sex][d])) for d in ("london", "3dsk")}
+    band = P["rater_band"][sex]
+    rq10 = band["q10"]["intercept"] + band["q10"]["slope"] * z
+    rq90 = band["q90"]["intercept"] + band["q90"]["slope"] * z
+    conf = "low" if sd_total > 0.75 else ("moderate" if sd_total > 0.45 else "high")
+    beyond_ref = abs(z) > 2.0
+    panel_txt = ("panel-average rating position among the reference faces (London: 2,324 online raters, mostly UK, "
+                 f"{P['n_faces'][sex]['london']} {sex} faces; 3DSK: 200 Central European raters, {P['n_faces'][sex]['3dsk']} {sex} faces)")
+    basis = (f"{'Hybrid image + geometry' if mode == 'hybrid' else 'Geometry-only'} model; {n} frontal-equivalent photo(s); "
+             f"estimated {panel_txt}. Held-out accuracy for {sex} faces: r = {ho['r']:.2f} "
+             f"(95% CI {ho['r_ci'][0]:.2f}–{ho['r_ci'][1]:.2f}), mean absolute error {ho['mae']:.2f} points.")
+    overall = {
+        "score": ds["value"], "interval": [dlo["value"], dhi["value"]], "scale_id": cfg["score"]["scale_id"],
+        "confidence_label": conf, "basis": basis, "withheld_reason": None,
+        "display_text": (f"≈ {round(ds['value'] * 2) / 2:.1f}" if ds["beyond"] is None else ds["text"]) +
+                        f" (80% range {dlo['value']:.1f}–{dhi['value']:.1f})",
+        "estimate_z": round(z, 3), "beyond_reference_range": beyond_ref,
+        "interval_level": 0.8, "interval_beyond": [dlo["beyond"], dhi["beyond"]],
+        "uncertainty": {"sd_total": round(sd_total, 3), "components_sd": {k: round(math.sqrt(v), 3) for k, v in var_parts.items()},
+                        "variance_shares": {k: round(v, 3) for k, v in shares.items()},
+                        "dominant": max(shares, key=shares.get), "retake_photos_would_help": retake, "explanation": unc_text},
+        "reference_percentiles": {d: (None if v is None else {**v, "text": (
+            f"In the {'London' if d == 'london' else '3DSK'} panel ({v['n']} {sex} reference faces), about "
+            f"{v['value']}% of faces received a lower panel-average rating than this estimate" if v["beyond"] is None else
+            f"Above the {'London' if d == 'london' else '3DSK'} panel's measurable range (top ~2%)" if v["beyond"] == "above"
+            else f"Below the {'London' if d == 'london' else '3DSK'} panel's measurable range (bottom ~2%)")})
+            for d, v in pct.items()},
+        "individual_rater_range": {"q10": _fmt(max(T.DISPLAY_MIN, rq10)), "q90": _fmt(min(T.DISPLAY_MAX, rq90)),
+                                   "text": f"Individual raters from these panels would typically place this face between "
+                                           f"{max(T.DISPLAY_MIN, rq10):.1f} and {min(T.DISPLAY_MAX, rq90):.1f} on the same scale "
+                                           "(10th–90th percentile of individual raters' rankings). This disagreement between "
+                                           "people is separate from the estimate's uncertainty.",
+                                   "source": "research/methodology/rater_model.py"},
+        "model_mode": mode, "photo_condition_notes": cond_notes,
+    }
+    fw = {"framework_id": cfg["tiers"]["framework_id"], "name": cfg["tiers"]["name"], "score": ds["value"],
+          "interval": [dlo["value"], dhi["value"]], "tier": disp["text"], "tier_id": disp["tier_ids"][0],
+          "display_kind": disp["kind"], "most_likely_tier": disp["most_likely"],
+          "most_likely_probability": disp["most_likely_probability"],
+          "plausible_range": disp["plausible_range"], "plausible_range_labels": disp["plausible_range_labels"],
+          "tier_probabilities": {k: round(v, 3) for k, v in probs.items()},
+          "tier_labels": {t["id"]: {"neutral": t["neutral_label"], "community": t.get("community_label")} for t in tiers},
+          "community_label": next((t.get("community_label") for t in tiers if t["id"] == disp["most_likely"]), None),
+          "notes": [cfg["tiers"]["convention_statement"], unc_text]}
+    trace.append({"step": "score", "score10_unclipped": round(s, 3), "interval80_unclipped": [round(lo, 3), round(hi, 3)],
+                  "tier_display": disp, "percentiles": pct})
+    interactions = supported_interactions(P, sex)
+    if beyond_ref:
+        lim.append("The estimate lies beyond ±2 SD of the reference panel, where ~100 reference faces cannot resolve positions.")
+    if mode == "geometry":
+        lim.append("Image-based appearance model unavailable for this analysis: geometry-only estimate with wider, "
+                   "separately validated uncertainty (skin, hair, grooming and expression are not part of it).")
+    for iid, why in excluded.items():
+        lim.append(f"{iid} not used for the score: " + "; ".join(why))
+    return {"status": "complete", "methodology_version": VERSION, "overall": overall, "components": comps,
+            "frameworks": [fw], "strengths": strengths, "weaker_points": weaker, "interactions": interactions,
+            "explanation_trace": trace, "sensitivity": sens, "limitations": lim, "regions": regions}
+
+
+# ---------------------------------------------------------------------------------------------- outputs
+def build_components(preds: list[dict], mode: str, sex: str, P: dict, sd_meas: float) -> list[dict]:
+    fams = P["families"]
+    comps = []
+    support = (P.get("family_support") or {}).get(sex, {})
+    if mode == "hybrid":
+        a = float(np.mean([p["w_app"] * p["p_app"] for p in preds]))
+        comps.append({"id": "holistic_appearance", "name": FAMILY_NAMES["holistic_appearance"], "score": round(a, 2),
+                      "weight": round(abs(preds[0]["w_app"]), 3), "interval": None, "contributing_measurements": [],
+                      "evidence_class": 2, "unit": "score10 points vs reference-average face",
+                      "measurable": True, "support_in_reference_data": "held-out validated (see basis)"})
+    for fam, cols in fams.items():
+        cs = [c for c in cols if c in preds[0]["contrib"]]
+        if not cs:
+            continue
+        vals = [sum(v for c in cs if (v := p["contrib"].get(c)) is not None) for p in preds]
+        measured = [c for c in cs if preds[0]["contrib"].get(c) is not None]
+        pos = None
+        if len(cs) == 1 and cs[0] in preds[0]["x"]:
+            zc = preds[0]["x"][cs[0]]
+            pos = round(100 * 0.5 * (1 + math.erf(zc / math.sqrt(2))))
+        fsd = float(np.mean([p.get("fam_sd", {}).get(fam, 0.0) for p in preds]))
+        cv_ = float(np.mean(vals))
+        comps.append({"id": fam, "name": FAMILY_NAMES.get(fam, fam), "score": round(cv_, 2) if measured else None,
+                      "weight": round(math.sqrt(sum((P["interpretable_model" if mode == "hybrid" else "geometry_model"]["by_sex"][sex]["coef"].get(c, 0) * preds[0]["w_int"]) ** 2 for c in cs)), 3),
+                      "interval": [round(cv_ - Z80 * fsd, 2), round(cv_ + Z80 * fsd, 2)] if measured else None,
+                      "interval_note": "80% measurement interval of the contribution (landmark / measurement noise only)",
+                      "contributing_measurements": sorted({_basis_id(c) for c in measured}),
+                      "missing_measurements": sorted({_basis_id(c) for c in cs if c not in measured}),
+                      "measurable": bool(measured), "evidence_class": 2,
+                      "position_percentile_within_sex": pos,
+                      "unit": "score10 points vs reference-average face (contribution)",
+                      "support_in_reference_data": support.get(fam, "not tested")})
+    return comps
+
+
+def _basis_id(c: str) -> str:
+    if c.startswith("m:"):
+        return c[2:]
+    if c.startswith("skin:"):
+        return "aesthetic_features.skin." + c[5:]
+    return {"typ": "landmarks:shape_typicality", "dimorph": "landmarks:shape_sex_typicality"}.get(
+        c, "landmarks:" + c.replace("adi:", "adiposity_"))
+
+
+def strengths_weaker(comps, sex, P, photo_points, conds) -> tuple[list, list]:
+    support = (P.get("family_support") or {}).get(sex, {})
+    strengths, weaker = [], []
+    thr = 0.12
+    for c in comps:
+        fam = c["id"]
+        if c.get("score") is None or fam not in FAMILY_TEXT:
+            continue
+        sup = support.get(fam, "not tested") if fam != "holistic_appearance" else "validated"
+        if sup in ("none", "not tested"):
+            continue
+        if fam == "sex_typicality" and sex == "male":
+            continue
+        good, bad, expl = FAMILY_TEXT[fam]
+        conf = "moderate" if sup in ("supported", "validated") and abs(c["score"]) >= 2 * thr else "low"
+        item = {"explanation": expl + f" Estimated contribution {c['score']:+.2f} points.", "basis": c["contributing_measurements"] or [fam],
+                "confidence": conf, "evidence_class": 2, "component": fam}
+        if c["score"] >= thr:
+            strengths.append({"title": good, **item})
+        elif c["score"] <= -thr:
+            cat = "grooming" if fam == "skin_evenness" else "anatomy"
+            weaker.append({"title": bad, "category": cat, **item})
+    if conds.get("smiling"):
+        weaker.append({"title": "Smiling photo", "category": "expression", "basis": ["expression"], "confidence": "moderate",
+                       "evidence_class": 2,
+                       "explanation": "The reference photos were neutral; smiling changes both the measurements and "
+                                      "ratings (smiling usually raises them). Use a neutral photo for comparability."})
+    strengths.sort(key=lambda d: -abs(float(d["explanation"].split("contribution ")[-1].split(" ")[0])) if "contribution" in d["explanation"] else 0)
+    weaker = sorted([w for w in weaker if w["category"] != "photography"],
+                    key=lambda d: -abs(float(d["explanation"].split("contribution ")[-1].split(" ")[0])) if "contribution" in d["explanation"] else 0) + photo_points
+    return strengths, weaker
+
+
+def sensitivity(comps, var_parts, shares, cond_notes) -> dict:
+    contrib = {c["id"]: c["score"] for c in comps if c.get("score") is not None}
+    dom = max(contrib, key=lambda k: abs(contrib[k])) if contrib else None
+    return {"component_contributions_points": contrib,
+            "how_to_read": "Each value is how far that component moves the estimate (score10 points) compared with a "
+                           "reference-average face; setting a component to the reference average removes its contribution.",
+            "dominant_component": dom,
+            "uncertainty_sd_points": {k: round(math.sqrt(v), 3) for k, v in var_parts.items()},
+            "uncertainty_variance_shares": {k: round(v, 3) for k, v in shares.items()},
+            "photo_condition_terms": cond_notes,
+            "missing_component_policy": "missing component -> reference average (never unfavourable) + its prior variance"}
+
+
+def supported_interactions(P: dict, sex: str) -> list[dict]:
+    out = []
+    for it in (P.get("interactions") or {}).get("retained", []):
+        if sex in it.get("sexes", [sex]):
+            out.append({"title": it["title"], "explanation": it["explanation"], "regions": it.get("regions", ["overall"]),
+                        "basis": it.get("basis", [])})
+    return out
+
+
+REGION_NAMES = {"overall": "Overall", "eyes": "Eyes", "brows": "Brows", "nose": "Nose", "lips": "Lips", "mouth": "Mouth",
+                "chin": "Chin", "jaw": "Jaw", "midface": "Midface", "cheekbones": "Cheekbones", "philtrum": "Philtrum",
+                "lower_face": "Lower face", "forehead": "Forehead", "periorbital": "Periorbital", "temples": "Temples"}
+
+
+def describe_regions(meas: dict, sex: str, P: dict) -> list[dict]:
+    """Descriptive, evidence-class-1 observations: where each relative (unit-free) measurement lies among the
+    reference faces of the selected sex (never compared with 'ideals'; mm values are not used - D-013)."""
+    norms = (P.get("norms") or {}).get(sex, {})
+    regs: dict[str, dict] = {}
+    for mid, m in meas.items():
+        v = _usable_value(m)
+        nm = norms.get(mid)
+        if v is None or nm is None or "mm" in str(m.get("unit") or ""):
+            continue
+        q = nm["q"]
+        if v < q[0]:
+            where = "below the 5th percentile"
+        elif v > q[4]:
+            where = "above the 95th percentile"
+        elif v < q[1]:
+            where = "between the 5th and 25th percentile"
+        elif v > q[3]:
+            where = "between the 75th and 95th percentile"
+        else:
+            where = "within the middle half"
+        rid = m.get("region") or "overall"
+        r = regs.setdefault(rid, {"id": rid, "name": REGION_NAMES.get(rid, rid.replace("_", " ").title()),
+                                  "reliability": None, "observations": [], "summary": None})
+        rel = m.get("reliability") or "low"
+        r["observations"].append({"text": f"{m.get('name') or mid}: {v:.3g} — {where} of the {nm['n']} {sex} reference faces "
+                                          "(descriptive position, not a judgement).",
+                                  "basis_measurements": [mid], "evidence_class": 1,
+                                  "certainty": {"high": "high", "moderate": "moderate"}.get(rel, "low")})
+        order = ["unavailable", "low", "moderate", "high"]
+        r["reliability"] = rel if r["reliability"] is None else min(r["reliability"], rel, key=lambda x: order.index(x) if x in order else 0)
+    for r in regs.values():
+        r["summary"] = f"{len(r['observations'])} measurement(s) described relative to the {sex} reference faces."
+    return list(regs.values())
+
+
+# ---------------------------------------------------------------------------------------------- proposed hook
+def input_features(img, face, masks=None) -> dict:
+    """Per-input appearance features needed by the hybrid model (proposed pipeline hook: call in
+    pipeline._analyze_input and expose as inputs_summary[i]['aesthetic_features']).  Never raises."""
+    out: dict[str, Any] = {"embedding": None, "skin": None, "appearance_model": None, "errors": []}
+    rgb = _get(img, "rgb")
+    lm = _get(face, "landmarks")
+    if rgb is None or lm is None:
+        out["errors"].append("image or landmarks missing")
+        return out
+    try:
+        from . import appearance as A
+        if A.available():
+            out["embedding"] = [float(x) for x in A.embed_face(rgb, np.asarray(lm))]
+            out["appearance_model"] = A.MODEL_ID
+        else:
+            out["errors"].append("appearance model not installed")
+    except Exception as e:  # noqa: BLE001
+        out["errors"].append(f"appearance: {type(e).__name__}: {e}")
+    try:
+        from .skin import skin_stats
+        fs = None
+        if masks is not None:
+            try:
+                fs = masks["face_skin"] if "face_skin" in masks else None
+            except Exception:  # noqa: BLE001
+                fs = None
+        sk = skin_stats(rgb, np.asarray(lm), fs)
+        out["skin"] = {k: v for k, v in sk.items() if not k.startswith("audit_")}   # skin TONE never leaves this function
+    except Exception as e:  # noqa: BLE001
+        out["errors"].append(f"skin: {type(e).__name__}: {e}")
+    return out

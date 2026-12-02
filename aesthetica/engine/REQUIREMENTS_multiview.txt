@@ -1,0 +1,13 @@
+# Multi-view team (aesthetica.video / aesthetica.fusion / aesthetica.reconstruct) runtime requirements.
+# No new Python packages: everything below is already declared in engine/pyproject.toml.
+# Versions verified in the dev venv on 2026-12-02.
+mediapipe>=0.10.14            # FaceLandmarker in VIDEO running mode (screening/tracking); verified with 1.2.3
+opencv-python-headless>=4.9   # video decoding (grab/retrieve, seek), Laplacian/Sobel sharpness, Lab colour; verified 5.1.0
+numpy>=1.26                   # verified with 2.5.5
+scipy>=1.11                   # sparse LU (bundle adjustment Schur complement), hierarchical clustering, chi2; 1.18.1
+
+# Optional system tool (not pip):
+#   ffmpeg / ffprobe - metadata (via aesthetica.io.probe_video) and fallback decoding when OpenCV cannot open a file.
+# Development only (not needed at runtime):
+#   aesthetica/video/_dev_synth.py, _dev_bench.py, aesthetica/reconstruct/_dev_eval.py use the validation harness
+#   (validation/harness: node + playwright headless Chromium renderer, trimesh) and DEVELOPMENT identities only.

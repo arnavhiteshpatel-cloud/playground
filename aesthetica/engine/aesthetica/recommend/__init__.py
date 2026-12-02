@@ -75,6 +75,12 @@ def _policy_block(rule: dict, obs: dict, prefs: dict, pol: dict, mapping: dict, 
             sp = opts.get("sex_presentation") or "unspecified"
             if sp not in vals and not prefs.get(pol["sex_scope"]["show_all_pref"]):
                 return f"scoped to sex presentation {vals}; user selected '{sp}' (enable 'show all styling options' to see it)"
+    # topics that only the user's own answers may trigger (never a photo observation)
+    if rid in (pol.get("user_input_only_rules") or []):
+        mk = mapping.get("keys", {})
+        for k in _rule_keys(rule):
+            if mk.get(k, {}).get("status") not in ("user_input",) and k != "sex_presentation":
+                return f"policy: '{rid}' may only be triggered by your own answers, not by photo key {k}"
     # opt-ins
     for name, oi in (pol.get("opt_in") or {}).items():
         applies = rid in (oi.get("rules") or []) or (dom in (oi.get("domains") or []) and rid not in (oi.get("exempt_rules") or []))
@@ -82,12 +88,14 @@ def _policy_block(rule: dict, obs: dict, prefs: dict, pol: dict, mapping: dict, 
             o = obs.get(oi["key"])
             if o is None or o.p_allowed(oi["allowed"]) < 1.0:
                 return f"opt-in required ({oi['key']} in {oi['allowed']})"
-    # topics that only the user's own answers may trigger (never a photo observation)
-    if rid in (pol.get("user_input_only_rules") or []):
+    # face-shape styling only on the user's goal opt-in (reviewer F-05)
+    fs = pol.get("anatomy_styling_opt_in") or {}
+    if fs and rule.get("category") in (fs.get("categories") or []):
         mk = mapping.get("keys", {})
-        for k in _rule_keys(rule):
-            if mk.get(k, {}).get("status") not in ("user_input",) and k != "sex_presentation":
-                return f"policy: '{rid}' may only be triggered by your own answers, not by photo key {k}"
+        if any(mk.get(k, {}).get("method") == "measurement_levels" for k in _rule_keys(rule)):
+            o = obs.get(fs["key"])
+            if o is None or o.p_allowed(fs["allowed"]) < 1.0:
+                return f"face-shape styling ideas are shown only if you ask for everyday-appearance help ({fs['key']} in {fs['allowed']})"
     # cultural / religious constraints
     cu = pol.get("cultural") or {}
     o = obs.get(cu.get("key"))
@@ -197,8 +205,14 @@ def explain(measurements, regions=None, assessment=None, options: Optional[dict]
         cat = r.get("category")
         section = ("safety" if r["id"].startswith("warn.") else "learn_more") if cat == "educational_only" else "suggested"
         conf_val = f["confidence"]
+        general = r["id"] in set(pol.get("general_tip_rules") or [])
+        title = (pol.get("title_overrides") or {}).get(r["id"], r.get("title"))
+        if general:
+            title = "General tip: " + title
+            rationale = "General tip (suggested for most photos, not a finding specific to you). " + rationale
         recs.append({
-            "rule_id": r["id"], "title": r.get("title"), "domain": r.get("domain"), "category": cat,
+            "rule_id": r["id"], "title": title, "registry_title": r.get("title"), "personalised": not general,
+            "domain": r.get("domain"), "category": cat,
             "priority_tier": f["tier"], "section": section, "visible": False, "rank": 0, "score": f["score"],
             "observation_basis": basis, "proposed_change": r.get("proposed_change"), "rationale": rationale,
             "evidence": {"class": cls, "label": EVIDENCE_LABEL_SAFE(cls), "secondary_classes": (r.get("evidence") or {}).get("secondary_classes"),
@@ -238,13 +252,13 @@ def explain(measurements, regions=None, assessment=None, options: Optional[dict]
                 x["section"] = "more"
         elif x["section"] == "safety":
             x["visible"] = True
-    recs.sort(key=lambda x: (not x["visible"], {"suggested": 0, "safety": 1, "more": 2, "learn_more": 3}[x["section"]],
+    recs.sort(key=lambda x: (x["rule_id"] != pin, not x["visible"], {"suggested": 0, "safety": 1, "more": 2, "learn_more": 3}[x["section"]],
                              tier_order[x["priority_tier"]], -x["score"]))
     for i, x in enumerate(recs, 1):
         x["rank"] = i
     counts = {"rules": len(R["rules"]), "fired": len(recs), "visible": sum(x["visible"] for x in recs),
               "suppressed": len(suppressed), "withheld": len(withheld),
-              "observations": {s: sum(1 for o in obs.values() if o.state == s) for s in ("confident", "uncertain", "unknown")}}
+              "observations": {s: sum(1 for o in obs.values() if o.state == s) for s in ("confident", "uncertain", "ambiguous", "unknown")}}
     return {"recommendations": recs, "observations": {k: o.summary() for k, o in obs.items()},
             "suppressed": suppressed, "withheld": withheld, "counts": counts, "wellbeing_override": wellbeing}
 

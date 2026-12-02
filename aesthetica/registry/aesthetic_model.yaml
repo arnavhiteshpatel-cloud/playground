@@ -11,34 +11,38 @@ description: >-
 params_file: aesthetic_model_params.json
 
 score:
-  scale_id: score10_within_sex_reference_v1
+  scale_id: score10_panel_position_v1
   meaning: >-
-    Estimated position of the AVERAGE rating that the reference rater panels would give this face, among the
-    reference faces of the user-selected sex presentation, displayed on the community 1-10 convention
-    score10 = 5 + Phi^-1(p) (5 = median reference face; 1 point = 1 SD of panel-average ratings among the
-    reference faces). It is not a property of the person, not a prediction of any individual's opinion, and not
-    a population percentile.
-  reference_population:
-    faces: Face Research Lab London Set (100 adults 18-54, strict mode excludes 2 faces without recorded age) +
-      3DSK face set (100 adults 18-33); neutral expression, frontal, studio photographs; within sex (98 female /
-      102 male faces). Mostly young; majority white in London (69 %), 3DSK faces from a Central European source.
-    raters: London 2,513 web raters (1,552 F / 955 M, ages 17-88) rating all faces 1-7; 3DSK 200 raters per
-      face sex (100 F / 100 M) rating 1-7.
-    target: per rating panel (dataset x face sex) the panel-mean rating, standardised to z within the panel;
-      reference faces from the two datasets are pooled within sex on this z scale (assumes the two face samples
-      have comparable attractiveness distributions - untestable, stated as a limitation).
-  display_mapping: score10 = clip(5 + z, 1.0, 9.2)
+    Estimated position of this face's AVERAGE rating by a named reference rater panel, among that panel's
+    reference faces of the user-selected sex presentation, displayed on the TRM-style convention
+    score10 = 5 + z (5 = median reference face; 1 point = 1 SD of panel-average ratings among the reference
+    faces). It is an estimate about how a specific young online panel rated studio photographs; it is not a
+    property of the person, not a prediction of any individual's opinion and not a population percentile.
+  reference_panels:
+    london:
+      faces: Face Research Lab London Set, strict mode (100 adults 18-54, ids 031/135 excluded; 48 F / 52 M);
+        neutral frontal studio photos; 69 % white by dataset label
+      raters: 2,324 online raters aged 18-88 (median ~23; raters aged 17 excluded), mostly UK; every rater rated
+        all 102 faces 1-7 (mixed-sex face set)
+    3dsk:
+      faces: 3DSK face set (100 adults 18-33; 50 F / 50 M), neutral frontal studio photos, Central European source
+      raters: 200 raters per face sex (100 F / 100 M), aged 18-41, 1-7, same-sex face sets of 50
+  panel_linking: >-
+    The two panels share no raters or faces, so their raw scales are NOT linked. Each panel's face means are
+    standardised to z within (panel, face sex); the model is trained on both panels on this within-panel scale,
+    and the estimate is reported as a within-panel position. Cross-panel validity check (train on one panel,
+    test on the other) is reported in docs/METHODOLOGY.md; percentiles are reported per panel.
+  display_mapping: score10 = 5 + z, displayed within [3.0, 7.0] (+-2 SD; bottom / top ~2 %), one decimal in JSON,
+    rounded to 0.5 in display text
   display_mapping_justification: >-
-    z of the reference panel means is consistent with a normal distribution (Shapiro-Wilk p = .91 female,
-    .38 male; skew .23 / .18), so Phi^-1(empirical position) ~ z. The 1-10 scale, the 1 point = 1 SD anchor and
-    the tier names are a community convention (registry/tier_frameworks.yaml recommended_app_framework), shown
-    as such.
-  precision: one decimal place for the score; interval bounds to one decimal; percentiles to whole numbers.
+    Reference panel-mean z values are consistent with a normal distribution (Shapiro-Wilk p = .90 female,
+    .42 male), so Phi^-1(empirical position) ~ z. Beyond ~2 SD a ~100-face panel cannot resolve positions, so
+    the display is capped and values beyond it are stated as "above/below the reference panel's measurable
+    range". The 1-10 scale, its anchors and the tier names are a convention (D-011, D-012).
   percentile_wording: >-
-    "About {p}% of the {n} reference faces ({sex}) received a lower panel-average rating than this estimate."
-    (empirical position of the point estimate among the reference panel means; never called a population
-    percentile)
-  reference_range_note_beyond_abs_z: 2.3
+    "In the {panel} panel ({n} {sex} reference faces), about {p}% of faces received a lower panel-average
+    rating than this estimate." (empirical mid-rank position of the point estimate; capped to 2-98 %; never
+    called a population percentile)
 
 sex_presentation:
   female: female reference faces and the female-face model
@@ -81,28 +85,33 @@ withholding:
   integrity_withhold_severity: [critical]
 
 tiers:
-  framework_id: community_score10_v1
-  name: Community 1-10 tiers (neutral labels; recommended_app_framework, convention)
+  framework_id: aesthetica_tiers_v1
+  name: Aesthetica tier convention v1 (integer-rounding bins of the 5 + z display scale)
+  provenance: >-
+    Aesthetica's own convention (D-012): the community tier ORDER and names (registry/tier_frameworks.yaml) mapped
+    onto the integer-rounding bins of the TRM-style 5 + z scale. Band edges are NOT taken from any forum post.
+    Bands above ~2 SD cannot be resolved with ~100 reference faces per sex and are merged into "above the
+    reference panel's measurable range".
   rules:
-    modal_min: 0.60
-    boundary_min: 0.80
-    indeterminate_if_interval_spans: 3
+    single_min: 0.60      # show one tier with its probability
+    boundary_min: 0.80    # show an adjacent-pair boundary label
+    # otherwise: most likely tier with its probability + plausible (80 %) range; probabilities always shown
+    retake_photos_if_input_share_over: 0.5   # "retake photos" only when input/measurement variance dominates
   bands:
-  - {id: bottom, neutral_label: Bottom band, community_label: null, score10_range: [null, 3.875], never_displayed: true}
-  - {id: below_average, neutral_label: Below average, community_label: LTN / LTB, score10_range: [3.875, 4.625]}
-  - {id: average, neutral_label: Average, community_label: MTN / MTB, score10_range: [4.625, 5.375]}
-  - {id: above_average, neutral_label: Above average, community_label: HTN / HTB, score10_range: [5.375, 6.25]}
-  - {id: very_attractive, neutral_label: Very attractive, community_label: Chadlite / Stacylite, score10_range: [6.25, 7.25]}
-  - {id: exceptionally_attractive, neutral_label: Exceptionally attractive, community_label: Chad / Stacy, score10_range: [7.25, 8.25]}
-  - {id: near_top, neutral_label: Near top of scale, community_label: null, score10_range: [8.25, 9.25]}
-  - {id: theoretical_max, neutral_label: Theoretical maximum (not assigned), community_label: null, score10_range: [9.25, null], never_assigned: true}
+  - {id: lower_range, neutral_label: Lower part of the reference range, community_label: null, score10_range: [null, 3.5], percentile_range: [0, 6.7], note: community bottom-band terms are never displayed}
+  - {id: below_average, neutral_label: Below average, community_label: LTN / LTB, score10_range: [3.5, 4.5], percentile_range: [6.7, 30.9]}
+  - {id: average, neutral_label: Average, community_label: MTN / MTB, score10_range: [4.5, 5.5], percentile_range: [30.9, 69.1]}
+  - {id: above_average, neutral_label: Above average, community_label: HTN / HTB, score10_range: [5.5, 6.5], percentile_range: [69.1, 93.3]}
+  - {id: very_attractive, neutral_label: Very attractive, community_label: Chadlite / Stacylite, score10_range: [6.5, 7.0], percentile_range: [93.3, 97.7]}
+  - {id: above_range, neutral_label: Above the reference panel's measurable range (top ~2%), community_label: null, score10_range: [7.0, null], percentile_range: [97.7, 100], note: higher community tiers are not resolvable with this reference panel and are never assigned}
   community_labels_policy: >-
-    Neutral labels by default. Community labels only in the explicitly labelled `community_label` field (never
-    the offensive bottom-band terms, never "Gigachad/Gigastacy" or "PSL god" style labels).
+    Neutral labels by default; the community label is shown alongside in an explicitly labelled field where one
+    is defined. Offensive labels (bottom-band terms) never. No community label is attached to the open-ended
+    bands at either end.
   convention_statement: >-
-    The 1-10 scale, its normal-curve anchors, the tier names and every tier boundary are community conventions
-    chosen for interpretability, not scientific facts. Tiers above the 99th percentile cannot be resolved by a
-    reference set of ~100 faces per sex.
+    The 1-10 scale, the 5 = median / 1 point = 1 SD anchor, the tier names and every tier boundary are
+    Aesthetica conventions chosen for interpretability, not scientific facts. The score describes how one young,
+    mostly UK/European online panel rated studio photos of ~100 young adults per sex.
 
 components:
   # family -> how it is computed and how it may be phrased. evidence_class per docs/ARCHITECTURE.md taxonomy.

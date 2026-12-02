@@ -31,6 +31,37 @@ opt_in:
 user_input_only_rules: [health.weight_management_general, warn.extreme_dieting, warn.dnp, warn.sarms_and_steroids,
                         edu.orthodontics, edu.teeth_whitening, edu.hair_loss_overview, skin.breakouts_education]
 
+# Reviewer wave 1 F-05: face-shape styling rules (everyday rules triggered by an anatomical measurement key) are class-4
+# conventions; they fire only when the user asked for everyday-appearance help (not just because a ratio is in a tail).
+anatomy_styling_opt_in:
+  key: pref.goal
+  allowed: [everyday, both]
+  categories: [everyday_appearance]
+
+# Reviewer F-05: normative registry titles ("Balance a longer face") are shown as optional ideas. The registry title is
+# kept in `registry_title`; proposal to T10 in research/reviews/proposals_guidance_recommend.md.
+title_overrides:
+  hair.long_face_balance: "Optional idea: less height on top, a little more width at the sides"
+  hair.round_face_vertical_line: "Optional idea: a little lift on top, sides kept closer"
+  hair.narrow_upper_wide_lower_balance: "Optional idea: some volume near the temples, less bulk at jaw level"
+  hair.wide_upper_narrow_lower_balance: "Optional idea: some fullness between cheekbone and jaw level"
+  hair.cheekbone_widest_balance: "Optional idea: a little width at forehead and chin level"
+  hair.soften_angular_outline: "If you want a softer look: texture around the lower face"
+  hair.accentuate_jaw_with_tidy_sides: "If you want a sharper lower-face outline: keep bulk away from the jaw"
+  facial_hair.longer_face_beard_shape: "Optional beard shape: fuller at the sides, shorter at the chin"
+  facial_hair.rounder_face_beard_shape: "Optional beard shape: tighter sides, a little more length at the chin"
+  facial_hair.chin_length_for_profile_balance: "Optional beard shape: a little extra length at the chin"
+  glasses.round_face_angular_frames: "Frame idea (convention): rectangular or angular frames"
+  glasses.long_face_deeper_frames: "Frame idea (convention): deeper frames or detail at the temples"
+  glasses.angular_jaw_rounded_frames: "Frame idea (convention): rounded or oval frames, if you want contrast"
+  glasses.wide_upper_face_light_frames: "Frame idea (convention): light or rimless frames"
+
+# Reviewer F-05: rules that the development audit found firing for more than `general_tip_threshold` of the varied
+# inputs are presented as general tips (personalised: false), not as findings about this user
+# (research/reviews/recommendation_audit_v1.md, firing-rate table).
+general_tip_threshold: 0.5
+general_tip_rules: []
+
 # §5.4 well-being override
 wellbeing:
   key: user.appearance_distress

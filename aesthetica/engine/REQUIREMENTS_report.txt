@@ -1,0 +1,15 @@
+# Report & Knowledge team (aesthetica.report, scripts/build_knowledge.py) - runtime requirements.
+# All runtime packages are already declared in engine/pyproject.toml; no new runtime dependency was added.
+# Versions verified in the dev venv on 2026-12-02.
+reportlab>=4              # PDF export (platypus, TrueType embedding); verified with 5.1.3
+pillow>=10                # photo crops / thumbnails, metadata-free JPEG re-encoding; verified with 13.0.0
+pyyaml>=6                 # registries (measurements, landmark map), knowledge build; verified with 6.0.4 (libyaml used if present)
+numpy>=1.26               # overlay geometry; verified with 2.5.5
+
+# Fonts: no font files are shipped. PDF export embeds DejaVu Sans (matplotlib's copy or the system's) when available,
+# else macOS Arial (/System/Library/Fonts/Supplemental), else Bitstream Vera, which ships inside reportlab itself.
+# Override with AESTHETICA_REPORT_FONT_DIR=<dir containing DejaVuSans*.ttf>.
+
+# Tests only (engine/tests/test_report*.py):
+pypdf>=4                  # PDF text / image-XObject inspection in privacy tests; verified with 7.2.0
+                          # (falls back to the poppler `pdftotext` CLI for text when pypdf is missing)

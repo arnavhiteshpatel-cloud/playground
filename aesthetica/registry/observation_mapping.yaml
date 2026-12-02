@@ -15,8 +15,22 @@
 #     analysable photos; `n_photos` = photos whose own most likely level equals the aggregate level.
 #   * Sex presentation is user-selected (options.sex_presentation) and is NEVER inferred; no key estimates
 #     weight/adiposity, age, ethnicity or health.
+#   * Reviewer wave 1 (research/reviews/review_wave1.md F-05..F-08) handling:
+#       F-05 generic firing: anatomical keys use EXTREME cutpoints (10th/90th percentile, not quartiles), are
+#            'confident' only when the level holds with P >= 0.975 after measurement uncertainty (= the 95% CI
+#            excludes the band boundary), and face-shape styling rules additionally require the user's goal opt-in
+#            (pref.goal everyday|both; engine/aesthetica/recommend/policy.yaml). Rules that the audit finds firing for
+#            most inputs are labelled general tips (policy.yaml general_tip_rules), not personalised findings.
+#       F-06 fairness: contrast and eyelid keys are NOT computed against population cutpoints (they skew by skin
+#            tone / ethnicity). See `fairness:` below; eyes.upper_lid_show is self-described only.
+#       F-07 'reliable' in the vocabulary means automatic, NOT validated: photo keys are capped by the quality
+#            detector's own class (measured / reliable_detection / suspected) and by T6's R/M/S class
+#            (measurability_cap below); measurement keys follow the measure module's reliability/status.
+#       F-08 capture gates follow T6: anatomical keys are `unknown` unless P(camera distance >= 1.2 m) >= 0.5 for
+#            perspective-sensitive measurements and |yaw|, |pitch| <= 8 deg (T6 warn limit; pose drift inside the
+#            limit is already in the measurement SD); distance/resolution bins use T6 values.
 #   * Cutpoints are NOT norms or ideals and must never be shown as such. Provenance tags:
-#       [dev-calibration]  median +/- 0.6745 SD (= 25th/75th percentile under normality) of the between-face
+#       [dev-calibration]  median +/- 1.2816 SD (= 10th/90th percentile under normality) of the between-face
 #                          distribution of 34 synthetic StyleGAN2 / text-to-image faces measured with MediaPipe
 #                          (research/anatomy/empirical/sensitivity_results.json, fields between_face_median /
 #                          between_face_sd). Placeholder for the validation team's calibration set; synthetic faces,
@@ -35,18 +49,43 @@ updated: "2026-12-02"
 
 certainty_model:
   confident_min: 0.75
+  confident_min_measurement: 0.975     # anatomical keys: 95% CI must exclude the band boundary (reviewer F-05)
   uncertain_min: 0.50
   detection_cap: {measured: 0.97, reliable_detection: 0.88, suspected: 0.60}      # [heuristic]
-  measurability_cap: {reliable: 1.0, approximate: 0.90, requires_user_input: 1.0}  # [heuristic]
+  measurability_cap: {reliable: 0.95, approximate: 0.85, requires_user_input: 1.0}  # [heuristic] 'reliable' = automatic, unvalidated (F-07)
+  t6_class_cap: {R: 0.95, M: 0.85, S: 0.60}                                         # spec Part a reliability classes
   min_reliability_default: moderate
   reliability_order: [unavailable, low, moderate, high]
   perspective_bias_source: guidance/sensitivity_table.json distance drift vs 3 m at the estimated distance (dev renders)
 
+anatomy_gate:                          # T6 capture gates for measurement-derived (anatomical) keys (reviewer F-08)
+  min_distance_m: 1.2
+  min_p_distance: 0.5
+  perspective_levels: [high, medium]   # registry sensitivity.perspective_distance levels subject to the distance gate
+  max_abs_yaw_deg: 8
+  max_abs_pitch_deg: 8
+  bypass_if_validated_correction: true # NormalizedFace.validated / correction.validated (none validated yet)
+
+fairness:                              # reviewer F-06
+  person_relative_required:
+    keys: [brows.contrast_with_skin, face.eye_region_contrast, lips.colour_contrast, brows.density_appearance,
+           skin.tone_evenness, eyes.under_eye_darkness, skin.visible_redness]
+    rule: "never computed against a population cutpoint: only relative to the person's own features (e.g. brow vs own
+      hair/iris contrast; skin variation normalised by the person's own median) or banded by skin tone with
+      stratified calibration data. Until such a method exists the key is `unknown` (no rule fires)."
+  self_described_only:
+    keys: [eyes.upper_lid_show, hair.texture]
+    rule: "eye-shape descriptors (e.g. monolid / hooded) are ethnically typical traits; the engine never derives them
+      from the photo. The user may describe them to get technique tips."
+  population_cutpoint_caveat: "face-shape cutpoints come from 34 synthetic faces of unknown / unbalanced ancestry;
+      extreme (10/90) cutpoints, strict certainty and the goal opt-in limit firing until stratified calibration data exist."
+
+
 dev_calibration:
   source: research/anatomy/empirical/sensitivity_results.json
   n_faces: 34
-  quantiles: [0.25, 0.75]
-  z: 0.6745
+  quantiles: [0.10, 0.90]
+  z: 1.2816
 
 keys:
   # =============================================================== user-selected / questionnaire (options.user_prefs)
@@ -126,6 +165,7 @@ keys:
     cutpoints: [0.6, 1.2]
     levels: [low, moderate, high]
     sd: 0.1
+    t6_class: M
     provenance: "0.6 stops = [spec] I23 L/R cheek ratio 0.67-1.5 (linear luminance); 1.2 stops [heuristic]. NOTE the vocabulary's 1.2/1.6 refer to an L* ratio (~0.8/2.0 stops linear) - harmonise with T10"
     phrase: "left/right brightness difference"
   photo.exposure:
@@ -167,9 +207,10 @@ keys:
   photo.camera_distance:
     status: implemented
     method: distance_levels
-    cutpoints_m: [0.6, 1.2]
+    cutpoints_m: [0.7, 1.2]
     levels: [near, medium, far]
-    provenance: "[vocabulary] near < 0.6 m, medium 0.6-1.2 m, far > 1.2 m; lognormal(est, log_sd) from geometry (iris + EXIF focal, else wide prior)"
+    prior_only_cap: 0.7   # no EXIF focal: location set by the subjective device prior (engine README) -> at most 'uncertain
+    provenance: "[spec] T6 I01: retake < 0.7 m, warn < 1.2 m (reviewer F-08; vocabulary had 0.6); lognormal(est, log_sd) from geometry (iris + EXIF focal, else wide prior). Iris scale may read up to ~12% short (F-09)"
     phrase: "camera-to-face distance"
   photo.lens_focal_equiv:
     status: implemented
@@ -224,6 +265,7 @@ keys:
     cutpoints: [0.5, 1.5]
     levels: [sharp, soft, blurred]
     sd: 0.15
+    t6_class: M          # absolute blur thresholds are M; only within-burst ranking is R (spec I18)
     provenance: "[quality] texture_soft_excess 0.5 / texture_full_excess 1.5 [heuristic] (extra blur SD in canonical px, ~0.3 / ~0.95 mm); estimator MAE <= 0.28 px [calibrated] -> sd 0.15"
     phrase: "sharpness"
   photo.face_resolution:
@@ -232,10 +274,10 @@ keys:
     detector: resolution
     key: iod_px
     abs: false
-    cutpoints: [70, 150]
+    cutpoints: [90, 180]
     levels: [low, adequate, high]
     sd: 2.0
-    provenance: "[vocabulary] inter-pupillary px: low < 70, adequate 70-150, high > 150 (cf. spec I17 90/180)"
+    provenance: "[spec] I17 inter-pupillary px: < 90 minimum, >= 180 preferred (reviewer F-08; vocabulary had 70/150)"
     phrase: "pixels across your face"
   photo.noise_or_compression:
     status: implemented
@@ -358,7 +400,7 @@ keys:
     cutpoints: [77.9671, 88.6748]
     levels: [low, medium, high]
     min_reliability: moderate
-    provenance: "[dev-calibration] facial index (nasion-menton / bizygomatic x100) median 83.32, SD 4.18, n=34. Proxy: the vocabulary uses hairline-menton, but no hairline estimate exists yet"
+    provenance: "[dev-calibration] 10th/90th pct of facial index (nasion-menton / bizygomatic x100): median 83.32, SD 4.18, n=34. Proxy: the vocabulary uses hairline-menton, but no hairline estimate exists yet"
     phrase: "face length relative to width"
   face.shape_category: {status: display_only, method: none, note: "convention label; rules use the continuous keys; no validated classifier"}
   face.forehead_to_cheek_width:
@@ -368,7 +410,7 @@ keys:
     cutpoints: [0.9052, 0.9538]
     levels: [low, medium, high]
     min_reliability: moderate
-    provenance: "[dev-calibration] bitemporal/bizygomatic median 0.9295, SD 0.0190, n=34 (temple points hidden by hair -> not measurable upstream)"
+    provenance: "[dev-calibration] 10th/90th pct of bitemporal/bizygomatic: median 0.9295, SD 0.0190, n=34 (temple points hidden by hair -> not measurable upstream)"
     phrase: "upper-face width relative to cheekbone width"
   face.jaw_to_cheek_width:
     status: implemented
@@ -378,7 +420,7 @@ keys:
     levels: [low, medium, high]
     min_reliability: moderate
     suppress_if: {facial_hair.coverage: [short_beard, full_beard]}
-    provenance: "[dev-calibration] bigonial/bizygomatic median 0.8125, SD 0.0190, n=34; beard -> uncertain (vocabulary note)"
+    provenance: "[dev-calibration] 10th/90th pct of bigonial/bizygomatic: median 0.8125, SD 0.0190, n=34; beard -> uncertain (vocabulary note)"
     phrase: "jaw width relative to cheekbone width"
   face.lower_third_proportion:
     status: implemented_proxy
@@ -387,7 +429,7 @@ keys:
     cutpoints: [0.5567, 0.6173]
     levels: [short, balanced, long]
     min_reliability: moderate
-    provenance: "[dev-calibration] (subnasale-menton)/(nasion-menton) median 0.5870, SD 0.0236, n=34. Proxy for the vocabulary's hairline-based ratio"
+    provenance: "[dev-calibration] 10th/90th pct of (subnasale-menton)/(nasion-menton): median 0.5870, SD 0.0236, n=34. Proxy for the vocabulary's hairline-based ratio"
     phrase: "lower-face height share"
   forehead.visible_height:
     status: implemented
@@ -407,7 +449,7 @@ keys:
     levels: [angular, moderate, soft]
     min_reliability: moderate
     suppress_if: {facial_hair.coverage: [short_beard, full_beard]}
-    provenance: "[dev-calibration] frontal jaw-contour angle median 157.16 deg, SD 3.28, n=34; smaller angle = more angular outline"
+    provenance: "[dev-calibration] 10th/90th pct of the frontal jaw-contour angle: median 157.16 deg, SD 3.28, n=34; smaller angle = more angular outline"
     phrase: "angularity of the lower-face outline"
   chin.profile_projection:
     status: implemented_proxy
@@ -416,7 +458,7 @@ keys:
     cutpoints: [160.7854, 168.0754]
     levels: [less_projected, neutral, more_projected]
     min_reliability: moderate
-    provenance: "[dev-calibration] glabella-subnasale-pogonion angle median 164.43, SD 2.84, n=34 (3D estimate); smaller = more convex = chin less projected. Requires a profile photo"
+    provenance: "[dev-calibration] 10th/90th pct of the glabella-subnasale-pogonion angle: median 164.43, SD 2.84, n=34 (3D estimate); smaller = more convex = chin less projected. Requires a profile photo"
     phrase: "chin position in profile"
 
   # =============================================================== hair
@@ -503,6 +545,7 @@ keys:
   # =============================================================== skin (appearance only; never a diagnosis)
   skin.tone_evenness:
     status: pending_upstream
+    fairness: person_relative_required
     method: measurement_levels
     measurement: skin_tone_evenness
     cutpoints: null
@@ -537,6 +580,7 @@ keys:
     phrase: "visible skin texture"
   eyes.under_eye_darkness:
     status: pending_upstream
+    fairness: person_relative_required
     method: measurement_levels
     measurement: periorbital_darkness
     cutpoints: null
@@ -546,14 +590,11 @@ keys:
     provenance: "upstream metric skin.infraorbital_darkness not produced yet -> unknown; overhead light suppresses (confound)"
     phrase: "under-eye darkness"
   eyes.upper_lid_show:
-    status: implemented_proxy
-    method: measurement_levels
-    measurement: brow_to_lid_distance_ratio
-    cutpoints: [0.1199, 0.1549]
-    levels: [low, medium, high]
-    min_reliability: moderate
-    provenance: "[dev-calibration] upper-lid margin to lower brow margin / biocular width, median 0.1374, SD 0.0260, n=34 - proxy (the lid crease is not in the mesh)"
-    phrase: "visible upper-lid area"
+    status: user_input
+    method: user_pref
+    aliases: [upper_lid_show, eyelid_type]
+    note: "self-described only (fairness, reviewer F-06): population cutpoints on brow-to-lid distance would flag
+      monolid / hooded eyes as 'low' for whole ethnic groups. Measurement brow_to_lid_distance_ratio is NOT used."
   lips.dryness_appearance: {status: unmappable, needs: "high-frequency texture / bright fleck count inside the lip mask"}
   face.eye_region_contrast: {status: unmappable, needs: "Weber contrast eye ROI vs surrounding skin ring (L*)"}
   lips.colour_contrast: {status: unmappable, needs: "delta L*/a* lip mask vs perioral skin ring"}

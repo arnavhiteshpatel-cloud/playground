@@ -83,10 +83,15 @@ def _flat(f, i, tol, i0, i1, s):
 
 
 def locate(P: np.ndarray, unit: float, smooth_mm: float = 0.35, step_mm: float = 0.25,
-           flat_tol_mm: float = 0.2, min_prom_mm: float = 0.5) -> ProfileLandmarks:
+           flat_tol_mm: float = 0.2, min_prom_mm: float = 0.4, coarse_mm: float = 1.2,
+           prn_arc: Optional[tuple] = None) -> ProfileLandmarks:
     """Locate profile landmarks on the anterior profile polyline P (ordered top -> bottom, x anterior, y down).
 
     unit: curve units per millimetre (approximate is fine: used for window sizes / tolerances).
+    coarse_mm: scale (Gaussian sigma along the curve) at which the alternating lip/chin and nasofrontal extrema are
+      detected; positions are then refined on the fine curve within +-2.5 mm.
+    prn_arc: optional (s_lo, s_hi) arc-length interval of P (curve units) that may contain the nasal tip (e.g. the
+      face-skin part of the contour, so that a chest or shoulder bulge is never taken for the nose).
     """
     step = max(step_mm * unit, 1e-6)
     Q = C.resample(np.asarray(P, float), step)
@@ -94,6 +99,7 @@ def locate(P: np.ndarray, unit: float, smooth_mm: float = 0.35, step_mm: float =
     s = C.arclength(Q)
     x = Q[:, 0]
     y = Q[:, 1]
+    xc = C.smooth(Q, coarse_mm * unit / step)[:, 0]
     mm = unit
     R = ProfileLandmarks(curve=Q, s=s, unit=unit)
     tol = flat_tol_mm * mm
@@ -102,8 +108,22 @@ def locate(P: np.ndarray, unit: float, smooth_mm: float = 0.35, step_mm: float =
     def hit(name, i, method, half=0.0, note=""):
         R.hits[name] = Hit(name, int(i), Q[int(i)].copy(), float(half), method, note)
 
+    def c2f(kind, i0, i1, prom_):
+        """Extrema detected on the coarse curve, refined on the fine curve within +-2.5 mm arc."""
+        out = []
+        for i in C.local_extrema(xc, kind, prom_, i0, i1):
+            a, b = _win(s, s[i], -2.5 * mm, 2.5 * mm)
+            a = max(a, i0); b = min(b, i1)
+            if b - a < 1:
+                out.append(i); continue
+            j = a + int(np.argmax(x[a:b]) if kind == "max" else np.argmin(x[a:b]))
+            out.append(j)
+        return out
+
     # ---------------------------------------------------------------- pronasale
     cands = C.local_extrema(x, "max", 2.0 * mm)
+    if prn_arc is not None:
+        cands = [i for i in cands if prn_arc[0] <= s[i] <= prn_arc[1]]
     if not cands:
         R.missing["prn"] = "no anterior protrusion found on the profile contour"
         return R
@@ -128,8 +148,8 @@ def locate(P: np.ndarray, unit: float, smooth_mm: float = 0.35, step_mm: float =
     # ---------------------------------------------------------------- below the nose: alternating extrema of x
     i0, i1 = _win(s, s[ip], 1.0 * mm, 140.0 * mm)
     seq = []
-    mins = C.local_extrema(x, "min", prom, i0, i1)
-    maxs = C.local_extrema(x, "max", prom, i0, i1)
+    mins = c2f("min", i0, i1, prom)
+    maxs = c2f("max", i0, i1, prom)
     ev = sorted([(i, "min") for i in mins] + [(i, "max") for i in maxs])
     # collapse consecutive same-type extrema (keep the more extreme one)
     for e in ev:
@@ -256,7 +276,7 @@ def locate(P: np.ndarray, unit: float, smooth_mm: float = 0.35, step_mm: float =
 
     # ---------------------------------------------------------------- above the nose: nasion, glabella, forehead
     j0, j1 = _win(s, s[ip], -90.0 * mm, -8.0 * mm)
-    mins = [i for i in C.local_extrema(x, "min", prom, j0, j1)]
+    mins = c2f("min", j0, j1, prom)
     if not mins:
         R.missing["n"] = "no nasofrontal concavity found above the nasal tip"
         R.missing["g"] = R.missing["n"]
@@ -267,7 +287,7 @@ def locate(P: np.ndarray, unit: float, smooth_mm: float = 0.35, step_mm: float =
         else:
             hit("n", inn, "local_min_x", _flat(x, inn, tol, j0, j1, s))
             g0, g1 = _win(s, s[inn], -40.0 * mm, -2.0 * mm)
-            maxs = C.local_extrema(x, "max", 0.3 * mm, g0, g1)
+            maxs = c2f("max", g0, g1, 0.3 * mm)
             if maxs:
                 ig = max(maxs)
                 hit("g", ig, "local_max_x", _flat(x, ig, tol, g0, g1, s))

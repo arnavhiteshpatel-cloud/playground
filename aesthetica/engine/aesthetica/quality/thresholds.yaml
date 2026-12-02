@@ -191,3 +191,13 @@ integrity:
   warp_min_sagitta_rel: 0.01   # [heuristic]
   warp_min_bent: 2             # [heuristic]
   warp_bent_fraction: 0.5      # [heuristic]
+  warp_chain_gap_rel: 0.08     # [heuristic] LSD chaining: endpoint gap (x face size)
+  warp_chain_angle_deg: 12     # [heuristic]
+
+eyes:                          # per-eye open/closed evidence (quality/eyes.py)
+  blink_closed: 0.50           # [heuristic]
+  blink_open: 0.30             # [calibrated] open eyes p95 blink 0.17-0.22 (eye-state sweep)
+  ear_closed: 0.12             # [calibrated] harness closed eyes median EAR 0.05, open p5 0.27
+  ear_open: 0.20               # [calibrated] tinted closed eyes median EAR 0.18 (mesh fooled), open p5 0.27
+  app_contrast_closed: 0.15    # [calibrated, in-sample] iris-vs-sclera Michelson contrast: closed median 0.08-0.09,
+  app_contrast_open: 0.30      #   open p5 0.26-0.32 (plain / tinted / low light)

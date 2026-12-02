@@ -58,7 +58,7 @@ def personalise(rule: dict, ev: dict, obs: dict) -> tuple[str, list]:
     }
     for k, v in rep.items():
         tpl = tpl.replace(k, v)
-    tpl = re.sub(r"\{key:([\w.]+)\}", lambda m: _lv(obs[m.group(1)].level) if m.group(1) in obs and obs[m.group(1)].state != "unknown" else "unmeasured", tpl)
+    tpl = re.sub(r"\{key:([\w.]+)\}", lambda m: (_lv(obs[m.group(1)].level) if obs[m.group(1)].state in ("confident", "uncertain") else "unclear") if m.group(1) in obs and obs[m.group(1)].state != "unknown" else "unmeasured", tpl)
     tpl = re.sub(r"\b1 (quality-checked |of your |analysed |)photos\b", r"1 \1photo", tpl)
     tpl = re.sub(r"\bAcross 0 quality-checked photos?\b", "From your answers", tpl)
     bases = [basis_sentence(obs[x["key"]]) for x in used if x["key"] in obs and x["key"] != "sex_presentation"]

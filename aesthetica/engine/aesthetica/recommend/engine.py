@@ -37,7 +37,11 @@ def parse_trigger(t: str) -> tuple[str, list]:
 
 def eval_trigger(t: str, obs: dict, cm: dict) -> dict:
     key, allowed = parse_trigger(t)
-    if key == "sex_presentation" and allowed == ["any"]:
+    if key == "sex_presentation":
+        # scope (male/female rules) is enforced by the policy step, which also honours 'show all styling options'
+        # and never infers sex; here the trigger is treated as satisfied
+        if allowed != ["any"]:
+            return {"key": key, "status": "holds", "p": 1.0, "allowed": allowed, "any": True, "scoped": True}
         return {"key": key, "status": "holds", "p": 1.0, "allowed": allowed, "any": True}
     o: Optional[Obs] = obs.get(key)
     if o is None or (o.values is None and not o.probs):
@@ -45,12 +49,13 @@ def eval_trigger(t: str, obs: dict, cm: dict) -> dict:
                 "reason": (o.reason if o else "key not in vocabulary")}
     p = o.p_allowed(allowed)
     c = p * (o.cap if o.values is None else 1.0)
-    if c >= cm["confident_min"] and o.state != "unknown":
+    if o.state == "unknown":
+        # never fire on an unknown observation (no usable data / gated)
+        st = "unknown"
+    elif c >= (o.confident_min or cm["confident_min"]):
         st = "holds"
     elif p >= 0.5 and c >= cm["uncertain_min"]:
         st = "uncertain"
-    elif o.state == "unknown" and p >= 0.5:
-        st = "unknown"
     else:
         st = "fails"
     return {"key": key, "status": st, "p": round(p, 3), "certainty": round(c, 3), "allowed": allowed,

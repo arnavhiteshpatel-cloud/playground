@@ -32,7 +32,7 @@ struct PhotoLabView: View {
                     }
                     HStack {
                         Button {
-                            Task { await run() }
+                            model.requireAttestation { Task { await run() } }
                         } label: {
                             Label("Compare Photos", systemImage: "rectangle.3.group")
                         }

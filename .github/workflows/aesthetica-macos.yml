@@ -85,13 +85,18 @@ jobs:
           python-version: "3.12"
 
       - name: Install engine (venv, package, registries, models with SHA-256 verification)
+        id: install
         run: scripts/install_engine.sh --python "$(command -v python3.12 || command -v python3)" --dev
 
       - name: Engine unit tests (pytest)
+        env:
+          AESTHETICA_MODELS: ${{ github.workspace }}/.aesthetica-home/engine/models
         run: |
           "$AESTHETICA_HOME/engine/venv/bin/python" -m pytest engine/tests -q
 
       - name: End-to-end selftest
+        # Runs even if other teams' unit tests fail; only needs a working engine install.
+        if: always() && steps.install.outcome == 'success'
         env:
           AESTHETICA_ROOT: ${{ github.workspace }}/.aesthetica-home/engine
           AESTHETICA_MODELS: ${{ github.workspace }}/.aesthetica-home/engine/models
@@ -100,11 +105,15 @@ jobs:
           "$AESTHETICA_HOME/engine/venv/bin/python" -m aesthetica selftest
 
       - name: Select latest stable Xcode
+        # Runs even if other teams' unit tests fail; only needs a working engine install.
+        if: always() && steps.install.outcome == 'success'
         run: |
           XCODE="$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -viE 'beta|release_candidate|_rc' | sort -V | tail -n1 || true)"
           if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE/Contents/Developer"; fi
 
       - name: Swift ↔ engine integration test (JSON-RPC over stdio)
+        # Runs even if other teams' unit tests fail; only needs a working engine install.
+        if: always() && steps.install.outcome == 'success'
         working-directory: aesthetica/app
         env:
           AESTHETICA_ENGINE_PYTHON: ${{ github.workspace }}/.aesthetica-home/engine/venv/bin/python

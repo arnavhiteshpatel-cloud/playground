@@ -241,3 +241,83 @@ def warp_lines(ctx: Context) -> dict:
     out = {"assessable": True, "n_long_lines": n, "n_straight": straight, "n_bent": bent, "bent_examples": ex}
     out["suspected"] = bool(bent >= cfg["warp_min_bent"] and bent >= cfg["warp_bent_fraction"] * max(n, 1))
     return out
+
+
+def _lsd_segments(gray8: np.ndarray, mask: np.ndarray, min_len: float):
+    import cv2
+    lsd = cv2.createLineSegmentDetector()
+    lines = lsd.detect(gray8)[0]
+    if lines is None:
+        return np.zeros((0, 4))
+    L = lines.reshape(-1, 4)
+    ln = np.hypot(L[:, 2] - L[:, 0], L[:, 3] - L[:, 1])
+    mid = ((L[:, 0] + L[:, 2]) / 2).astype(int).clip(0, mask.shape[1] - 1), ((L[:, 1] + L[:, 3]) / 2).astype(int).clip(0, mask.shape[0] - 1)
+    keep = (ln >= min_len) & mask[mid[1], mid[0]]
+    return L[keep]
+
+
+def warp_lines_lsd(ctx: Context) -> dict:
+    """Line-segment (LSD, von Gioi et al. 2010) variant: segments near the face are chained into lines by endpoint
+    proximity and direction (< 12 deg); a straight line split into several segments stays collinear, a line bent by a
+    local warp does not. Deviation = max distance of segment endpoints from the chain's total-least-squares line."""
+    import cv2
+    cfg = ctx.cfg["integrity"]
+    v = ctx.canon
+    S = ctx.face_size * v.s
+    oval = (v.region("face_oval") > 0.5).astype(np.uint8)
+    dist = cv2.distanceTransform(1 - oval, cv2.DIST_L2, 5)
+    ring = (dist > 0.02 * S) & (dist < cfg["warp_ring_rel"] * S) & ~(v.hair_prob > 0.4)
+    bg = v.seg("background")
+    if bg is not None:
+        clo = v.seg("clothes")
+        ring &= (bg + (clo if clo is not None else 0)) > 0.6
+    if ring.sum() < 500:
+        return {"assessable": False, "reason": "too little background near the face"}
+    g8 = np.clip(v.gray * 255, 0, 255).astype(np.uint8)
+    segs = _lsd_segments(g8, ring, 0.04 * S)
+    n = len(segs)
+    if n < 2:
+        return {"assessable": True, "n_segments": int(n), "n_chains": 0, "n_bent": 0, "n_straight": 0, "suspected": False}
+    ang = np.degrees(np.arctan2(segs[:, 3] - segs[:, 1], segs[:, 2] - segs[:, 0])) % 180
+    # union-find over segment pairs that continue each other
+    parent = list(range(n))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    ends = segs.reshape(n, 2, 2)
+    gap = cfg["warp_chain_gap_rel"] * S
+    for i in range(n):
+        for j in range(i + 1, n):
+            da = abs((ang[i] - ang[j] + 90) % 180 - 90)
+            if da > cfg["warp_chain_angle_deg"]:
+                continue
+            dmin = np.min(np.linalg.norm(ends[i][:, None] - ends[j][None], axis=2))
+            if dmin <= gap:
+                parent[find(i)] = find(j)
+    groups = {}
+    for i in range(n):
+        groups.setdefault(find(i), []).append(i)
+    straight, bent, ex = 0, 0, []
+    for idx in groups.values():
+        if len(idx) < 2:
+            continue
+        pts = ends[idx].reshape(-1, 2)
+        mu = pts.mean(0)
+        _, sv, vt = np.linalg.svd(pts - mu, full_matrices=False)
+        span = float(np.ptp((pts - mu) @ vt[0]))
+        if span < cfg["warp_min_len_rel"] * S:
+            continue
+        dev = float(np.max(np.abs((pts - mu) @ vt[1])))
+        if dev >= max(cfg["warp_min_sagitta_px"], cfg["warp_min_sagitta_rel"] * span):
+            bent += 1
+            if len(ex) < 5:
+                ex.append({"span_px": span, "max_deviation_px": dev, "n_segments": len(idx)})
+        else:
+            straight += 1
+    nl = straight + bent
+    return {"assessable": True, "n_segments": int(n), "n_chains": nl, "n_long_lines": nl, "n_straight": straight,
+            "n_bent": bent, "bent_examples": ex,
+            "suspected": bool(bent >= cfg["warp_min_bent"] and bent >= cfg["warp_bent_fraction"] * max(nl, 1))}

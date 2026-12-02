@@ -93,8 +93,13 @@ final class MarkdownTests: XCTestCase {
         try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
         try "# Hidden".write(to: cache.appendingPathComponent("x.md"), atomically: true, encoding: .utf8)
 
+        // Go through a symlink to the root, as macOS temp dirs (/var → /private/var) do.
+        let link = root.deletingLastPathComponent().appendingPathComponent(root.lastPathComponent + "-link")
+        try? FileManager.default.removeItem(at: link)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: root)
+        defer { try? FileManager.default.removeItem(at: link) }
         let roots = EncyclopediaIndex.defaultRoots(bundleResources: nil, paths: AppPaths(root: root.appendingPathComponent("none")),
-                                                   environment: ["AESTHETICA_DEV_ROOT": root.path])
+                                                   environment: ["AESTHETICA_DEV_ROOT": link.path])
         let articles = EncyclopediaIndex.load(roots: roots)
         XCTAssertEqual(Set(articles.map { $0.title }), ["Brow grooming", "Skin care basics", "Report", "Architecture"])
         let brows = try XCTUnwrap(articles.first { $0.title == "Brow grooming" })

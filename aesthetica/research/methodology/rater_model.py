@@ -173,7 +173,7 @@ def main():
     res["individual_rater_band_pooled"] = fits
     by_sex = {}
     for sex in ("female", "male"):
-        s = sp[sp.panel.str.endswith(sex)]
+        s = sp[sp.panel.str.endswith("_" + sex)]
         by_sex[sex] = {qn: dict(zip(("slope", "intercept"), map(float, np.polyfit(s["z"], s[qn], 1)))) for qn in ("q10", "q50", "q90")}
     res["individual_rater_band_by_sex"] = by_sex
     # reference distribution of consensus z per sex (pooled datasets) - normality check

@@ -34,13 +34,13 @@ from .raster import Raster, strip_triangles
 
 STYLES: dict[str, dict] = {
     #               n: superellipse exponent, h: lens height / width, rim: default rim width (mm), mat: material
-    "round": dict(n=2.0, h=0.92, rim=2.0, mat="acetate", bridge="keyhole"),
+    "round": dict(n=2.0, h=0.92, rim=2.0, mat="acetate", bridge="keyhole", a_rng=(42, 50), dbl=21),
     "oval": dict(n=2.3, h=0.70, rim=2.6, mat="acetate", bridge="saddle"),
     "rectangular": dict(n=5.0, h=0.62, rim=4.0, mat="acetate", bridge="saddle"),
     "square": dict(n=6.0, h=0.84, rim=4.8, mat="acetate", bridge="saddle"),
     "browline": dict(n=3.2, h=0.74, rim=1.1, rim_top=5.5, mat="combo", bridge="metal"),
-    "aviator": dict(n=3.0, h=0.95, rim=1.1, mat="metal", bridge="double"),
-    "cat_eye": dict(n=3.4, h=0.68, rim=4.6, mat="acetate", bridge="saddle"),
+    "aviator": dict(n=3.0, h=0.92, rim=1.1, mat="metal", bridge="double", a_rng=(52, 60), dbl=15),
+    "cat_eye": dict(n=3.0, h=0.62, rim=4.6, mat="acetate", bridge="saddle"),
     "rimless": dict(n=3.6, h=0.64, rim=0.0, mat="metal", bridge="metal"),
     "wayfarer": dict(n=4.5, h=0.78, rim=5.2, mat="acetate", bridge="saddle"),
 }
@@ -53,9 +53,9 @@ FRAME_COLOURS = {
 METALS = {"gold", "silver", "gunmetal", "rose_gold"}
 # lens transmission (linear RGB) at full tint strength
 TINTS = {
-    "clear": (0.97, 0.97, 0.97), "grey": (0.13, 0.13, 0.13), "brown": (0.22, 0.14, 0.08),
-    "green": (0.10, 0.15, 0.09), "blue": (0.10, 0.14, 0.24), "yellow": (0.85, 0.75, 0.25),
-    "gradient_grey": (0.13, 0.13, 0.13), "gradient_brown": (0.22, 0.14, 0.08),
+    "clear": (0.97, 0.97, 0.97), "grey": (0.09, 0.09, 0.09), "brown": (0.16, 0.10, 0.055),
+    "green": (0.07, 0.11, 0.065), "blue": (0.07, 0.10, 0.18), "yellow": (0.85, 0.75, 0.25),
+    "gradient_grey": (0.09, 0.09, 0.09), "gradient_brown": (0.16, 0.10, 0.055),
 }
 
 SPECS = (
@@ -74,7 +74,7 @@ SPECS = (
     Param("lens_tint", "enum", "clear", choices=tuple(TINTS), aliases=("tint",),
           choice_aliases={"gray": "grey", "sun": "grey", "gradient_gray": "gradient_grey"}),
     Param("tint_strength", "float", None, 0.0, 1.0, nullable=True,
-          help="0 = clear, 1 = full sunglass tint (default: 0.85 for tinted lenses)."),
+          help="0 = clear, 1 = full sunglass tint (default 1 for tinted lenses, ~10 % transmission)."),
     Param("vertical_offset_mm", "float", 0.0, -8.0, 8.0, help="+ moves the frame down the nose."),
     Param("wrap_deg", "float", 6.0, 0.0, 20.0, help="Face-form (wrap) angle."),
     Param("pantoscopic_deg", "float", 8.0, 0.0, 15.0, help="Pantoscopic tilt."),
@@ -97,9 +97,10 @@ def lens_contour(style: str, A: float, B: float, n_pts: int = 144) -> np.ndarray
     un = u / a
     top = v < 0
     if style == "cat_eye":
-        v = v - 0.30 * B * np.clip(un, 0, None) ** 3 * (1 - np.clip(v / b + 1, 0, 1) * 0.6) * top
-        v = np.where(~top, v * (1 - 0.22 * np.clip(un, 0, None)), v)
-        v = np.where(top, v * (1 - 0.10 * np.clip(-un, 0, None)), v)
+        up = np.clip(un, 0, None)
+        topw = np.clip((1 - v / b) / 2, 0, 1)             # 1 on the top edge, 0 on the bottom edge
+        v = v - B * (0.16 * up ** 2 + 0.34 * up ** 4 * topw ** 2)
+        v = np.where(top & (un < 0), v * (1 - 0.12 * (-un)), v)
     elif style == "aviator":
         v = np.where(top, -b * np.abs(s) ** (2.0 / 5.0) * (1 - 0.06 * np.clip(-un, 0, None)), v)
         drop = 1.0 + 0.16 * (1 - un) / 2 - 0.06
@@ -169,9 +170,10 @@ class FrameModel:
             if p["lens_width_mm"] is not None:
                 A = p["lens_width_mm"]
         else:
-            DBL = 18.0
+            DBL = float(st.get("dbl", 18.0))
             target = 0.9 * face_w
-            A = float(np.clip((target - DBL - 2 * (rim + endp)) / 2.0, 40.0, 62.0))
+            lo, hi = st.get("a_rng", (46.0, 58.0))
+            A = float(np.clip((target - DBL - 2 * (rim + endp)) / 2.0, lo, hi))
         if p["bridge_mm"] is not None:
             DBL = p["bridge_mm"]
         B = p["lens_height_mm"] if p["lens_height_mm"] is not None else A * st["h"]
@@ -179,7 +181,15 @@ class FrameModel:
         self.frame_w_phys = 2 * A + DBL + 2 * (rim + endp)
         # geometry in head-frame units
         self.u = unit
-        self.vert_off = p["vertical_offset_mm"] * unit
+        # vertical placement: boxing centre ~1.5 mm below the eye-fissure centre (pupils slightly above the lens
+        # centre, as fitted by opticians), raised/lowered so the frame top sits about 2 mm below the lower brow
+        # edge when possible (never more than 2 mm above / 5 mm below the eye centre)
+        brow_low = float(np.mean([H[i][1] for i in (52, 53, 65, 282, 283, 295)]))
+        top_half = B / 2 * unit + st.get("rim_top", rim) * unit
+        want = brow_low + 2.0 * unit + top_half - y_eye
+        auto = float(np.clip(want, -2.0 * unit, 2.0 * unit))
+        auto = min(auto, 1.5 * unit) if want < 1.5 * unit else auto
+        self.vert_off = auto + p["vertical_offset_mm"] * unit
         self.k_wrap = np.tan(np.radians(p["wrap_deg"])) / max(1e-6, (A + DBL / 2) * unit)
         self.tilt = np.tan(np.radians(p["pantoscopic_deg"]))
         self.lens_cx = (A + DBL) / 2 * unit                   # lens centre |x| in local frame
@@ -297,16 +307,19 @@ class FrameModel:
     def _bridge(self):
         st, A, B, D = self.st, self.A, self.B, self.DBL
         b = B / 2
-        kind = st["bridge"]
+        kind = st["bridge"] if not getattr(self, "metal_colour", False) or st["bridge"] == "double" else "metal"
         x_in = self.lens_cx - (A / 2) * self.u                 # local |x| of the lens nasal boxing edge
         if kind in ("saddle", "keyhole"):
-            ov = self.rim * self.u + 1.0 * self.u
+            ov = (0.6 * self.rim + 0.06 * A) * self.u
             xs = np.linspace(-(x_in + ov), x_in + ov, 24)
-            top = np.full_like(xs, -0.62 * b * self.u)
-            arch = (0.22 if kind == "saddle" else 0.38) * b * self.u
-            bot = -0.08 * b * self.u - arch * np.cos(np.clip(xs / (x_in + 1e-6), -1, 1) * np.pi / 2)
-            if kind == "keyhole":
-                top = top - 0.06 * b * self.u
+            # top edge: flush with the lens tops near the rims, dipping slightly over the nose
+            q = np.clip(np.abs(xs) / (x_in + 1e-6), 0, 1)
+            O = self.outer
+            near = O[:, 0] <= O[:, 0].min() + 0.2 * A
+            v_top = float(O[near, 1].min())                   # highest rim point on the nasal side
+            top = (v_top + 0.6 + (0.16 * b) * (1 - q ** 2)) * self.u
+            h_c = (4.5 if kind == "saddle" else 3.0) * self.u   # bridge height over the nose
+            bot = top + h_c + (0.55 * b * self.u - h_c) * q ** 2.5
         else:  # thin metal bridge (also browline / rimless / aviator lower bridge)
             xs = np.linspace(-(x_in + 1.5 * self.u), x_in + 1.5 * self.u, 24)
             mid = (-0.28 * b - 0.18 * b * np.cos(np.clip(xs / (x_in + 1e-6), -1, 1) * np.pi / 2)) * self.u
@@ -315,8 +328,8 @@ class FrameModel:
         Pb = self.to_head(xs, bot, -0.5)
         n = len(xs)
         attr = np.zeros((2 * n, 6))
-        attr[n:, 0] = 1.0
-        attr[:n, 1], attr[n:, 1] = -1.0, 0.3
+        attr[:n, 0], attr[n:, 0] = 0.75, 0.25                    # flat front: mid-rim shading
+        attr[:n, 1], attr[n:, 1] = -0.7, 0.4
         attr[:, 2] = np.r_[xs, xs] / (self.lens_cx * 2)
         attr[:, 3] = 1.0 if kind in ("saddle", "keyhole") else 0.0
         attr[:, 4], attr[:, 5] = np.r_[xs, xs], np.r_[top, bot]
@@ -401,6 +414,7 @@ def run(ctx, p: dict) -> dict:
         e[1] = (H[33][1] + H[263][1]) / 2 - 1.0
         e[2] += 14.0
         setattr(model, "ear_r" if side < 0 else "ear_l", e)
+    model.metal_colour = (p["frame_color"] in METALS) if p["frame_color_hex"] is None else False
     FrameModel.__init__(model, ctx, p, metric)
     cam = ctx.camera
 
@@ -414,7 +428,7 @@ def run(ctx, p: dict) -> dict:
         col = None if FRAME_COLOURS[col_name] == "TORTOISE" else parse_hex(FRAME_COLOURS[col_name])
     metal = (col_name in METALS) or STYLES[p["style"]]["mat"] == "metal"
     tint = p["lens_tint"]
-    ts = p["tint_strength"] if p["tint_strength"] is not None else (0.0 if tint == "clear" else 0.85)
+    ts = p["tint_strength"] if p["tint_strength"] is not None else (0.0 if tint == "clear" else 1.0)
 
     # ---- projection and raster box
     allP = np.vstack([t["P"] for t in model.tris])
@@ -484,7 +498,7 @@ def run(ctx, p: dict) -> dict:
     across, ny, xpos, acet, tx, ty, vis = [att[..., i] for i in range(7)]
     bevel = np.sin(np.pi * np.clip(across, 0, 1)) ** 0.6
     upward = np.clip(-ny, 0, 1)
-    shade = 0.55 + 0.25 * bevel + 0.25 * upward
+    shade = 0.84 + 0.04 * bevel + 0.14 * upward
     xs_img = (np.arange(frame.w) + 0.5) / ss + fx0
     cxf = (fb[0] + fb[2]) / 2
     grad = 1.0 + 0.8 * side_bal * np.clip((xs_img - cxf) / (fb[2] - fb[0] + 1e-6) * 2, -1, 1)[None, :]
@@ -502,10 +516,10 @@ def run(ctx, p: dict) -> dict:
                                                         else FRAME_COLOURS[col_name]), np.uint8)).reshape(1, 1, 3)
         alb = np.where((acet < 0.5)[..., None], metal_col, alb)
     gloss = 0.0 if p["finish"] == "matte" else 1.0
-    spec_band = np.exp(-((across - 0.38) / 0.16) ** 2) * (0.4 + 0.6 * upward)
+    spec_band = np.exp(-((across - 0.8) / 0.12) ** 2) * (0.25 + 0.75 * upward)
     colr = alb * (shade * illum * grad)[..., None]
     if True:
-        mspec = np.where(is_metal_px, 0.55 + 0.45 * gloss, 0.10 + 0.22 * gloss)
+        mspec = np.where(is_metal_px, 0.45 + 0.35 * gloss, 0.04 + 0.10 * gloss)
         mscale = np.where(is_metal_px, 1.0, 0.0)
         # metals: environment stripes (bright top, dark middle) modulate the albedo strongly
         env = 0.35 + 0.95 * np.clip(0.5 - 0.6 * ny + 0.4 * np.cos(across * np.pi), 0, 1.4)
@@ -529,8 +543,8 @@ def run(ctx, p: dict) -> dict:
         g = np.clip((lv + 1) / 2, 0, 1)[..., None]           # 0 top .. 1 bottom
         T = T * (1 - g * 0.85) + np.ones(3, np.float32) * (g * 0.85) * (1 - 0.1 * ts)
     # reflection: sky gradient + soft diagonal streak, stronger for tinted (mirror-ish) lenses
-    refl_amt = 0.035 + 0.05 * ts
-    streak = np.exp(-((lu * 0.7 + lv * 0.7 - 0.25) / 0.22) ** 2) * 0.8
+    refl_amt = 0.02 + 0.03 * ts
+    streak = np.exp(-((lu * 0.7 + lv * 0.7 - 0.25) / 0.22) ** 2) * 0.5
     sky = np.clip(0.6 - 0.5 * lv, 0.1, 1.0)
     Rf = (refl_amt * (sky + streak) * illum)[..., None] * np.array([0.92, 0.96, 1.0], np.float32)
 
@@ -646,18 +660,19 @@ def _fit_image(img: np.ndarray, ctx, model: FrameModel, fit: dict) -> np.ndarray
         cv2.circle(out, pp, 2 * lw, (0, 200, 255), lw, cv2.LINE_AA)
     im = Image.fromarray(out)
     d = ImageDraw.Draw(im)
-    f = _font(max(12, int(S / 22)))
-    txt = [f"face width at temples ~{fit['face_width_at_temples_mm']:.0f} mm (blue)",
-           f"frame width ~{fit['frame_width_mm']:.0f} mm (orange) -> {fit['width_ratio'] * 100:.0f} %",
-           fit["width_verdict"].replace("_", " "), f"brows: {fit['brow_line']}",
-           f"scale: {fit['scale']}"]
-    x = int(max(5, ctx.face_box()[0] - 0.4 * S))
-    y = int(max(5, ctx.face_box()[3] + 0.05 * S))
-    y = min(y, out.shape[0] - len(txt) * int(S / 18) - 10)
+    Wimg, Himg = out.shape[1], out.shape[0]
+    fs = max(11, int(min(Wimg, Himg) / 48))
+    f = _font(fs)
+    txt = [f"blue: face width at the temples ~{fit['face_width_at_temples_mm']:.0f} mm",
+           f"orange: frame width ~{fit['frame_width_mm']:.0f} mm ({fit['width_ratio'] * 100:.0f} %)",
+           fit["width_verdict_text"].split(" (")[0], f"brows: {fit['brow_line']}",
+           "sizes assume an average face (+/-6 %)"]
+    lh = int(fs * 1.35)
+    x, y = int(0.02 * Wimg), int(0.02 * Himg)
+    d.rectangle([x - 4, y - 4, x + int(0.62 * Wimg), y + lh * len(txt) + 4], fill=(0, 0, 0))
     for t in txt:
-        d.text((x + 1, y + 1), t, font=f, fill=(0, 0, 0))
         d.text((x, y), t, font=f, fill=(255, 255, 255))
-        y += int(S / 18)
+        y += lh
     return np.asarray(im)
 
 

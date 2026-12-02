@@ -254,6 +254,65 @@ def _blendshapes_top(bs: dict, n: int = 8) -> dict:
     return {k: round(float(v), 4) for k, v in items}
 
 
+IRIS_BLOCK_TYPES = ("occlusion.glasses", "occlusion.sunglasses")
+IRIS_BLOCK_LIGHT_TYPES = ("light.harsh_side", "light.harsh", "light.backlit", "exposure.under", "exposure.underexposed",
+                          "exposure.shadow_clipping")
+
+
+def _iris_block_reasons(quality) -> list:
+    """Quality-module findings that make the iris scale untrustworthy (spectacle-lens refraction, shading)."""
+    out = []
+    for iss in (_get(quality, "issues", []) or []):
+        t = _get(iss, "type") or _get(iss, "id") or ""
+        sev = _get(iss, "severity") or ""
+        if t in IRIS_BLOCK_TYPES:
+            out.append(f"quality: {t} ({_get(iss, 'detection') or 'detected'})")
+        elif t in IRIS_BLOCK_LIGHT_TYPES and sev in ("moderate", "major", "critical"):
+            out.append(f"quality: {t} ({sev})")
+    return out
+
+
+def _profile_fn():
+    for modname in ("aesthetica.profile", "aesthetica.profile.analyze"):
+        try:
+            fn = getattr(importlib.import_module(modname), "analyze_profile", None)
+        except Exception:  # noqa: BLE001
+            fn = None
+        if callable(fn):
+            return fn
+    return None
+
+
+def _run_profile(rec: dict, ctx: _Ctx, face=None, pose=None) -> None:
+    """Lateral-view analysis (profile team's module, guarded). Stores rec['profile'] and, when the module analysed a
+    lateral view, rec['profile_usable'] / rec['profile_measurements']."""
+    fn = _profile_fn()
+    iid = rec["input_id"]
+    if fn is None:
+        if "profile" not in ctx.unavailable:
+            ctx.unavailable.add("profile")
+            ctx.limit("profile: lateral-view analysis module unavailable in this engine build")
+        return
+    ctx.check_cancel()
+    t0 = time.perf_counter()
+    try:
+        res = fn(rec["img"], face=face, pose=pose)
+    except CancelledError:
+        raise
+    except Exception as e:  # noqa: BLE001
+        ctx.limit(f"profile failed for {iid} ({type(e).__name__}: {str(e)[:160]})")
+        log.error("profile failed: %s\n%s", e, traceback.format_exc())
+        ctx.stage_log.append({"stage": "profile", "input_id": iid, "status": "failed",
+                              "seconds": round(time.perf_counter() - t0, 4)})
+        return
+    ctx.stage_log.append({"stage": "profile", "input_id": iid, "status": "ok",
+                          "seconds": round(time.perf_counter() - t0, 4)})
+    rec["profile"] = res
+    if _get(res, "status") in ("analyzed", "partial"):
+        rec["profile_usable"] = True
+        rec["profile_measurements"] = list(_get(res, "measurements", []) or [])
+
+
 def _analyze_input(i: int, rec: dict, opts: dict, ctx: _Ctx) -> dict:
     """Per-input stages. Fills rec with faces/pose/normalized/masks/quality/measurements/reasons."""
     from .detect import detect_faces
@@ -278,6 +337,7 @@ def _analyze_input(i: int, rec: dict, opts: dict, ctx: _Ctx) -> dict:
     ctx.per_input_progress(i, "detect", f"{iid}: {len(faces)} face(s)")
     if not faces:
         rec["reasons"].append("no face detected")
+        _run_profile(rec, ctx)   # a true profile is usually not found by the frontal-topology detector
         return rec
     face = faces[0]
     rec["face"] = face
@@ -313,14 +373,46 @@ def _analyze_input(i: int, rec: dict, opts: dict, ctx: _Ctx) -> dict:
     except Exception:  # pragma: no cover
         pass
     ctx.per_input_progress(i, "geometry", f"{iid}: pose estimated")
+    pose = rec.get("pose")
+    pmeta = (pose.meta if pose is not None else {}) or {}
+    lat = pmeta.get("lateral") or {}
+    is_profile = bool(pose is not None and pose.view_class == "profile")
+    for fl in pmeta.get("camera_flags") or []:
+        ctx.limit(f"{iid}: {fl.get('impact')}")
+    if is_profile:
+        why = "; ".join(lat.get("reasons") or []) or "lateral view"
+        rec["usable"] = False
+        rec["reasons"].append("lateral/profile view - frontal measurements not computed (" + why + ")")
+        rec["view"] = "profile"
+        ctx.limit(f"{iid}: classified as a lateral/profile view; frontal analysis skipped ({why})")
 
     rec["masks"] = ctx.run("segment", iid, "segment", "segment", img, face)
     ctx.per_input_progress(i, "segment", f"{iid}: segmentation")
     rec["quality"] = ctx.run("quality", iid, "quality", "assess", img, face, rec["pose"], rec["masks"])
     ctx.per_input_progress(i, "quality", f"{iid}: quality assessed")
-    if not opts.get("skip_scoring"):
+    # iris scale must not be used with spectacles or poor light (quality module findings) -> recompute geometry
+    blk = _iris_block_reasons(rec["quality"])
+    if blk and pose is not None and (pmeta.get("iris_scale") or {}).get("used"):
+        try:
+            pose = estimate_camera_pose(img, face, shape=opts.get("shape_model", "canonical"), iris_allowed=False,
+                                        iris_block_reasons=blk)
+            rec["pose"] = pose
+            rec["normalized"] = normalize_face(img, face, pose)
+            ctx.limit(f"{iid}: iris scale not used ({'; '.join(blk)})")
+        except Exception as e:  # noqa: BLE001
+            ctx.limit(f"geometry recompute failed for {iid} ({type(e).__name__}: {str(e)[:160]})")
+    if is_profile:
+        # mis-fitted meshes (ear / hair) are not passed on; genuine half-face fits are lateral-view evidence
+        good = not lat.get("misfit_suspected")
+        _run_profile(rec, ctx, face=face if good else None, pose=pose if good else None)
+    elif not opts.get("skip_scoring"):
+        normalized = rec["normalized"]
+        if pose is not None and not pmeta.get("frontal_measurements_allowed", True):
+            normalized = None   # oblique band: no frontalised fallback for frontal measurements
+            ctx.limit(f"{iid}: " + "; ".join(pmeta.get("frontal_exclusion_reasons") or []) +
+                      " - frontal measurements excluded")
         rec["measurements"] = ctx.run("measure", iid, "measure", "compute_all", img, face, rec["pose"],
-                                      rec["normalized"], rec["quality"])
+                                      normalized, rec["quality"])
     ctx.per_input_progress(i, "measure", f"{iid}: measurements")
     return rec
 
@@ -331,6 +423,10 @@ def _pose_json(pose) -> Optional[dict]:
     return {"yaw": pose.yaw, "pitch": pose.pitch, "roll": pose.roll, "sd": list(pose.pose_sd),
             "view_class": pose.view_class, "view_yaw": pose.meta.get("view_yaw"),
             "view_pitch": pose.meta.get("view_pitch"), "off_axis_deg": pose.meta.get("off_axis_deg"),
+            "sd_band": pose.meta.get("pose_sd_band"), "yaw_is_lower_bound": pose.meta.get("yaw_is_lower_bound"),
+            "frontal_measurements_allowed": pose.meta.get("frontal_measurements_allowed"),
+            "frontal_exclusion_reasons": pose.meta.get("frontal_exclusion_reasons"),
+            "lateral": {k: v for k, v in (pose.meta.get("lateral") or {}).items()},
             "conventions": pose.meta.get("conventions")}
 
 
@@ -344,7 +440,8 @@ def _camera_json(pose) -> Optional[dict]:
             "focal_prior_notes": foc.get("prior_notes"), "principal_point_uncertain": foc.get("pp_uncertain"),
             "distance_m": dist, "iris": pose.distance_m.get("iris"),
             "perspective_strength": pose.perspective_strength, "reprojection_rmse_px": pose.reprojection_rmse_px,
-            "shape_model": pose.meta.get("shape_model")}
+            "shape_model": pose.meta.get("shape_model"), "exif_trusted": pose.meta.get("exif_trusted"),
+            "flags": pose.meta.get("camera_flags") or [], "iris_scale": pose.meta.get("iris_scale")}
 
 
 def _input_json(rec: dict, include_landmarks: bool = True) -> dict:
@@ -366,8 +463,9 @@ def _input_json(rec: dict, include_landmarks: bool = True) -> dict:
         "pose": _pose_json(pose), "camera": _camera_json(pose),
         "expression": {"state": _get(_get(q, "expression"), "state", "unknown"),
                        "blendshapes_top": _blendshapes_top(face.blendshapes) if face is not None else {}},
-        "quality": {"issues": _get(q, "issues", []) or [], "metrics": _get(q, "metrics", {}) or {},
-                    "overall_label": _get(q, "overall_label", None)},
+        "quality": {"issues": (list(_get(q, "issues", []) or []) +
+                               list(((pose.meta or {}).get("camera_flags") or []) if pose is not None else [])),
+                    "metrics": _get(q, "metrics", {}) or {}, "overall_label": _get(q, "overall_label", None)},
         "region_reliability": _get(q, "region_reliability", {}) or {},
         "used_for": [], "selected": False, "selection_reason": None,
         "detection": None, "error": None, "reasons": list(rec.get("reasons") or []) + list(rec.get("reasons_soft") or []),
@@ -383,6 +481,11 @@ def _input_json(rec: dict, include_landmarks: bool = True) -> dict:
                                               for f in rec.get("faces", [])[1:]]}
     if err is not None:
         entry["error"] = err.to_dict() if isinstance(err, AestheticaError) else {"message": str(err)}
+    if rec.get("view"):
+        entry["view"] = rec["view"]
+    if rec.get("profile") is not None:
+        pr = rec["profile"]
+        entry["profile"] = pr.to_dict() if hasattr(pr, "to_dict") else pr
     if rec.get("video_meta"):
         vm = rec["video_meta"]
         entry["video"] = {k: vm.get(k) for k in ("fps", "duration_s", "n_frames", "codec", "rotation_deg", "decoder")}
@@ -516,16 +619,21 @@ def _run_reconstruction(usable: list[dict], opts: dict, ctx: _Ctx) -> tuple[Opti
     return res
 
 
-def _annotate_selection(usable: list[dict], by_id: dict, report: Optional[dict]):
+def _annotate_selection(usable: list[dict], by_id: dict, report: Optional[dict], recon: Optional[dict] = None):
     """inputs[].selected / used_for / selection_reason after fusion (video frames keep their selection reason)."""
     per = {p["input_id"]: p for p in ((report or {}).get("inputs") or [])}
+    in_3d = {v.get("input_id") for v in ((recon or {}).get("views") or [])} if (recon or {}).get("available") else set()
     for r in usable:
         e = by_id[r["input_id"]]
         p = per.get(r["input_id"])
         used = (p or {}).get("n_used", 1)
-        e["selected"] = bool(used)
-        e["used_for"] = ["measurements"] if used else []
-        if p is not None:
+        e["used_for"] = (["measurements"] if used else []) + (["reconstruction"] if r["input_id"] in in_3d else [])
+        e["selected"] = bool(e["used_for"])
+        if p is not None and not p["n_used"]:
+            txt = ("not used for any measurement (all its values were excluded: view complementarity "
+                   f"{p.get('n_excluded_view', 0)}, not measurable {p.get('n_excluded_quality', 0)}, outlier "
+                   f"{p.get('n_outlier', 0)})")
+        elif p is not None:
             txt = (f"used in fusion for {p['n_used']} measurement(s); most informative input for "
                    f"{p['n_most_informative']}")
             if p.get("n_excluded_view"):
@@ -567,6 +675,7 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
         _analyze_input(i, rec, opts, ctx)
 
     usable = [r for r in recs if r.get("usable")]
+    profiled = [r for r in recs if r.get("profile_usable")]
     inputs_json = [_input_json(r) for r in recs]
     by_id = {e["input_id"]: e for e in inputs_json}
     for r in recs:
@@ -606,7 +715,7 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
                 fused, fusion_report = fr
         if fused is not None:
             measurements = _measurement_list(fused)
-            _annotate_selection(usable, by_id, fusion_report)
+            _annotate_selection(usable, by_id, fusion_report, recon)
         else:
             prim = _select_primary([r for r in usable if r.get("measurements")]) or _select_primary(usable)
             if prim is not None:
@@ -630,8 +739,25 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
         rc = ctx.run("recommend", None, "recommend", "generate", measurements, regions, assessment, a_opts)
         recommendations = list(rc or [])
 
+    # ---- lateral-view (profile) measurements: appended (ids not produced by the frontal analysis)
+    if profiled:
+        have = {(_get(m, "id") if not isinstance(m, dict) else m.get("id")) for m in measurements}
+        for r in profiled:
+            for m in _measurement_list(r.get("profile_measurements")):
+                if m.get("id") not in have:
+                    measurements.append(m)
+                    have.add(m.get("id"))
+            e = by_id[r["input_id"]]
+            e["used_for"] = sorted(set(e.get("used_for") or []) | {"profile_measurements"})
+            e["selected"] = True
+            e["selection_reason"] = (e.get("selection_reason") or "") + "lateral view analysed by the profile module."
+
     # ---- status & score withholding rules
-    if not usable:
+    if not usable and profiled:
+        assessment = _empty_assessment("only lateral (profile) views could be analysed; the overall assessment needs "
+                                       "a frontal photo")
+        status = "qualitative_only"
+    elif not usable:
         reasons = []
         for r in recs:
             reasons += [f"{r['input_id']}: {x}" for x in (r.get("reasons") or [])]

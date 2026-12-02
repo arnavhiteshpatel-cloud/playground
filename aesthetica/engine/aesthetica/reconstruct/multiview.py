@@ -330,7 +330,7 @@ def refine(views: list[ViewObs], *, ipd_target_mm: Optional[float] = None, refin
 
     def schur_step(Ass, Asp, App, gs, gp, lam):
         dS = Ass.diagonal()
-        lu = spla.splu((Ass + sp.diags(lam * (dS + 1e-9))).tocsc(), permc_spec="MMD_AT_PLUS_A")
+        lu = spla.splu((Ass + sp.diags(lam * (dS + 1e-9))).tocsc(), permc_spec="MMD_ATA")
         Appd = App + np.diag(lam * (np.diag(App) + 1e-9))
         Y = lu.solve(Asp) if Asp.shape[1] else np.zeros((len(gs), 0))
         Sm = Appd - Asp.T @ Y
@@ -379,7 +379,7 @@ def refine(views: list[ViewObs], *, ipd_target_mm: Optional[float] = None, refin
         update_huber(x)
         r, J = residuals(x, True)
         cost = float(r @ r)
-        if rel < 1e-7 or np.max(np.abs(dx)) < 1e-6:
+        if rel < 1e-5 or np.max(np.abs(dx)) < 1e-4:
             status = "converged"
             break
     # ---- posterior covariance (Gauss-Newton). Shape marginal = (Ass - Asp App^-1 Aps)^-1; only its 3x3 diagonal
@@ -391,7 +391,8 @@ def refine(views: list[ViewObs], *, ipd_target_mm: Optional[float] = None, refin
     try:
         Ass, Asp, App, gs, gp = blocks(J, r)
         _, _, lu, Y, Sm = schur_step(Ass, Asp, App, gs, gp, 1e-9)
-        Ainv = lu.solve(np.eye(len(S_idx)))
+        # dense inverse of the shape block once (SuperLU solves with ~1400 right-hand sides are far slower)
+        Ainv = scipy.linalg.inv(Ass.toarray(), check_finite=False)
         Sinv = np.linalg.inv(Sm) if Sm.size else np.zeros((0, 0))
         full = Ainv + Y @ Sinv @ Y.T
         covX[np.ix_(S_idx, S_idx)] = 0.5 * (full + full.T) * s2

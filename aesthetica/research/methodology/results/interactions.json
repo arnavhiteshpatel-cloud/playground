@@ -1,0 +1,231 @@
+{
+ "method": "paired repeated grouped 10-fold CV, interpretable within-sex ridge + one product term; retained only if the 95% CI of the MSE improvement excludes 0",
+ "tested": [
+  {
+   "pair": "typ x dimorph",
+   "sex": "female",
+   "mse_improvement": -0.013126889191534418,
+   "ci95": [
+    -0.034245487887937166,
+    0.0037812209660820495
+   ]
+  },
+  {
+   "pair": "typ x dimorph",
+   "sex": "male",
+   "mse_improvement": -0.00082129637970165,
+   "ci95": [
+    -0.010403170750141305,
+    0.011168223858506254
+   ]
+  },
+  {
+   "pair": "typ x dimorph",
+   "sex": "all",
+   "mse_improvement": -0.006851036857499707,
+   "ci95": [
+    -0.017983167595334484,
+    0.003342524530424468
+   ]
+  },
+  {
+   "pair": "typ x adi:lfw",
+   "sex": "female",
+   "mse_improvement": -0.010392990855367771,
+   "ci95": [
+    -0.03583516019221777,
+    0.008450632264238934
+   ]
+  },
+  {
+   "pair": "typ x adi:lfw",
+   "sex": "male",
+   "mse_improvement": -0.0009792008384953731,
+   "ci95": [
+    -0.010775217522346576,
+    0.011422418137627998
+   ]
+  },
+  {
+   "pair": "typ x adi:lfw",
+   "sex": "all",
+   "mse_improvement": -0.005591957946762847,
+   "ci95": [
+    -0.018941375636008728,
+    0.006064977061577352
+   ]
+  },
+  {
+   "pair": "dimorph x adi:lfw",
+   "sex": "female",
+   "mse_improvement": 0.021298256621108985,
+   "ci95": [
+    -0.007318949099609405,
+    0.05197900107851589
+   ]
+  },
+  {
+   "pair": "dimorph x adi:lfw",
+   "sex": "male",
+   "mse_improvement": 0.030300556778392003,
+   "ci95": [
+    0.010832744490044214,
+    0.04998454381737713
+   ]
+  },
+  {
+   "pair": "dimorph x adi:lfw",
+   "sex": "all",
+   "mse_improvement": 0.025889429701323324,
+   "ci95": [
+    0.008251657050577213,
+    0.042748445888008885
+   ]
+  },
+  {
+   "pair": "typ x skin:L_mid_sd",
+   "sex": "female",
+   "mse_improvement": -0.00025081279057016483,
+   "ci95": [
+    -0.02737757385930317,
+    0.024234493129006312
+   ]
+  },
+  {
+   "pair": "typ x skin:L_mid_sd",
+   "sex": "male",
+   "mse_improvement": -0.003104899206141401,
+   "ci95": [
+    -0.01676453977860245,
+    0.011802774208141208
+   ]
+  },
+  {
+   "pair": "typ x skin:L_mid_sd",
+   "sex": "all",
+   "mse_improvement": -0.0017063968625114956,
+   "ci95": [
+    -0.015499954428578657,
+    0.011731136105254971
+   ]
+  },
+  {
+   "pair": "dimorph x skin:L_mid_sd",
+   "sex": "female",
+   "mse_improvement": -0.011022585307020012,
+   "ci95": [
+    -0.024541624042337205,
+    0.0012421702475859267
+   ]
+  },
+  {
+   "pair": "dimorph x skin:L_mid_sd",
+   "sex": "male",
+   "mse_improvement": 0.004419754909984708,
+   "ci95": [
+    -0.022870729373406933,
+    0.03135469550877082
+   ]
+  },
+  {
+   "pair": "dimorph x skin:L_mid_sd",
+   "sex": "all",
+   "mse_improvement": -0.0031469917963476033,
+   "ci95": [
+    -0.017609495675232307,
+    0.010762182378897941
+   ]
+  },
+  {
+   "pair": "adi:lfw x skin:L_mid_sd",
+   "sex": "female",
+   "mse_improvement": -0.009907110645279864,
+   "ci95": [
+    -0.03165096718402468,
+    0.009857958282679793
+   ]
+  },
+  {
+   "pair": "adi:lfw x skin:L_mid_sd",
+   "sex": "male",
+   "mse_improvement": -0.00024421242170497834,
+   "ci95": [
+    -0.029445041055610188,
+    0.029843135445893385
+   ]
+  },
+  {
+   "pair": "adi:lfw x skin:L_mid_sd",
+   "sex": "all",
+   "mse_improvement": -0.004979032551256673,
+   "ci95": [
+    -0.023429521553522306,
+    0.012794096248321713
+   ]
+  },
+  {
+   "pair": "typ x m:facial_asymmetry_index",
+   "sex": "female",
+   "mse_improvement": -0.005225028116647102,
+   "ci95": [
+    -0.030747158835315216,
+    0.020732185485142163
+   ]
+  },
+  {
+   "pair": "typ x m:facial_asymmetry_index",
+   "sex": "male",
+   "mse_improvement": 0.012524903500866933,
+   "ci95": [
+    -0.003520442008347421,
+    0.02997975223213161
+   ]
+  },
+  {
+   "pair": "typ x m:facial_asymmetry_index",
+   "sex": "all",
+   "mse_improvement": 0.0038274370082850575,
+   "ci95": [
+    -0.011683874104454393,
+    0.01928385782976892
+   ]
+  },
+  {
+   "pair": "m:lip_fullness_ratio x m:lower_face_proportion",
+   "sex": "female",
+   "mse_improvement": -0.005526140682979712,
+   "ci95": [
+    -0.04744038321958473,
+    0.02919230463266552
+   ]
+  },
+  {
+   "pair": "m:lip_fullness_ratio x m:lower_face_proportion",
+   "sex": "male",
+   "mse_improvement": 0.008203543487006406,
+   "ci95": [
+    -0.0028345485916302913,
+    0.02004567214860403
+   ]
+  },
+  {
+   "pair": "m:lip_fullness_ratio x m:lower_face_proportion",
+   "sex": "all",
+   "mse_improvement": 0.0014759982437132079,
+   "ci95": [
+    -0.020303309431988444,
+    0.019775553931919328
+   ]
+  }
+ ],
+ "retained": [
+  {
+   "title": "dimorph x adi:lfw",
+   "sexes": [
+    "male"
+   ],
+   "explanation": "held-out improvement",
+   "basis": []
+  }
+ ]
+}

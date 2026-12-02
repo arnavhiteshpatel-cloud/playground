@@ -44,6 +44,7 @@ enum PreviewMock {
     }
 }
 
+@MainActor
 struct ReportView_Previews: PreviewProvider {
     static var previews: some View {
         ReportView(document: PreviewMock.document())
@@ -52,6 +53,7 @@ struct ReportView_Previews: PreviewProvider {
     }
 }
 
+@MainActor
 struct ScoreSummary_Previews: PreviewProvider {
     static var previews: some View {
         VStack(alignment: .leading, spacing: 20) {

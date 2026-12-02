@@ -33,6 +33,7 @@ from typing import Optional
 import numpy as np
 
 from ..types import CameraPose, FaceObservation, NormalizedFace
+from .calibration import NORMALIZE_ENVELOPE
 from .shape import _OVAL, RIGID_IDS, eye_centres, ipd_proxy, person_shape
 from .pose import shape_points
 
@@ -66,12 +67,48 @@ def backproject(L: np.ndarray, f: float, cx: float, cy: float, R: np.ndarray, t:
     return (Xc - t) @ R  # R^T (Xc - t) for row vectors
 
 
+def validated_envelope(pose: CameraPose) -> dict:
+    """Validated operating envelope of persp_backproject_v1 for this photo (VAL-v1 sections 1 and 5; see
+    calibration.NORMALIZE_ENVELOPE). ``inside`` = the base conditions under which normalised values may be used at all
+    (trusted EXIF focal, |view yaw| <= 35 deg, not a lateral/profile/mis-fit view). Distance-dependent restrictions are
+    reported separately for per-measurement gating: interior ratios need distance >= 0.4 m (tail worse below),
+    lateral-contour (face-oval width) measures only < 0.7 m; without trusted EXIF normalisation must not be used for
+    width measures (focal prior over-corrects: dolly >= 1.3 m 0.57 -> 7.54 %)."""
+    m = pose.meta or {}
+    env = NORMALIZE_ENVELOPE
+    exif_ok = bool(m.get("exif_trusted"))
+    ay = abs(float(m.get("view_yaw", pose.yaw)))
+    dist = (pose.distance_m or {}).get("est") if exif_ok else None
+    lateral = bool((m.get("lateral") or {}).get("profile"))
+    reasons = []
+    if not exif_ok:
+        reasons.append("no trusted EXIF focal length (normalisation over-corrects widths with the focal prior)")
+    if ay > env["max_abs_yaw_deg"]:
+        reasons.append(f"|yaw| {ay:.0f} > {env['max_abs_yaw_deg']:.0f} deg")
+    if lateral:
+        reasons.append("lateral / profile / mis-fit view")
+    inside = not reasons
+    interior_ok = inside and dist is not None and dist >= env["interior_min_distance_m"]
+    lateral_ok = inside and dist is not None and dist < env["lateral_contour_max_distance_m"]
+    return {"inside": bool(inside), "reasons": reasons, "exif_trusted": exif_ok, "abs_yaw_deg": ay,
+            "max_abs_yaw_deg": env["max_abs_yaw_deg"], "distance_m": dist,
+            "interior_min_distance_m": env["interior_min_distance_m"],
+            "lateral_contour_max_distance_m": env["lateral_contour_max_distance_m"],
+            "interior_ratios_ok": bool(interior_ok), "lateral_contour_ok": bool(lateral_ok),
+            "width_measures_ok": bool(lateral_ok),
+            "notes": ["interior ratios at < 0.4 m: median improves but tail worsens (use widened intervals)",
+                      "face-oval width measures: keep raw 2D at >= 0.7 m and for 5-35 deg yaw",
+                      "validated flag stays False globally"],
+            "source": env["source"]}
+
+
 def normalize_face(img, face: FaceObservation, pose: CameraPose, depth_source: str = "model") -> NormalizedFace:
     shape = pose.meta.get("shape_model", "canonical") if pose.meta else "canonical"
     Xmodel = shape_points(face, shape)
-    k_scale = (pose.distance_m or {}).get("scale_factor_vs_canonical")
-    scale_known = bool((pose.distance_m or {}).get("method", "").startswith("iris"))
-    scale = float(k_scale) if (scale_known and k_scale) else None
+    dist = pose.distance_m or {}
+    k_scale = dist.get("scale_factor_vs_canonical")
+    iris_used = bool(dist.get("iris_used", str(dist.get("method", "")).startswith("iris")))
+    scale = float(k_scale) if (iris_used and k_scale) else None
     Xh = backproject(face.landmarks, pose.f_px, pose.cx, pose.cy, pose.R, pose.t, Xmodel, depth_source)
     main = _frame(Xh, scale)
     samples = []
@@ -81,14 +118,18 @@ def normalize_face(img, face: FaceObservation, pose: CameraPose, depth_source: s
         samples.append(_frame(Xk, scale))
     if not samples:
         samples = [main]
+    infl = (face.meta or {}).get("landmark_sd_inflation") or {}
     meta = {"depth_source": depth_source, "shape_model": shape, "origin": "midpoint of palpebral-fissure centres",
             "axes": "X subject-left (image right), Y down, Z into head",
-            "unit_definition": ("mm (iris-scaled)" if scale is not None else
+            "unit_definition": ("mm (iris-scaled; iris scale NOT validated)" if scale is not None else
                                 "IPD proxy = distance between fissure centres (33/133, 362/263)"),
             "n_samples": len(samples), "low_visibility_ids": [int(i) for i in np.where(face.visibility < 0.5)[0]],
             # face-oval landmarks lie on the occluding contour: their 3D point moves with viewpoint, so model depth is
             # only approximate for them (dev renders: oval-based widths over-expanded by ~3-6 % at 0.3-2 m).
-            "silhouette_ids": [int(i) for i in _OVAL]}
+            "silhouette_ids": [int(i) for i in _OVAL],
+            "samples_inflated": bool(infl.get("applied_to_samples")),
+            "scale_validated": False,
+            "validated_envelope": validated_envelope(pose)}
     return NormalizedFace(landmarks_frontal=main, samples=np.stack(samples), scale_known=scale is not None,
                           units="mm" if scale is not None else "ipd", method=f"persp_backproject_v1/{depth_source}",
                           validated=False, meta=meta)

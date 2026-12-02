@@ -18,8 +18,8 @@ from . import silhouette as S
 from .result import ProfileLandmark, ProfileResult
 
 DEFAULTS = {
-    "tta": 5,                         # silhouette passes (1 = no TTA); crop jitter in scale/position
-    "refine": "edge",                 # "edge" | "none"
+    "tta": 4,                         # silhouette passes (1 = no TTA); crop jitter in scale/position
+    "refine": "edge+grabcut",         # "edge+grabcut" (default) | "edge" | "none"
     "facial_angle_prior_deg": 91.0,   # Holdaway soft-tissue facial angle (FH to n'-pg'), population norm
     "facial_angle_prior_sd": 4.5,     # deg; population SDs 3.4-4.6 reported in later samples (README)
     "pitch_iters": 3,
@@ -53,15 +53,38 @@ def _alpha(opts):
     return float(opts["facial_angle_prior_deg"]) - 90.0
 
 
-def _landmarks_with_pitch(canon: np.ndarray, unit: float, opts: dict, fixed_pitch: Optional[float] = None):
+def _face_arc(canon: np.ndarray, labels: np.ndarray, unit: float):
+    """Arc-length interval of the contour that may hold the nasal tip: the longest run of face-skin labels
+    (gaps < 15 mm bridged), extended by 10 mm."""
+    if labels is None or len(labels) != len(canon):
+        return None
+    s = C.arclength(canon)
+    f = labels == "face"
+    if not f.any():
+        return None
+    idx = np.nonzero(f)[0]
+    runs = []
+    a = idx[0]; b = idx[0]
+    for i in idx[1:]:
+        if s[i] - s[b] > 15 * unit:
+            runs.append((a, b)); a = i
+        b = i
+    runs.append((a, b))
+    a, b = max(runs, key=lambda r: s[r[1]] - s[r[0]])
+    return (s[a] - 10 * unit, s[b] + 10 * unit)
+
+
+def _landmarks_with_pitch(canon: np.ndarray, unit: float, opts: dict, fixed_pitch: Optional[float] = None,
+                          labels: Optional[np.ndarray] = None):
     """Iteratively estimate the head pitch (facial-line prior) and locate landmarks in the head frame.
     Returns (ProfileLandmarks in head frame, pitch_deg, centre, unit)."""
     ctr = canon.mean(0)
+    arc = _face_arc(canon, labels, unit)
     pitch = 0.0 if fixed_pitch is None else float(fixed_pitch)
     lm = None
     for it in range(int(opts["pitch_iters"]) if fixed_pitch is None else 1):
         Pf = C.rotate(canon, -np.radians(pitch), ctr)
-        lm = PL.locate(Pf, unit)
+        lm = PL.locate(Pf, unit, prn_arc=arc)
         if "n" in lm.hits and "me" in lm.hits:
             h = abs(lm.hits["me"].xy[1] - lm.hits["n"].xy[1])
             if h > 10:
@@ -75,13 +98,13 @@ def _landmarks_with_pitch(canon: np.ndarray, unit: float, opts: dict, fixed_pitc
             pitch += step
             if abs(step) < 0.05:
                 Pf = C.rotate(canon, -np.radians(pitch), ctr)
-                lm = PL.locate(Pf, unit)
+                lm = PL.locate(Pf, unit, prn_arc=arc)
                 break
         else:
             break
     if fixed_pitch is None and lm is not None:
         Pf = C.rotate(canon, -np.radians(pitch), ctr)
-        lm = PL.locate(Pf, unit)
+        lm = PL.locate(Pf, unit, prn_arc=arc)
     return lm, pitch, ctr, unit
 
 
@@ -157,7 +180,8 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
             continue
         unit = sil.px_per_mm_guess
         lm, pitch, ctr, unit = _landmarks_with_pitch(sil.anterior_canon, unit, opts,
-                                                     fixed_pitch=0.0 if opts["assume_nhp"] else None)
+                                                     fixed_pitch=0.0 if opts["assume_nhp"] else None,
+                                                     labels=sil.labels)
         if opts["assume_nhp"]:
             pitch = 0.0
         passes.append({"sil": sil, "lm": lm, "pitch": pitch, "ctr": ctr, "unit": unit, "jitter": jit})

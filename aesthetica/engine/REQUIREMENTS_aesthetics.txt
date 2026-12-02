@@ -1,0 +1,14 @@
+# Team 9 (aesthetics / methodology) runtime requirements.
+numpy>=1.26
+pyyaml>=6
+opencv-python-headless>=4.9      # aligned face crop + skin statistics (already an engine dependency)
+onnxruntime>=1.17                # OPTIONAL: hybrid (image-embedding) model; macOS arm64 wheels on PyPI. Verified 1.32.0.
+                                 # Without it (or without the model file) the geometry-only mode is used.
+# Model file for the hybrid mode (not pip): models/aesthetics/dinov2_small.onnx
+#   source  https://huggingface.co/Xenova/dinov2-small/resolve/main/onnx/model.onnx  (ONNX export of facebook/dinov2-small, Apache-2.0)
+#   sha256  83141175ec78b4ff9a2bb58a4c7c264ba0054d1c2e122e5a8114b79a8d4179ea   (88.5 MB, fp32)
+#   CPU time in this container: ~0.18 s per crop, 2 crops (flip) per photo.
+#
+# Research / fitting only (research/methodology/*.py), not needed at runtime:
+#   scikit-learn>=1.4 (ridge, PCA), scipy>=1.11, pandas>=2.0, matplotlib>=3.8
+#   SigLIP-B/16 vision ONNX (Xenova/siglip-base-patch16-224, Apache-2.0) was evaluated as an alternative embedding.

@@ -27,7 +27,7 @@ class Obs:
     values: Optional[set] = None                     # multi-select user answers
     cap: float = 1.0                                 # certainty cap (detection / measurability / reliability)
     certainty: float = 0.0
-    state: str = "unknown"                           # confident | uncertain | unknown
+    state: str = "unknown"                           # confident | uncertain | ambiguous | unknown (= no data)
     level: Optional[str] = None
     source: str = "none"                             # user | measurement | photo | landmarks
     basis: list = field(default_factory=list)
@@ -36,6 +36,7 @@ class Obs:
     reason: Optional[str] = None
     phrase: str = ""
     low_reliability: bool = False
+    confident_min: Optional[float] = None            # per-key override (anatomical keys: 0.975)
 
     def finalize(self, cm: dict):
         if self.values is not None:
@@ -49,13 +50,15 @@ class Obs:
         self.probs = {k: v / tot for k, v in self.probs.items()}
         self.level = max(self.probs, key=self.probs.get)
         self.certainty = round(self.probs[self.level] * self.cap, 4)
-        if self.certainty >= cm["confident_min"]:
+        if self.certainty >= (self.confident_min or cm["confident_min"]):
             self.state = "confident"
         elif self.certainty >= cm["uncertain_min"]:
             self.state = "uncertain"
         else:
-            self.state = "unknown"
-            self.reason = self.reason or f"too ambiguous to decide (most likely '{self.level}', p={self.certainty:.2f})"
+            # data exist but no single level is likely: triggers are still evaluated on the probability of their
+            # allowed SET (e.g. 'short_beard|full_beard'), which may be confident even if each level is not
+            self.state = "ambiguous"
+            self.reason = self.reason or f"no single level is likely (most likely '{self.level}', p={self.certainty:.2f})"
         return self
 
     def p_allowed(self, allowed: list) -> float:
@@ -156,8 +159,12 @@ class Observer:
             o = Obs(k, phrase=spec.get("phrase") or k.split(".")[-1].replace("_", " "))
             meth = spec.get("method")
             status = spec.get("status")
+            fair = self.map.get("fairness", {}).get("person_relative_required", {}).get("keys", [])
             if status in ("unmappable", "display_only") or meth in (None, "none"):
                 o.reason = spec.get("needs") or spec.get("note") or status
+            elif (k in fair or spec.get("fairness") == "person_relative_required") and not spec.get("person_relative"):
+                o.reason = ("fairness gate: this key may only be computed relative to the person's own features or "
+                            "with skin-tone-stratified calibration (reviewer F-06); no such method yet")
             else:
                 try:
                     getattr(self, "_m_" + meth)(o, spec)
@@ -169,6 +176,8 @@ class Observer:
                 meas_cap = self.cm.get("measurability_cap", {}).get(spec["measurability"], meas_cap)
             if o.source == "photo":
                 o.cap = min(o.cap, meas_cap)
+                if spec.get("t6_class"):
+                    o.cap = min(o.cap, self.cm.get("t6_class_cap", {}).get(spec["t6_class"], 1.0))
             o.finalize(self.cm)
             self.obs[k] = o
         return self.obs
@@ -232,6 +241,13 @@ class Observer:
         if spec.get("abs"):
             x = abs(x)
         sens = self.sens.get(mid, {})
+        o.confident_min = self.cm.get("confident_min_measurement", self.cm.get("confident_min"))
+        gate = self._anatomy_gate(m, mid)
+        if gate:
+            o.reason = gate
+            o.basis = [{"measurement_id": mid, "status": m.get("status"), "reliability": m.get("reliability"),
+                        "value": round(x, 4), "gate": gate}]
+            return
         sd = finite(m.get("sd"))
         if sd is None:
             sd = 0.3 * (sens.get("between_sd") or abs(x) * 0.05 or 1.0)
@@ -265,6 +281,36 @@ class Observer:
                     "unit": m.get("unit"), "sd": round(sd, 4), "sd_incl_perspective_bias": round(sd_tot, 4),
                     "ci95": m.get("ci95"), "reliability": rel, "status": m.get("status"), "input_ids": srcs,
                     "cutpoints": cuts, "cutpoint_provenance": spec.get("provenance")}]
+
+    def _anatomy_gate(self, m: dict, mid: str) -> Optional[str]:
+        """T6 capture gates for anatomical keys (reviewer F-08): None if passed, else the reason."""
+        g = self.map.get("anatomy_gate") or {}
+        if not g:
+            return None
+        from ..guidance._data import measurement_specs
+        spec = measurement_specs().get(mid, {})
+        srcs = {p.get("input_id") for p in (m.get("per_input") or []) if (p.get("weight") or 0) > 0}
+        lvl = (spec.get("levels") or {}).get("perspective_distance")
+        validated = any(p.get("method") == "normalized" for p in (m.get("per_input") or []) if (p.get("weight") or 0) > 0) \
+            and m.get("status") == "corrected"
+        for inp in self.usable:
+            if inp.get("input_id") not in srcs:
+                continue
+            pose = inp.get("pose") or {}
+            if spec.get("view") == "frontal":
+                for f, lim in (("yaw", g.get("max_abs_yaw_deg")), ("pitch", g.get("max_abs_pitch_deg"))):
+                    v = finite(pose.get("view_" + f)) if finite(pose.get("view_" + f)) is not None else finite(pose.get(f))
+                    if lim is not None and v is not None and abs(v) > lim and not validated:
+                        return f"capture gate: |{f}| {abs(v):.0f} deg > {lim} deg in {inp.get('input_id')} (T6 gate)"
+            d = get(inp, "camera", "distance_m") or {}
+            est = finite(d.get("est"))
+            if est and lvl in (g.get("perspective_levels") or []) and not (validated and g.get("bypass_if_validated_correction")):
+                lsd = finite(d.get("log_sd")) or 0.5
+                p_far = 1.0 - _phi((math.log(g["min_distance_m"]) - math.log(est)) / max(lsd, 1e-3))
+                if p_far < g.get("min_p_distance", 0.5):
+                    return (f"capture gate: camera probably closer than {g['min_distance_m']} m in {inp.get('input_id')} "
+                            f"(P(far enough) = {p_far:.2f}); perspective-sensitive measurement (T6 gate)")
+        return None
 
     # ---- per-photo methods
     def _per_input(self, o: Obs, fn) -> None:
@@ -333,7 +379,11 @@ class Observer:
                 lsd = (math.log(hi) - math.log(lo)) / 3.92
             lsd = lsd or 0.5
             probs = _levels_probs(math.log(est), lsd, [math.log(c) for c in spec["cutpoints_m"]], spec["levels"])
-            return probs, 1.0, {"distance_m": round(est, 3), "interval95": [lo, hi], "method": d.get("method")}
+            # without an EXIF focal length the estimate's location is set by the subjective device prior
+            # (engine README) -> never more than 'uncertain'
+            cap = 1.0 if (inp.get("camera") or {}).get("f35_source") == "exif" else float(spec.get("prior_only_cap", 0.7))
+            return probs, cap, {"distance_m": round(est, 3), "interval95": [lo, hi], "method": d.get("method"),
+                                "f35_source": (inp.get("camera") or {}).get("f35_source")}
         self._per_input(o, fn)
 
     def _m_exif_f35_levels(self, o: Obs, spec: dict):

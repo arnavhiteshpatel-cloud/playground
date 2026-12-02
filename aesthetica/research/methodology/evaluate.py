@@ -180,9 +180,9 @@ def cand_hybrid(train, test, emb="dinov2s_loose", pooled=True):
     p_e_te, _ = cand_embed(train, test, emb=emb, pooled=pooled)
     p_i_te, _ = cand_interp(train, test)
     # inner OOF on the training set for stacking weights
-    f = C.grouped_folds(train.uid.to_numpy(), 5, 11, (train.dataset + train.sex).to_numpy())
+    f = C.grouped_folds(train.uid.to_numpy(), 3, 11, (train.dataset + train.sex).to_numpy())
     oe, oi = np.zeros(len(train)), np.zeros(len(train))
-    for k in range(5):
+    for k in range(3):
         a, b = f != k, f == k
         oe[b] = cand_embed(train[a], train[b], emb=emb, pooled=pooled)[0]
         oi[b] = cand_interp(train[a], train[b])[0]
@@ -278,7 +278,7 @@ def main(only=None, repeats=5):
             except FileNotFoundError:
                 print("skip (no embeddings)", name)
                 continue
-        res, pm, sd = run_cv(df, fn, name, repeats=repeats, **kw)
+        res, pm, sd = run_cv(df, fn, name, repeats=2 if name.startswith("e_") else repeats, **kw)
         res["transfer"] = run_transfer(df, fn, name, **kw)
         allres[name] = res
         oof[name] = pm
@@ -329,6 +329,7 @@ def run_stability(df, fn, name, poses=("sf", "nl3", "nr3", "sl3", "sr3"), k=10, 
         ok = np.isfinite(b) & np.isfinite(v)
         out[p] = {"n": int(ok.sum()), "r_same_person_vs_neutral_front": float(np.corrcoef(b[ok], v[ok])[0, 1]),
                   "mean_abs_shift": float(np.mean(np.abs(v[ok] - b[ok]))), "mean_shift": float(np.mean(v[ok] - b[ok])),
+                  "rms_shift": float(np.sqrt(np.mean((v[ok] - b[ok]) ** 2))),
                   "r_vs_panel_z": float(np.corrcoef(e.z.to_numpy()[ok], v[ok])[0, 1]),
                   "r_neutral_front_vs_panel_z_same_people": float(np.corrcoef(e.z.to_numpy()[ok], b[ok])[0, 1])}
     return out

@@ -146,13 +146,24 @@ def _run_one(args):
     return item["item_id"], res.get("status")
 
 
-def run(out: Path, workers: int = 3, limit: Optional[int] = None):
+def run(out: Path, workers: int = 3, limit: Optional[int] = None, quick: bool = False):
     root = repo_root()
     out.mkdir(parents=True, exist_ok=True)
     items = collect_items(root, out, limit)
     (out / "items.json").write_text(json.dumps(items, indent=1))
     print(f"{len(items)} items", file=sys.stderr)
-    todo = [(it, str(out)) for it in items]
+    # process the most informative uncached items first (the dev container is shared and slow)
+    prio = ["distance_fixed_26mm", "distance_dolly", "distance_fixed_77mm", "scenario_selfie_armslength",
+            "scenario_rear_far", "scenario_portrait_tele", "scenario_webcam", "scenario_mirror_selfie", "occlusion",
+            "light_hardness", "light_elevation", "noise_exposure_colour", "compression", "resolution"]
+    items = sorted(items, key=lambda it: (prio.index(it["experiment"]) if it["experiment"] in prio else len(prio),
+                                          it["identity"] not in ("base", "id01")))
+    if quick:
+        # shared, overloaded dev container: keep identities base/id01 and frontal conditions only
+        items = [it for it in items if it["group"] == "dev_face" or (
+            it["identity"] in ("base", "id01") and not str(it["condition"]).startswith(("selfie/", "yaw25/")))]
+    todo = [(it, str(out)) for it in items if not (out / "results" / f"{it['item_id']}.json").exists()]
+    print(f"{len(todo)} uncached", file=sys.stderr)
     if workers <= 1:
         for a in todo:
             print(*_run_one(a), file=sys.stderr)
@@ -179,11 +190,12 @@ def main(argv=None):
     ap.add_argument("--out", default=None)
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--quick", action="store_true", help="base/id01 identities and frontal conditions only")
     ap.add_argument("--md", default="research/reviews/recommendation_audit_v1.md")
     a = ap.parse_args(argv)
     out = Path(a.out) if a.out else repo_root() / DEFAULT_OUT
     if a.cmd == "run":
-        run(out, a.workers, a.limit)
+        run(out, a.workers, a.limit, a.quick)
     else:
         from ._audit_report import report
         report(out, repo_root() / a.md)

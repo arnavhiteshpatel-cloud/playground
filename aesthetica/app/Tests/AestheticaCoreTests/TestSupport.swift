@@ -29,8 +29,9 @@ func findPython3() -> URL? {
     let env = ProcessInfo.processInfo.environment
     var candidates: [String] = []
     if let p = env["AESTHETICA_TEST_PYTHON"] { candidates.append(p) }
-    candidates += ["/usr/bin/python3", "/usr/local/bin/python3", "/opt/homebrew/bin/python3"]
-    for dir in (env["PATH"] ?? "").split(separator: ":") { candidates.append(String(dir) + "/python3") }
+    // Prefer a real interpreter on PATH; /usr/bin/python3 on macOS is an xcrun shim (last resort).
+    for dir in (env["PATH"] ?? "").split(separator: ":") where dir != "/usr/bin" { candidates.append(String(dir) + "/python3") }
+    candidates += ["/opt/homebrew/bin/python3", "/usr/local/bin/python3", "/usr/bin/python3"]
     return candidates.map { URL(fileURLWithPath: $0) }.first { FileManager.default.isExecutableFile(atPath: $0.path) }
 }
 

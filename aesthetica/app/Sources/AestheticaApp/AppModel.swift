@@ -150,6 +150,11 @@ final class AppModel {
     var isInstalling = false
     @ObservationIgnored private var engine: EngineClient?
 
+    // MARK: Attestation (D-014) — once per app session, never persisted, no automated age estimation.
+    private(set) var hasAttestedThisSession = false
+    var isAttestationPresented = false
+    @ObservationIgnored private var afterAttestation: (() -> Void)?
+
     // MARK: UI flags
     var isImporting = false
     var isExportSheetPresented = false
@@ -410,8 +415,35 @@ final class AppModel {
         }
     }
 
+    /// Runs `action` once the user has attested (D-014); asks first if not yet attested this session.
+    func requireAttestation(then action: @escaping () -> Void) {
+        if hasAttestedThisSession {
+            action()
+        } else {
+            afterAttestation = action
+            isAttestationPresented = true
+        }
+    }
+
+    func confirmAttestation() {
+        hasAttestedThisSession = true
+        isAttestationPresented = false
+        let action = afterAttestation
+        afterAttestation = nil
+        action?()
+    }
+
+    func declineAttestation() {
+        isAttestationPresented = false
+        afterAttestation = nil
+    }
+
     func startAnalysis() {
         guard !pendingInputs.isEmpty, currentJob?.isRunning != true else { return }
+        guard hasAttestedThisSession else {
+            requireAttestation { [weak self] in self?.startAnalysis() }
+            return
+        }
         let inputs = pendingInputs
         let title = inputs.count == 1 ? inputs[0].deletingPathExtension().lastPathComponent : "\(inputs.count) photos/videos"
         let job = AnalysisJob(title: title, inputCount: inputs.count)

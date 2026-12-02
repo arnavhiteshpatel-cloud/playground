@@ -5,12 +5,27 @@ Environment used: Linux x86_64 (Ubuntu 24.04) container, **no Xcode / macOS SDK*
 Swift 5 language mode (tools-version 5.9). Nothing here has been built on macOS yet; the coordinator's
 GitHub `macos-15` run (`.github/workflows/macos.yml`) is the first real compile of the UI target.
 
+## First macOS CI compile (GitHub `macos-latest`: Xcode 26.6, Swift 6.3.3, macOS 26 SDK)
+
+Release build of the whole package type-checked with exactly **one** error:
+`CameraController.swift` — `VNFaceObservation.faceCaptureQuality` is `Float?` in this SDK (was `NSNumber?`).
+Fixed by the coordinator (bridging via `NSNumber`); `yaw/pitch/roll` now use the same bridging pre-emptively.
+Since then (not yet re-run on CI — pushing was not permitted from this session):
+* D-014 attestation sheet (once per session, before Analyze and Photo Lab; enforced inside `startAnalysis`).
+* D-011 framing: overall score labelled "estimated position relative to <panel>" (`overall.reference_panel`,
+  capped `display.text`, `percentile`), tier probabilities always shown (overall and per framework).
+* macOS-only test hazards fixed: symlinked temp dirs (`/var` → `/private/var`) in Encyclopedia path handling,
+  microsecond ISO-8601 timestamps, subprocess tests inherit the environment and prefer a real `python3`.
+* `#if DEBUG` preview providers marked `@MainActor` (compiled only by `swift test`).
+* Workflow: selftest and Swift↔engine integration run whenever the engine install succeeded, even if other
+  teams' pytest fails.
+
 ## Compiled and tested on Linux ✅
 
 | What | Result |
 |---|---|
 | `AestheticaCore` (all 17 source files) | `swift build`: **0 errors, 0 warnings** |
-| `AestheticaCoreTests` | **92 tests: 89 passed, 3 skipped** (env-gated, see below), 0 failures; full suite re-run 10× with no flakes |
+| `AestheticaCoreTests` | **93 tests: 90 passed, 3 skipped** (env-gated, see below), 0 failures; full suite re-run 10× with no flakes |
 | Subprocess tests (`ProcessEngineTests`, Python test double) | real `Process`+`Pipe` transport: ping, analyze + progress, concurrent multiplexing, stray stdout, unknown method, crash → recovery with new PID, cooperative cancel, hard-cancel restart of an unresponsive engine, inactivity timeout, missing executable, ProcessRunner |
 | **Real engine** (`EngineIntegrationTests`, opt-in) | **passed** against the current `engine/aesthetica/server.py` (`python -m aesthetica serve`) with real face photos: ping, analyze (status `partial`, 94 measurements, 478 landmarks, 13 progress stages), contract rules (withheld score never displayed, not-measurable has no value), **no element dropped by tolerant decoding** (decoded counts == raw counts), `-32601` → "feature unavailable" |
 | Full methodology registry (`FullRegistryTests`, opt-in) | real `registry/*.yaml` exported to JSON by the installer: 94 measurements load; 74 of 84 landmark-based ones yield overlay geometry on real landmarks |

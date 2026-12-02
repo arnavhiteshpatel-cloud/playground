@@ -304,14 +304,15 @@ public enum EncyclopediaIndex {
         let fm = FileManager.default
         var out: [EncyclopediaArticle] = []
         var seen = Set<String>()
-        let rootPaths = Set(roots.map { $0.url.standardizedFileURL.path })
+        // Resolve symlinks on both sides: on macOS the enumerator may report /private/var/… for /var/….
+        let rootPaths = Set(roots.map { canonicalPath($0.url) })
         for root in roots {
             guard let en = fm.enumerator(at: root.url, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles]) else { continue }
-            let ownPath = root.url.standardizedFileURL.path
+            let ownPath = canonicalPath(root.url)
             for case let url as URL in en {
                 let name = url.lastPathComponent
                 // A nested folder that is itself a root is loaded under its own category.
-                let path = url.standardizedFileURL.path
+                let path = canonicalPath(url)
                 if path != ownPath && rootPaths.contains(path) { en.skipDescendants(); continue }
                 if excludedNames.contains(name) || name.hasPrefix("_") {
                     if (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) != true { en.skipDescendants() }
@@ -379,9 +380,13 @@ public enum EncyclopediaIndex {
         return scored.sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0.title < $1.0.title }.map { $0.0 }
     }
 
+    static func canonicalPath(_ url: URL) -> String {
+        url.standardizedFileURL.resolvingSymlinksInPath().path
+    }
+
     static func relativePath(of url: URL, under root: URL) -> String {
-        let r = root.standardizedFileURL.path
-        let p = url.standardizedFileURL.path
+        let r = canonicalPath(root)
+        let p = canonicalPath(url)
         if p.hasPrefix(r + "/") { return String(p.dropFirst(r.count + 1)) }
         return url.lastPathComponent
     }

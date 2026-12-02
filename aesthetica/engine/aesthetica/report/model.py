@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import datetime as _dt
 import math
+import re
 from pathlib import Path
-from typing import Any, Optional
+from typing import Optional
 
 from .. import __version__ as ENGINE_VERSION
 from . import refdata, texts
@@ -117,12 +118,17 @@ def format_evidence(ev, max_chars: int = 240) -> list[str]:
     return out
 
 
+_SENT_END = re.compile(r"(?<!\bcf)(?<!\be\.g)(?<!\bi\.e)(?<!\bal)(?<!\bvs)(?<!\bapprox)(?<!\bca)(?<!\bFig)\.\s+(?=[A-Z(])")
+
+
 def first_sentence(text: str, max_chars: int = 170) -> str:
     t = (text or "").strip()
-    for sep in (". ", "; "):
-        i = t.find(sep)
-        if 0 < i < max_chars:
-            return t[:i + 1].rstrip(";") if sep == ". " else t[:i]
+    m = _SENT_END.search(t)
+    if m and m.start() < max_chars:
+        return t[:m.start() + 1]
+    i = t.find("; ")
+    if 0 < i < max_chars:
+        return t[:i]
     return t if len(t) <= max_chars else t[:max_chars].rsplit(" ", 1)[0] + "…"
 
 
@@ -391,14 +397,15 @@ def _overview(result: dict, rows: list[dict], sel: Optional[dict], recs: list[di
         fws.append({"name": f.get("name") or f.get("framework_id"), "score": _num(f.get("score")),
                     "interval": [_num(iv[0]), _num(iv[1])] if isinstance(iv, (list, tuple)) and len(iv) == 2 else None,
                     "tier": f.get("tier"), "probabilities": probs, "notes": f.get("notes")})
-    strengths = [{"title": s.get("title"), "text": s.get("explanation"), "confidence": s.get("confidence")}
-                 for s in (a.get("strengths") or [])[:3]]
+    strengths = [{"title": s.get("title"), "text": first_sentence(str(s.get("explanation") or ""), 140),
+                  "confidence": s.get("confidence")} for s in (a.get("strengths") or [])[:3]]
     if recs:
-        impr = [{"title": r["title"], "text": r.get("proposed_change"), "tag": r.get("priority_label")}
-                for r in recs[:3]]
+        impr = [{"title": r["title"], "text": first_sentence(r.get("proposed_change") or "", 140),
+                 "tag": r.get("priority_label")} for r in recs[:3]]
         impr_src = "recommendations"
     else:
-        impr = [{"title": w.get("title"), "text": w.get("explanation"), "tag": w.get("category")}
+        impr = [{"title": w.get("title"), "text": first_sentence(str(w.get("explanation") or ""), 140),
+                 "tag": w.get("category")}
                 for w in (a.get("weaker_points") or [])[:3]]
         impr_src = "weaker_points" if impr else None
     counts = {"measured": sum(1 for r in rows if r["status"] in ("measured", "corrected")),
@@ -425,10 +432,47 @@ def _overview(result: dict, rows: list[dict], sel: Optional[dict], recs: list[di
             "improvements": impr, "improvements_source": impr_src, "top_issues": issues[:3]}
 
 
+def _label(v) -> str:
+    if isinstance(v, dict):
+        return str(v.get("label") or v.get("value") or "–")
+    return str(v) if v not in (None, "") else "–"
+
+
+def _obs_text(x) -> str:
+    if isinstance(x, dict):
+        key = str(x.get("key") or x.get("id") or "observation").replace("_", " ")
+        lvl = x.get("level")
+        return f"{key}: {lvl}" + (f" ({x['state']})" if x.get("state") else "") if lvl is not None else key
+    return str(x)
+
+
+def _article_titles(slugs) -> list[str]:
+    """Titles of knowledge-base articles (improvement encyclopedia slugs) for 'related reading'."""
+    try:
+        from .sources import knowledge_dir
+        idx = _KB_CACHE.get("idx")
+        if idx is None:
+            import json
+            p = knowledge_dir() / "index.json"
+            idx = {a["slug"]: a["title"] for a in json.loads(p.read_text(encoding="utf-8")).get("articles", [])} \
+                if p.is_file() else {}
+            _KB_CACHE["idx"] = idx
+    except Exception:  # noqa: BLE001 - related reading is optional
+        idx = {}
+    out = []
+    for s in slugs:
+        if isinstance(s, str):
+            out.append(idx.get(s) or s.replace("-", " ").capitalize())
+    return out
+
+
+_KB_CACHE: dict = {}
+
+
 def _recommendations(result: dict) -> list[dict]:
     out = []
     for i, r in enumerate(result.get("recommendations") or []):
-        if not isinstance(r, dict):
+        if not isinstance(r, dict) or r.get("visible") is False:
             continue
         ev = r.get("evidence")
         if isinstance(ev, dict):
@@ -462,9 +506,12 @@ def _recommendations(result: dict) -> list[dict]:
             "evidence_code": code, "evidence_label": label, "evidence_text": ev_text, "evidence_ids": ev_ids,
             "limitations": r.get("limitations"), "cost": ctext, "effort": r.get("effort") or "–",
             "maintenance": r.get("maintenance") or "–", "reversibility": r.get("reversibility") or "–",
-            "risks": r.get("risks") or "–", "confidence": r.get("confidence") or "–",
+            "risks": r.get("risks") or "–", "confidence": _label(r.get("confidence")),
             "steps": [str(s) for s in (r.get("steps") or r.get("implementation_steps") or [])],
-            "observation_basis": [str(x) for x in (r.get("observation_basis") or [])],
+            "observation_basis": [_obs_text(x) for x in (r.get("observation_basis") or [])],
+            "caveats": [str(c) for c in (r.get("caveats") or []) if c],
+            "section": r.get("section"),
+            "related_reading": _article_titles(r.get("related_articles") or []),
         })
     out.sort(key=lambda x: (_TIER_ORDER.get(x["priority_tier"], 9), x["order"]))
     return out
@@ -474,8 +521,12 @@ def _guidance(result: dict) -> list[dict]:
     out = []
     for g in result.get("guidance") or []:
         if isinstance(g, dict):
+            if g.get("visible") is False:
+                continue
             out.append({"priority": g.get("priority"), "title": g.get("title"), "instruction": g.get("instruction"),
                         "rationale": g.get("rationale"), "kind": g.get("kind"),
+                        "measured": g.get("measured"), "target": g.get("target"),
+                        "confidence": _label(g.get("confidence")) if g.get("confidence") is not None else None,
                         "expected_benefit": g.get("expected_benefit"), "issue_ids": g.get("issue_ids") or []})
     out.sort(key=lambda g: (_num(g["priority"]) if _num(g["priority"]) is not None else 99))
     return out

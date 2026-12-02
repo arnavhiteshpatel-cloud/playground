@@ -39,6 +39,7 @@ def perturb(rgb: np.ndarray, rng) -> tuple[np.ndarray, dict]:
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("mode", nargs="?", default="run")
     ap.add_argument("--n", type=int, default=60)
     ap.add_argument("--k", type=int, default=6)
     a = ap.parse_args()
@@ -48,7 +49,9 @@ def main():
     from aesthetica.types import ImageInput
     ft = face_table()
     rng = np.random.default_rng(5)
-    pick = ft.groupby(["dataset", "sex"], group_keys=False).apply(lambda d: d.sample(a.n // 4, random_state=3))
+    import pandas as pd
+    pick = pd.concat([ft[(ft.dataset == d) & (ft.sex == s)].sample(a.n // 4, random_state=3)
+                      for d in ("london", "3dsk") for s in ("female", "male")])
     sess = A._session(threads=2)
     keys, var, lms, embs, params = [], [], [], [], []
     for _, r in pick.iterrows():
@@ -75,5 +78,60 @@ def main():
                         embs=np.stack(embs), params=np.array([str(p) for p in params]))
 
 
+
+
+def analyse():
+    """Prediction SD across perturbed copies of the same photo, for the appearance ridge and the geometry
+    components (fitted on all neutral-front faces).  Writes results/jitter.json (used as measurement SD)."""
+    import pandas as pd
+    from sklearn.linear_model import Ridge
+
+    import cv as C
+    import evaluate as E
+    import features as Fe
+    from common import save_json
+    from features import S
+    z = np.load(DERIVED / "jitter.npz", allow_pickle=False)
+    df = Fe.build("nf")
+    Xe = E._emb_X(df, "dinov2s_loose")
+    mu, sd = Xe.mean(0), Xe.std(0) + 1e-6
+    sx = (df.sex == "male").to_numpy()[:, None] * 10.0
+    A = np.hstack([(Xe - mu) / sd, sx])
+    a = C.ridge_cv_alpha(A, df.z.to_numpy(), df.uid.to_numpy(), (10, 30, 100, 300, 1000, 3000, 10000, 30000, 100000))
+    rm = Ridge(alpha=a).fit(A, df.z.to_numpy())
+    key2sex = dict(zip(df.key, df.sex))
+    keys = z["keys"]
+    Aj = np.hstack([(z["embs"] - mu) / sd, np.array([[10.0 if key2sex.get(k) == "male" else 0.0] for k in keys])])
+    pj = rm.predict(Aj)
+    base = dict(zip(df.key, rm.predict(A)))
+    # geometry components from re-detected landmarks
+    sm = C.ShapeModel("2d").fit(df)
+    rows = []
+    for k, lm, p in zip(keys, z["lms"], pj):
+        sub = df[df.key == k].iloc[:1].copy()
+        sub["_lm"] = [lm]
+        for kk, v in S.adiposity_proxies(lm).items():
+            sub[f"adi:{kk}"] = v
+        comp = sm.transform(sub).iloc[0]
+        rows.append({"key": k, "pred_app": p, "base_app": base.get(k), "typ": comp["typ"], "dimorph": comp["dimorph"],
+                     **{f"adi:{kk}": sub[f"adi:{kk}"].iloc[0] for kk in ("whr", "cjwr", "par", "lfw")}})
+    t = pd.DataFrame(rows)
+    sds = t.groupby("key")["pred_app"].std()
+    d2 = pd.concat([df, sm.transform(df)], axis=1)
+    comp_sd_rel = {c: float(t.groupby("key")[c].std().median() / d2[c].std()) for c in ("typ", "dimorph", "adi:whr", "adi:cjwr", "adi:par", "adi:lfw")}
+    out = {"n_faces": int(t.key.nunique()), "n_variants": int(len(t)),
+           "appearance_pred_sd": float(np.sqrt(np.mean(sds ** 2))),
+           "appearance_pred_sd_median": float(sds.median()), "appearance_pred_sd_p90": float(sds.quantile(0.9)),
+           "appearance_mean_shift_vs_original": float(np.mean(t.pred_app - t.base_app)),
+           "component_sd_over_between_face_sd": comp_sd_rel,
+           "note": "perturbations: gamma 0.8-1.25, gain 0.85-1.15, white balance +-7%, downscale 0.45-1, rotation +-4 deg, "
+                   "shift +-4%, blur 0-1.5 px, JPEG 55-95; landmarks re-detected (TTA 4). Units: z (= score10 points)."}
+    print(out)
+    save_json("jitter.json", out)
+
+
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] == "analyse":
+        analyse()
+    else:
+        main()

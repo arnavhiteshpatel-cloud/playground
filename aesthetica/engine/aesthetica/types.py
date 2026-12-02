@@ -113,3 +113,6 @@ class MeasurementResult:
     per_input: list = field(default_factory=list)
     role: str = "descriptive"      # scored | descriptive | community
     manual_override: bool = False
+    geometry: Optional[dict] = None  # (added by Measurement team, coordinator request) what to draw for this measurement on
+    #   the primary input: {type, input_id, frame:"image_px", points:[[x,y]..], point_ids, segments:[[i,j]..],
+    #   angle_vertex, labels, reference?} - see aesthetica/measure/geometry_draw.py

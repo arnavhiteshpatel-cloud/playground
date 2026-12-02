@@ -161,3 +161,32 @@ def test_A07_ambiguous_subject_withholds_score():
     assert not ok and any("not clear who the subject is" in w for w in why)
     small = _scorable_input(detection={"other_faces": [{"bbox": [0, 0, 10, 10], "relative_area": 0.2}]})
     assert eligibility(small, cfg)[0]
+
+
+# ---------------------------------------------------------------------------------------------- text honesty
+def test_A09_recommendation_text_never_states_unmeasurable_distance():
+    """Without a trusted EXIF focal, geometry withholds the distance number (D-009); recommendation rationales used
+    to print the geometric mean of the 95% bounds as '(estimated 0.42 m)'."""
+    from aesthetica.recommend.observe import Obs
+    from aesthetica.recommend.text import basis_sentence
+    o = Obs(key="photo.camera_distance", source="photo", level="near", n_photos=1, n_inputs=1,
+            phrase="camera-to-face distance",
+            basis=[{"input_id": "img0", "distance_m": 0.423, "distance_numeric": False, "interval95": [0.148, 1.21],
+                    "method": "iris+focal_prior", "f35_source": "prior"}])
+    s = basis_sentence(o)
+    assert "0.42" not in s and "estimated" not in s and "0.1-1.2 m" in s
+    o.basis[0].update({"distance_numeric": True})
+    assert "estimated 0.42 m" in basis_sentence(o)
+
+
+def test_A09_observer_marks_non_numeric_distance():
+    from aesthetica.recommend import observe as OB
+    inp = {"input_id": "img0", "face_detected": True,
+           "camera": {"f35_source": "prior", "distance_m": {"est": None, "lo": 0.15, "hi": 1.21, "numeric": False}}}
+    captured = {}
+
+    class _O:
+        def _per_input(self, o, fn):
+            captured["r"] = fn(inp)
+    OB.Observer._m_distance_levels(_O(), None, {"cutpoints_m": [0.5, 1.2], "levels": ["near", "mid", "far"]})
+    assert captured["r"][2]["distance_numeric"] is False

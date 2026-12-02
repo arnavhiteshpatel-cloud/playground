@@ -28,7 +28,7 @@ EOF
   exact file.
 * **Result provenance.** Each `result.json` records the SHA-256 of the face-landmarker file used
   (`provenance.models`). The SigLIP and segmentation models are not listed there yet (see
-  [MAINTENANCE.md](MAINTENANCE.md#known-limitations-and-open-items)).
+  [MAINTENANCE.md](MAINTENANCE.md#12-known-limitations-and-open-items)).
 
 ---
 
@@ -194,7 +194,7 @@ required registration, or no measurable benefit.
 
 ## 6. Changing a model
 
-The procedure is in [MAINTENANCE.md → Adding or replacing a model](MAINTENANCE.md#adding-or-replacing-a-model).
+The procedure is in [MAINTENANCE.md → Adding or replacing a model](MAINTENANCE.md#8-adding-or-replacing-a-model).
 In short: add or update the registry entry with an exact `file_name`, URL, `file_size` and SHA-256 of a file you
 downloaded and hashed yourself, run the installer and the self-test, then re-run the validation (and, for the
 appearance model, re-fit the methodology) before you trust any output.

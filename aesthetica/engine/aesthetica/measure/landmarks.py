@@ -184,20 +184,29 @@ class FaceFrame:
         self.lmap = lmap if lmap is not None else load_landmark_map()
         self.external = external or {}
         self._cache: dict = {}
+        self.accessed: list = []          # anatomical landmark ids used by a computation (for drawing geometry)
 
     def raw_point(self, lid: str) -> np.ndarray:
         """(K,3) position of an anatomical landmark in the ORIGINAL input coordinates (e.g. image px), with any
         data-dependent choice (extreme / contour interpolation) made in the aligned frame. For overlays."""
-        a = self(lid)                                           # aligned coords (K,3)
-        # least-squares affine map aligned -> raw, fitted on the mesh landmarks of each sample
+        return self.to_raw(self(lid))
+
+    def to_raw(self, a: np.ndarray) -> np.ndarray:
+        """Map aligned-frame points (K,3) back to the original input coordinates. The alignment is rigid, so the
+        least-squares affine map fitted on the 468 mesh landmarks of each sample is exact up to rounding."""
+        a = np.asarray(a, dtype=np.float64).reshape(self.K, -1, 3) if np.ndim(a) == 3 else np.asarray(a, dtype=np.float64).reshape(self.K, 1, 3)
         out = np.empty_like(a)
+        if not hasattr(self, "_affine"):
+            self._affine = []
+            for k in range(self.K):
+                X = np.concatenate([self.L[k, :468, :], np.ones((468, 1))], axis=1)
+                Y = self._raw[k, :468, :]
+                ok = np.isfinite(X).all(1) & np.isfinite(Y).all(1)
+                A, *_ = np.linalg.lstsq(X[ok], Y[ok], rcond=None)
+                self._affine.append(A)
         for k in range(self.K):
-            X = np.concatenate([self.L[k, :468, :], np.ones((468, 1))], axis=1)
-            Y = self._raw[k, :468, :]
-            ok = np.isfinite(X).all(1) & np.isfinite(Y).all(1)
-            A, *_ = np.linalg.lstsq(X[ok], Y[ok], rcond=None)
-            out[k] = np.append(a[k], 1.0) @ A
-        return out
+            out[k] = np.concatenate([a[k], np.ones((a.shape[1], 1))], axis=1) @ self._affine[k]
+        return out[:, 0, :] if out.shape[1] == 1 else out
 
     # -- index / named access ------------------------------------------------------------------------
     def idx(self, i) -> np.ndarray:
@@ -205,6 +214,8 @@ class FaceFrame:
 
     def __call__(self, lid: str) -> np.ndarray:
         """(K,3) coordinates of anatomical landmark `lid` in this frame."""
+        if lid not in self.accessed:
+            self.accessed.append(lid)
         if lid in self._cache:
             return self._cache[lid]
         if lid in self._extra_idx:

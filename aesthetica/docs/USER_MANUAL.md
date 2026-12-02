@@ -196,8 +196,9 @@ With the camera fixed at eye level about 1.5 m away: start in left profile and t
 about **12–18 seconds** with a neutral face, then do a slow small nod. Slow turning (about 10–15° per second)
 keeps motion blur low. The engine screens the clip and picks up to 8 informative frames (section 5.4).
 
-> The guided **Capture** screen currently records a 6.5-second head turn and suggests "about 6 seconds". That is
-> faster than the recommendation above. If you record your own video, turn more slowly. **TODO(final UI)**
+> The **Capture** screen records 18 seconds when it follows a personalised plan from a previous analysis, but
+> only about 7 seconds in its standard sequence. For the standard sequence, turn slowly anyway or record the video
+> with your phone. **TODO(final UI)**
 
 ### 3.4 What each photo problem does (summary)
 
@@ -224,19 +225,30 @@ your head slightly to your left (about 6°)", "Lower your chin slightly (or rais
 "Level your head", "Move back … at least 0.9 m reduces close-range distortion", "Your face is too dark. Face a
 window …", "Lighting is uneven …", "More than one face is visible …", "Hold still — looks good."
 
-The guided sequence has five photos: **Frontal**, **¾ view left side**, **¾ view right side**, **Profile left
-side**, **Profile right side**. The targets are 0°, ±35° (tolerance 10°) and ±80° (tolerance 15°). Face detection
-is unreliable near profile, so profile views use a **3-second timer**. With **Auto-capture when ready** on, a photo
-is taken automatically once the frame has been ready for about a second. Otherwise press **Capture** or Space.
-After each photo, the engine's quick check (no TTA) lists any quality issue it sees. An optional **head-turn
-video** can be recorded if enabled in Settings. When you are done, **Analyze N captures** sends them to the Analyze
-screen.
+**Standard sequence.** With no earlier analysis, the screen offers five photos: **Frontal**, **¾ view left
+side**, **¾ view right side**, **Profile left side** and **Profile right side**. The targets are 0° (tolerance 5°),
+±35° (tolerance 10°) and ±80° (tolerance 15°).
+
+**Personalised plan.** After an analysis, the engine's retake guidance includes a capture plan. When one exists,
+the Capture screen shows "Personalised plan from your latest analysis" with a checklist. It lists the views that
+analysis still needs (required ones first, each with its target angle and status) and applies the plan's
+tolerances: pose, minimum distance, resolution, hold time, lighting balance. **Use the standard sequence instead**
+returns to the five default views.
+
+Face detection is unreliable near profile, so profile views use a **3-second timer**. With **Auto-capture when
+ready** on, a photo is taken automatically once the frame has been ready for the hold time (default about one
+second). Otherwise press **Capture** or Space. After each photo, the engine's quick check (no TTA) lists any
+quality issue it sees. An optional **head-turn video** row appears when you enabled it in Settings or the plan
+recommends it. With a plan, the recording lasts 18 seconds and follows the plan's instructions; without one, it
+lasts 7 seconds with the default text ("about 6 seconds"). That is faster than recommended in section 3.3, so turn
+slowly. When you are done, **Analyze N captures** sends them to the Analyze screen.
 
 Good to know:
 
 * The camera-distance estimate during capture is approximate. It assumes a 63 mm pupil spacing and the camera
-  field of view set in **Settings → Capture** (default 70°; Mac cameras are typically 65–80°). The capture screen
-  aims for at least 0.9 m and suggests 1–1.5 m. The engine's own retake guidance aims for 1.5 m (section 3.1).
+  field of view set in **Settings → Capture** (default 70°; Mac cameras are typically 65–80°). Without a plan the
+  capture screen aims for at least 0.9 m and suggests 1–1.5 m. A plan uses the engine's distance limits; the
+  engine's retake guidance aims for 1.5 m (section 3.1).
 * A Mac's built-in camera at desk distance is closer than ideal. A higher-resolution camera (for example an iPhone
   via Continuity Camera) placed further away gives more precise measurements.
 * **Mirror preview** flips only the preview, not the saved photo.
@@ -523,8 +535,8 @@ provenance** (engine, methodology and registry versions, model hashes).
 **What the overall number is.** An estimate of where a *named rater panel* would place the *average rating* of
 this face among *that panel's reference faces* of the sex presentation you chose. The panels:
 
-* **London** (Face Research Lab London Set): 48 female and 52 male adult faces aged 18–54 (69 % white by the
-  dataset's labels), rated 1–7 by 2,324 adult online raters, mostly from the UK.
+* **London** (Face Research Lab London Set): 48 female and 52 male adult faces aged 18–54 (by the dataset's
+  own labels, 69 of the full set's 102 faces are white), rated 1–7 by 2,324 adult online raters, mostly from the UK.
 * **3DSK**: 50 female and 50 male faces aged 18–33 from a Central European source, rated by 200 raters per face
   sex.
 
@@ -635,7 +647,8 @@ things.
 
 ## 10. Library: browse, compare, delete
 
-* The list shows a thumbnail, title, date, status and score (or "withheld"). **Search** filters by title.
+* The list shows a thumbnail, the title, the date, the status, and a **Corrected** badge when you made landmark
+  corrections. **Search** filters the list.
 * Right-click an analysis for **Show in Finder** and **Delete…**.
 * **Compare…** puts two completed analyses side by side. A prominent caveat explains that differences may be
   photographic: camera distance, lens, pose, expression, light and processing all change measured values. The
@@ -671,7 +684,7 @@ paths on your Mac are shortened to file names; the export lists its privacy sett
 > **Known issue:** with "Include photos and landmark positions" **off**, PDF and HTML contain no face imagery, but
 > a **JSON** export made by the engine still contains the **landmark coordinates**. The app does not yet pass the
 > engine's separate `include_landmarks` setting. If that matters to you, do not share JSON exports until this is
-> fixed. **TODO(final UI)** — see [PRIVACY.md](PRIVACY.md#exports).
+> fixed. **TODO(final UI)** — see [PRIVACY.md](PRIVACY.md#6-exports).
 
 A copy of each export also stays inside the analysis folder (`exports/`) until you delete the analysis.
 

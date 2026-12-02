@@ -1,6 +1,6 @@
 # Engine validation v2 (Team 16, independent)
 
-Analysis 2026-12-02 05:56. Engine = current `engine/aesthetica` (full `pipeline.analyze` with `reconstruct=False`, TTA 8; component-level calls for pose/distance/landmark SD). Scripts: `validation/scripts/v2_*.py`; raw outputs in `validation/out/v2/` (real-face images, warps and degraded copies stay there).
+Analysis 2026-12-02 06:02. Engine = current `engine/aesthetica` (full `pipeline.analyze` with `reconstruct=False`, TTA 8; component-level calls for pose/distance/landmark SD). Scripts: `validation/scripts/v2_*.py`; raw outputs in `validation/out/v2/` (real-face images, warps and degraded copies stay there).
 
 **Independence caveat.** The core team set several calibration constants from statistics in the v1 report, which were computed on the v1 held-out split (landmark-SD inflation per region, pose-SD inflation by yaw band, iris factor 1.06 from London neutral fronts, the 35 deg exclusion band). Re-testing those claims on the same items is circular, so v2 adds a FRESH held-out set (`heldout_v2`: 200 new random views of id04-id08, generated after the engine changes; `validation/experiments/fresh_v2.yaml`). Calibration verdicts below use `heldout_v2`; v1 items are shown for comparison. Because of a heavily loaded shared machine (one pipeline worker was OOM-killed), the pipeline-level runs cover the subsets stated in each section (job order was shuffled, so partial sets are unbiased samples).
 
@@ -12,18 +12,22 @@ Analysis 2026-12-02 05:56. Engine = current `engine/aesthetica` (full `pipeline.
 - Stale-EXIF detection: 100 % of crop-with-stale-EXIF items flagged, distance bounds cover 1.00 (v1: 0/5).
 - Eye-open gate: iris scale used on closed-eye renders: heldout {'noexif': 0, 'exif': 0}, heldout_v2 {'noexif': 0, 'exif': 0} (v1: 21).
 - Oblique-band exclusion: fresh true |yaw| 35-53 deg: 51/53 excluded; 0-30 deg: 0/124 excluded.
-- Profile routing (London): 0/51 profile images yield frontal-landmark measurements; profile module used on 51; no score given on any 3/4 or profile image (0 scores).
-- Measurement ci95 (heldout_v2/exif): coverage 0.968 over 372 values (median |err| 2.04).
-- Measurement ci95 (heldout_v2/noexif): coverage 0.974 over 548 values (median |err| 2.41).
-- Retake guidance: top measured adjustment targeted the introduced error in camera_low 100 %, pitch_down20 100 %, side_light 100 %, too_close 100 %, yaw30 100 %; median error before -> after: camera_low 2.49->0.99, pitch_down20 1.48->0.81, side_light 1.77->1.63, too_close 1.76->0.78, yaw30 2.17->1.06.
+- Profile routing (London): 0/103 profile images yield frontal-landmark measurements; profile module used on 103; no score given on any 3/4 or profile image (0 scores).
+- Measurement ci95 (heldout_v2/exif): coverage 0.969 over 706 values (median |err| 1.94).
+- Measurement ci95 (heldout_v2/noexif): coverage 0.962 over 878 values (median |err| 2.37).
+- Retake guidance: top measured adjustment targeted the introduced error in camera_low 100 %, pitch_down20 100 %, side_light 100 %, too_close 100 %, yaw30 100 %; median error before -> after: camera_low 2.29->1.10, pitch_down20 2.07->0.99, side_light 1.88->0.50, too_close 2.20->0.86, yaw30 1.93->1.02.
+- Fusion (moderate): fused median |err| 1.30 vs median single 1.66 / best single 0.54; fused ci95 coverage 0.94.
 
 ### LIMIT
 - Pose SD still under-covers on fresh data (EXIF): pitch at 0-15 deg (cov 0.90, bias -1.5); roll at 30-35 deg (cov 0.85, bias +0.9); pitch at 35-53 deg (cov 0.89, bias -0.1); roll at 35-53 deg (cov 0.74, bias -0.0); pitch at >53 deg (cov 0.75, bias +1.2); roll at >53 deg (cov 0.50, bias -4.7).
 - Distance bounds without EXIF: fresh coverage 0.92, median hi/lo 8.6 (qualitative only).
-- Attenuated but stable (gain 0.45-0.85; flag 'attenuated', widen interpretation or divide deviations by the gain): ratio:chin_height_lowerface, ratio:face_width_height, ratio:intercanthal_biocular, ratio:midface_lowerface, ratio:mouth_width_face_width, ratio:nose_width_mouth_width, reg:chin_contour_angle_deg, reg:chin_philtrum_ratio, reg:chin_width_ratio, reg:eye_aspect_ratio, reg:eye_width_to_intercanthal_ratio, reg:facial_index, reg:fwhr, reg:interbrow_distance_ratio, reg:intercanthal_index, reg:lip_fullness_ratio, reg:lower_third_lip_chin_ratio, reg:nasal_index, reg:nose_to_mouth_width_ratio, reg:nose_width_to_intercanthal_ratio, reg:thirds_mid_to_lower_ratio.
+- Attenuated but stable (gain 0.45-0.85; flag 'attenuated', widen interpretation or divide deviations by the gain): ratio:chin_height_lowerface, ratio:face_width_height, ratio:intercanthal_biocular, ratio:midface_lowerface, ratio:mouth_width_face_width, reg:chin_contour_angle_deg, reg:chin_philtrum_ratio, reg:chin_width_ratio, reg:eye_aspect_ratio, reg:eye_width_to_intercanthal_ratio, reg:facial_index, reg:fwhr, reg:interbrow_distance_ratio, reg:intercanthal_index, reg:lip_fullness_ratio, reg:lower_third_lip_chin_ratio, reg:thirds_mid_to_lower_ratio.
+- Guidance ordering: in 12/25 loops the literal top item was a generic setup request (['view_frontal', 'view_profile']) ranked above the adjustment that fixes the dominant error; show measured adjustments for the current photo first.
+- Reliability labels vs accuracy: in 5 loops (['too_close']) the number of high/moderate-reliability measurements fell after following the guidance although the median error fell (e.g. moving from 0.28 m to 1.5 m with 52 mm): reliability labels are not tracking accuracy there.
+- Fusion (mixed_quality): fused median |err| 1.58 vs median single 1.94 / best single 0.88; fused ci95 coverage 0.85.
 
 ### DISABLE
-- Interpreting small differences in strongly attenuated measures (gain < 0.45: real differences mostly invisible to the landmarks): ratio:jaw_width_face_width, ratio:nose_length_face_height, reg:bigonial_bizygomatic_ratio, reg:bitemporal_bizygomatic_ratio, reg:chin_height_proportion, reg:forehead_width_ratio, reg:jaw_contour_angle_frontal_deg, reg:lower_face_proportion, reg:nasal_height_proportion, reg:nose_to_face_width_ratio - flag 'attenuated', do not grade.
+- Interpreting small differences in strongly attenuated measures (gain < 0.45: real differences mostly invisible to the landmarks): ratio:jaw_width_face_width, ratio:nose_length_face_height, ratio:nose_width_mouth_width, reg:bigonial_bizygomatic_ratio, reg:bitemporal_bizygomatic_ratio, reg:chin_height_proportion, reg:forehead_width_ratio, reg:jaw_contour_angle_frontal_deg, reg:lower_face_proportion, reg:nasal_height_proportion, reg:nasal_index, reg:nose_to_face_width_ratio, reg:nose_to_mouth_width_ratio, reg:nose_width_to_intercanthal_ratio - flag 'attenuated', do not grade.
 - Absolute mm measurements (D-013 stays): see section 2.
 
 ## 1. v1 acceptance checks on the current engine
@@ -137,7 +141,7 @@ A Gaussian with correct SD has median |err|/SD = 0.67; values ~0.35-0.55 mean th
 
 ### 1.3 Measurement intervals (pipeline `measurements[].ci95` vs GT; frontal ratio/angle registry measures, eye-landmark measures excluded)
 
-Pipeline jobs analysed: 116.
+Pipeline jobs analysed: 178.
 
 | group | n values | median |err| | p90 |err| | ci95 coverage |
 |---|---|---|---|---|
@@ -145,202 +149,206 @@ Pipeline jobs analysed: 116.
 | heldout/noexif/yaw0-15 | 1241 | 1.90 | 9.33 | 0.917 |
 | heldout/noexif/yaw15-30 | 16 | 1.81 | 6.80 | 1.000 |
 | heldout/noexif/yaw30-35 | 38 | 2.99 | 8.58 | 0.947 |
-| heldout_v2/exif | 372 | 2.04 | 8.28 | 0.968 |
-| heldout_v2/exif/yaw0-15 | 160 | 2.02 | 6.99 | 0.981 |
-| heldout_v2/exif/yaw15-30 | 191 | 2.07 | 8.46 | 0.974 |
+| heldout_v2/exif | 706 | 1.94 | 8.17 | 0.969 |
+| heldout_v2/exif/profile_module | 10 | 14.19 | 39.31 | 0.400 |
+| heldout_v2/exif/profile_module/yaw>53 | 10 | 14.19 | 39.31 | 0.400 |
+| heldout_v2/exif/yaw0-15 | 397 | 1.77 | 7.12 | 0.962 |
+| heldout_v2/exif/yaw15-30 | 291 | 2.37 | 8.79 | 0.979 |
 | heldout_v2/exif/yaw30-35 | 16 | 1.41 | 3.43 | 0.938 |
-| heldout_v2/exif/yaw>53 | 5 | 13.41 | 30.77 | 0.400 |
-| heldout_v2/noexif | 548 | 2.41 | 10.09 | 0.974 |
-| heldout_v2/noexif/yaw0-15 | 226 | 2.35 | 10.74 | 0.965 |
-| heldout_v2/noexif/yaw15-30 | 313 | 2.60 | 9.95 | 0.981 |
+| heldout_v2/exif/yaw35-53 | 2 | 5.74 | 7.80 | 1.000 |
+| heldout_v2/noexif | 878 | 2.37 | 9.91 | 0.962 |
+| heldout_v2/noexif/profile_module | 5 | 13.41 | 30.77 | 0.400 |
+| heldout_v2/noexif/profile_module/yaw>53 | 5 | 13.41 | 30.77 | 0.400 |
+| heldout_v2/noexif/yaw0-15 | 437 | 2.31 | 9.56 | 0.945 |
+| heldout_v2/noexif/yaw15-30 | 430 | 2.51 | 10.25 | 0.979 |
 | heldout_v2/noexif/yaw30-35 | 6 | 3.45 | 4.01 | 1.000 |
-| heldout_v2/noexif/yaw35-53 | 3 | 0.53 | 1.32 | 1.000 |
+| heldout_v2/noexif/yaw35-53 | 5 | 1.52 | 4.46 | 1.000 |
 
 Errors: % of GT for ratios, native units for angles/asymmetry indices. Per measurement (coverage; reported value error vs the raw-2D and normalised candidates the engine computed, medians):
 
 | measurement | group | n | ci95 coverage | reported err | raw2d cand. err | normalized cand. err |
 |---|---|---|---|---|---|---|
-| bigonial_bizygomatic_ratio | heldout_v2/exif | 7 | 1.00 | 1.78 | 1.88 | 0.64 |
-| bigonial_bizygomatic_ratio | heldout_v2/noexif | 14 | 1.00 | 2.15 | 2.34 | 2.07 |
+| bigonial_bizygomatic_ratio | heldout_v2/exif | 16 | 1.00 | 2.05 | 2.11 | 1.54 |
+| bigonial_bizygomatic_ratio | heldout_v2/noexif | 21 | 1.00 | 1.95 | 1.96 | 2.19 |
 | bigonial_bizygomatic_ratio | heldout/noexif | 39 | 0.97 | 2.19 | 2.19 | 2.35 |
-| bitemporal_bizygomatic_ratio | heldout_v2/exif | 4 | 1.00 | 0.66 | 0.66 | 1.35 |
-| bitemporal_bizygomatic_ratio | heldout_v2/noexif | 11 | 1.00 | 1.44 | 1.44 | 1.57 |
+| bitemporal_bizygomatic_ratio | heldout_v2/exif | 10 | 1.00 | 0.51 | 0.51 | 1.36 |
+| bitemporal_bizygomatic_ratio | heldout_v2/noexif | 17 | 1.00 | 1.26 | 1.26 | 2.12 |
 | bitemporal_bizygomatic_ratio | heldout/noexif | 36 | 1.00 | 0.50 | 0.50 | 2.83 |
-| brow_slope_deg | heldout_v2/exif | 6 | 1.00 | 3.14 | 3.14 | 0.66 |
-| brow_slope_deg | heldout_v2/noexif | 5 | 1.00 | 1.57 | 1.57 | 0.85 |
+| brow_slope_deg | heldout_v2/exif | 11 | 1.00 | 3.31 | 3.31 | 0.88 |
+| brow_slope_deg | heldout_v2/noexif | 11 | 1.00 | 3.14 | 3.14 | 1.57 |
 | brow_slope_deg | heldout/noexif | 23 | 1.00 | 0.18 | 0.18 | 1.56 |
-| brows_region_asymmetry | heldout_v2/exif | 6 | 1.00 | 0.48 | 1.21 | 0.48 |
-| brows_region_asymmetry | heldout_v2/noexif | 4 | 1.00 | 0.79 | 0.79 | 0.34 |
+| brows_region_asymmetry | heldout_v2/exif | 11 | 1.00 | 0.49 | 1.11 | 0.49 |
+| brows_region_asymmetry | heldout_v2/noexif | 11 | 0.91 | 0.86 | 0.86 | 0.50 |
 | brows_region_asymmetry | heldout/noexif | 24 | 1.00 | 0.35 | 0.35 | 0.45 |
-| canthal_tilt_deg | heldout_v2/exif | 8 | 1.00 | 1.46 | 3.27 | 1.46 |
-| canthal_tilt_deg | heldout_v2/noexif | 8 | 1.00 | 2.55 | 2.98 | 1.01 |
+| canthal_tilt_deg | heldout_v2/exif | 16 | 1.00 | 1.44 | 2.33 | 1.44 |
+| canthal_tilt_deg | heldout_v2/noexif | 16 | 1.00 | 2.06 | 2.01 | 1.09 |
 | canthal_tilt_deg | heldout/noexif | 26 | 0.92 | 0.36 | 0.34 | 0.34 |
-| cheeks_region_asymmetry | heldout_v2/noexif | 1 | 1.00 | 1.28 | 1.28 | 0.11 |
-| chin_contour_angle_deg | heldout_v2/exif | 7 | 1.00 | 1.41 | 3.78 | 1.41 |
-| chin_contour_angle_deg | heldout_v2/noexif | 14 | 0.93 | 3.03 | 4.46 | 1.84 |
+| cheeks_region_asymmetry | heldout_v2/noexif | 2 | 1.00 | 1.78 | 1.78 | 0.36 |
+| chin_contour_angle_deg | heldout_v2/exif | 16 | 1.00 | 1.41 | 2.20 | 1.41 |
+| chin_contour_angle_deg | heldout_v2/noexif | 21 | 0.90 | 2.38 | 4.04 | 1.51 |
 | chin_contour_angle_deg | heldout/noexif | 39 | 0.79 | 3.45 | 3.61 | 1.39 |
-| chin_deviation | heldout_v2/exif | 16 | 1.00 | 2.90 | 3.27 | 1.99 |
-| chin_deviation | heldout_v2/noexif | 25 | 1.00 | 3.91 | 4.18 | 2.42 |
+| chin_deviation | heldout_v2/exif | 30 | 1.00 | 3.31 | 3.52 | 2.53 |
+| chin_deviation | heldout_v2/noexif | 37 | 1.00 | 3.50 | 3.68 | 1.78 |
 | chin_deviation | heldout/noexif | 42 | 0.98 | 1.84 | 1.84 | 1.88 |
-| chin_height_proportion | heldout_v2/exif | 16 | 0.94 | 2.14 | 2.40 | 1.73 |
-| chin_height_proportion | heldout_v2/noexif | 24 | 1.00 | 2.09 | 2.12 | 1.59 |
+| chin_height_proportion | heldout_v2/exif | 28 | 1.00 | 1.56 | 2.34 | 1.56 |
+| chin_height_proportion | heldout_v2/noexif | 35 | 1.00 | 2.19 | 2.19 | 1.88 |
 | chin_height_proportion | heldout/noexif | 41 | 0.90 | 2.89 | 2.96 | 1.46 |
-| chin_philtrum_ratio | heldout_v2/exif | 14 | 1.00 | 4.51 | 6.50 | 4.51 |
-| chin_philtrum_ratio | heldout_v2/noexif | 21 | 1.00 | 8.15 | 7.68 | 5.34 |
+| chin_philtrum_ratio | heldout_v2/exif | 24 | 1.00 | 5.32 | 6.80 | 5.32 |
+| chin_philtrum_ratio | heldout_v2/noexif | 32 | 0.97 | 8.62 | 8.15 | 5.51 |
 | chin_philtrum_ratio | heldout/noexif | 41 | 0.88 | 9.84 | 9.90 | 3.96 |
-| chin_width_ratio | heldout_v2/exif | 7 | 1.00 | 1.31 | 1.01 | 3.11 |
-| chin_width_ratio | heldout_v2/noexif | 14 | 1.00 | 1.37 | 1.23 | 4.16 |
+| chin_width_ratio | heldout_v2/exif | 16 | 1.00 | 1.32 | 1.31 | 3.15 |
+| chin_width_ratio | heldout_v2/noexif | 21 | 0.95 | 2.02 | 1.37 | 4.72 |
 | chin_width_ratio | heldout/noexif | 39 | 0.95 | 3.10 | 3.37 | 4.13 |
-| commissure_tilt_deg | heldout_v2/exif | 13 | 1.00 | 1.10 | 4.19 | 1.10 |
-| commissure_tilt_deg | heldout_v2/noexif | 17 | 1.00 | 1.96 | 4.34 | 1.16 |
+| commissure_tilt_deg | heldout_v2/exif | 24 | 0.96 | 1.08 | 2.89 | 1.08 |
+| commissure_tilt_deg | heldout_v2/noexif | 29 | 1.00 | 2.25 | 4.19 | 1.16 |
 | commissure_tilt_deg | heldout/noexif | 32 | 0.91 | 2.21 | 2.91 | 0.49 |
-| cupids_bow_depth_ratio | heldout_v2/exif | 1 | 1.00 | 13.81 | 17.81 | 13.81 |
-| cupids_bow_depth_ratio | heldout_v2/noexif | 3 | 1.00 | 17.81 | 17.81 | 7.49 |
+| cupids_bow_depth_ratio | heldout_v2/exif | 4 | 0.75 | 16.56 | 9.51 | 16.56 |
+| cupids_bow_depth_ratio | heldout_v2/noexif | 5 | 0.80 | 17.81 | 17.81 | 4.96 |
 | cupids_bow_depth_ratio | heldout/noexif | 7 | 0.71 | 24.58 | 24.58 | 5.10 |
-| eye_height_difference | heldout_v2/exif | 8 | 1.00 | 0.72 | 1.14 | 0.72 |
-| eye_height_difference | heldout_v2/noexif | 8 | 1.00 | 0.58 | 0.58 | 0.42 |
+| eye_height_difference | heldout_v2/exif | 16 | 1.00 | 0.72 | 1.14 | 0.72 |
+| eye_height_difference | heldout_v2/noexif | 16 | 1.00 | 0.78 | 0.78 | 0.45 |
 | eye_height_difference | heldout/noexif | 24 | 1.00 | 0.23 | 0.23 | 0.25 |
-| eye_to_face_width_ratio | heldout_v2/exif | 7 | 1.00 | 2.53 | 2.53 | 6.47 |
-| eye_to_face_width_ratio | heldout_v2/noexif | 7 | 1.00 | 1.98 | 1.98 | 11.42 |
+| eye_to_face_width_ratio | heldout_v2/exif | 14 | 1.00 | 1.87 | 1.87 | 6.34 |
+| eye_to_face_width_ratio | heldout_v2/noexif | 14 | 1.00 | 2.26 | 2.26 | 9.54 |
 | eye_to_face_width_ratio | heldout/noexif | 24 | 1.00 | 1.32 | 1.32 | 7.01 |
-| eye_width_to_intercanthal_ratio | heldout_v2/exif | 7 | 1.00 | 9.70 | 9.70 | 9.42 |
-| eye_width_to_intercanthal_ratio | heldout_v2/noexif | 7 | 0.86 | 10.48 | 10.48 | 9.66 |
+| eye_width_to_intercanthal_ratio | heldout_v2/exif | 15 | 0.87 | 9.15 | 9.15 | 8.82 |
+| eye_width_to_intercanthal_ratio | heldout_v2/noexif | 14 | 0.86 | 9.67 | 9.67 | 8.56 |
 | eye_width_to_intercanthal_ratio | heldout/noexif | 24 | 0.92 | 5.53 | 5.53 | 3.94 |
-| face_width_level | heldout_v2/exif | 7 | 1.00 | 0.09 | 0.11 | 0.06 |
-| face_width_level | heldout_v2/noexif | 12 | 1.00 | 0.09 | 0.09 | 0.03 |
+| face_width_level | heldout_v2/exif | 16 | 1.00 | 0.05 | 0.10 | 0.04 |
+| face_width_level | heldout_v2/noexif | 19 | 1.00 | 0.09 | 0.09 | 0.05 |
 | face_width_level | heldout/noexif | 34 | 1.00 | 0.04 | 0.04 | 0.03 |
 | facial_asymmetry_index | heldout_v2/exif | 1 | 0.00 | 1.15 | n/a | 1.15 |
-| facial_asymmetry_index | heldout_v2/noexif | 2 | 1.00 | 1.21 | 0.90 | 0.92 |
+| facial_asymmetry_index | heldout_v2/noexif | 3 | 1.00 | 0.90 | 0.61 | 1.52 |
 | facial_asymmetry_index | heldout/noexif | 2 | 1.00 | 1.32 | 1.32 | 1.44 |
-| facial_index | heldout_v2/exif | 9 | 1.00 | 3.06 | 3.44 | 3.60 |
-| facial_index | heldout_v2/noexif | 15 | 1.00 | 4.72 | 4.72 | 7.18 |
+| facial_index | heldout_v2/exif | 16 | 1.00 | 3.77 | 3.81 | 4.23 |
+| facial_index | heldout_v2/noexif | 21 | 0.95 | 4.72 | 4.72 | 7.64 |
 | facial_index | heldout/noexif | 32 | 0.75 | 4.24 | 4.24 | 5.40 |
-| forehead_width_ratio | heldout_v2/exif | 10 | 1.00 | 2.28 | 2.28 | 2.52 |
-| forehead_width_ratio | heldout_v2/noexif | 18 | 1.00 | 1.75 | 1.75 | 4.35 |
+| forehead_width_ratio | heldout_v2/exif | 21 | 1.00 | 2.00 | 2.00 | 2.39 |
+| forehead_width_ratio | heldout_v2/noexif | 26 | 1.00 | 1.92 | 1.92 | 4.69 |
 | forehead_width_ratio | heldout/noexif | 38 | 1.00 | 1.20 | 1.20 | 5.63 |
-| gonion_vertical_position | heldout_v2/exif | 6 | 0.83 | 0.01 | 0.06 | 0.01 |
-| gonion_vertical_position | heldout_v2/noexif | 11 | 0.82 | 0.07 | 0.07 | 0.02 |
+| gonion_vertical_position | heldout_v2/exif | 15 | 0.87 | 0.02 | 0.04 | 0.02 |
+| gonion_vertical_position | heldout_v2/noexif | 16 | 0.75 | 0.06 | 0.06 | 0.02 |
 | gonion_vertical_position | heldout/noexif | 33 | 0.64 | 0.05 | 0.05 | 0.05 |
-| hemiface_width_asymmetry | heldout_v2/exif | 11 | 0.73 | 2.75 | 1.89 | 2.79 |
-| hemiface_width_asymmetry | heldout_v2/noexif | 19 | 0.95 | 3.12 | 3.12 | 2.77 |
+| hemiface_width_asymmetry | heldout_v2/exif | 22 | 0.77 | 2.81 | 2.25 | 2.68 |
+| hemiface_width_asymmetry | heldout_v2/noexif | 28 | 0.96 | 2.94 | 2.94 | 2.60 |
 | hemiface_width_asymmetry | heldout/noexif | 39 | 0.92 | 2.89 | 2.89 | 2.59 |
-| interbrow_distance_ratio | heldout_v2/exif | 6 | 1.00 | 1.84 | 2.56 | 1.84 |
-| interbrow_distance_ratio | heldout_v2/noexif | 6 | 1.00 | 3.64 | 3.64 | 1.66 |
+| interbrow_distance_ratio | heldout_v2/exif | 13 | 1.00 | 2.62 | 2.84 | 2.62 |
+| interbrow_distance_ratio | heldout_v2/noexif | 13 | 0.92 | 3.40 | 3.40 | 2.12 |
 | interbrow_distance_ratio | heldout/noexif | 24 | 0.96 | 4.20 | 4.20 | 1.79 |
-| intercanthal_index | heldout_v2/exif | 9 | 1.00 | 5.93 | 5.93 | 5.86 |
-| intercanthal_index | heldout_v2/noexif | 11 | 0.91 | 5.57 | 5.57 | 5.58 |
+| intercanthal_index | heldout_v2/exif | 18 | 0.89 | 5.06 | 5.06 | 5.19 |
+| intercanthal_index | heldout_v2/noexif | 19 | 0.89 | 5.93 | 5.93 | 5.25 |
 | intercanthal_index | heldout/noexif | 24 | 0.88 | 3.59 | 3.59 | 2.48 |
-| jaw_contour_angle_frontal_deg | heldout_v2/exif | 5 | 0.60 | 3.91 | 3.91 | 5.81 |
-| jaw_contour_angle_frontal_deg | heldout_v2/noexif | 9 | 0.67 | 3.17 | 3.17 | 8.20 |
+| jaw_contour_angle_frontal_deg | heldout_v2/exif | 12 | 0.67 | 3.25 | 3.25 | 4.82 |
+| jaw_contour_angle_frontal_deg | heldout_v2/noexif | 14 | 0.57 | 3.32 | 3.32 | 8.07 |
 | jaw_contour_angle_frontal_deg | heldout/noexif | 33 | 0.82 | 2.82 | 2.82 | 6.23 |
-| jaw_region_asymmetry | heldout_v2/exif | 4 | 0.75 | 1.73 | 1.73 | 1.87 |
-| jaw_region_asymmetry | heldout_v2/noexif | 7 | 0.29 | 1.90 | 1.90 | 1.86 |
+| jaw_region_asymmetry | heldout_v2/exif | 8 | 0.75 | 1.48 | 1.48 | 1.87 |
+| jaw_region_asymmetry | heldout_v2/noexif | 11 | 0.45 | 1.67 | 1.67 | 1.43 |
 | jaw_region_asymmetry | heldout/noexif | 35 | 0.46 | 2.09 | 2.09 | 2.10 |
-| lip_fullness_ratio | heldout_v2/exif | 8 | 1.00 | 1.99 | 1.99 | 3.01 |
-| lip_fullness_ratio | heldout_v2/noexif | 10 | 1.00 | 2.75 | 2.75 | 2.11 |
+| lip_fullness_ratio | heldout_v2/exif | 16 | 1.00 | 2.11 | 2.11 | 2.90 |
+| lip_fullness_ratio | heldout_v2/noexif | 18 | 1.00 | 2.75 | 2.75 | 2.14 |
 | lip_fullness_ratio | heldout/noexif | 29 | 1.00 | 2.81 | 3.60 | 2.29 |
-| lip_height_ratio | heldout_v2/exif | 7 | 1.00 | 8.46 | 12.05 | 6.84 |
-| lip_height_ratio | heldout_v2/noexif | 10 | 1.00 | 20.32 | 20.32 | 5.27 |
+| lip_height_ratio | heldout_v2/exif | 15 | 1.00 | 8.46 | 8.78 | 5.99 |
+| lip_height_ratio | heldout_v2/noexif | 17 | 0.94 | 19.18 | 19.18 | 4.17 |
 | lip_height_ratio | heldout/noexif | 23 | 0.74 | 12.25 | 12.25 | 5.24 |
-| lower_face_proportion | heldout_v2/exif | 13 | 1.00 | 3.13 | 3.21 | 1.21 |
-| lower_face_proportion | heldout_v2/noexif | 20 | 1.00 | 3.62 | 3.62 | 0.76 |
+| lower_face_proportion | heldout_v2/exif | 22 | 1.00 | 3.10 | 3.10 | 1.42 |
+| lower_face_proportion | heldout_v2/noexif | 29 | 1.00 | 3.34 | 3.34 | 0.79 |
 | lower_face_proportion | heldout/noexif | 35 | 1.00 | 2.22 | 2.22 | 1.34 |
-| lower_third_lip_chin_ratio | heldout_v2/exif | 14 | 0.93 | 3.71 | 4.82 | 3.55 |
-| lower_third_lip_chin_ratio | heldout_v2/noexif | 20 | 1.00 | 5.56 | 4.86 | 4.71 |
+| lower_third_lip_chin_ratio | heldout_v2/exif | 23 | 1.00 | 3.87 | 4.86 | 3.87 |
+| lower_third_lip_chin_ratio | heldout_v2/noexif | 31 | 1.00 | 6.01 | 5.11 | 4.58 |
 | lower_third_lip_chin_ratio | heldout/noexif | 41 | 1.00 | 4.36 | 4.36 | 2.56 |
-| mouth_corner_height_difference | heldout_v2/exif | 12 | 1.00 | 0.36 | 0.36 | 0.38 |
-| mouth_corner_height_difference | heldout_v2/noexif | 17 | 1.00 | 0.49 | 0.49 | 0.74 |
+| mouth_corner_height_difference | heldout_v2/exif | 23 | 1.00 | 0.46 | 0.46 | 0.49 |
+| mouth_corner_height_difference | heldout_v2/noexif | 29 | 1.00 | 0.49 | 0.49 | 0.67 |
 | mouth_corner_height_difference | heldout/noexif | 32 | 1.00 | 0.23 | 0.23 | 0.27 |
-| mouth_region_asymmetry | heldout_v2/exif | 7 | 1.00 | 1.04 | 1.04 | 0.96 |
-| mouth_region_asymmetry | heldout_v2/noexif | 10 | 1.00 | 0.77 | 0.77 | 0.86 |
+| mouth_region_asymmetry | heldout_v2/exif | 15 | 1.00 | 0.69 | 0.69 | 0.82 |
+| mouth_region_asymmetry | heldout_v2/noexif | 18 | 1.00 | 0.55 | 0.55 | 0.81 |
 | mouth_region_asymmetry | heldout/noexif | 29 | 1.00 | 0.29 | 0.29 | 0.28 |
-| nasal_deviation_deg | heldout_v2/exif | 17 | 1.00 | 1.52 | 1.63 | 2.02 |
-| nasal_deviation_deg | heldout_v2/noexif | 24 | 1.00 | 1.43 | 1.43 | 1.41 |
+| nasal_deviation_deg | heldout_v2/exif | 27 | 1.00 | 1.38 | 1.41 | 1.98 |
+| nasal_deviation_deg | heldout_v2/noexif | 38 | 0.97 | 1.42 | 1.43 | 1.95 |
 | nasal_deviation_deg | heldout/noexif | 43 | 0.98 | 1.43 | 1.43 | 1.64 |
-| nasal_height_proportion | heldout_v2/exif | 16 | 1.00 | 5.25 | 5.50 | 1.84 |
-| nasal_height_proportion | heldout_v2/noexif | 22 | 1.00 | 6.47 | 6.47 | 1.25 |
+| nasal_height_proportion | heldout_v2/exif | 26 | 1.00 | 5.22 | 5.22 | 2.28 |
+| nasal_height_proportion | heldout_v2/noexif | 34 | 1.00 | 5.70 | 5.70 | 1.31 |
 | nasal_height_proportion | heldout/noexif | 35 | 1.00 | 3.54 | 3.54 | 2.04 |
-| nasal_index | heldout_v2/exif | 8 | 1.00 | 7.10 | 7.10 | 2.66 |
-| nasal_index | heldout_v2/noexif | 13 | 1.00 | 5.86 | 5.86 | 2.80 |
+| nasal_index | heldout_v2/exif | 14 | 1.00 | 4.33 | 4.33 | 3.02 |
+| nasal_index | heldout_v2/noexif | 19 | 1.00 | 5.86 | 5.86 | 2.57 |
 | nasal_index | heldout/noexif | 34 | 1.00 | 4.94 | 4.94 | 4.89 |
-| nasal_tip_deviation | heldout_v2/exif | 17 | 0.94 | 0.97 | 1.12 | 0.97 |
-| nasal_tip_deviation | heldout_v2/noexif | 24 | 1.00 | 1.04 | 1.05 | 0.55 |
+| nasal_tip_deviation | heldout_v2/exif | 27 | 0.96 | 0.80 | 0.91 | 0.80 |
+| nasal_tip_deviation | heldout_v2/noexif | 38 | 1.00 | 1.04 | 1.05 | 0.53 |
 | nasal_tip_deviation | heldout/noexif | 43 | 0.93 | 1.01 | 1.01 | 0.80 |
-| nose_region_asymmetry | heldout_v2/exif | 11 | 1.00 | 0.60 | 0.57 | 0.60 |
-| nose_region_asymmetry | heldout_v2/noexif | 14 | 1.00 | 0.28 | 0.28 | 0.42 |
+| nose_region_asymmetry | heldout_v2/exif | 17 | 0.94 | 0.46 | 0.34 | 0.46 |
+| nose_region_asymmetry | heldout_v2/noexif | 23 | 1.00 | 0.36 | 0.36 | 0.30 |
 | nose_region_asymmetry | heldout/noexif | 39 | 0.79 | 0.63 | 0.63 | 0.60 |
-| nose_to_face_width_ratio | heldout_v2/exif | 9 | 1.00 | 2.74 | 5.93 | 2.02 |
-| nose_to_face_width_ratio | heldout_v2/noexif | 17 | 1.00 | 4.55 | 4.55 | 5.53 |
+| nose_to_face_width_ratio | heldout_v2/exif | 19 | 1.00 | 4.28 | 4.88 | 3.01 |
+| nose_to_face_width_ratio | heldout_v2/noexif | 25 | 1.00 | 4.55 | 4.55 | 5.87 |
 | nose_to_face_width_ratio | heldout/noexif | 40 | 0.93 | 6.77 | 6.77 | 7.48 |
-| nose_to_mouth_width_ratio | heldout_v2/exif | 8 | 1.00 | 2.09 | 1.70 | 2.59 |
-| nose_to_mouth_width_ratio | heldout_v2/noexif | 12 | 1.00 | 2.35 | 2.35 | 3.07 |
+| nose_to_mouth_width_ratio | heldout_v2/exif | 14 | 1.00 | 1.54 | 1.38 | 2.10 |
+| nose_to_mouth_width_ratio | heldout_v2/noexif | 20 | 1.00 | 2.70 | 2.70 | 3.07 |
 | nose_to_mouth_width_ratio | heldout/noexif | 29 | 1.00 | 1.07 | 1.07 | 1.53 |
-| nose_width_to_intercanthal_ratio | heldout_v2/exif | 6 | 1.00 | 2.83 | 2.83 | 5.19 |
-| nose_width_to_intercanthal_ratio | heldout_v2/noexif | 7 | 1.00 | 0.47 | 0.47 | 5.52 |
+| nose_width_to_intercanthal_ratio | heldout_v2/exif | 11 | 1.00 | 2.31 | 2.31 | 5.04 |
+| nose_width_to_intercanthal_ratio | heldout_v2/noexif | 13 | 1.00 | 2.39 | 2.39 | 5.93 |
 | nose_width_to_intercanthal_ratio | heldout/noexif | 24 | 1.00 | 1.02 | 1.02 | 1.84 |
-| philtrum_to_upper_vermilion_ratio | heldout_v2/exif | 7 | 1.00 | 7.03 | 10.11 | 4.92 |
-| philtrum_to_upper_vermilion_ratio | heldout_v2/noexif | 10 | 1.00 | 12.76 | 12.76 | 6.53 |
+| philtrum_to_upper_vermilion_ratio | heldout_v2/exif | 15 | 1.00 | 8.17 | 10.08 | 6.43 |
+| philtrum_to_upper_vermilion_ratio | heldout_v2/noexif | 17 | 1.00 | 13.22 | 13.22 | 4.95 |
 | philtrum_to_upper_vermilion_ratio | heldout/noexif | 23 | 0.96 | 18.12 | 18.12 | 5.59 |
-| thirds_mid_to_lower_ratio | heldout_v2/exif | 17 | 0.94 | 4.37 | 8.15 | 4.34 |
-| thirds_mid_to_lower_ratio | heldout_v2/noexif | 25 | 1.00 | 8.37 | 8.51 | 4.10 |
+| thirds_mid_to_lower_ratio | heldout_v2/exif | 29 | 1.00 | 4.37 | 5.65 | 4.37 |
+| thirds_mid_to_lower_ratio | heldout_v2/noexif | 37 | 0.95 | 6.05 | 7.37 | 4.02 |
 | thirds_mid_to_lower_ratio | heldout/noexif | 41 | 0.98 | 5.15 | 5.15 | 2.09 |
 
 Oblique band (items by TRUE |yaw|): frontal-landmark measurements reported / items:
 
-| split/band | items | items with any frontal measurement | frontal values reported | score given |
-|---|---|---|---|---|
-| heldout/yaw0-15 | 41 | 40 | 1241 | 0 |
-| heldout/yaw15-30 | 1 | 1 | 16 | 0 |
-| heldout/yaw30-35 | 3 | 2 | 38 | 0 |
-| heldout/yaw35-53 | 1 | 0 | 0 | 0 |
-| heldout/yaw>53 | 2 | 0 | 0 | 0 |
-| heldout_v2/yaw0-15 | 16 | 14 | 386 | 0 |
-| heldout_v2/yaw15-30 | 30 | 30 | 504 | 0 |
-| heldout_v2/yaw30-35 | 5 | 4 | 22 | 0 |
-| heldout_v2/yaw35-53 | 16 | 1 | 3 | 0 |
-| heldout_v2/yaw>53 | 1 | 1 | 5 | 0 |
+| split/band | items | items with any frontal-landmark measurement | frontal-landmark values | profile-module values | score given |
+|---|---|---|---|---|---|
+| heldout/yaw0-15 | 41 | 40 | 1241 | 0 | 0 |
+| heldout/yaw15-30 | 1 | 1 | 16 | 0 | 0 |
+| heldout/yaw30-35 | 3 | 2 | 38 | 0 | 0 |
+| heldout/yaw35-53 | 1 | 0 | 0 | 0 | 0 |
+| heldout/yaw>53 | 2 | 0 | 0 | 0 | 0 |
+| heldout_v2/yaw0-15 | 36 | 29 | 834 | 0 | 0 |
+| heldout_v2/yaw15-30 | 48 | 44 | 721 | 0 | 0 |
+| heldout_v2/yaw30-35 | 7 | 4 | 22 | 0 | 0 |
+| heldout_v2/yaw35-53 | 34 | 3 | 7 | 0 | 0 |
+| heldout_v2/yaw>53 | 5 | 0 | 0 | 15 | 0 |
 
 ### 1.4 Profile routing (London real faces)
 
 | folder | n | face detected | frontal-landmark measurements reported | profile-module measurements | profile module used | score given | view classes / status |
 |---|---|---|---|---|---|---|---|
-| neutral_front | 35 | 35 | 35 | 0 | 0 | 35 | {'view_frontal': 33, 'status_complete': 35, 'view_near_frontal': 2} |
-| neutral_left_3quarter | 14 | 14 | 6 | 0 | 0 | 0 | {'view_oblique': 14, 'status_qualitative_only': 14} |
-| neutral_left_profile | 16 | 9 | 0 | 16 | 16 | 0 | {'view_None': 7, 'status_qualitative_only': 16, 'view_profile': 9} |
-| neutral_right_3quarter | 14 | 14 | 7 | 0 | 0 | 0 | {'view_oblique': 14, 'status_qualitative_only': 14} |
-| neutral_right_profile | 15 | 11 | 0 | 15 | 15 | 0 | {'view_profile': 11, 'status_qualitative_only': 15, 'view_None': 4} |
-| smiling_front | 14 | 14 | 14 | 0 | 0 | 12 | {'view_frontal': 13, 'status_complete': 12, 'status_qualitative_only': 2, 'view_near_frontal': 1} |
-| smiling_left_3quarter | 15 | 15 | 8 | 0 | 0 | 0 | {'view_oblique': 15, 'status_qualitative_only': 15} |
-| smiling_left_profile | 12 | 3 | 0 | 12 | 12 | 0 | {'view_None': 9, 'status_qualitative_only': 12, 'view_profile': 3} |
-| smiling_right_3quarter | 14 | 14 | 8 | 0 | 0 | 0 | {'view_oblique': 14, 'status_qualitative_only': 14} |
-| smiling_right_profile | 8 | 4 | 0 | 8 | 8 | 0 | {'view_None': 4, 'status_qualitative_only': 8, 'view_profile': 4} |
+| neutral_front | 44 | 44 | 44 | 0 | 0 | 44 | {'view_frontal': 41, 'status_complete': 44, 'view_near_frontal': 3} |
+| neutral_left_3quarter | 24 | 24 | 12 | 0 | 0 | 0 | {'view_oblique': 24, 'status_qualitative_only': 24} |
+| neutral_left_profile | 28 | 15 | 0 | 28 | 28 | 0 | {'view_None': 13, 'status_qualitative_only': 28, 'view_profile': 15} |
+| neutral_right_3quarter | 29 | 29 | 10 | 0 | 0 | 0 | {'view_oblique': 29, 'status_qualitative_only': 29} |
+| neutral_right_profile | 27 | 18 | 0 | 27 | 27 | 0 | {'view_profile': 18, 'status_qualitative_only': 27, 'view_None': 9} |
+| smiling_front | 29 | 29 | 29 | 0 | 0 | 23 | {'view_frontal': 27, 'status_complete': 23, 'status_qualitative_only': 6, 'view_near_frontal': 2} |
+| smiling_left_3quarter | 30 | 30 | 18 | 0 | 0 | 0 | {'view_oblique': 30, 'status_qualitative_only': 30} |
+| smiling_left_profile | 21 | 5 | 0 | 21 | 21 | 0 | {'view_None': 16, 'status_qualitative_only': 21, 'view_profile': 5} |
+| smiling_right_3quarter | 29 | 29 | 12 | 0 | 0 | 0 | {'view_oblique': 29, 'status_qualitative_only': 29} |
+| smiling_right_profile | 27 | 14 | 0 | 27 | 27 | 0 | {'view_None': 13, 'status_qualitative_only': 27, 'view_profile': 14} |
 
 Profile-module re-test, same person left vs right profile (median |difference| vs SD across all profile values):
 
 | measurement | pairs | median |L-R| | SD across values |
 |---|---|---|---|
-| cervicomental_angle | 8 | 3.76 | 12.22 |
-| chin_height_proportion | 8 | 0.02 | 0.07 |
-| e_line_lower_lip_ratio | 8 | 0.53 | 5.21 |
-| e_line_upper_lip_ratio | 8 | 0.63 | 3.84 |
-| facial_convexity_angle_deg | 8 | 1.36 | 4.86 |
-| forehead_inclination_deg | 7 | 1.00 | 6.62 |
-| lower_face_proportion | 8 | 0.01 | 0.03 |
-| lower_face_throat_angle_deg | 8 | 1.25 | 8.04 |
-| lower_third_lip_chin_ratio | 8 | 0.03 | 0.08 |
-| lower_vertical_height_depth_ratio | 8 | 0.04 | 0.17 |
-| mentolabial_angle_deg | 8 | 1.62 | 10.07 |
-| nasal_dorsum_convexity_ratio | 11 | 0.55 | 1.84 |
-| nasal_height_proportion | 8 | 0.01 | 0.03 |
-| nasal_tip_projection_sn_ratio | 11 | 0.02 | 0.03 |
-| nasofacial_angle_deg | 8 | 0.63 | 3.26 |
-| nasofrontal_angle_deg | 10 | 3.13 | 9.82 |
-| nasolabial_angle_deg | 11 | 1.39 | 7.85 |
-| nasomental_angle_deg | 8 | 0.33 | 4.25 |
-| s_line_lower_lip_ratio | 8 | 1.70 | 5.60 |
-| s_line_upper_lip_ratio | 8 | 1.85 | 4.03 |
-| thirds_mid_to_lower_ratio | 8 | 0.05 | 0.15 |
-| total_facial_convexity_angle_deg | 8 | 0.64 | 5.09 |
+| cervicomental_angle | 20 | 2.81 | 13.13 |
+| chin_height_proportion | 20 | 0.02 | 0.07 |
+| e_line_lower_lip_ratio | 20 | 0.55 | 4.88 |
+| e_line_upper_lip_ratio | 20 | 0.49 | 3.82 |
+| facial_convexity_angle_deg | 20 | 1.06 | 5.22 |
+| forehead_inclination_deg | 20 | 0.85 | 6.28 |
+| lower_face_proportion | 20 | 0.01 | 0.03 |
+| lower_face_throat_angle_deg | 20 | 1.41 | 7.40 |
+| lower_third_lip_chin_ratio | 20 | 0.03 | 0.09 |
+| lower_vertical_height_depth_ratio | 20 | 0.04 | 0.19 |
+| mentolabial_angle_deg | 20 | 1.63 | 11.17 |
+| nasal_dorsum_convexity_ratio | 23 | 0.57 | 1.82 |
+| nasal_height_proportion | 20 | 0.01 | 0.03 |
+| nasal_tip_projection_sn_ratio | 23 | 0.01 | 0.04 |
+| nasofacial_angle_deg | 20 | 0.63 | 3.08 |
+| nasofrontal_angle_deg | 22 | 2.38 | 8.79 |
+| nasolabial_angle_deg | 24 | 1.17 | 8.83 |
+| nasomental_angle_deg | 20 | 0.35 | 4.25 |
+| s_line_lower_lip_ratio | 20 | 0.94 | 5.49 |
+| s_line_upper_lip_ratio | 20 | 1.07 | 4.58 |
+| thirds_mid_to_lower_ratio | 20 | 0.05 | 0.17 |
+| total_facial_convexity_angle_deg | 20 | 0.76 | 5.33 |
 
 ## 2. Absolute (mm) scale after the /1.06 correction (D-013)
 
@@ -365,37 +373,34 @@ Manual-annotation IPD by sex: male 61.8 mm, female 61.3 mm; engine: male 62.7, f
 
 Real faces: 34 London neutral fronts x 7 smooth 2D warps with exactly known forward maps (true change = the measurement on the engine's original landmarks moved by the warp; detected = engine re-detection on the warped photo). Synthetic: 8 deformed identities vs the base scan in 6 views (deformation-true GT), engine pipeline values.
 
-| measurement | primary warp | gain median (IQR) | gain range over warps | class | synthetic gain median |
+| measurement | limiting warp (least faithful component) | gain median (IQR) | gain range over warps | class | synthetic gain median |
 |---|---|---|---|---|---|
 | ratio:chin_height_lowerface | chin_height | 0.57 (0.17) | 0.57..0.57 | attenuated_stable | n/a |
-| ratio:face_width_height | face_width | 0.65 (0.10) | 0.63..0.65 | attenuated_stable | n/a |
+| ratio:face_width_height | chin_height | 0.63 (0.33) | 0.63..0.65 | attenuated_stable | n/a |
 | ratio:intercanthal_biocular | intercanthal | 0.68 (0.21) | 0.68..0.68 | attenuated_stable | n/a |
-| ratio:midface_lowerface | chin_height | 0.60 (0.25) | 0.52..0.60 | attenuated_stable | n/a |
-| ratio:mouth_width_face_width | mouth_width | 0.81 (0.11) | 0.72..0.81 | attenuated_stable | n/a |
-| ratio:nose_width_mouth_width | mouth_width | 0.65 (0.17) | 0.25..0.78 | attenuated_stable | n/a |
+| ratio:midface_lowerface | midface_length | 0.52 (0.15) | 0.52..0.60 | attenuated_stable | n/a |
+| ratio:mouth_width_face_width | face_width | 0.72 (0.19) | 0.72..0.81 | attenuated_stable | n/a |
 | reg:chin_contour_angle_deg | chin_height | 0.47 (0.23) | n/a | attenuated_stable | 0.48 |
 | reg:chin_philtrum_ratio | chin_height | 0.58 (0.19) | 0.58..0.58 | attenuated_stable | n/a |
 | reg:chin_width_ratio | jaw_width | 0.47 (0.21) | 0.47..0.47 | attenuated_stable | 0.28 |
 | reg:eye_aspect_ratio | midface_length | 0.83 (0.22) | 0.83..0.94 | attenuated_stable | n/a |
 | reg:eye_width_to_intercanthal_ratio | intercanthal | 0.69 (0.20) | 0.69..0.69 | attenuated_stable | n/a |
-| reg:facial_index | face_width | 0.71 (0.12) | 0.61..0.72 | attenuated_stable | 0.82 |
+| reg:facial_index | chin_height | 0.61 (0.18) | 0.61..0.72 | attenuated_stable | 0.82 |
 | reg:fwhr | face_width | 0.84 (0.10) | 0.84..0.92 | attenuated_stable | n/a |
 | reg:interbrow_distance_ratio | intercanthal | 0.65 (0.24) | 0.65..0.65 | attenuated_stable | n/a |
 | reg:intercanthal_index | intercanthal | 0.68 (0.21) | 0.68..0.68 | attenuated_stable | n/a |
 | reg:lip_fullness_ratio | mouth_width | 0.84 (0.27) | 0.84..1.00 | attenuated_stable | 0.88 |
 | reg:lower_third_lip_chin_ratio | chin_height | 0.59 (0.15) | 0.59..0.59 | attenuated_stable | n/a |
-| reg:nasal_index | midface_length | 0.52 (0.12) | 0.29..0.62 | attenuated_stable | 0.67 |
-| reg:nose_to_mouth_width_ratio | mouth_width | 0.65 (0.12) | 0.22..0.77 | attenuated_stable | 0.78 |
-| reg:nose_width_to_intercanthal_ratio | intercanthal | 0.65 (0.11) | 0.20..0.65 | attenuated_stable | n/a |
-| reg:thirds_mid_to_lower_ratio | chin_height | 0.60 (0.25) | 0.52..0.60 | attenuated_stable | 0.52 |
+| reg:thirds_mid_to_lower_ratio | midface_length | 0.52 (0.16) | 0.52..0.60 | attenuated_stable | 0.52 |
 | ratio:biocular_face_width | intercanthal | 0.88 (0.12) | 0.88..0.88 | faithful | n/a |
 | reg:brow_thickness_ratio | intercanthal | 0.85 (0.27) | 0.85..0.92 | faithful | n/a |
-| reg:eme_angle_deg | intercanthal | 0.93 (0.10) | 0.93..1.01 | faithful | n/a |
+| reg:eme_angle_deg | midface_length | 0.93 (0.10) | 0.93..1.01 | faithful | n/a |
 | reg:eye_separation_ratio | intercanthal | 0.97 (0.15) | 0.97..0.97 | faithful | n/a |
 | reg:midface_ratio | intercanthal | 0.94 (0.10) | 0.94..1.06 | faithful | n/a |
 | reg:smile_width_ratio | mouth_width | 0.86 (0.09) | 0.86..1.10 | faithful | n/a |
 | ratio:jaw_width_face_width | jaw_width | 0.39 (0.10) | 0.39..0.40 | strongly_attenuated | n/a |
 | ratio:nose_length_face_height | midface_length | 0.26 (0.15) | 0.26..0.60 | strongly_attenuated | n/a |
+| ratio:nose_width_mouth_width | nose_width | 0.25 (0.11) | 0.25..0.78 | strongly_attenuated | n/a |
 | reg:bigonial_bizygomatic_ratio | jaw_width | 0.43 (0.12) | 0.43..0.43 | strongly_attenuated | 0.44 |
 | reg:bitemporal_bizygomatic_ratio | face_width | 0.19 (0.18) | 0.19..0.19 | strongly_attenuated | 0.18 |
 | reg:chin_height_proportion | chin_height | 0.27 (0.06) | 0.27..0.27 | strongly_attenuated | n/a |
@@ -403,7 +408,10 @@ Real faces: 34 London neutral fronts x 7 smooth 2D warps with exactly known forw
 | reg:jaw_contour_angle_frontal_deg | jaw_width | 0.42 (0.15) | 0.42..0.42 | strongly_attenuated | 0.37 |
 | reg:lower_face_proportion | midface_length | 0.41 (0.17) | 0.41..0.58 | strongly_attenuated | 0.58 |
 | reg:nasal_height_proportion | midface_length | 0.41 (0.17) | 0.41..0.58 | strongly_attenuated | 0.73 |
+| reg:nasal_index | nose_width | 0.29 (0.09) | 0.29..0.62 | strongly_attenuated | 0.67 |
 | reg:nose_to_face_width_ratio | nose_width | 0.28 (0.14) | 0.28..0.28 | strongly_attenuated | n/a |
+| reg:nose_to_mouth_width_ratio | nose_width | 0.22 (0.13) | 0.22..0.77 | strongly_attenuated | 0.78 |
+| reg:nose_width_to_intercanthal_ratio | nose_width | 0.20 (0.14) | 0.20..0.65 | strongly_attenuated | n/a |
 | reg:brow_to_lid_distance_ratio | face_width | 1.00 (0.35) | 1.00..1.09 | unstable | n/a |
 | reg:inferior_scleral_show_ratio | midface_length | -0.75 (4.88) | -0.75..0.94 | unstable | n/a |
 
@@ -429,40 +437,46 @@ Handling rule (recommended): faithful (gain 0.85-1.15, IQR <= 0.35) -> use as is
 
 ## 4. Overall score / tier consistency (London real faces)
 
-Subjects analysed: 53. Score withheld fraction by folder: neutral_front 0 %, neutral_left_3quarter 100 %, neutral_left_profile 100 %, neutral_right_3quarter 100 %, neutral_right_profile 100 %, smiling_front 14 %, smiling_left_3quarter 100 %, smiling_left_profile 100 %, smiling_right_3quarter 100 %, smiling_right_profile 100 %.
+Subjects analysed: 53. Score withheld fraction by folder: neutral_front 0 %, neutral_left_3quarter 100 %, neutral_left_profile 100 %, neutral_right_3quarter 100 %, neutral_right_profile 100 %, smiling_front 21 %, smiling_left_3quarter 100 %, smiling_left_profile 100 %, smiling_right_3quarter 100 %, smiling_right_profile 100 %.
 
-Median interval width by folder: neutral_front 2.80, smiling_front 3.00.
+Median interval width by folder: neutral_front 2.80, smiling_front 2.90.
 
-| vs neutral front | n | median |diff| | p90 |diff| | median diff | inside neutral interval | same tier |
+| vs neutral front | n | median |diff| | p90 |diff| | median diff | inside neutral interval | same most-likely tier |
 |---|---|---|---|---|---|---|
-| smiling_front | 6 | 0.25 | 0.60 | 0.20 | 1.00 | 0.00 |
+| smiling_front | 16 | 0.30 | 0.65 | 0.20 | 1.00 | 0.56 |
 
 Degraded copies of the same neutral-front photo:
 
-| degradation | n | score withheld | median |diff| | max |diff| | median diff | interval width ratio | inside original interval | confidence labels |
-|---|---|---|---|---|---|---|---|---|
-| blur_s2 | 1 | 0 % | 0.20 | 0.20 | -0.20 | 1.08 | 1.00 | {'low': 1} |
-| blur_s5 | 1 | 0 % | 0.90 | 0.90 | 0.90 | 1.21 | 1.00 | {'low': 1} |
-| dark_noisy | 2 | 0 % | 0.50 | 0.60 | 0.50 | 1.17 | 1.00 | {'low': 2} |
-| jpeg_q15 | 1 | 0 % | 0.00 | 0.00 | 0.00 | 1.00 | 1.00 | {'low': 1} |
-| res_x0.4 | 2 | 0 % | 0.30 | 0.40 | 0.30 | 1.04 | 1.00 | {'low': 2} |
-| side_light | 1 | 0 % | 0.10 | 0.10 | 0.10 | 0.96 | 1.00 | {'low': 1} |
-| wb_3500 | 2 | 0 % | 0.10 | 0.20 | 0.10 | 0.98 | 1.00 | {'low': 2} |
+| degradation | n | score withheld | median |diff| | max |diff| | median diff | interval width ratio | inside original interval | same most-likely tier | confidence labels |
+|---|---|---|---|---|---|---|---|---|---|
+| blur_s2 | 4 | 0 % | 0.25 | 0.50 | 0.15 | 1.08 | 1.00 | 0.75 | {'low': 4} |
+| blur_s5 | 2 | 0 % | 0.80 | 0.90 | 0.80 | 1.16 | 1.00 | 0.00 | {'low': 2} |
+| dark_noisy | 4 | 0 % | 0.45 | 0.60 | 0.35 | 1.07 | 1.00 | 0.25 | {'low': 4} |
+| jpeg_q15 | 2 | 0 % | 0.30 | 0.60 | 0.30 | 1.10 | 1.00 | 0.50 | {'low': 2} |
+| jpeg_q8 | 1 | 0 % | 1.50 | 1.50 | 1.50 | 0.93 | 1.00 | 0.00 | {'low': 1} |
+| res_x0.25 | 3 | 0 % | 0.10 | 0.20 | 0.00 | 1.04 | 1.00 | 1.00 | {'low': 3} |
+| res_x0.4 | 3 | 0 % | 0.20 | 0.40 | 0.20 | 1.00 | 1.00 | 1.00 | {'low': 3} |
+| side_light | 4 | 0 % | 0.10 | 0.10 | 0.10 | 1.00 | 1.00 | 0.50 | {'low': 4} |
+| wb_3500 | 4 | 0 % | 0.15 | 0.20 | 0.15 | 0.96 | 1.00 | 0.75 | {'low': 4} |
 
 ## 5. Retake-guidance loop (held-out renders)
 
 | distortion | n | guidance targeted the introduced error | chosen factors | literal top item factors | median err before -> after | measures improved (median fraction) | high/moderate-reliability measures before -> after |
 |---|---|---|---|---|---|---|---|
-| camera_low | 1 | 1.00 | {'pitch': 1} | {'view_profile': 1} | 2.49 -> 0.99 | 0.83 | 1.00 -> 11.00 |
-| pitch_down20 | 2 | 1.00 | {'pitch': 2} | {'pitch': 1, 'view_profile': 1} | 1.48 -> 0.81 | 0.71 | 1.00 -> 14.00 |
-| side_light | 1 | 1.00 | {'light_harsh': 1} | {'view_profile': 1} | 1.77 -> 1.63 | 0.72 | 3.00 -> 12.00 |
-| too_close | 2 | 1.00 | {'distance': 2} | {'distance': 2} | 1.76 -> 0.78 | 0.73 | 3.00 -> 0.00 |
-| yaw30 | 2 | 1.00 | {'yaw': 2} | {'view_frontal': 2} | 2.17 -> 1.06 | 0.70 | 0.00 -> 14.00 |
+| camera_low | 5 | 1.00 | {'pitch': 5} | {'pitch': 4, 'view_profile': 1} | 2.29 -> 1.10 | 0.65 | 1.00 -> 14.00 |
+| pitch_down20 | 5 | 1.00 | {'pitch': 5} | {'pitch': 4, 'view_profile': 1} | 2.07 -> 0.99 | 0.71 | 1.00 -> 14.00 |
+| side_light | 5 | 1.00 | {'light_harsh': 5} | {'view_profile': 5} | 1.88 -> 0.50 | 0.76 | 3.00 -> 15.00 |
+| too_close | 5 | 1.00 | {'distance': 5} | {'distance': 5} | 2.20 -> 0.86 | 0.75 | 3.00 -> 0.00 |
+| yaw30 | 5 | 1.00 | {'yaw': 5} | {'view_frontal': 5} | 1.93 -> 1.02 | 0.60 | 0.00 -> 14.00 |
 
 Protocol: top `measured_adjustment` item (eyes_closed skipped: the scan's eyes are closed by construction); mapping distance -> 1.5 m with a 52 mm (2x) lens, yaw/pitch/roll -> 0, harsh light -> soft frontal light; errors = median over frontal ratio/angle measures present before and after.
 
 ## 6. Multi-photo fusion vs single photos (held-out)
 
+| set | (identity, measure) pairs | fused median err | best single | median single | fused p90 | median-single p90 | fused <= median single | fused ci95 cov. | single ci95 cov. | fused/single interval width |
+|---|---|---|---|---|---|---|---|---|---|---|
+| mixed_quality | 112 | 1.58 | 0.88 | 1.94 | 7.49 | 6.84 | 0.57 | 0.85 | 0.91 | 0.73 |
+| moderate | 110 | 1.30 | 0.54 | 1.66 | 4.59 | 4.64 | 0.75 | 0.94 | 0.96 | 0.60 |
 
 Sets: mixed_quality = frontal 0.8 m + yaw 25 + 26 mm at 0.28 m + pitch 15; moderate = yaw +-15 + pitch -5 + 1.2 m dolly. GT = the identity's frontal-orthographic MediaPipe-semantic landmarks.
 

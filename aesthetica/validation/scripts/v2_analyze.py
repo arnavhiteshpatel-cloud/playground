@@ -199,14 +199,19 @@ def measurement_calibration():
         m = j["meta"]; split = m["split"]
         gtv, rec = gt_values_item(split, m["item_id"])
         yaw = abs(rec.pose_rel_deg["yaw"])
-        grp = f"{split}/{'exif' if m.get('exif') else 'noexif'}"
+        grp0 = f"{split}/{'exif' if m.get('exif') else 'noexif'}"
         b = band(yaw)
-        n_front = 0
+        n_front = 0; n_prof = 0
         for x in j["measurements"]:
             mid = x["id"]
             if mid not in gtv or x.get("value") is None or x.get("status") not in ("measured", "corrected", "estimated"):
                 continue
-            n_front += 1
+            is_prof = any(str(t[1]).startswith("profile") and (t[2] or 0) > 0 for t in (x.get("methods") or []))
+            grp = grp0 + ("/profile_module" if is_prof else "")
+            if is_prof:
+                n_prof += 1
+            else:
+                n_front += 1
             g = gtv[mid]; e = err_of(mid, x["value"], g)
             if e is None:
                 continue
@@ -223,6 +228,7 @@ def measurement_calibration():
         oblique[f"{split}/yaw{b}"]["items"] += 1
         oblique[f"{split}/yaw{b}"]["frontal_measures_reported"] += n_front
         oblique[f"{split}/yaw{b}"]["items_with_any_frontal"] += int(n_front > 0)
+        oblique[f"{split}/yaw{b}"]["profile_module_values"] += n_prof
         oblique[f"{split}/yaw{b}"]["score_given"] += int(j["assessment"].get("score") is not None)
     summ = {g: {"n": len(d["err"]), "abs_err_median": med(d["err"]), "abs_err_p90": pct(d["err"], 90),
                 "ci95_coverage": mean([c for c in d["cov"] if c is not None])} for g, d in sorted(per.items())}
@@ -241,6 +247,13 @@ def measurement_calibration():
 
 
 # ------------------------------------------------------------------------------------------------ London (T1 routing, T2 scale, T4 score)
+
+def top_tier(a):
+    """Most likely tier = argmax of tier_probabilities of the first framework (the 'tier' field is a sentence)."""
+    fw = (a or {}).get("frameworks") or []
+    tp = (fw[0].get("tier_probabilities") if fw else None) or {}
+    return max(tp, key=tp.get) if tp else None
+
 
 def london():
     info = {r["face_id"]: r for r in csv.DictReader(open(LON_INFO))}
@@ -318,8 +331,7 @@ def london():
                     diff = a["score"] - nf["score"]
                     half = (nf["interval"][1] - nf["interval"][0]) / 2 if nf.get("interval") else None
                     inside = (nf["interval"][0] <= a["score"] <= nf["interval"][1]) if nf.get("interval") else None
-                    t1 = (nf.get("frameworks") or [{}])[0].get("tier") if nf.get("frameworks") else None
-                    t2 = (a.get("frameworks") or [{}])[0].get("tier") if a.get("frameworks") else None
+                    t1, t2 = top_tier(nf), top_tier(a)
                     pairs[fd].append({"diff": diff, "half_width": half, "inside_neutral_interval": inside, "tier_same": (t1 == t2) if (t1 and t2) else None})
     cons["withheld_fraction_by_folder"] = {fd: withheld[fd] / n_f[fd] for fd in sorted(n_f)}
     cons["interval_width_median_by_folder"] = {fd: med(v) for fd, v in sorted(widths.items())}
@@ -348,7 +360,7 @@ def london():
     out["profile_left_right"] = {k: {"n_pairs": len(v), "abs_diff_median": med(v), "between_value_sd": float(np.std(allv[k], ddof=1)) if len(allv[k]) > 2 else None}
                                  for k, v in sorted(pr.items())}
     # degraded copies
-    D = dedupe(rows(V2 / "res_london_degraded_0.jsonl"))
+    D = dedupe(rows(V2 / "res_london_degraded_0.jsonl") + rows(V2 / "res_london_degraded_1.jsonl"))
     base_by = {sid: d.get("neutral_front") for sid, d in by_sub.items()}
     dg = defaultdict(list)
     for j in D:
@@ -363,13 +375,15 @@ def london():
             "width_ratio": ((a["interval"][1] - a["interval"][0]) / (b0["interval"][1] - b0["interval"][0]))
             if (a.get("interval") and b0.get("interval")) else None,
             "inside_base_interval": (b0["interval"][0] <= a["score"] <= b0["interval"][1]) if (a.get("score") is not None and b0.get("interval")) else None,
-            "confidence": a.get("confidence_label"), "base_confidence": b0.get("confidence_label")})
+            "confidence": a.get("confidence_label"), "base_confidence": b0.get("confidence_label"),
+            "tier_same": (top_tier(a) == top_tier(b0)) if (top_tier(a) and top_tier(b0)) else None})
     out["degraded"] = {c: {"n": len(v), "withheld_fraction": mean([x["withheld"] for x in v]),
                            "abs_diff_median": med([abs(x["diff"]) for x in v if x["diff"] is not None]),
                            "diff_median": med([x["diff"] for x in v if x["diff"] is not None]),
                            "abs_diff_max": max([abs(x["diff"]) for x in v if x["diff"] is not None], default=None),
                            "interval_width_ratio_median": med([x["width_ratio"] for x in v if x["width_ratio"] is not None]),
                            "inside_base_interval": mean([x["inside_base_interval"] for x in v if x["inside_base_interval"] is not None]),
+                           "tier_same": mean([x["tier_same"] for x in v if x["tier_same"] is not None]),
                            "confidence_labels": dict(sorted({k: sum(1 for x in v if x["confidence"] == k) for k in {x["confidence"] for x in v}}.items(), key=lambda t: str(t[0])))}
                        for c, v in sorted(dg.items())}
     return out

@@ -132,3 +132,11 @@ focal, normalize_face, registry measurements), `london_eval.py` (real faces: Fac
 landmark accuracy, cross-pose/expression consistency, iris scale), `engine_analyze.py` + `engine_report.py` ->
 `validation/results/engine_validation_v1.{md,json}` (verdicts ENABLE / LIMIT / DISABLE). Real-face images and overlays
 stay in `validation/out/london/` (never in `results/`; the repository is public).
+
+## Validation v2 (2026-12-02)
+Fresh held-out split `heldout_v2` (`experiments/fresh_v2.yaml`: 200 random views of id04-id08, generated after the
+engine was calibrated on v1 held-out statistics). Scripts: `scripts/v2_make_jobs.py` (job lists, EXIF-equivalent copies
+via lossless PNG eXIf / spliced JPEG APP1), `v2_pipeline_batch.py` (full `pipeline.analyze`, compact summaries),
+`v2_component_run.py`, `v2_iris_scale.py`, `v2_gain_london_warps.py` (known 2D warps of real faces),
+`v2_gain_synthetic.py`, `v2_guidance_fusion.py` (retake-guidance loop, multi-photo fusion), `v2_analyze.py`,
+`v2_report.py` -> `results/engine_validation_v2.{md,json}`. Real-face derived images: `out/v2/` only.

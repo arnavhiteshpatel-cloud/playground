@@ -37,7 +37,13 @@ def basis_sentence(o: Obs) -> str:
     if vals:
         b = vals[0]
         if "distance_m" in b:
-            det = f" (estimated {b['distance_m']:.2f} m)"
+            # A-09: without a trusted EXIF focal length geometry withholds the number (D-009); the bounds' geometric
+            # mean used for the level probabilities must not be shown as "estimated 0.42 m".
+            iv = b.get("interval95") or [None, None]
+            if b.get("distance_numeric", True):
+                det = f" (estimated {b['distance_m']:.2f} m)"
+            elif all(isinstance(x, (int, float)) for x in iv):
+                det = (f" (no lens data in the file, so only a range can be given: about {iv[0]:.1f}-{iv[1]:.1f} m)")
         elif "value" in b and isinstance(b["value"], (int, float)):
             det = f" ({b.get('metric', '').split('.')[-1].replace('_', ' ')} {b['value']:.2f})"
         elif b.get("issues"):

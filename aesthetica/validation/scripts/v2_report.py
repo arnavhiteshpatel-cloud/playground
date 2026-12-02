@@ -108,6 +108,17 @@ def main():
             "Retake guidance: top measured adjustment targeted the introduced error in " +
             ", ".join(f"{k} {pct(v['targets_dominant'])}" for k, v in bd.items()) + "; median error before -> after: " +
             ", ".join(f"{k} {f(a)}->{f(b)}" for k, a, b in imp) + ".")
+    if GU:
+        items = GU.get("items", [])
+        lit = [x for x in items if (x.get("top_literal") or {}).get("kind") != "measured_adjustment"]
+        rel_drop = [x for x in items if x.get("n_high_mod_after") is not None and x["n_high_mod_after"] < x["n_high_mod_before"]]
+        V["LIMIT"].append(f"Guidance ordering: in {len(lit)}/{len(items)} loops the literal top item was a generic setup request "
+                          f"({sorted({(x.get('top_literal') or {}).get('factor') for x in lit})}) ranked above the adjustment that fixes "
+                          "the dominant error; show measured adjustments for the current photo first.")
+        if rel_drop:
+            V["LIMIT"].append(f"Reliability labels vs accuracy: in {len(rel_drop)} loops ({sorted({x['distortion'] for x in rel_drop})}) the number of "
+                              "high/moderate-reliability measurements fell after following the guidance although the median error fell "
+                              "(e.g. moving from 0.28 m to 1.5 m with 52 mm): reliability labels are not tracking accuracy there.")
     if FU:
         for s_, d in FU.items():
             ok = (d["fused_err_median"] is not None and d["median_single_err_median"] is not None and
@@ -180,10 +191,10 @@ def main():
                 if e["n"] >= 15 and e["ci95_coverage"] < 0.85:
                     under.append((mid, grp, e["ci95_coverage"], e["n"]))
     L.append("\nOblique band (items by TRUE |yaw|): frontal-landmark measurements reported / items:\n")
-    L.append("| split/band | items | items with any frontal measurement | frontal values reported | score given |")
-    L.append("|---|---|---|---|---|")
+    L.append("| split/band | items | items with any frontal-landmark measurement | frontal-landmark values | profile-module values | score given |")
+    L.append("|---|---|---|---|---|---|")
     for k, d in (MC.get("oblique_band") or {}).items():
-        L.append(f"| {k} | {d.get('items')} | {d.get('items_with_any_frontal')} | {d.get('frontal_measures_reported')} | {d.get('score_given')} |")
+        L.append(f"| {k} | {d.get('items')} | {d.get('items_with_any_frontal')} | {d.get('frontal_measures_reported')} | {d.get('profile_module_values', 0)} | {d.get('score_given')} |")
 
     L.append("\n### 1.4 Profile routing (London real faces)\n")
     L.append("| folder | n | face detected | frontal-landmark measurements reported | profile-module measurements | profile module used | score given | view classes / status |")
@@ -275,18 +286,18 @@ def main():
     L.append(f"Subjects analysed: {SC.get('n_subjects')}. Score withheld fraction by folder: " +
              ", ".join(f"{k} {pct(v)}" for k, v in (SC.get("withheld_fraction_by_folder") or {}).items()) + ".\n")
     L.append("Median interval width by folder: " + ", ".join(f"{k} {f(v)}" for k, v in (SC.get("interval_width_median_by_folder") or {}).items()) + ".\n")
-    L.append("| vs neutral front | n | median |diff| | p90 |diff| | median diff | inside neutral interval | same tier |")
+    L.append("| vs neutral front | n | median |diff| | p90 |diff| | median diff | inside neutral interval | same most-likely tier |")
     L.append("|---|---|---|---|---|---|---|")
     for fd, d in (SC.get("vs_neutral_front") or {}).items():
         L.append(f"| {fd} | {d['n']} | {f(d['abs_diff_median'])} | {f(d['abs_diff_p90'])} | {f(d['diff_median'])} | {f(d['within_neutral_interval'])} | {f(d['tier_same'])} |")
     DG = LO.get("degraded") or {}
     if DG:
         L.append("\nDegraded copies of the same neutral-front photo:\n")
-        L.append("| degradation | n | score withheld | median |diff| | max |diff| | median diff | interval width ratio | inside original interval | confidence labels |")
-        L.append("|---|---|---|---|---|---|---|---|---|")
+        L.append("| degradation | n | score withheld | median |diff| | max |diff| | median diff | interval width ratio | inside original interval | same most-likely tier | confidence labels |")
+        L.append("|---|---|---|---|---|---|---|---|---|---|")
         for c, d in DG.items():
             L.append(f"| {c} | {d['n']} | {pct(d['withheld_fraction'])} | {f(d['abs_diff_median'])} | {f(d['abs_diff_max'])} | {f(d['diff_median'])} | "
-                     f"{f(d['interval_width_ratio_median'])} | {f(d['inside_base_interval'])} | {d['confidence_labels']} |")
+                     f"{f(d['interval_width_ratio_median'])} | {f(d['inside_base_interval'])} | {f(d.get('tier_same'))} | {d['confidence_labels']} |")
 
     # ------------------------------------------------------------------ 5. guidance
     L.append("\n## 5. Retake-guidance loop (held-out renders)\n")

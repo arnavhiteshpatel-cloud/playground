@@ -38,6 +38,12 @@ public struct KnowledgeCategory: Equatable, Sendable, Identifiable {
     public var id: String
     public var title: String
     public var count: Int
+
+    public init(id: String, title: String, count: Int) {
+        self.id = id
+        self.title = title
+        self.count = count
+    }
 }
 
 public struct KnowledgeBase: Sendable {

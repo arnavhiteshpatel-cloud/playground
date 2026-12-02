@@ -30,6 +30,7 @@ from . import defs
 from . import topology as topo
 from .landmarks import FaceFrame, LandmarkUnavailable, load_landmark_map, transverse_axis, _as_samples
 from .registry import default_thresholds, get_spec, load_registry, measurement_specs
+from .geometry_draw import measurement_geometry
 
 IRIS_HVID_MM = 11.7
 IRIS_HVID_REL_SD = math.hypot(0.45, 0.2) / 11.7          # population prior + boundary-definition systematic
@@ -369,6 +370,9 @@ def _build_context(img, face, pose, normalized, quality_report, options) -> _Ctx
             reg = topo.region_of_landmark()
             kr = infl_cfg["k95_by_region"]
             c.k_landmark = np.array([float(kr.get(r_, kr.get("other_mesh", 1.0))) for r_ in reg])
+            manual = [int(i) for i in (fmeta.get("manual_landmark_indices") or []) if 0 <= int(i) < len(c.k_landmark)]
+            if manual:   # manually placed landmarks carry their own (manual-precision) spread: not TTA-calibrated
+                c.k_landmark[manual] = 1.0
             c.samples = _inflate(c.samples, lm, c.k_landmark)
             c.sd_inflation_note = ("landmark sample spread inflated per region (validation v1 k95: "
                                    + ", ".join(f"{k} {v:.2g}" for k, v in kr.items()) + ")")
@@ -409,6 +413,11 @@ def _build_context(img, face, pose, normalized, quality_report, options) -> _Ctx
     if isinstance(tr, dict):
         tr = tr.get("value")
     c.extra_raw = {"tr": tr} if tr is not None else None
+    # ---- drawing frame (raw image landmarks) for per-measurement geometry
+    try:
+        c.F_draw = FaceFrame(lm, kind="image", lmap=c.lmap, external={"__metrics__": c.metrics}, extra_points=c.extra_raw)
+    except Exception:  # pragma: no cover
+        c.F_draw = None
     # ---- normalised face (+ core 'validated operating envelope')
     c.norm = None
     if normalized is not None:
@@ -774,9 +783,10 @@ def _one(c: _Ctx, spec: dict) -> MeasurementResult:
         ci = None
     entry["sd"] = sd_total if sd_total is not None else entry["sd"]
     reasons = list(dict.fromkeys(r for r in c.reasons_global + reasons if r))
+    geom = measurement_geometry(spec, c.F_draw, c.input_id) if c.F_draw is not None else None
     return MeasurementResult(id=mid, name=spec["name"], region=spec["region"], value=val, unit=spec["unit"], sd=sd_total,
                              ci95=ci, status=status, reliability=reliability, reasons=reasons, per_input=per_input,
-                             role=spec.get("role", "descriptive"))
+                             role=spec.get("role", "descriptive"), geometry=geom)
 
 
 def compute_all(img, face, pose=None, normalized=None, quality_report=None, options: Optional[dict] = None,
@@ -810,5 +820,6 @@ def result_to_dict(r: MeasurementResult, spec: Optional[dict] = None) -> dict:
     d = {"id": r.id, "name": r.name, "region": r.region, "value": r.value, "unit": r.unit, "sd": r.sd,
          "ci95": list(r.ci95) if r.ci95 else None, "status": r.status, "reliability": r.reliability,
          "reasons": list(r.reasons), "per_input": list(r.per_input), "role": r.role,
-         "reference": None, "percentile_claim": None, "interpretation": None, "manual_override": r.manual_override}
+         "reference": None, "percentile_claim": None, "interpretation": None, "manual_override": r.manual_override,
+         "geometry": getattr(r, "geometry", None)}
     return d

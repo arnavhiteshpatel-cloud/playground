@@ -24,6 +24,10 @@ This plan tries to **disprove** those claims with data the engine teams did not 
 | degradations | listed conditions, seed base 1000 | different parameter values (e.g. JPEG q 90/50/20/10, IOD 150/70/38/28/20 px), other occluder placements, seed base 9000 |
 | scenarios | 25 jittered samples per identity-set | 24 independently drawn samples |
 
+v2 addition: `heldout_v2` (200 fresh random views of id04-id08, `experiments/fresh_v2.yaml`) because engine calibration
+constants were later set from v1 held-out statistics; calibration claims are re-tested only on data generated after a
+calibration is frozen.
+
 Sizes (generated 2026-12-02): dev 980 items (472 unique renders), held-out 865 items (505 unique renders); ~0.9 GB
 total on disk (renders + degraded images + GT + canonical GT renders). The read API refuses the held-out split unless
 `AESTHETICA_VALIDATION_TEAM=1`. Caveat: held-out identities are deformations of the same scan and texture as dev, so

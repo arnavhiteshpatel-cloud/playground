@@ -171,7 +171,7 @@ The governance document describes a stricter target design. Current state:
 | Option "don't keep originals" | **No.** Copies are always kept until you delete the analysis. |
 | Exports covered by the same privacy rules | **Partly** (section 6 known issue) |
 
-These gaps are listed for the maintainer in [MAINTENANCE.md](MAINTENANCE.md#known-limitations-and-open-items).
+These gaps are listed for the maintainer in [MAINTENANCE.md](MAINTENANCE.md#12-known-limitations-and-open-items).
 
 ## 10. Development data (only relevant if you maintain the project)
 

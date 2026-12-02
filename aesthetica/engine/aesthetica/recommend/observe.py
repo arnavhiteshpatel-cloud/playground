@@ -432,6 +432,7 @@ class Observer:
         def fn(inp):
             d = get(inp, "camera", "distance_m") or {}
             est = finite(d.get("est"))
+            numeric = bool(est)               # geometry reports a number only with a trusted EXIF focal (D-009)
             lo, hi = finite(d.get("lo")), finite(d.get("hi"))
             if not est and lo and hi:
                 est = math.sqrt(lo * hi)          # geometry withholds the number without EXIF: use the bounds only
@@ -445,7 +446,8 @@ class Observer:
             # without an EXIF focal length the estimate's location is set by the subjective device prior
             # (engine README) -> never more than 'uncertain'
             cap = 1.0 if (inp.get("camera") or {}).get("f35_source") == "exif" else float(spec.get("prior_only_cap", 0.7))
-            return probs, cap, {"distance_m": round(est, 3), "interval95": [lo, hi], "method": d.get("method"),
+            return probs, cap, {"distance_m": round(est, 3), "distance_numeric": numeric, "interval95": [lo, hi],
+                                "method": d.get("method"),
                                 "f35_source": (inp.get("camera") or {}).get("f35_source")}
         self._per_input(o, fn)
 

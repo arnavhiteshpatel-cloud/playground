@@ -113,7 +113,7 @@ aesthetica/
   are limited or disabled elsewhere (`validation/results/engine_validation_v1.md`; summary in
   [docs/PHOTOGRAPHIC_ROBUSTNESS.md](docs/PHOTOGRAPHIC_ROBUSTNESS.md)). A second validation round (v2) is in
   progress. TODO(final numbers): update this line when `validation/results/engine_validation_v2.*` is published.
-* Known gaps are listed in [docs/MAINTENANCE.md](docs/MAINTENANCE.md#known-limitations-and-open-items) (for
+* Known gaps are listed in [docs/MAINTENANCE.md](docs/MAINTENANCE.md#12-known-limitations-and-open-items) (for
   example: manual landmark correction is saved but cannot yet be recomputed by the engine, and absolute millimetre
   measurements are withheld).
 

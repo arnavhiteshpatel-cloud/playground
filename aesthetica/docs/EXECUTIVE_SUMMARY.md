@@ -24,7 +24,7 @@ checked, and what remains limited, as of 2026-12-02. The evidence behind every s
   HTML, JSON) with privacy options, **manual landmark correction** with recomputation, and an **offline
   encyclopedia** of 172 articles.
 * **Methodology kept as data** in `registry/` (measurement definitions, models, recommendation rules, tiers,
-  fitted parameters), a validation harness with rendered ground truth, and a decision log (D-001 to D-021).
+  fitted parameters), a validation harness with rendered ground truth, and a decision log (D-001 to D-023).
 
 ## What works, and what was validated
 

@@ -1,0 +1,192 @@
+"""Development audit of the guidance + recommendation stages (Guidance & Recommendation Engine team).
+
+    python -m aesthetica.recommend.audit run   [--out DIR] [--workers 3] [--limit N]   # run the pipeline, cache results
+    python -m aesthetica.recommend.audit report [--out DIR] [--md research/reviews/recommendation_audit_v1.md]
+
+Inputs (DEVELOPMENT data only):
+* synthetic dev faces in ``data/dev_faces/`` (StyleGAN2 / text-to-image; no camera ground truth);
+* validation-harness DEVELOPMENT renders listed in ``validation/out/datasets/dev/manifest.jsonl`` (never the held-out
+  split). Renders carry no EXIF; for the "exif" variants a 35 mm-equivalent focal length equal to the render's true
+  effective focal length is written into a COPY of the file (EXIF APP1 spliced into the JPEG without re-encoding, PNG
+  eXIf chunk) inside the git-ignored output directory. No dataset image is ever written to a tracked folder.
+
+The cached per-item result JSON is the pipeline's §4 result; guidance and recommendations are recomputed offline from
+its ``inputs``/``measurements`` so that the audit always reflects the current code.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import struct
+import sys
+import time
+from collections import Counter, defaultdict
+from pathlib import Path
+from typing import Optional
+
+from ..paths import repo_root
+
+DEFAULT_OUT = "validation/out/guidance_recommend_dev"
+
+# experiment -> (identities, max items per identity or None, inject EXIF?)
+HARNESS_PLAN = [
+    ("distance_fixed_26mm", ("base", "id01", "id02", "id03"), None, True),
+    ("distance_fixed_26mm", ("base",), None, False),          # no-EXIF control (direction-only distance guidance)
+    ("distance_dolly", ("base",), None, True),
+    ("distance_fixed_77mm", ("base",), None, True),
+    ("yaw_sweep", ("base", "id01"), None, True),
+    ("pitch_sweep", ("base",), None, True),
+    ("camera_height", ("base",), None, True),
+    ("roll_sweep", ("base",), None, True),
+    ("light_azimuth", ("base",), None, True),
+    ("light_elevation", ("base",), None, True),
+    ("light_hardness", ("base",), None, True),
+    ("light_colour_temperature", ("base",), None, True),
+    ("occlusion", ("base",), None, True),
+    ("blur", ("base",), None, True),
+    ("compression", ("base",), None, False),                  # messaging apps strip EXIF; keep the file as delivered
+    ("noise_exposure_colour", ("base",), None, True),
+    ("resolution", ("base",), None, True),
+    ("scenario_selfie_armslength", ("base", "id01", "id02", "id03"), None, True),
+    ("scenario_mirror_selfie", ("base", "id01", "id02", "id03"), None, False),
+    ("scenario_rear_far", ("base", "id01", "id02", "id03"), None, True),
+    ("scenario_portrait_tele", ("base", "id01", "id02", "id03"), None, True),
+    ("scenario_webcam", ("base", "id01", "id02", "id03"), None, False),
+]
+
+
+def _exif_bytes(f35: float) -> bytes:
+    from PIL import Image
+    from PIL.TiffImagePlugin import IFDRational
+    ex = Image.Exif()
+    ex[0x010F] = "AuditCam"
+    ex[0x0110] = "HarnessRender"
+    sub = ex.get_ifd(0x8769)
+    sub[0xA405] = int(round(f35))
+    sub[0x920A] = IFDRational(int(round(f35 * 100 / 7.0)), 100)
+    return ex.tobytes()
+
+
+def _with_exif(src: Path, dst: Path, f35: float) -> Path:
+    """Copy src to dst adding an EXIF 35 mm-equivalent focal length without re-encoding pixels."""
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    eb = _exif_bytes(f35)
+    data = src.read_bytes()
+    if data[:2] == b"\xff\xd8":
+        seg = b"\xff\xe1" + struct.pack(">H", len(eb) + 2) + eb
+        dst = dst.with_suffix(".jpg")
+        dst.write_bytes(data[:2] + seg + data[2:])
+    else:
+        from PIL import Image
+        dst = dst.with_suffix(".png")
+        Image.open(src).save(dst, exif=eb)
+    return dst
+
+
+def collect_items(root: Path, out: Path, limit: Optional[int] = None) -> list[dict]:
+    items: list[dict] = []
+    # 1) synthetic dev faces
+    for p in sorted((root / "data" / "dev_faces").rglob("*.jpg")):
+        items.append({"item_id": "devface__" + p.parent.name + "__" + p.stem, "group": "dev_face",
+                      "experiment": "dev_face", "condition": p.parent.name, "identity": p.stem, "path": str(p),
+                      "exif_f35": None, "truth": {}})
+    # 2) harness DEVELOPMENT split
+    man = root / "validation" / "out" / "datasets" / "dev" / "manifest.jsonl"
+    if man.exists():
+        recs = [json.loads(line) for line in man.read_text().splitlines() if line.strip()]
+        assert all(r.get("split") == "dev" for r in recs), "audit must only read the DEVELOPMENT split"
+        for exp, ids, cap, exif in HARNESS_PLAN:
+            for ident in ids:
+                sel = [r for r in recs if r["experiment"] == exp and r["identity"] == ident]
+                if cap:
+                    sel = sel[:cap]
+                for r in sel:
+                    src = root / "validation" / r["image"]
+                    if not src.exists():
+                        continue
+                    f35 = r.get("f35_effective_image") or r.get("f35_effective_render")
+                    iid = r["item_id"] + ("" if exif else "__noexif")
+                    path = src
+                    if exif and f35:
+                        path = _with_exif(src, out / "inputs" / iid, float(f35))
+                    lt = (r.get("view") or {}).get("light")
+                    items.append({
+                        "item_id": iid, "group": "harness", "experiment": exp, "condition": r["condition"],
+                        "identity": ident, "path": str(path), "exif_f35": float(f35) if (exif and f35) else None,
+                        "truth": {"pose": r.get("pose_rel_deg"),
+                                  "distance_m": (r.get("distances") or {}).get("camera_to_nose_tip_m"),
+                                  "f35": f35, "light": lt, "ops": r.get("ops"), "params": r.get("params"),
+                                  "mirrored": r.get("mirrored")}})
+    if limit:
+        items = items[:limit]
+    return items
+
+
+def _run_one(args):
+    item, out = args
+    dst = Path(out) / "results" / f"{item['item_id']}.json"
+    if dst.exists():
+        return item["item_id"], "cached"
+    os.environ.setdefault("GLOG_minloglevel", "3")
+    from aesthetica.pipeline import analyze
+    from aesthetica.jsonutil import dumps
+    t0 = time.time()
+    try:
+        res = analyze([item["path"]], {"write_artifacts": False})
+    except Exception as e:  # noqa: BLE001
+        res = {"status": "failed", "error": f"{type(e).__name__}: {e}"}
+    res["_audit_item"] = item
+    res["_audit_seconds"] = round(time.time() - t0, 2)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_suffix(".tmp")
+    tmp.write_text(dumps(res))
+    os.replace(tmp, dst)
+    return item["item_id"], res.get("status")
+
+
+def run(out: Path, workers: int = 3, limit: Optional[int] = None):
+    root = repo_root()
+    out.mkdir(parents=True, exist_ok=True)
+    items = collect_items(root, out, limit)
+    (out / "items.json").write_text(json.dumps(items, indent=1))
+    print(f"{len(items)} items", file=sys.stderr)
+    todo = [(it, str(out)) for it in items]
+    if workers <= 1:
+        for a in todo:
+            print(*_run_one(a), file=sys.stderr)
+    else:
+        import multiprocessing as mp
+        with mp.get_context("spawn").Pool(workers) as pool:
+            for i, (iid, st) in enumerate(pool.imap_unordered(_run_one, todo)):
+                print(f"[{i + 1}/{len(todo)}] {iid}: {st}", file=sys.stderr)
+
+
+def load_results(out: Path) -> list[dict]:
+    res = []
+    for p in sorted((out / "results").glob("*.json")):
+        try:
+            res.append(json.loads(p.read_text()))
+        except Exception:  # noqa: BLE001
+            continue
+    return res
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="python -m aesthetica.recommend.audit")
+    ap.add_argument("cmd", choices=["run", "report"])
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--workers", type=int, default=3)
+    ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--md", default="research/reviews/recommendation_audit_v1.md")
+    a = ap.parse_args(argv)
+    out = Path(a.out) if a.out else repo_root() / DEFAULT_OUT
+    if a.cmd == "run":
+        run(out, a.workers, a.limit)
+    else:
+        from ._audit_report import report
+        report(out, repo_root() / a.md)
+
+
+if __name__ == "__main__":
+    main()

@@ -153,22 +153,39 @@ def assess_integrity(ctx: Context, sharp_values: dict | None = None, noise_value
     return res
 
 
-def _chains(edges: np.ndarray, min_len: int):
+def _chains(edges: np.ndarray, min_len: int, gray: np.ndarray | None = None):
+    """Edge chains of roughly constant orientation. Edge pixels are grouped into overlapping 30-degree orientation
+    bins (step 15) before connected-component labelling, so crossing lines / corners do not merge into one blob;
+    duplicates from overlapping bins are kept (see below)."""
     import cv2
-    n, lab = cv2.connectedComponents(edges.astype(np.uint8), connectivity=8)
-    out = []
-    if n <= 1:
-        return out
-    ys, xs = np.nonzero(lab)
-    ids = lab[ys, xs]
-    order = np.argsort(ids)
-    ys, xs, ids = ys[order], xs[order], ids[order]
-    starts = np.searchsorted(ids, np.arange(1, n))
-    ends = np.append(starts[1:], len(ids))
-    for s, e in zip(starts, ends):
-        if e - s >= min_len:
-            out.append(np.stack([xs[s:e], ys[s:e]], 1).astype(np.float64))
-    return out
+    if gray is None:
+        bins = [edges]
+    else:
+        g = cv2.GaussianBlur(gray.astype(np.float32), (0, 0), 1.0)
+        gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3)
+        gy = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3)
+        ang = (np.degrees(np.arctan2(gy, gx)) + 180.0) % 180.0
+        bins = []
+        for c in np.arange(0, 180, 15):
+            d = np.abs(((ang - c) + 90.0) % 180.0 - 90.0)
+            bins.append(edges & (d <= 15.0))
+    cands = []
+    for b in bins:
+        n, lab = cv2.connectedComponents(b.astype(np.uint8), connectivity=8)
+        if n <= 1:
+            continue
+        ys, xs = np.nonzero(lab)
+        ids = lab[ys, xs]
+        order = np.argsort(ids)
+        ys, xs, ids = ys[order], xs[order], ids[order]
+        starts = np.searchsorted(ids, np.arange(1, n))
+        ends = np.append(starts[1:], len(ids))
+        for s0, e0 in zip(starts, ends):
+            if e0 - s0 >= min_len:
+                cands.append(np.stack([xs[s0:e0], ys[s0:e0]], 1))
+    # near-duplicates across overlapping bins are kept on purpose: a locally bent line is split in one bin but
+    # stays connected in a neighbouring one; counts are therefore of chains, not of distinct lines
+    return [p.astype(np.float64) for p in cands]
 
 
 def warp_lines(ctx: Context) -> dict:
@@ -190,7 +207,7 @@ def warp_lines(ctx: Context) -> dict:
     edges = cv2.Canny(g, 40, 100) > 0
     edges &= ring
     min_len = int(cfg["warp_min_len_rel"] * S)
-    chains = _chains(edges, min_len)
+    chains = _chains(edges, min_len, v.gray)
     straight, bent, ex = 0, 0, []
     c_face = v.landmarks[:, :2].mean(0)
     for pts in chains:
@@ -201,18 +218,25 @@ def warp_lines(ctx: Context) -> dict:
         length = t.max() - t.min()
         if length < min_len or Sv[1] / max(Sv[0], 1e-9) > 0.25:
             continue
-        # each pixel column along t may have 1-2 pixels; fit d = a t^2 + b t + c
-        A = np.stack([t ** 2, t, np.ones_like(t)], 1)
-        coef, *_ = np.linalg.lstsq(A, d, rcond=None)
-        r2 = np.sqrt(np.mean((A @ coef - d) ** 2))
-        r1 = np.sqrt(np.mean((d - np.polyval(np.polyfit(t, d, 1), t)) ** 2))
-        sag = abs(coef[0]) * (length / 2) ** 2
-        if r1 <= cfg["warp_straight_rms"]:
+        # straight-line residual vs a smooth (moving-average) profile along the chain: a warp produces a smooth,
+        # localised bump (not necessarily quadratic), edge noise produces high-frequency residual
+        o = np.argsort(t)
+        ts, ds = t[o], d[o]
+        lin = np.polyval(np.polyfit(ts, ds, 1), ts)
+        resid = ds - lin
+        k = max(5, int(0.08 * len(ts)) | 1)
+        sm = np.convolve(np.pad(resid, k // 2, mode="edge"), np.ones(k) / k, mode="valid")
+        r1 = float(np.sqrt(np.mean(resid ** 2)))
+        hf = float(np.sqrt(np.mean((resid - sm) ** 2)))
+        sag = float(np.max(np.abs(sm)))
+        thr = max(cfg["warp_min_sagitta_px"], cfg["warp_min_sagitta_rel"] * length)
+        if sag < thr or r1 <= 0.5 * cfg["warp_straight_rms"]:
             straight += 1
-        elif r2 <= cfg["warp_smooth_rms"] and sag >= max(cfg["warp_min_sagitta_px"], cfg["warp_min_sagitta_rel"] * length):
+        elif hf <= cfg["warp_smooth_rms"]:
             bent += 1
             if len(ex) < 5:
-                ex.append({"length_px": float(length), "sagitta_px": float(sag), "dist_to_face_rel": float(np.linalg.norm(mu - c_face) / S)})
+                ex.append({"length_px": float(length), "max_deviation_px": sag,
+                           "dist_to_face_rel": float(np.linalg.norm(mu - c_face) / S)})
     n = straight + bent
     out = {"assessable": True, "n_long_lines": n, "n_straight": straight, "n_bent": bent, "bent_examples": ex}
     out["suspected"] = bool(bent >= cfg["warp_min_bent"] and bent >= cfg["warp_bent_fraction"] * max(n, 1))

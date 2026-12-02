@@ -27,7 +27,8 @@ def _load_yaml(name: str) -> dict:
             return _CACHE[key]
         try:
             import yaml
-            d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+            loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+            d = yaml.load(p.read_text(encoding="utf-8"), Loader=loader) or {}
         except Exception:
             d = {}
         _CACHE[key] = d

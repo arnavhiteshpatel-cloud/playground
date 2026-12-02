@@ -593,13 +593,25 @@ def exp_glasses():
 def exp_retouch(sources_clean):
     rows = []
     rng = np.random.default_rng(3)
+    import copy
     for s in [x for x in sources_clean if x.kind == "harness"] + [x for x in sources_clean if x.kind == "dev"][:6]:
+        # memory: resample large sources so that IPD ~ 220 px (still above the smoothing detector's 150 px minimum)
+        iod0 = _ctx(s.rgb, s.face).iod
+        if iod0 > 240:
+            k = 220.0 / iod0
+            s = copy.copy(s)
+            s.rgb = cv2.resize(s.rgb, (int(s.rgb.shape[1] * k), int(s.rgb.shape[0] * k)), interpolation=cv2.INTER_AREA)
+            s.face = devdetect.detect(s.rgb)[0]
         masks0 = segment(s.rgb, s.face)
         iod = _ctx(s.rgb, s.face).iod
         base = s.rgb.astype(np.float32)
         if s.kind == "harness":
             base = base + rng.normal(0, 2.5, base.shape)   # camera-like noise everywhere
-        skin = (masks0["face_skin"] > 0.5).astype(np.float32)
+        # beauty filters smooth skin but keep feature edges: skin mask minus dilated eyes/brows/lips
+        feat = np.maximum.reduce([masks0[k] for k in ("eyes", "brows", "lips", "mouth_aperture")]) > 0.3
+        k = max(3, int(0.08 * iod)) | 1
+        feat = cv2.dilate(feat.astype(np.uint8), np.ones((k, k), np.uint8)) > 0
+        skin = ((masks0["face_skin"] > 0.5) & ~feat).astype(np.float32)
         skin = cv2.GaussianBlur(skin, (0, 0), 3)
         for mode in ("none", "skin_only", "global_denoise"):
             for strength in ((0.0,) if mode == "none" else (0.35, 0.7, 1.0)):

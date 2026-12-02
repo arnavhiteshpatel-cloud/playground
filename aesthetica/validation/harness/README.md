@@ -125,3 +125,10 @@ for rec in ds.records(experiment="yaw_sweep"):
 Score your outputs: write a JSONL of `{"item_id", "landmarks", "pose", "frontal_landmarks", "ratios", "ratio_ci95"}`
 and run `python -m validation.harness.evaluate --split dev --pred preds.jsonl --baseline`. Do not open or tune on
 `heldout` (the read API refuses it without `AESTHETICA_VALIDATION_TEAM=1`).
+
+## Engine validation (system under test)
+`validation/scripts/engine_run_heldout.py` (engine on the held-out split: detect TTA 8, pose with/without EXIF-equivalent
+focal, normalize_face, registry measurements), `london_eval.py` (real faces: Face Research Lab London set; manual-template
+landmark accuracy, cross-pose/expression consistency, iris scale), `engine_analyze.py` + `engine_report.py` ->
+`validation/results/engine_validation_v1.{md,json}` (verdicts ENABLE / LIMIT / DISABLE). Real-face images and overlays
+stay in `validation/out/london/` (never in `results/`; the repository is public).

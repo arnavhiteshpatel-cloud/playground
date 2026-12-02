@@ -291,21 +291,50 @@ def download(url, dst):
             err = exc; time.sleep(2 * (attempt + 1))
     raise RuntimeError(f"download failed: {err}")
 
-report, failed = [], 0
+def urls_of(e):
+    out = []
+    for k in ("url", "source_url", "download_url", "urls", "download", "href", "source_url_alt", "url_alt", "mirror_url"):
+        v = e.get(k)
+        vals = v if isinstance(v, list) else [v]
+        for x in vals:
+            if isinstance(x, dict):
+                x = x.get("url") or x.get("href")
+            if isinstance(x, str) and x.startswith(("https://", "http://")) and x not in out:
+                out.append(x)
+    return out
+
+def is_required(e):
+    if "required" in e:
+        return str(e["required"]).lower() not in ("false", "0", "no")
+    if "optional" in e:
+        return str(e["optional"]).lower() in ("false", "0", "no")
+    if "recommended" in e:
+        return str(e["recommended"]).lower() in ("true", "1", "yes")
+    return True
+
+report, failed, seen = [], 0, set()
 for e in entries(doc):
     mid = first(e, "id", "name") or "?"
-    url = first(e, "url", "urls", "download_url", "source_url", "download", "href")
+    urls = urls_of(e)
     expected = first(e, "sha256", "sha_256", "sha256sum", "checksum")
     if expected and expected.lower().startswith("sha256:"):
         expected = expected.split(":", 1)[1]
     expected = expected.lower() if expected else None
-    rel = first(e, "filename", "file", "path", "local_path", "target")
-    if not rel and url:
-        rel = url.rstrip("/").split("/")[-1].split("?")[0]
-    required = str(e.get("required", e.get("optional") is not True)).lower() not in ("false", "0", "no")
+    rel = first(e, "file_name", "filename", "file", "local_path", "path", "target")
+    required = is_required(e)
     if not rel:
-        report.append({"id": mid, "status": "skipped", "reason": "no file name or url"}); continue
+        # Documentation / research-only entries (other runtimes, not shipped): nothing to install.
+        report.append({"id": mid, "status": "not_runtime", "reason": "no local file_name"}); continue
+    rel = rel.strip()
+    if " " in rel or "(" in rel:
+        # e.g. "models/x.task (member y.binarypb)": a member inside another file, verified with that file.
+        report.append({"id": mid, "status": "bundle_member", "reason": rel}); continue
     rel = rel.lstrip("/").replace("..", "")
+    if rel.startswith("models/"):
+        rel = rel[len("models/"):]
+    if rel in seen:
+        report.append({"id": mid, "file": rel, "status": "duplicate"}); continue
+    seen.add(rel)
     dst = os.path.join(models_dir, rel)
     os.makedirs(os.path.dirname(dst) or models_dir, exist_ok=True)
     if not expected and not allow_unverified:
@@ -314,28 +343,38 @@ for e in entries(doc):
     if os.path.exists(dst) and (not expected or sha256(dst) == expected):
         report.append({"id": mid, "file": rel, "status": "ok"}); continue
     # Reuse a local copy (dev checkout or --models-from) when its hash matches.
-    for cand in (os.path.join(local_dir, rel), os.path.join(local_dir, os.path.basename(rel))):
+    for cand in (os.path.join(local_dir, rel), os.path.join(local_dir, os.path.basename(rel)),
+                 os.path.join(local_dir, "models", rel)):
         if os.path.isfile(cand) and (not expected or sha256(cand) == expected):
             shutil.copy2(cand, dst)
             break
     if not (os.path.exists(dst) and (not expected or sha256(dst) == expected)):
-        if not url:
+        if not urls:
             report.append({"id": mid, "file": rel, "status": "missing", "reason": "no url and no local copy"})
             failed += required; continue
-        try:
-            download(url, dst)
-        except Exception as exc:  # noqa: BLE001
-            report.append({"id": mid, "file": rel, "status": "failed", "reason": str(exc)})
+        last_err = None
+        for url in urls:
+            try:
+                download(url, dst)
+                if not expected or sha256(dst) == expected:
+                    last_err = None; break
+                last_err = f"sha256 mismatch from {url}"
+                os.remove(dst)
+            except Exception as exc:  # noqa: BLE001
+                last_err = str(exc)
+        if last_err:
+            status = "hash_mismatch" if "mismatch" in last_err else "failed"
+            report.append({"id": mid, "file": rel, "status": status, "reason": last_err})
             failed += required; continue
-    got = sha256(dst)
-    if expected and got != expected:
-        os.remove(dst)
-        report.append({"id": mid, "file": rel, "status": "hash_mismatch", "expected": expected, "got": got})
-        failed += required; continue
     report.append({"id": mid, "file": rel, "status": "ok" if expected else "unverified"})
 
 for r in report:
+    if r["status"] in ("not_runtime", "bundle_member", "duplicate"):
+        continue  # informational; listed in models_status.json
     print(f"   {r['status']:>13}  {r['id']}  {r.get('file', '')}  {r.get('reason', '')}")
+skipped = sum(r["status"] in ("not_runtime", "bundle_member", "duplicate") for r in report)
+if skipped:
+    print(f"   ({skipped} registry entries are documentation/research-only or bundle members; nothing to download)")
 with open(os.path.join(models_dir, "models_status.json"), "w") as f:
     json.dump(report, f, indent=1)
 if not report:

@@ -1,0 +1,4 @@
+# Team 3 (measure) runtime dependencies - no new packages beyond engine/pyproject.toml.
+numpy>=1.26
+pyyaml>=6
+# research/anatomy/tools additionally use (already installed): mediapipe, opencv-python-headless, scipy (canonical symmetry derivation only)

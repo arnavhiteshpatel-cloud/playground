@@ -11,17 +11,25 @@ Started: 2026-12-02. Deadline for Claude-assisted work: 2026-12-05.
 ## Team / workstream registry
 | Team | Scope | Output dir | Status |
 |---|---|---|---|
-| T1 Community intelligence | looksmaxxing methods, terminology, tiers | research/community, registry/terminology.yaml, registry/tier_frameworks.yaml, registry/community_measurements.yaml | running |
+| T1 Community intelligence | looksmaxxing methods, terminology, tiers | research/community, registry/terminology.yaml, registry/tier_frameworks.yaml, registry/community_measurements.yaml | done (210 sources, 109 terms, 34 metrics) |
 | T2 Scientific research | attractiveness literature, evidence grading | research/science | running |
-| T4 Competitive intelligence | existing products | research/competitors | running |
-| T6 Photography & optics (research) | perspective, pose, lighting, capture protocols | research/photography | running |
-| T10 Improvement & encyclopedia | grooming/styling/photo evidence, recommendation registry | research/improvement, registry/recommendations.yaml | running |
-| T15 Data, models, licensing | datasets, model licenses, provenance, privacy | research/datasets_models, registry/models.yaml, registry/datasets.yaml | running |
-| T16a Validation harness (independent) | GT renders of CC-BY head scan, degradations, experiment suites, baselines | validation/ | running |
-| T5/T6 Core engine | io, detect (+TTA), geometry (camera/pose/iris/frontalization), pipeline, CLI, JSON-RPC server | engine/aesthetica/{io,detect,geometry}, pipeline.py, cli.py, server.py | running |
+| T4 Competitive intelligence | existing products | research/competitors | done (44 products, 77 sources) |
+| T6 Photography & optics (research) | perspective, pose, lighting, capture protocols | research/photography | done (82 sources, robustness spec) |
+| T10 Improvement & encyclopedia | grooming/styling/photo evidence, recommendation registry | research/improvement, registry/recommendations.yaml | done (128 rules, 120 obs keys, 18 articles, 148 sources) |
+| T15 Data, models, licensing | datasets, model licenses, provenance, privacy | research/datasets_models, registry/models.yaml, registry/datasets.yaml | done (London + 3DSK adult rating sets downloaded; SCUT excluded: minors) |
+| T16a Validation harness (independent) | GT renders of CC-BY head scan, degradations, experiment suites, baselines | validation/ | done → now T16b: validating engine corrections (held-out + London real faces) |
+| T5/T6 Core engine | io, detect (+TTA), geometry (camera/pose/iris/frontalization), pipeline, CLI, JSON-RPC server | engine/aesthetica/{io,detect,geometry}, pipeline.py, cli.py, server.py | done (100 tests) |
 | T7 Quality & segmentation | per-issue detection, per-region reliability, segmentation | engine/aesthetica/{quality,segment} | running |
-| T3 Anatomy & measurement | anatomy research, landmark map, measurement registry, measure module | registry/measurements.yaml, registry/landmark_map.yaml, engine/aesthetica/measure, research/anatomy | running |
+| T3 Anatomy & measurement | anatomy research, landmark map, measurement registry, measure module | registry/measurements.yaml, registry/landmark_map.yaml, engine/aesthetica/measure, research/anatomy | done (94 measurements, 127 tests) |
 | T12/T13 App & UX | SwiftUI app, AestheticaCore, build/install scripts, macOS CI workflow | app/, scripts/, .github/workflows/macos.yml | running |
+
+| T9 Aesthetic methodology | candidate methods, calibration on London/3DSK, scoring, tiers | engine/aesthetica/aesthetics, docs/METHODOLOGY.md, research/methodology | running |
+| Multi-view (T8 + video/fusion) | video selection, fusion, 3D mesh + multiview refinement | engine/aesthetica/{video,fusion,reconstruct} | running |
+| Profile analysis | lateral silhouette landmarks + profile measurements | engine/aesthetica/profile, research/profile | running |
+| T11 Simulation | hair colour, glasses, facial hair, brows, educational warps | engine/aesthetica/simulate, research/simulation | running |
+| Report & knowledge | PDF/HTML/JSON export, offline knowledge base | engine/aesthetica/report, knowledge/ | running |
+| Reviewer wave 1 | independent challenge of T1/T4/T6/T10/T15 | research/reviews/ | running |
+| T10b Guidance & recommendation engine | retake guidance, observation mapping, rule engine, audit | engine/aesthetica/{guidance,recommend}, registry/observation_mapping.yaml | running |
 
 ## Pending workstreams (start when dependencies land)
 - T9 Aesthetic methodology (needs T1, T2, T3, T15 datasets) → engine/aesthetica/aesthetics, docs/METHODOLOGY.md

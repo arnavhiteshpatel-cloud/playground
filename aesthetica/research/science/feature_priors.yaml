@@ -9,8 +9,8 @@
 schema_version: 1
 generated: '2026-12-02'
 global_notes:
-- Effects are for consensus (panel-mean) ratings; an individual rater shares only ~30% of variance with consensus (see REPORT.md
-  section 13).
+- Effects are for consensus (panel-mean) ratings; an individual rater shares only ~30-50% of (leniency-free) rating variance
+  with consensus (see REPORT.md section 17.3).
 - Holistic/data-driven appearance models outperform sums of feature terms; use feature priors mainly for explanation, sanity
   checks and as a transparent fallback model.
 - All geometric families require pose, distance and expression gating; measurement uncertainty must be propagated separately

@@ -65,6 +65,26 @@ final class EngineIntegrationTests: XCTestCase {
         // Every interpretation carries an evidence class.
         for m in r.measurements { if m.interpretation?.text != nil { XCTAssertNotNil(m.evidenceClass, "\(m.id) interpretation lacks evidence class") } }
         XCTAssertFalse(progress.values.isEmpty, "analyze should stream progress notifications")
+
+        // Tolerant decoding must not silently drop anything the real engine emits.
+        let raw = try XCTUnwrap(try JSONSerialization.jsonObject(with: response.rawResult) as? [String: Any])
+        func rawCount(_ key: String) -> Int { (raw[key] as? [Any])?.count ?? 0 }
+        XCTAssertEqual(r.inputs.count, rawCount("inputs"), "inputs dropped while decoding")
+        XCTAssertEqual(r.measurements.count, rawCount("measurements"), "measurements dropped while decoding")
+        XCTAssertEqual(r.regions.count, rawCount("regions"), "regions dropped while decoding")
+        XCTAssertEqual(r.guidance.count, rawCount("guidance"), "guidance dropped while decoding")
+        XCTAssertEqual(r.recommendations.count, rawCount("recommendations"), "recommendations dropped while decoding")
+        let rawIssues = ((raw["inputs"] as? [[String: Any]]) ?? []).reduce(0) { n, i in
+            n + (((i["quality"] as? [String: Any])?["issues"] as? [Any])?.count ?? 0)
+        }
+        XCTAssertEqual(r.inputs.reduce(0) { $0 + ($1.quality?.issues.count ?? 0) }, rawIssues, "quality issues dropped")
+        if env["AESTHETICA_TEST_IMAGE"] != nil, r.inputs.first?.faceDetected == true {
+            XCTAssertEqual(r.inputs.first?.landmarks.count, FaceMeshTopology.landmarkCount)
+            XCTAssertFalse(r.measurements.isEmpty, "a detected face should yield measurements")
+        }
+        print("integration: status=\(r.status.rawValue) inputs=\(r.inputs.count) measurements=\(r.measurements.count) "
+              + "measurable=\(r.measurements.filter { $0.isMeasurable }.count) regions=\(r.regions.count) "
+              + "guidance=\(r.guidance.count) recommendations=\(r.recommendations.count) stages=\(Set(progress.values.map { $0.stage }).sorted())")
         await client.stop()
     }
 

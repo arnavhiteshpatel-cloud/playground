@@ -45,6 +45,8 @@ findings:
   - kocnar2019
   - jones_jaeger2019
   - langlois1990
+  - rhodes1999
+  - little2011
   status: supported
 - id: AVG-02
   claim: 'The average face is attractive but not optimally attractive: specific non-average (e.g., sex-typical, youthful)
@@ -123,6 +125,7 @@ findings:
   - apicella2007
   - coetzee2014
   - kocnar2019
+  - trujillo2014
   status: supported
 - id: SYM-01
   claim: More symmetric faces are rated somewhat more attractive.
@@ -600,6 +603,7 @@ findings:
   - londono2024
   - prokopakis2013
   - ricketts1982
+  - schmid2008
   status: unsupported
 - id: PROP-02
   claim: Neoclassical canons (equal thirds, eye-width fifths, nose width = intercanthal width, etc.) describe ideal or typical
@@ -1038,6 +1042,7 @@ findings:
   - nakamura2019
   - ward2018
   - rezaei2021
+  - bui2015
   status: supported
 - id: CHIN-01
   claim: Sagittal chin prominence has an inverted-U relationship with attractiveness centred near the soft-tissue norm, with
@@ -1116,6 +1121,8 @@ findings:
   source_ids:
   - johnston2005
   - iared2017
+  - seo2021
+  - shoukat_ali2021
   status: supported
 - id: PROF-02
   claim: Preferred lip position relative to Ricketts' E-line differs by rater (and target) ethnicity and has a broad acceptable
@@ -1519,6 +1526,7 @@ findings:
   - leder2016
   - germine2015
   - martinez2020
+  - vessel2018
   status: supported
 - id: AGREE-03
   claim: Individual face preferences are mainly shaped by individual experience (unshared environment), not genes, and are
@@ -1627,6 +1635,7 @@ findings:
   - eisenthal2006
   - peterson2022
   - kagian2008
+  - jones_schild2021
   status: supported
 - id: MODEL-02
   claim: Both shape and surface (reflectance/colour/texture) information contribute independently to attractiveness; their

@@ -150,6 +150,41 @@ def _fidelities(spec: dict, lmap: dict) -> dict:
     return {lid: lmap[lid].get("fidelity") for lid in spec.get("anatomical_landmarks", []) if lid in lmap}
 
 
+def _landmark_visibility(spec: dict, lmap: dict, vis: np.ndarray) -> tuple[dict, dict]:
+    """Per anatomical landmark visibility (0..1) from MediaPipe-vertex visibility: required vertices use the minimum,
+    candidate sets (extreme / widest_pair / contour) the maximum (only the selected candidate must be seen).
+    Returns ({lid: v} for inner landmarks, {lid: v} for face-outline landmarks)."""
+    inner, outline = {}, {}
+    oval = set(topo.FACE_OVAL)
+    for lid in spec.get("anatomical_landmarks", []):
+        c = (lmap.get(lid) or {}).get("mediapipe_construction")
+        if not c:
+            continue
+        t = c["type"]
+        if t == "index":
+            ids = [c["index"]]
+            v = float(vis[ids[0]])
+        elif t in ("midpoint", "mean"):
+            ids = list(c["indices"])
+            v = float(np.nanmin(vis[ids]))
+        elif t == "extreme":
+            ids = list(c["indices"])
+            v = float(np.nanmax(vis[ids]))
+        elif t == "widest_pair":
+            r = np.asarray(c["indices"], dtype=np.int64)
+            ids = list(r) if c["side"] == "r" else list(topo.SYMMETRY_PERM[r])
+            v = float(np.nanmax(vis[ids]))
+        elif t == "contour_at":
+            ids = list(c["contour"])
+            v = float(np.nanmedian(vis[ids]))
+        else:
+            continue
+        if not np.isfinite(v):
+            continue
+        (outline if all(i in oval for i in ids) else inner)[lid] = v
+    return inner, outline
+
+
 ISSUE_DIMENSION = (
     ("pose.yaw", "yaw"), ("pose.pitch", "pitch"), ("pose.roll", "roll"), ("pose", "yaw"),
     ("camera.close", "perspective_distance"), ("camera.perspective", "perspective_distance"),
@@ -523,23 +558,19 @@ def _one(c: _Ctx, spec: dict) -> MeasurementResult:
             caps.append((eff, why))
     # ---------------- landmark visibility / fidelity
     if c.visibility is not None and c.visibility.size >= topo.N_LANDMARKS - 10 and method != "normalized":
-        idx = _landmark_indices(spec, Fm)
-        oval = set(topo.FACE_OVAL)
-        inner = [i for i in idx if i not in oval]
-        outline = [i for i in idx if i in oval]
+        inner, outline = _landmark_visibility(spec, c.lmap, c.visibility)
         if inner:
-            vmin = float(np.nanmin(c.visibility[inner]))
-            if np.isfinite(vmin):
-                if vmin < 0.3:
-                    return nm([f"required landmarks not visible (min visibility {vmin:.2f})"])
-                if vmin < 0.6:
-                    caps.append(("low", f"required landmarks partly occluded (min visibility {vmin:.2f})"))
+            lid, vmin = min(inner.items(), key=lambda kv: kv[1])
+            if vmin < 0.3:
+                return nm([f"required landmark '{lid}' not visible (visibility {vmin:.2f})"])
+            if vmin < 0.6:
+                caps.append(("low", f"required landmark '{lid}' partly occluded (visibility {vmin:.2f})"))
         if outline:
             # face-oval vertices are occluding-contour (silhouette) points: a low self-occlusion visibility means the
             # outline is seen tangentially / on the far side - the width is still observed but biased -> reliability cap
-            vmin = float(np.nanmin(c.visibility[outline]))
-            if np.isfinite(vmin) and vmin < 0.3:
-                caps.append(("low", f"face-outline landmarks on a grazing/far-side contour (min visibility {vmin:.2f})"))
+            lid, vmin = min(outline.items(), key=lambda kv: kv[1])
+            if vmin < 0.3:
+                caps.append(("low", f"face-outline landmark '{lid}' on a grazing/far-side contour (visibility {vmin:.2f})"))
     fid = _fidelities(spec, c.lmap)
     poor = sorted(k for k, v in fid.items() if v == "poor")
     if poor:

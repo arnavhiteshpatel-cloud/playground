@@ -31,7 +31,7 @@ from aesthetica.measure import compute_from_landmarks, measurement_specs   # noq
 from validation.harness.dataset import Dataset             # noqa: E402
 
 OUT = ROOT / "research" / "anatomy" / "empirical"
-CACHE = OUT / "_mp_cache.npz"
+CACHE = ROOT / "validation" / "out" / "anatomy_dev" / "_mp_cache.npz"   # git-ignored detection cache
 OUTER_CANTHAL_MM = 88.0                                    # base GT outer-canthal distance (harness README)
 CLOSED_EYE_LMS = {"p_r", "p_l", "ps_r", "ps_l", "pi_r", "pi_l", "iris_lat_r", "iris_lat_l", "iris_med_r",
                   "iris_med_l", "iris_inf_r", "iris_inf_l"}

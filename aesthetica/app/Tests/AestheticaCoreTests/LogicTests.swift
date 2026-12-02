@@ -400,3 +400,111 @@ final class PrivacyAndNormalsTests: XCTestCase {
         XCTAssertEqual(n[0], 0, accuracy: 1e-6)
     }
 }
+
+final class MeasurementRegistryTests: XCTestCase {
+    private func load() throws -> (MeasurementRegistry, [LandmarkPoint]) {
+        let dir = try makeTempDir()
+        try FileManager.default.createDirectory(at: dir.appendingPathComponent("json"), withIntermediateDirectories: true)
+        try Fixtures.data("registry_measurements.json").write(to: dir.appendingPathComponent("json/measurements.json"))
+        try Fixtures.data("registry_landmark_map.json").write(to: dir.appendingPathComponent("json/landmark_map.json"))
+        let reg = try XCTUnwrap(MeasurementRegistry.load(registryDirectory: dir))
+        try? FileManager.default.removeItem(at: dir)
+        let raw = try JSONDecoder().decode(JSONValue.self, from: Fixtures.data("real_landmarks.json"))
+        let lm = (raw["landmarks"]?.arrayValue ?? []).compactMap { p -> LandmarkPoint? in
+            guard let a = p.arrayValue, a.count >= 3, let x = a[0].doubleValue, let y = a[1].doubleValue else { return nil }
+            return LandmarkPoint(x: x, y: y, z: a[2].doubleValue ?? 0)
+        }
+        XCTAssertEqual(lm.count, 478)
+        return (reg, lm)
+    }
+
+    func testEntriesExposeDefinitionsAndFormulas() throws {
+        let (reg, _) = try load()
+        let e = try XCTUnwrap(reg.entry("facial_index"))
+        XCTAssertNotNil(e.definition)
+        XCTAssertNotNil(e.formula)
+        XCTAssertEqual(e.anatomicalLandmarks, ["n", "me", "zy_r", "zy_l"])
+        XCTAssertEqual(reg.landmarkName("n")?.lowercased().contains("nasion"), true)
+    }
+
+    func testMirrorPairsFromFaceOval() {
+        let m = MeasurementRegistry.faceOvalMirrorPairs()
+        XCTAssertEqual(m[127], 356)
+        XCTAssertEqual(m[234], 454)
+        XCTAssertEqual(m[93], 323)
+        XCTAssertEqual(m[356], 127)
+        XCTAssertNil(m[10])
+        XCTAssertNil(m[152])
+    }
+
+    func testPointResolutionOnRealLandmarks() throws {
+        let (reg, lm) = try load()
+        // n is a single MediaPipe index; zy_r/zy_l are widest-pair constructions on either side.
+        guard case .index? = reg.resolve("n", in: lm) else { return XCTFail("n should be an index") }
+        let zr = try XCTUnwrap(reg.resolve("zy_r", in: lm)).asPoint(lm)
+        let zl = try XCTUnwrap(reg.resolve("zy_l", in: lm)).asPoint(lm)
+        XCTAssertLessThan(zr.x, zl.x, "subject's right zygion must be on the image left")
+        let n = reg.position(reg.resolve("n", in: lm)!, lm)
+        let me = reg.position(try XCTUnwrap(reg.resolve("me", in: lm)), lm)
+        XCTAssertLessThan(n.y, me.y, "nasion above menton")
+        // contour_at: lower brow margin above the pupil lies above the pupil.
+        if let b = reg.resolve("brow_low_at_pupil_r", in: lm), let p = reg.resolve("p_r", in: lm) {
+            XCTAssertLessThan(reg.position(b, lm).y, reg.position(p, lm).y)
+        }
+    }
+
+    func testGeometriesForMeasurements() throws {
+        let (reg, lm) = try load()
+        let ids = Array(reg.entries.keys)
+        let (geos, extras) = reg.geometries(for: ids + ["unknown_id"], landmarks: lm)
+        let fi = try XCTUnwrap(geos["facial_index"])
+        XCTAssertEqual(fi.segments.count, 2, "n–me and zy_r–zy_l")
+        let fwhr = try XCTUnwrap(geos["fwhr"])
+        XCTAssertEqual(fwhr.segments.count, 2)
+        XCTAssertTrue(fwhr.segments.flatMap { $0 }.contains { $0 >= lm.count }, "mean-of-brows point is constructed")
+        if let angleID = reg.entries.values.first(where: { $0.compute == "angle_at" })?.id {
+            XCTAssertEqual(geos[angleID]?.angles.count, 1)
+        }
+        XCTAssertNil(geos["unknown_id"])
+        // Every referenced index exists (real or constructed).
+        let all = lm + extras
+        for g in geos.values { for i in g.allIndices { XCTAssertLessThan(i, all.count) } }
+        // Overriding a real landmark moves the derived geometry with it.
+        var moved = lm
+        let nIndex: Int
+        if case .index(let i)? = reg.resolve("n", in: lm) { nIndex = i } else { return XCTFail() }
+        moved[nIndex].y -= 50
+        let (geos2, _) = reg.geometries(for: ["facial_index"], landmarks: moved)
+        XCTAssertTrue(geos2["facial_index"]!.segments.flatMap { $0 }.contains(nIndex))
+    }
+}
+
+final class FullRegistryTests: XCTestCase {
+    /// Runs against an installed registry when `AESTHETICA_REGISTRY_DIR` is set (contains json/).
+    func testFullRegistryGeometryCoverage() throws {
+        guard let dir = ProcessInfo.processInfo.environment["AESTHETICA_REGISTRY_DIR"] else {
+            throw XCTSkip("Set AESTHETICA_REGISTRY_DIR to an installed registry folder")
+        }
+        let reg = try XCTUnwrap(MeasurementRegistry.load(registryDirectory: URL(fileURLWithPath: dir)))
+        let raw = try JSONDecoder().decode(JSONValue.self, from: Fixtures.data("real_landmarks.json"))
+        let lm = (raw["landmarks"]?.arrayValue ?? []).compactMap { p -> LandmarkPoint? in
+            guard let a = p.arrayValue, a.count >= 3, let x = a[0].doubleValue, let y = a[1].doubleValue else { return nil }
+            return LandmarkPoint(x: x, y: y, z: a[2].doubleValue ?? 0)
+        }
+        let (geos, extras) = reg.geometries(for: Array(reg.entries.keys), landmarks: lm)
+        let landmarkBased = reg.entries.values.filter { !$0.anatomicalLandmarks.isEmpty }.count
+        print("registry: \(reg.entries.count) measurements, \(landmarkBased) landmark-based, \(geos.count) drawable, \(extras.count) constructed points")
+        XCTAssertGreaterThan(geos.count, landmarkBased / 2, "most landmark-based measurements should be drawable")
+        let all = lm + extras
+        for g in geos.values { for i in g.allIndices { XCTAssertLessThan(i, all.count) } }
+    }
+}
+
+extension MeasurementRegistry.PointRef {
+    func asPoint(_ lm: [LandmarkPoint]) -> LandmarkPoint {
+        switch self {
+        case .index(let i): return lm[i]
+        case .constructed(let p): return p
+        }
+    }
+}

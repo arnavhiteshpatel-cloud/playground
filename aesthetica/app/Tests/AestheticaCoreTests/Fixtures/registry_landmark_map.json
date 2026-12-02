@@ -1,0 +1,160 @@
+{
+ "_note": "TEST FIXTURE: subset of registry/landmark_map.yaml (2026-12-02) converted to JSON",
+ "landmarks": {
+  "n": {
+   "name": "Nasion (soft tissue)",
+   "mediapipe_construction": {
+    "type": "index",
+    "index": 168
+   }
+  },
+  "ls": {
+   "name": "Labrale superius",
+   "mediapipe_construction": {
+    "type": "index",
+    "index": 0
+   }
+  },
+  "sto": {
+   "name": "Stomion",
+   "mediapipe_construction": {
+    "type": "midpoint",
+    "indices": [
+     13,
+     14
+    ]
+   }
+  },
+  "me": {
+   "name": "Menton (soft tissue)",
+   "mediapipe_construction": {
+    "type": "index",
+    "index": 152
+   }
+  },
+  "en_r": {
+   "name": "Endocanthion (right)",
+   "mediapipe_construction": {
+    "type": "index",
+    "index": 133
+   }
+  },
+  "en_l": {
+   "name": "Endocanthion (left)",
+   "mediapipe_construction": {
+    "type": "index",
+    "index": 362
+   }
+  },
+  "ex_r": {
+   "name": "Exocanthion (right)",
+   "mediapipe_construction": {
+    "type": "index",
+    "index": 33
+   }
+  },
+  "ex_l": {
+   "name": "Exocanthion (left)",
+   "mediapipe_construction": {
+    "type": "index",
+    "index": 263
+   }
+  },
+  "ps_r": {
+   "name": "Palpebrale superius (right)",
+   "mediapipe_construction": {
+    "type": "index",
+    "index": 159
+   }
+  },
+  "ps_l": {
+   "name": "Palpebrale superius (left)",
+   "mediapipe_construction": {
+    "type": "index",
+    "index": 386
+   }
+  },
+  "pi_r": {
+   "name": "Palpebrale inferius (right)",
+   "mediapipe_construction": {
+    "type": "index",
+    "index": 145
+   }
+  },
+  "pi_l": {
+   "name": "Palpebrale inferius (left)",
+   "mediapipe_construction": {
+    "type": "index",
+    "index": 374
+   }
+  },
+  "p_r": {
+   "name": "Pupil centre / iris centre (right)",
+   "mediapipe_construction": {
+    "type": "index",
+    "index": 468
+   }
+  },
+  "p_l": {
+   "name": "Pupil centre / iris centre (left)",
+   "mediapipe_construction": {
+    "type": "index",
+    "index": 473
+   }
+  },
+  "brow_low_at_pupil_r": {
+   "name": "Lower brow margin above the pupil (right)",
+   "mediapipe_construction": {
+    "type": "contour_at",
+    "contour": [
+     46,
+     53,
+     52,
+     65,
+     55
+    ],
+    "at": "p_r",
+    "axis": "x"
+   }
+  },
+  "brow_low_at_pupil_l": {
+   "name": "Lower brow margin above the pupil (left)",
+   "mediapipe_construction": {
+    "type": "contour_at",
+    "contour": [
+     276,
+     283,
+     282,
+     295,
+     285
+    ],
+    "at": "p_l",
+    "axis": "x"
+   }
+  },
+  "zy_r": {
+   "name": "Zygion proxy (right)",
+   "mediapipe_construction": {
+    "type": "widest_pair",
+    "indices": [
+     127,
+     234,
+     93
+    ],
+    "side": "r"
+   }
+  },
+  "zy_l": {
+   "name": "Zygion proxy (left)",
+   "mediapipe_construction": {
+    "type": "widest_pair",
+    "indices": [
+     127,
+     234,
+     93
+    ],
+    "side": "l"
+   }
+  }
+ }
+}

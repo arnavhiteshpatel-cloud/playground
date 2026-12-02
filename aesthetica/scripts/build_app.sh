@@ -93,6 +93,22 @@ if [[ -d "$ROOT/registry" ]]; then
 else
   mkdir -p "$RES/registry"
 fi
+# JSON copies of the registries for the app (needs a python3 with PyYAML; optional — the installer
+# also exports them next to the installed registry).
+for PYCAND in "${AESTHETICA_HOME:-$HOME/Library/Application Support/Aesthetica}/engine/venv/bin/python" python3; do
+  if command -v "$PYCAND" >/dev/null 2>&1 && "$PYCAND" -c 'import yaml' >/dev/null 2>&1; then
+    "$PYCAND" - "$RES/registry" <<'PYEOF' && log "Exported registry JSON" || true
+import json, pathlib, sys, yaml
+reg = pathlib.Path(sys.argv[1]); out = reg / "json"; out.mkdir(exist_ok=True)
+for f in sorted(reg.glob("*.y*ml")):
+    try:
+        (out / (f.stem + ".json")).write_text(json.dumps(yaml.safe_load(f.read_text(encoding="utf-8")), default=str), encoding="utf-8")
+    except Exception as exc:
+        print(f"warning: {f.name}: {exc}", file=sys.stderr)
+PYEOF
+    break
+  fi
+done
 mkdir -p "$RES/scripts"
 cp "$ROOT/scripts/install_engine.sh" "$RES/scripts/install_engine.sh"
 chmod +x "$RES/scripts/install_engine.sh"

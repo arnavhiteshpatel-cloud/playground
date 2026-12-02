@@ -193,6 +193,17 @@ replace_dir() {  # $1 = src, $2 = dst  (copy to temp, then swap)
 if [[ -d "$SRC_ROOT/registry" ]]; then
   log "Copying registries"
   replace_dir "$SRC_ROOT/registry" "$REGISTRY_DIR"
+  # JSON copies for the app (Swift has no YAML parser): definitions, formulas, landmark constructions.
+  "$VPY" - "$REGISTRY_DIR" <<'PYEOF' || warn "could not export registry JSON (the app will show fewer measurement details)"
+import json, pathlib, sys, yaml
+reg = pathlib.Path(sys.argv[1]); out = reg / "json"; out.mkdir(exist_ok=True)
+for f in sorted(reg.glob("*.y*ml")):
+    try:
+        data = yaml.safe_load(f.read_text(encoding="utf-8"))
+        (out / (f.stem + ".json")).write_text(json.dumps(data, default=str, ensure_ascii=False), encoding="utf-8")
+    except Exception as exc:  # noqa: BLE001
+        print(f"warning: {f.name}: {exc}", file=sys.stderr)
+PYEOF
 else
   warn "no registry/ folder in $SRC_ROOT"
 fi

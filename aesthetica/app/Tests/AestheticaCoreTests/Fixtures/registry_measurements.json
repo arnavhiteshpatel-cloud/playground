@@ -1,0 +1,171 @@
+{
+ "_note": "TEST FIXTURE: subset of registry/measurements.yaml (2026-12-02) converted to JSON",
+ "measurements": [
+  {
+   "id": "facial_index",
+   "name": "Facial index (face height / bizygomatic width)",
+   "region": "overall",
+   "definition": "Morphological facial height (nasion to menton) relative to the bizygomatic (face-oval) width, x100 (Farkas facial index n-gn/zy-zy; menton used as the frontal-photo proxy for gnathion).",
+   "formula": "100 * |y(me) - y(n)| / |x(zy_l) - x(zy_r)|",
+   "anatomical_landmarks": [
+    "n",
+    "me",
+    "zy_r",
+    "zy_l"
+   ],
+   "compute": "ratio",
+   "compute_params": {
+    "num": {
+     "pts": [
+      "n",
+      "me"
+     ],
+     "axis": "y"
+    },
+    "den": {
+     "pts": [
+      "zy_r",
+      "zy_l"
+     ],
+     "axis": "x"
+    },
+    "factor": 100.0
+   },
+   "academic_sources": [
+    "farkas_1994_book",
+    "farkas_2005_international",
+    "staka_2017_kosovo"
+   ],
+   "tags": [
+    "contour",
+    "dims:2d",
+    "frontal_horizontal_ratio",
+    "horizontal",
+    "overall",
+    "ratio",
+    "vertical",
+    "vertical_ratio",
+    "view:frontal"
+   ],
+   "view": "frontal",
+   "role": "descriptive",
+   "unit": "index (x100)"
+  },
+  {
+   "id": "fwhr",
+   "name": "Facial width-to-height ratio (fWHR)",
+   "region": "overall",
+   "definition": "Bizygomatic width divided by upper-face height, the vertical distance from labrale superius to the brow (here the mean lower brow margin above the pupils).",
+   "formula": "|x(zy_l) - x(zy_r)| / |y(ls) - mean_y(brow_low_at_pupil_r, brow_low_at_pupil_l)|",
+   "anatomical_landmarks": [
+    "zy_r",
+    "zy_l",
+    "ls",
+    "brow_low_at_pupil_r",
+    "brow_low_at_pupil_l"
+   ],
+   "compute": "ratio",
+   "compute_params": {
+    "num": {
+     "pts": [
+      "zy_r",
+      "zy_l"
+     ],
+     "axis": "x"
+    },
+    "den": {
+     "pts": [
+      "ls",
+      [
+       "brow_low_at_pupil_r",
+       "brow_low_at_pupil_l"
+      ]
+     ],
+     "axis": "y"
+    }
+   },
+   "academic_sources": [
+    "carre_mccormick_2008",
+    "geniole2015",
+    "coetzee2010",
+    "valentine2014",
+    "kramer2012",
+    "kramer2017"
+   ],
+   "tags": [
+    "contour",
+    "dims:2d",
+    "frontal_horizontal_ratio",
+    "horizontal",
+    "overall",
+    "ratio",
+    "vertical",
+    "vertical_ratio",
+    "view:frontal"
+   ],
+   "view": "frontal",
+   "role": "descriptive",
+   "unit": "ratio"
+  },
+  {
+   "id": "eye_aspect_ratio",
+   "name": "Eye aspect ratio (fissure height / length)",
+   "region": "eyes",
+   "definition": "Palpebral fissure height (ps-pi) divided by palpebral fissure length (en-ex); mean of both eyes.",
+   "formula": "mean_side |y(pi) - y(ps)| / |ex - en|",
+   "anatomical_landmarks": [
+    "ps_r",
+    "pi_r",
+    "en_r",
+    "ex_r",
+    "ps_l",
+    "pi_l",
+    "en_l",
+    "ex_l"
+   ],
+   "compute": "eye_aspect_ratio",
+   "compute_params": {},
+   "academic_sources": [
+    "rhee_2012_eyes"
+   ],
+   "tags": [
+    "dims:2d",
+    "eyes",
+    "ratio",
+    "view:frontal"
+   ],
+   "view": "frontal",
+   "role": "descriptive",
+   "unit": "ratio"
+  },
+  {
+   "id": "eme_angle_deg",
+   "name": "Eye-mouth-eye angle",
+   "region": "midface",
+   "definition": "Angle at stomion subtended by the two pupil centres.",
+   "formula": "angle(p_r - sto, p_l - sto)",
+   "anatomical_landmarks": [
+    "p_r",
+    "sto",
+    "p_l"
+   ],
+   "compute": "angle_at",
+   "compute_params": {
+    "a": "p_r",
+    "vertex": "sto",
+    "b": "p_l",
+    "plane": "xy"
+   },
+   "academic_sources": [],
+   "tags": [
+    "angle",
+    "dims:2d",
+    "midface",
+    "view:frontal"
+   ],
+   "view": "frontal",
+   "role": "community",
+   "unit": "deg"
+  }
+ ]
+}

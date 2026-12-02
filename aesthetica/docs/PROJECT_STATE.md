@@ -12,7 +12,7 @@ Started: 2026-12-02. Deadline for Claude-assisted work: 2026-12-05.
 | Team | Scope | Output dir | Status |
 |---|---|---|---|
 | T1 Community intelligence | looksmaxxing methods, terminology, tiers | research/community, registry/terminology.yaml, registry/tier_frameworks.yaml, registry/community_measurements.yaml | done (210 sources, 109 terms, 34 metrics) |
-| T2 Scientific research | attractiveness literature, evidence grading | research/science | running |
+| T2 Scientific research | attractiveness literature, evidence grading | research/science | done (146 sources, 63 findings, 19 feature priors); under independent review |
 | T4 Competitive intelligence | existing products | research/competitors | done (44 products, 77 sources) |
 | T6 Photography & optics (research) | perspective, pose, lighting, capture protocols | research/photography | done (82 sources, robustness spec) |
 | T10 Improvement & encyclopedia | grooming/styling/photo evidence, recommendation registry | research/improvement, registry/recommendations.yaml | done (128 rules, 120 obs keys, 18 articles, 148 sources) |

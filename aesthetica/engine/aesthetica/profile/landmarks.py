@@ -130,15 +130,22 @@ def locate(P: np.ndarray, unit: float, smooth_mm: float = 0.35, step_mm: float =
         return R
     best, best_score = None, -np.inf
     w = 25.0 * mm
+    scored = []
     for i in cands:
         a0, a1 = _win(s, s[i], -w, 0.0)
         b0, b1 = _win(s, s[i], 0.0, w)
         if a1 - a0 < 3 or b1 - b0 < 3:
             continue
         score = x[i] - 0.5 * (x[a0:a1].min() + x[b0:b1].min())
+        scored.append((i, score))
         # the nasal tip protrudes on both sides within a short arc (dorsum above, columella below)
         if score > best_score:
             best, best_score = i, score
+    if best is not None:
+        # competing protrusions ABOVE the nasal tip (brow/forehead); the chin below may legitimately protrude as
+        # much as the nose in real profiles
+        others = [sc for i, sc in scored if s[best] - s[i] > 20.0 * mm]
+        R.extras["second_protrusion_mm"] = float(max(others) / mm) if others else 0.0
     if best is None:
         R.missing["prn"] = "nasal tip not identifiable (profile contour too short)"
         return R

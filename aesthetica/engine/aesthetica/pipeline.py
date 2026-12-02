@@ -741,6 +741,37 @@ def _validate_options(opts: dict) -> None:
         raise OptionError("option user_prefs must be an object", details={"option": "user_prefs"})
 
 
+def _input_label(rec: dict) -> str:
+    name = os.path.basename(rec.get("source_path") or "")
+    if rec.get("kind") == "video_frame":
+        ts = getattr(rec.get("img"), "timestamp_s", None)
+        return f"video frame at {ts:.1f} s ({name})" if ts is not None else f"video frame ({name})"
+    iid = str(rec.get("input_id") or "")
+    k = int(iid[3:]) + 1 if iid.startswith("img") and iid[3:].isdigit() else None
+    return f"photo {k} ({name})" if k else name
+
+
+def _run_same_subject(usable: list[dict], opts: dict, ctx: _Ctx) -> Optional[dict]:
+    """Same-subject consistency check among this analysis' own inputs (audit B-01). Embeddings stay in memory."""
+    if len(usable) < 2 or opts.get("same_subject_check") is False:
+        return None
+    items = []
+    for r in usable:
+        pose, face, nf = r.get("pose"), r.get("face"), r.get("normalized")
+        yaw = float(pose.yaw) if pose is not None else None
+        iod = float((getattr(face, "meta", {}) or {}).get("iod_px") or 0.0) if face is not None else 0.0
+        items.append({"input_id": r["input_id"], "label": _input_label(r), "yaw": yaw,
+                      "quality_key": (yaw is not None and abs(yaw) > 20, -iod, abs(yaw or 0.0)),
+                      "embedding": (r.get("aesthetic_features") or {}).get("embedding"),
+                      "shape": getattr(nf, "landmarks_frontal", None), "img": r.get("img"), "face": face})
+    try:
+        ident_mod = importlib.import_module("aesthetica.fusion.identity")
+    except ImportError as e:
+        ctx.limit(f"same-subject check unavailable ({e}); make sure all inputs show the same person")
+        return None
+    return ctx.run("same_subject", None, "fusion.identity", "same_subject_check", items, ident_mod.embed_input)
+
+
 def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callable] = None,
             cancel_token: Any = None) -> dict:
     """Run the full analysis on image/video paths. Returns the §4 result dict (JSON-serialisable)."""
@@ -782,6 +813,33 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
             what = "analysed as a lateral (profile) view only" if r.get("profile_usable") else "not analysed"
             ctx.limit(f"{r['input_id']} ({os.path.basename(r['source_path'])}) {what}: " + "; ".join(r["reasons"]))
 
+    # ---- same-subject consistency (before anything is combined): exclude other-person inputs / withhold
+    same_subject = None if opts.get("skip_scoring") else _run_same_subject(usable, opts, ctx)
+    separate_analyses: list = []
+    if same_subject:
+        for note in same_subject.get("notes") or []:
+            ctx.limit(note)
+        excl = {e["input_id"]: e for e in same_subject.get("excluded") or []}
+        if same_subject.get("status") == "majority":
+            for r in usable:
+                if r["input_id"] in excl:
+                    e = by_id[r["input_id"]]
+                    reason = excl[r["input_id"]]["reason"]
+                    r["identity_excluded"] = reason
+                    e.update({"selected": False, "used_for": [],
+                              "selection_reason": f"Excluded: {reason}; not used for any measurement or score."})
+                    ctx.limit(f"{r['input_id']} ({excl[r['input_id']].get('label')}) excluded: {reason}")
+            usable = [r for r in usable if not r.get("identity_excluded")]
+        elif same_subject.get("status") == "no_majority":
+            ctx.limit("The inputs appear to show different people and no single person is in the majority: each input "
+                      "was analysed separately; no combined measurements and no overall score.")
+            for r in usable:
+                by_id[r["input_id"]].update({"selected": False, "used_for": ["separate_analysis"],
+                                             "selection_reason": "Analysed separately: the inputs appear to show "
+                                                                 "different people, so nothing was combined."})
+                separate_analyses.append({"input_id": r["input_id"], "label": _input_label(r),
+                                          "measurements": _measurement_list(r.get("measurements"))})
+
     measurements: list = []
     fusion_report: Optional[dict] = None
     recon: Optional[dict] = None
@@ -791,6 +849,11 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
     regions: list = []
     if usable and opts.get("skip_scoring"):
         assessment = _empty_assessment("scoring not requested (photo lab / quality-only run)")
+    elif usable and separate_analyses:
+        assessment = _empty_assessment(
+            "These photos/frames appear to show different people. They were analysed separately (see "
+            "separate_analyses) and no combined measurements or overall score are given. Analyse photos of one person "
+            "together.")
     elif usable:
         # ---- multi-view 3D (before fusion: may contribute profile/3D measurements)
         ctx.global_progress("reconstruct", "3D reconstruction")
@@ -857,7 +920,9 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
         ctx.global_progress("aesthetics", "assessment")
         a_opts = {k: opts[k] for k in ("sex_presentation", "frameworks", "user_prefs")}
         _feat = {r["input_id"]: r.get("aesthetic_features") for r in recs}
-        a_inputs = [dict(e, aesthetic_features=_feat.get(e["input_id"])) for e in inputs_json]   # not persisted
+        _excl = {r["input_id"] for r in recs if r.get("identity_excluded")}
+        a_inputs = [dict(e, aesthetic_features=_feat.get(e["input_id"])) for e in inputs_json
+                    if e["input_id"] not in _excl]                                       # not persisted
         assessment = ctx.run("aesthetics", None, "aesthetics", "assess", measurements, a_inputs, a_opts)
         if isinstance(assessment, dict):
             regions = assessment.pop("regions", None) or []
@@ -894,7 +959,7 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
         assessment = _empty_assessment(reason)
         status = "insufficient"
     else:
-        if opts.get("skip_scoring"):
+        if opts.get("skip_scoring") or separate_analyses:
             status = "qualitative_only"
         elif not isinstance(assessment, dict):
             assessment = _empty_assessment("assessment unavailable: " + (
@@ -936,6 +1001,8 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
                                     "caveats": ["3D reconstruction not run (no analysable face, scoring skipped or "
                                                 "module unavailable)"]},
         "fusion": fusion_report or {}, "videos": [v.to_json() for v in ctx.videos],
+        "same_subject_check": same_subject or {"status": "not_run", "notes": []},
+        "separate_analyses": separate_analyses,
         "artifacts": artifacts, "limitations": list(ctx.limitations), "provenance": provenance(),
         "diagnostics": {"stages": ctx.stage_log, "seconds_total": round(time.perf_counter() - t_start, 3),
                         "unavailable_stages": sorted(ctx.unavailable)},

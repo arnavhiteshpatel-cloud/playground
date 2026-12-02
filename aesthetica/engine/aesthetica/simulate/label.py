@@ -129,13 +129,18 @@ def read_metadata(path) -> dict[str, str]:
         return {}
 
 
-def is_simulation(path) -> bool:
-    """True if ``path`` is an image written by aesthetica.simulate (PNG text chunk), or sits in a
-    ``simulations/`` folder of an analysis directory."""
+def is_simulation_metadata(path) -> bool:
+    """Fast check only: PNG text chunk, or a file inside a ``simulations/`` folder of an analysis directory."""
     p = Path(path)
     if p.parent.name == "simulations":
         return True
     return read_metadata(p).get(SIM_KEY, "").lower() == "true"
+
+
+def is_simulation(path) -> bool:
+    """Full check (metadata, visible badge, perceptual-hash registry) - see ``fingerprint.py``."""
+    from .fingerprint import is_simulation as _full
+    return _full(path)
 
 
 def side_by_side(original: np.ndarray, simulated: np.ndarray, corner: str, scale: float,

@@ -27,7 +27,8 @@ pose = estimate_camera_pose(img, faces[0]) if faces else None
 # protrusion < 9.5 mm). Do NOT pre-filter on MediaPipe yaw: ~half of real profile photos get a spurious MediaPipe
 # fit, some with |yaw| < 20 deg.
 prof = analyze_profile(img, faces[0] if faces else None, pose, options={"tta": 3})
-# prof.status: "analyzed" | "partial" | "not_lateral" | "failed"   (+ prof.reasons)
+# prof.status: "analyzed" | "partial" | "not_a_profile" | "failed"   (+ prof.reasons; refusals carry NO landmarks
+#              or measurements)
 if prof.status in ("analyzed", "partial"):
     measurements += prof.measurements        # MeasurementResult, per_input[0]["method"] == "profile_silhouette"
     issues += prof.quality_issues            # QualityIssue (types: occlusion.hair_forehead, occlusion.beard, ...)
@@ -146,7 +147,25 @@ angles are conventions (evidence class 4).
 | background_clutter | strong-gradient density in a band outside the facial outline > 0.05 or low-contrast fraction > 0.25 | indicator |
 | ear_visible | ear-like structure found (else occluded by hair / not visible) | indicator |
 | contour_end | clothing / crop / end of outline below the neck | neck measures low reliability with a collar < 30 mm below cer |
-| lateral gates | face skin on both outline sides → not_lateral; nasal protrusion < 9.5 mm → not_lateral; MediaPipe |yaw| < 35° only refuses if protrusion < 12 mm, else reported as disagreement | refusal with reason |
+| profile gate (`gates.py`) | positive evidence of an UPRIGHT LATERAL HEAD required, see §2.7 | `not_a_profile`, reasons, no landmarks/measurements |
+
+### 2.7 Positive-evidence gate (`gates.py`; added after the adversarial audit)
+The pipeline sends every input without a usable frontal face here (upside-down photos, objects, backs of heads,
+oblique views). Measurements are produced only if **all** checks pass; otherwise status `not_a_profile` with the
+failed checks as reasons and no landmarks/measurements (`view.evidence.profile_gate` lists every check):
+1. a head silhouette with a face-skin component exists (else "no head silhouette");
+2. face skin on both sides of the head outline > 0.45 → frontal/oblique;
+3. n′, prn, sn located; **one dominant convex nasal protrusion** of 9.5–32 mm (any other protrusion on the outline
+   ≥ 20 mm away < 0.9 × the nose); with a near-frontal MediaPipe pose (|yaw| < 35°) ≥ 12 mm;
+4. nose geometry along the outline: dorsum arc n′→prn 22–80 mm, tip→subnasale arc 5–35 mm, dorsum ≥ 1.2 × lower
+   nasal outline (fails when the image is upside down);
+5. the outline 5–30 mm above glabella is face skin or hair (≥ 55 %), i.e. forehead, not neck/shoulder;
+6. clothing (if segmented) lies below the nasal tip and scalp hair (if segmented) not below the chin (head frame);
+7. face skin is one-sided: facing side ≥ 0.30 and ≥ 0.25 more than the back side (frontal photos with hair over
+   both cheeks reached 0.31–0.37 on both sides and passed checks 2–3 before this rule);
+8. an ear-like structure, if found, lies ≥ 30 mm behind n′ and between glabella and menton level;
+9. plausible size (n′–me′ ≥ 90 px, else `failed`) and |head pitch| ≤ 30°.
+Results: §4.10.
 
 ## 3. Validation design (development data only)
 

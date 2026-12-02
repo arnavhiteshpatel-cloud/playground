@@ -24,8 +24,9 @@ from features import S
 
 PARAMS = ROOT / "registry" / "aesthetic_model_params.json"
 GEOM_MODE_CANDIDATE = "c_elig_geometry_3d"
-APPEARANCE_CANDIDATE = "d_siglip_loose_pooled"   # selected (hybrid e_hybrid_elig_siglip: same r, less pose-stable)
-APP_EMB = "siglipb16_loose"
+APPEARANCE_CANDIDATE = "d_siglipn_loose_pooled"  # selected: exposure-normalised crop (plain d_siglip_loose_pooled: same r, exposure-dependent)
+APP_EMB = "siglipb16n_loose"
+APP_PREPROC = "expnorm_v1"
 APP_MODEL_ID = "siglip_b16_vision"
 # Scored families after D-015 (adiposity, symmetry, canthal tilt and feature-proportion proxies: descriptive only).
 FAMILIES = {
@@ -114,7 +115,7 @@ def main():
     rm = Ridge(alpha=a).fit(A, d2.z.to_numpy())
     app = {"alpha": a, "intercept": float(rm.intercept_), "coef": rm.coef_[:-1].tolist(),
            "male_indicator_coef": float(rm.coef_[-1] * 10.0), "emb_mean": mu.tolist(), "emb_sd": sd.tolist(),
-           "model_id": APP_MODEL_ID,
+           "model_id": APP_MODEL_ID, "preproc": APP_PREPROC,
            "embedding": "SigLIP-B/16 vision pooled output, loose aligned crop, flip-averaged (aesthetics.appearance)"}
     def heldout(name):
         c = cands[name]

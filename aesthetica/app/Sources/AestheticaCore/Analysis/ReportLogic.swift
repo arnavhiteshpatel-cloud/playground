@@ -234,8 +234,30 @@ public enum OverlayGeometry {
         return out
     }
 
-    /// Ids of measurements whose value changed (beyond `tolerance`) or are flagged as overridden.
+    /// Point-id → displacement between the stored and the corrected landmarks, for the live preview of the
+    /// engine's exact geometry while corrections are pending: `mp:<index>` ids use the landmark itself, named
+    /// anatomical ids (`n`, `zy_r`, ...) use `namedPoint` (the methodology registry's construction).
+    public static func displacementResolver(original: [LandmarkPoint], corrected: [LandmarkPoint],
+                                            namedPoint: ((String, [LandmarkPoint]) -> LandmarkPoint?)? = nil)
+        -> (String) -> GeometryPoint? {
+        return { id in
+            if id.hasPrefix("mp:"), let i = Int(id.dropFirst(3)) {
+                guard original.indices.contains(i), corrected.indices.contains(i) else { return nil }
+                return GeometryPoint(x: corrected[i].x - original[i].x, y: corrected[i].y - original[i].y)
+            }
+            guard let namedPoint, let a = namedPoint(id, original), let b = namedPoint(id, corrected) else { return nil }
+            return GeometryPoint(x: b.x - a.x, y: b.y - a.y)
+        }
+    }
+
+    /// Ids of measurements changed by manual correction: the engine's `manual_overrides.changed_measurements`
+    /// and `manual_override` flags when present; otherwise measurements whose value changed (beyond `tolerance`).
     public static func modifiedMeasurementIDs(original: AnalysisResult, corrected: AnalysisResult, tolerance: Double = 1e-9) -> Set<String> {
+        if let mo = corrected.manualOverrides {
+            var out = Set(mo.changedMeasurements)
+            out.formUnion(corrected.measurements.filter { $0.manualOverride || $0.original != nil }.map { $0.id })
+            return out
+        }
         var out = Set<String>()
         let orig = Dictionary(original.measurements.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         for m in corrected.measurements {

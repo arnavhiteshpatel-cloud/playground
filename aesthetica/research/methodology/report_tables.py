@@ -10,7 +10,7 @@ ORDER = ["a_community_ideals", "b_prior_geometry_only", "b_prior_with_skin", "b_
          "c_interp_linear", "c_interp_quadratic", "c_interp_no_skin", "c_facespace_pcs",
          "c_elig_geometry", "c_elig_geometry_3d", "c_elig_with_skin",
          "d_dinov2_loose_within_sex", "d_dinov2_loose_pooled", "d_dinov2_tight_pooled", "d_siglip_loose_pooled",
-         "d_siglip_tight_pooled", "e_hybrid_elig_dinov2", "e_hybrid_elig_siglip"]
+         "d_siglip_tight_pooled", "d_siglipn_loose_pooled", "e_hybrid_elig_dinov2", "e_hybrid_elig_siglip"]
 
 
 def f2(x):
@@ -73,7 +73,9 @@ def audit():
     a = json.loads(p.read_text())
     rows = ["| Model | grouping | group: n, mean residual [95 % CI] | Kruskal–Wallis p |", "|---|---|---|---|"]
     for m, v in a["models"].items():
-        for g in ("dataset", "sex", "age_band", "eth_group", "eth"):
+        for g in ("dataset", "sex", "age_band", "eth_group", "eth", "skin_L_tertile"):
+            if g not in v:
+                continue
             cells = "; ".join(f"{k}: {x['n']}, {x['mean_residual']:+.2f} [{x['ci95'][0]:+.2f}, {x['ci95'][1]:+.2f}]"
                               for k, x in v[g]["groups"].items())
             kp = v[g]["kruskal_p"]

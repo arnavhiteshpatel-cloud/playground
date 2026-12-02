@@ -200,8 +200,11 @@ def predict_input(inp: dict, meas: dict, sex: str, cfg: dict, P: dict, rng: np.r
     feats = inp.get("aesthetic_features") or {}
     emb = feats.get("embedding")
     want = (P.get("appearance_model") or {}).get("model_id")
+    want_pre = (P.get("appearance_model") or {}).get("preproc", "plain")
     if emb is not None and want and feats.get("appearance_model") not in (None, want):
         emb = None          # embedding from a different image model: coefficients do not apply
+    if emb is not None and feats.get("preproc", "plain") != want_pre:
+        emb = None          # different crop pre-processing (e.g. exposure normalisation): coefficients do not apply
     p_app = appearance_predict(emb, sex, P) if P.get("appearance_model") else None
     # appearance mode: the score is the appearance model; the interpretable (explanatory) model only explains.
     # geometry mode: no image features -> the interpretable geometry model IS the score.
@@ -874,9 +877,16 @@ def input_features(img, face, masks=None) -> dict:
         return out
     try:
         from . import appearance as A
-        if A.available():
-            out["embedding"] = [float(x) for x in A.embed_face(rgb, np.asarray(lm))]
-            out["appearance_model"] = A.MODEL_ID          # must match params appearance_model.model_id
+        _, P = load_model()
+        pre = ((P or {}).get("appearance_model") or {}).get("preproc", "plain")
+        mid = ((P or {}).get("appearance_model") or {}).get("model_id", A.MODEL_ID)
+        if A.available(mid):
+            out["embedding"] = [float(x) for x in A.embed_face(rgb, np.asarray(lm), model_id=mid, preproc=pre)]
+            out["appearance_model"] = mid                  # must match params appearance_model.model_id
+            out["preproc"] = pre
+            if pre == "expnorm_v1":
+                _, gain = A.exposure_normalise(A.aligned_crop(rgb, np.asarray(lm)), np.asarray(lm))
+                out["exposure_gain"] = round(float(gain), 3)
         else:
             out["errors"].append("appearance model not installed")
     except Exception as e:  # noqa: BLE001

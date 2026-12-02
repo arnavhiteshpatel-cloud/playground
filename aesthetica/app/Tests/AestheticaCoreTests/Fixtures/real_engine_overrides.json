@@ -1,0 +1,14 @@
+{
+ "schema_version": "1.0",
+ "analysis_id": "4ada4733-3745-4381-8811-fbdb410b34d8",
+ "created_at": "2026-12-02T06:40:11+00:00",
+ "coordinates": "original-image pixels",
+ "landmark_overrides": {
+  "img0": {
+   "33": [
+    326.5028990633708,
+    488.25540587830335
+   ]
+  }
+ }
+}

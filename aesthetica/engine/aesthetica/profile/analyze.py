@@ -13,6 +13,7 @@ from aesthetica.types import CameraPose, FaceObservation, ImageInput, QualityIss
 from . import curve as C
 from . import ear as EAR
 from . import flags as F
+from . import gates as GATE
 from . import landmarks as PL
 from . import measures as M
 from . import silhouette as S
@@ -160,8 +161,9 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
 
     img: ImageInput (rgb after EXIF orientation). face/pose: optional MediaPipe observation and camera pose for the
     same image (MediaPipe usually fails beyond ~70-75 deg yaw; when it succeeds it is used as lateral-view evidence).
-    options: see DEFAULTS. Never raises for image content problems: returns status "not_lateral" or "failed"
-    with reasons.
+    options: see DEFAULTS. Never raises for image content problems. Status "not_a_profile" (no positive evidence
+    of an upright lateral head: frontal/oblique/upside-down/back-of-head views, objects) or "failed" (technical:
+    segmentation failure, face too small) carry reasons and NO landmarks or measurements.
     """
     t0 = time.time()
     opts = dict(DEFAULTS)
@@ -187,7 +189,7 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
     try:
         head = S.locate_head(rgb, face)
     except S.SilhouetteError as e:
-        return _refuse(img, "failed", [f"silhouette: {e}"], view=view, meta={"error_code": e.code})
+        return _refuse(img, "not_a_profile", [f"no head silhouette: {e}"], view=view, meta={"error_code": e.code})
     passes = []
     errors = []
     ntta = max(1, int(opts["tta"]))
@@ -198,7 +200,7 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
         except S.SilhouetteError as e:
             errors.append(f"pass {k}: {e}")
             if k == 0:
-                return _refuse(img, "failed", [f"silhouette: {e}"], view=view, meta={"error_code": e.code})
+                return _refuse(img, "not_a_profile", [f"no head silhouette: {e}"], view=view, meta={"error_code": e.code})
             continue
         if k > 0 and sil.facing != passes[0]["sil"].facing:
             errors.append(f"pass {k}: facing disagreement")
@@ -218,14 +220,14 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
     facing = "right" if sil0.facing > 0 else "left"
     ev = sil0.facing_evidence
     if min(ev.get("face_skin_boundary_L", 0.0), ev.get("face_skin_boundary_R", 0.0)) > opts["frontal_skin_both_sides"]:
-        return _refuse(img, "not_lateral",
+        return _refuse(img, "not_a_profile",
                        ["face skin forms both the left and the right head outline: frontal or oblique view, not a "
                         "profile"], view=dict(view, lateral=False, evidence=dict(view["evidence"], silhouette=ev)))
     if pose is not None and getattr(pose, "yaw", None) is not None and np.isfinite(pose.yaw):
         mp_facing = "right" if pose.yaw > 0 else "left"
         view["evidence"]["mediapipe_facing_agrees"] = bool(mp_facing == facing)
     if "prn" not in lm0.hits:
-        return _refuse(img, "failed", ["nasal tip not found on the silhouette: not a recognisable lateral profile"]
+        return _refuse(img, "not_a_profile", ["nasal tip not found on the silhouette: not a recognisable lateral profile"]
                        + [f"{k}: {v}" for k, v in lm0.missing.items()], view=view, facing=facing,
                        conf=sil0.facing_confidence)
     unit0 = p0["unit"]
@@ -237,7 +239,7 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
                f"{opts['min_nasal_protrusion_mm']:.0f} mm on development data): frontal or oblique view")
         if mp_not_lateral:
             why += f"; MediaPipe yaw {mp_yaw:.0f} deg agrees"
-        return _refuse(img, "not_lateral", [why], view=dict(view, lateral=False), facing=facing,
+        return _refuse(img, "not_a_profile", [why], view=dict(view, lateral=False), facing=facing,
                        conf=sil0.facing_confidence)
     face_h = None
     size_px = None
@@ -251,7 +253,7 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
                                        f"< {opts['min_face_height_px']:.0f} px)"], view=view, facing=facing,
                        conf=sil0.facing_confidence)
     if abs(p0["pitch"]) > opts["max_abs_pitch_deg"]:
-        return _refuse(img, "failed", [f"implausible head-pitch estimate ({p0['pitch']:.0f} deg): landmark chain not "
+        return _refuse(img, "not_a_profile", [f"implausible head-pitch estimate ({p0['pitch']:.0f} deg): landmark chain not "
                                        "reliable (often a mis-assigned lip/chin extremum)"]
                        + [f"{k}: {v}" for k, v in lm0.missing.items()], view=view, facing=facing,
                        conf=sil0.facing_confidence)
@@ -333,14 +335,19 @@ def analyze_profile(img: ImageInput, face: Optional[FaceObservation] = None, pos
                                                reason=ear.get("reason") or "no ear-like structure found")
     yo = view.get("yaw_offset_deg")
     if yo is not None and abs(yo) > opts["max_abs_yaw_offset_deg"] + 1.0 * (view.get("yaw_sd_deg") or 0.0):
-        r = _refuse(img, "not_lateral",
+        r = _refuse(img, "not_a_profile",
                     [f"estimated view {90 + yo:.0f} deg from frontal (ear-position cue, SD {view['yaw_sd_deg']:.0f} deg): "
                      f"too far from a true profile (needs ~{90 - opts['max_abs_yaw_offset_deg']:.0f}-"
                      f"{90 + opts['max_abs_yaw_offset_deg']:.0f} deg)"], view=dict(view, lateral=False),
                     facing=facing, conf=sil0.facing_confidence)
-        r.silhouette_px = A0
-        r.landmarks = landmarks
         return r
+
+    # ------------------------------------------------------------------ positive evidence: upright lateral head
+    gate_ok, gate_checks, gate_reasons = GATE.evaluate(sil0, lm0, p0["pitch"], p0["ctr"], unit0, ear, mp_yaw)
+    view["evidence"]["profile_gate"] = gate_checks
+    if not gate_ok:
+        return _refuse(img, "not_a_profile", gate_reasons, view=dict(view, lateral=False), facing=facing,
+                       conf=sil0.facing_confidence, meta={"profile_gate": gate_checks})
 
     # ------------------------------------------------------------------ mouth gap cue
     mouth_gap = None

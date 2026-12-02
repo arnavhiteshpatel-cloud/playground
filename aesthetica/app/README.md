@@ -39,6 +39,11 @@ Linux with a real Swift toolchain. The app target only contains UI and Apple-fra
   `~/Library/Application Support/Aesthetica/engine/venv/bin/python3` → `AESTHETICA_DEV_ROOT/.venv`) and runs
   `python -m aesthetica serve` with a minimal, offline environment (`PYTHONUNBUFFERED`, `AESTHETICA_ROOT`,
   `AESTHETICA_MODELS`, `AESTHETICA_REGISTRY`, `HF_HUB_OFFLINE`…; unrelated environment variables are not forwarded).
+* **No network (A-11)**: on macOS the engine runs under `/usr/bin/sandbox-exec -p '(version 1)(allow default)(deny
+  network*)'` (it needs only its stdio pipes and local files; children inherit the profile), and every proxy
+  variable points at the closed port `http://127.0.0.1:9` with an empty `NO_PROXY` (MediaPipe's native usage
+  logger honours proxies). A probe run inside the same sandbox must see outbound connects fail with EPERM before
+  Settings states "network access denied"; otherwise a warning is shown (`EngineSandbox`).
 * **Framing**: one JSON object per line. `LineBuffer` handles partial reads/CRLF; non-JSON stdout lines are
   counted and ignored (never logged). Python's bare `NaN`/`Infinity` are sanitised to `null` before decoding.
 * **Transport**: `ProcessTransport` uses blocking POSIX `read` on dedicated threads (portable, no run loop),
@@ -48,7 +53,9 @@ Linux with a real Swift toolchain. The app target only contains UI and Apple-fra
   only streaming request). `analyze` uses an *inactivity* timeout reset by every progress message.
 * **Cancellation**: cancelling the Swift `Task` releases the caller immediately, sends `cancel {request_id}`;
   if the engine has not answered the cancelled request within the grace period (default 10 s) the process is
-  recycled so the next request is not stuck behind abandoned work.
+  recycled so the next request is not stuck behind abandoned work. Deleting a running analysis cancels it and
+  waits (`waitUntilCancellationsSettled`) for the engine's acknowledgement or the recycled process's exit before
+  any file is removed.
 * **Crash recovery**: pending requests fail with `EngineError.terminated` (includes the last stderr lines); the
   next call restarts the engine. More than 3 crashes in 120 s pauses auto-restart until the user restarts it.
 * **Errors**: JSON-RPC `-32601` and engine `-32004` → `featureUnavailable` (UI shows "not available yet");
@@ -118,10 +125,18 @@ corrections.
 * **Measurement Explorer**: `Canvas` with zoom (pinch, ⌘+/⌘−/⌘0) and pan, face-mesh contours, landmark
   uncertainty circles (≈95 % radius from TTA SD), measurement geometry coloured by reliability, per-measurement
   detail inspector, original vs normalized vs side-by-side view, and **manual landmark correction**: drag points
-  → overrides saved to `overrides.json` → RPC `recompute` → corrected result shown with changed measurements
-  flagged; originals kept; Reset removes corrections. Geometry comes from the result's optional
-  `geometry` field, or — when absent — is derived approximately from the methodology registry
-  (`registry/measurements.yaml` `compute_params` + `landmark_map.yaml` constructions) and labelled approximate.
+  → overrides saved to `overrides.json` (engine layout) → RPC `recompute` → the engine's full corrected result
+  (`result_manual.json`, kept next to the untouched `result.json`) with `manual_overrides.changed_measurements`
+  and each changed measurement's `original` values (shown in the detail view; original geometry drawn as a
+  dashed ghost). Pending edits preview the exact geometry live; OverrideError (-32001) messages are shown;
+  profile inputs cannot be corrected; Reset removes overrides and every corrected result. Lines are the engine's
+  exact `measurements[].geometry` (image-px points, segments, angle vertex, reference axis/midline) drawn on the
+  input they belong to; only measurements without engine geometry fall back to a dashed approximation derived
+  from the methodology registry. Attenuated measurements carry the badge "attenuated (MediaPipe
+  under-represents individual differences for this feature)" (Explorer, report rows, appendix, detail).
+* **Tier labels**: neutral label first; a community term (e.g. "LTN / LTB") only as a secondary label marked
+  "community term", switchable in Settings ("Show community tier terms", default on); offensive / do-not-use /
+  internal-only terms of `registry/terminology.yaml` are never displayed (`CommunityTermPolicy`).
 * **3D**: SceneKit `SceneView` of the reconstruction mesh (OBJ / ASCII PLY / JSON; MediaPipe triangulation as
   fallback), observed vs prior-inferred vertices colour-coded, permanent caveat banner.
 * **Capture**: AVFoundation preview + Apple Vision (face rectangles rev. 3 for yaw/pitch/roll, landmarks,
@@ -189,9 +204,12 @@ safety / learn_more), general tips, cost objects, related articles; `simulate {k
 ranges/choices/availability; bundled snapshot as fallback); `export` with a `photos` map; prebuilt
 `knowledge/` (index + BM25 search index + resolved citations).
 
-Still requested: `measurements[].geometry` (overlay lines are registry-derived approximations today),
-`inputs[].source_path`/frame images for video inputs (annotated frames are used instead), and `recompute`
-(answers `-32004`; manual landmark corrections are saved and shown as pending).
+Also used since the audit pass: `measurements[].geometry`, `attenuated`/`attenuation`, `recompute`
+(`result_manual.json`, `manual_overrides`, `original`), terminology `app_usage`/`offensive`.
+
+Still requested: `inputs[].source_path`/frame images for video inputs (annotated frames are used instead);
+`report/privacy.py` should drop `measurements[].geometry` when `include_landmarks` is false (the app re-filters
+JSON exports meanwhile).
 
 ## Regenerating the topology file
 

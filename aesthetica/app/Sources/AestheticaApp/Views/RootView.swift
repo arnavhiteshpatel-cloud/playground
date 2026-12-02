@@ -64,8 +64,10 @@ struct RootView: View {
         ), titleVisibility: .visible, presenting: model.pendingDeletion) { entry in
             Button("Delete “\(entry.title)”", role: .destructive) { model.delete(entry) }
             Button("Cancel", role: .cancel) {}
-        } message: { _ in
-            Text("The photos, results and any corrections stored for this analysis are permanently removed from this Mac.")
+        } message: { entry in
+            Text(model.isAnalysisRunning(for: entry.id)
+                 ? "This analysis is still running: it is cancelled first, and the files are removed once the engine has stopped. The photos, results and any corrections are permanently removed from this Mac."
+                 : "The photos, results and any corrections stored for this analysis are permanently removed from this Mac.")
         }
         .onChange(of: model.settings) {
             model.settingsDidChange()

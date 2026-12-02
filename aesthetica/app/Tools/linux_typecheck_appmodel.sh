@@ -7,6 +7,13 @@
 #   PATH=/opt/swift/usr/bin:$PATH app/Tools/linux_typecheck_appmodel.sh
 set -euo pipefail
 APP="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Every app source file uses Core types: a missing `import AestheticaCore` only shows up in the macOS build
+# (each file is type-checked separately there), so check it here.
+missing=0
+while IFS= read -r f; do
+  if ! grep -q '^import AestheticaCore' "$f"; then echo "missing 'import AestheticaCore': ${f#$APP/}" >&2; missing=1; fi
+done < <(find "$APP/Sources/AestheticaApp" -name '*.swift')
+[[ $missing -eq 0 ]] || exit 1
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 (cd "$APP" && swift build --target AestheticaCore >/dev/null)

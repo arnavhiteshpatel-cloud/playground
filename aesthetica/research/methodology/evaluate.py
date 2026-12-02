@@ -386,6 +386,7 @@ CANDIDATES.update({
     "c_elig_with_skin": (cand_elig, {"skin": True}),
     "e_hybrid_elig_dinov2": (cand_hybrid_elig, {"emb": "dinov2s_loose"}),
     "e_hybrid_elig_siglip": (cand_hybrid_elig, {"emb": "siglipb16_loose"}),
+    "d_siglipn_loose_pooled": (cand_embed, {"emb": "siglipb16n_loose", "pooled": True}),   # exposure-normalised crop
 })
 
 

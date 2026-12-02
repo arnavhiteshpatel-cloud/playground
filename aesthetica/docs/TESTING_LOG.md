@@ -10,3 +10,6 @@
 ## 2026-12-02 05:38 UTC — macOS CI fully green (run 46818144974)
 https://github.com/arnavhiteshpatel-cloud/playground/actions/runs/46818144974 — Swift app job success (release build, core tests, .app bundle, codesign verify); engine job success: install_engine.sh (5 runtime models SHA-256 verified incl. SigLIP), pytest **444 passed, 0 failed, 16 skipped** (skips = tests needing git-ignored local datasets/renders), selftest PASS, Swift↔engine JSON-RPC integration 2/2 PASS.
 Local (Linux): non-editable install via scripts/install_engine.sh → selftest PASS, analyze PASS (score with interval), PDF export PASS (20 pages).
+
+## 2026-12-02 ~07:00 UTC — same-subject check (D-020)
+London pairwise (in-sample): frontal–frontal FRR 2.9% / FAR 6.5%; frontal–¾ FRR 1.5% / FAR 24.6%; ¾–¾ 2.9% / 6.5%. Sets: two people separated 97/102; intruder excluded 98/102; single person kept together 99/102. Video identity cut at 5.0 s detected at 5.2 s; 0 false splits on 4 single-person clips. Limitation: a safeguard against accidental mix-ups, not a guarantee (documented in fusion/README and result limitations).

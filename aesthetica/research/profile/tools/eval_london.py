@@ -60,6 +60,7 @@ def run(tta=2, limit=None):
                                           and r.landmarks.get("n") and r.landmarks["n"].xy is not None else None),
                        "view": {k: v for k, v in r.view.items() if k != "evidence"},
                        "ear_depth_ratio": r.view.get("evidence", {}).get("ear_depth_ratio"),
+                       "prn_protrusion_mm": r.view.get("evidence", {}).get("prn_protrusion_mm"),
                        "reasons": r.reasons[:6],
                        "measures": {m.id: {"value": m.value, "sd": m.sd, "rel": m.reliability} for m in r.measurements}}
                 fo.write(json.dumps(rec) + "\n")

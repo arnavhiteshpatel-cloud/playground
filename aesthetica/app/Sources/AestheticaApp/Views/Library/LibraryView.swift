@@ -25,8 +25,10 @@ struct LibraryView: View {
                     ForEach(filtered) { entry in
                         LibraryRow(entry: entry, thumbnail: model.thumbnailURL(for: entry))
                             .tag(entry.id)
+                            .opacity(model.deletingEntryIDs.contains(entry.id) ? 0.4 : 1)
                             .contextMenu {
                                 Button("Delete…", role: .destructive) { model.pendingDeletion = entry }
+                                    .disabled(model.deletingEntryIDs.contains(entry.id))
                                 Button("Show in Finder") {
                                     NSWorkspace.shared.activateFileViewerSelecting([model.library.directoryURL(for: entry.id)])
                                 }

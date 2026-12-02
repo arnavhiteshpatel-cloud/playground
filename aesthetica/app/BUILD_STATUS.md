@@ -20,6 +20,42 @@ Since then (not yet re-run on CI — pushing was not permitted from this session
 * Workflow: selftest and Swift↔engine integration run whenever the engine install succeeded, even if other
   teams' pytest fails.
 
+## Adversarial-audit pass (CI run 46826187454 failed only on a missing `import AestheticaCore`, fixed by the coordinator)
+
+* **A-11 network isolation**: on macOS the engine is launched as `/usr/bin/sandbox-exec -p '(version 1)(allow
+  default)(deny network*)' <python> -m aesthetica serve` (`EngineSandbox`, `EngineLaunchConfiguration.sandboxed`);
+  every proxy variable points at `http://127.0.0.1:9` and `NO_PROXY`/`no_proxy` are empty (second layer, also
+  where sandbox-exec is missing). After launch the app runs a probe *inside the same sandbox* (outbound connect to
+  192.0.2.1 and 127.0.0.1 must fail with EPERM); Settings (Engine + Privacy) says "network access denied" only
+  when that probe confirmed it, a warning otherwise. CI: new step runs probe + `selftest` + a real `analyze`
+  (bundled synthetic face) + `recompute` under the exact profile; the Swift integration test asserts the
+  launch is sandboxed and the probe answers `.denied` on macOS.
+* **Delete while running**: deleting an analysis (or all data) cancels the running job, waits until the engine
+  acknowledged the cancel (its `-32800` answer) or the recycled process exited
+  (`EngineClient.waitUntilCancellationsSettled`), and waits for a running recompute, before removing files.
+  Found on the way: `stop()`/hard-cancel released the transport immediately, so its deinit SIGTERMed the
+  engine without the graceful stdin-EOF period; stopped transports are now kept until they exit.
+* **Community tier terms**: the neutral label is always primary; community terms are a separate, secondary
+  label marked "community term" (Settings toggle "Show community tier terms", default on). Offensive /
+  do-not-use / internal-only terms from `registry/terminology.yaml` (exported JSON + an embedded copy) are never
+  shown, also not inside labels (`CommunityTermPolicy`).
+* **Engine geometry / recompute / attenuation**: `measurements[].geometry` (exact points in image px,
+  segments, angle vertex, reference line) is drawn as is on its own input; registry approximation only as a
+  dashed fallback. Manual correction end to end: engine-format `overrides.json`, `recompute` → full result +
+  `result_manual.json` (read back on open), `manual_overrides.changed_measurements` and per-measurement
+  `original` (value + ghost geometry), OverrideError (-32001 `invalid_landmark_override`) shown, profile inputs
+  not correctable, drags clamped to the image, live preview of exact geometry while edits are pending.
+  `attenuated` badges ("attenuated (MediaPipe under-represents individual differences for this feature)")
+  in report rows, appendix table + detail, Explorer list/inspector. `inputFiles` ignores `*_geometry.npz`.
+* **Export leak found**: the engine's JSON export keeps `measurements[].geometry` (landmark positions) when
+  `include_landmarks` is false; the app now re-filters engine JSON exports (and its own fallback) to drop
+  geometry, `original.geometry` and `manual_overrides.overrides`. Engine fix still recommended (report/privacy.py).
+* Linux: **135 Core tests, 0 failures** (4 env-gated skips); real-engine integration (incl. recompute on the
+  bundled face, rejected out-of-image override, re-filtered export) passed; AppModel type-checks; all UI files
+  parse; `linux_typecheck_appmodel.sh` now also fails on any app file without `import AestheticaCore`.
+  UI files needing the macOS compile: MeasurementExplorerView, ReportView, ReportSections,
+  TechnicalAppendixView, Components, SettingsView, RootView, LibraryView.
+
 ## Fix pass after the docs-team cross-check (CI run 46821830239 was green before this change)
 
 * Privacy: `ExportPrivacy` now carries all four engine keys (`include_photos`, `include_landmarks`,
@@ -122,9 +158,11 @@ path of `install_engine.sh`, and the app itself (UI behaviour, camera, Vision, S
 
 ## Known gaps / next steps
 
-* The engine does not yet emit `measurements[].geometry`; overlay lines are derived from the registry and
-  labelled approximate (proposal in README). `recompute`, `simulate`, `export` currently answer `-32004`
-  in the engine; the app shows "not available yet" (JSON export falls back to an app-side export).
+* `sandbox-exec` is deprecated by Apple (still shipped); if it ever disappears the app falls back to the proxy
+  block and shows a warning. An App Sandbox build without `com.apple.security.network.client` would be the
+  long-term replacement (needs signing + a sandbox-compatible engine location).
+* Engine `report/privacy.py` should drop `measurements[].geometry` with landmarks (the app filters JSON
+  exports itself meanwhile).
 * No app icon asset exists yet (`app/Resources/AppIcon.icns|png` is picked up automatically when added).
 * Capture thresholds (`CaptureCriteria`) are provisional engineering defaults pending the photography
   team's capture protocol.

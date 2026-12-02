@@ -81,6 +81,53 @@ and > 30 % of |z| > 2 is flagged "check that it shows the same person / neutral 
 **not face recognition, thresholds uncalibrated**, flag only, never auto-excluded), `correlation_model` (parameters
 and the matrix used).
 
+## Same-subject check (audit B-01; `fusion/identity.py`)
+**Privacy (binding): this is NOT identity recognition.** The appearance embedding of each input (the SigLIP-B/16
+embedding the methodology module already computes in memory, `aesthetics.input_features`, or computed the same way
+for inputs that lack it) is compared **only with the other inputs of the same analysis**. Embeddings live in memory
+for the duration of the analysis, are never written to result.json, logs or disk, and are never compared with
+anything else (no gallery, database or enrolment). result.json receives only rounded pairwise similarities among the
+user's own inputs and the decision; the limitations always state this.
+
+* Score: centred cosine cos(e_i − m, e_j − m), m = mean embedding of 100 3DSK neutral portraits (`_cohort_mean.py`,
+  an average over 100 people). View-pair classes: frontal (|yaw| ≤ 20°) / oblique (≤ 60°); profile views are not
+  compared. Verdict per pair: different (< T_diff), unconfirmed, same (≥ T_same).
+* Photo sets: inputs (best quality first) join the first group with no "different" member. One group → consistent;
+  largest group > half → **majority**: the other inputs are excluded from reconstruction, fusion and scoring
+  ("appears to show a different person …", in `inputs[].selection_reason` and limitations); otherwise **no clear
+  majority** → `separate_analyses` (each input's own measurements), no combined measurements, no reconstruction,
+  overall score withheld ("These photos/frames appear to show different people …"), status `qualitative_only`.
+* Video (`video.video_identity`): ≤ 24 sample frames (tracker-segment starts + evenly spaced) are embedded in memory;
+  only like-for-like poses are compared (|Δyaw|, |Δpitch| ≤ 15°, same side); temporal continuity is the default and
+  a change needs positive evidence (every comparable earlier sample "different"); groups that agree when compared
+  are merged; the person visible in most face frames is kept, frames of other groups are rejected ("appears to show
+  a different person than the main subject of the video"), single deviating samples (occlusion/blur) only mark
+  their frames as uncertain. Result: `videos[k].identity` (no embeddings).
+* Secondary cue: frontalised rigid-shape difference (% eye spacing); weak (London AUC 0.72 different-vs-same frontal)
+  and decisive only when no embedding is available (rarely flags anything).
+
+**Calibration on the London face set** (102 people, studio photos; `_dev_identity_calib.py`;
+results/identity_calibration.json). Pairwise rates, in-sample (split-half by identity in brackets):
+| view pair | AUC | T_diff | FRR at T_diff | FAR at T_diff | T_same | FRR at T_same | FAR at T_same |
+|---|---|---|---|---|---|---|---|
+| frontal–frontal (neutral vs smiling) | 0.994 | 0.73 | 2.9 % (6.9 %) | 6.5 % (4.5 %) | 0.83 | 17.6 % | 0.9 % |
+| frontal–3/4 | 0.966 | 0.50 | 1.5 % (1.7 %) | 24.6 % (23.7 %) | 0.71 | 47.8 % | 0.9 % |
+| 3/4 left–3/4 right | 0.994 | 0.80 | 2.9 % (3.9 %) | 6.5 % (3.8 %) | 0.87 | 3.9 % | 1.0 % |
+FAR = different people *not* separated; FRR = same person wrongly separated. Set-level outcomes with the shipped
+rule (102 identities each): two different people, frontal: separated 97/102 (FAR 4.9 %); two different people,
+frontal + 3/4: separated 78/102 (FAR 24 % — cross-pose is weak); intruder added to two photos of one person:
+intruder excluded 98/102; one person, 2 frontal photos: kept together 99/102 (FRR 2.9 %); one person, frontal + 3/4:
+102/102; one person, 3 photos: 97/102 kept, 5 had one genuine photo excluded. London is a hard case for FAR (same
+studio, framing and lighting for everyone) and an easy case for FRR (same session); real photos of one person taken
+on different days will be less similar (higher FRR, not measured).
+Engine dev faces (11 StyleGAN portraits, not London): different people separated in 53/55 pairs (the audit's
+tpdne_1 + tpdne_2: similarity 0.60 → separated, score withheld); the same image darkened / blurred (σ 3 px) /
+mirrored / JPEG-20 / downscaled / rotated-cropped kept together in 65/66 (one strong blur separated).
+Video (dev clips): a cut from one person to another (two labelled 2D-warp clips of different StyleGAN faces, cut at
+5.0 s) detected at 5.2 s and the second person's frames excluded; no false split on the rendered head turns (base,
+id03, ±60° yaw), the 2-min clip or the 2D-warp clip. The identity step took 12–25 s per clip with the container
+under heavy load (SigLIP on CPU, ≤ 24 samples × 2 crops).
+
 ## Development results (`python -m aesthetica.fusion._dev_eval cache|eval`; results/fusion_eval.*)
 Each development item is analysed once by the full pipeline (TTA 8, no EXIF) and sets are fused offline (identical
 to multi-input `analyze`, since inputs are analysed independently). Dev analogues of the validation team's sets
@@ -110,7 +157,10 @@ median input. This calibration used DEVELOPMENT data; the held-out check belongs
   real photos. Bias shared by every input (e.g. all photos taken at arm's length) is undetectable from their spread;
   it is covered only by the per-input intervals, the floor and the empirical factor.
 * Explanations are associations with capture differences, not causal proof.
-* The identity check cannot detect a different person whose proportions happen to match; it is not biometric.
+* Same-subject check: pairwise FAR 5–7 % for frontal pairs and ~24 % for frontal-vs-3/4 pairs on London studio
+  photos; it reduces but does not eliminate the risk of mixing people (the user is told which inputs were excluded and
+  why). Profile views are not checked. Without the appearance model only the weak shape cue is available. The older
+  measurement-based `identity_check` (RMS leave-one-out z) remains as an extra, weaker signal.
 * Measurement modules decide per-input validity (e.g. pose limits); fusion cannot rescue a measurement that every
   input marks `not_measurable`.
 

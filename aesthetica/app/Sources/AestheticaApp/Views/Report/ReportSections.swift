@@ -128,6 +128,7 @@ struct MeasurementRow: View {
                     }
                     if measurement.role == .community { Badge(text: "Community", color: .purple) }
                 }
+                if measurement.attenuated { AttenuatedBadge(measurement: measurement) }
                 if let t = measurement.interpretation?.text {
                     Text(t).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }

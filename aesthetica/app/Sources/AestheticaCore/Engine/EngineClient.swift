@@ -71,6 +71,9 @@ public actor EngineClient {
     private var pending: [Int: Pending] = [:]
     private var ignoredResponseIDs: Set<Int> = []
     private var awaitingCancelAck: Set<Int> = []
+    /// Engine processes that were told to stop but have not exited yet, by generation. Holding the transport
+    /// also keeps it alive for its graceful shutdown (stdin EOF → SIGTERM → SIGKILL) and its exit report.
+    private var draining: [Int: EngineTransport] = [:]
     private var restartTimes: [Date] = []
     private var stderrTail: [String] = []
     private var logHandler: LogHandler?
@@ -159,6 +162,7 @@ public actor EngineClient {
     public func stop() {
         guard let t = transport else { return }
         transport = nil
+        draining[generation] = t
         generation += 1   // ignore further events from the old process
         failAll(EngineError.cancelled)
         t.terminate(grace: 3)
@@ -220,6 +224,7 @@ public actor EngineClient {
     // MARK: Event handling
 
     private func handle(_ event: TransportEvent, generation gen: Int) {
+        if case .exited = event { draining[gen] = nil }
         guard gen == generation else { return }
         switch event {
         case .line(let data):
@@ -367,6 +372,7 @@ public actor EngineClient {
         // Restart without counting against the crash-loop budget (this is user-initiated).
         if let t = transport {
             transport = nil
+            draining[generation] = t
             generation += 1
             failAll(EngineError.cancelled)
             t.terminate(grace: 0.5)   // unresponsive: don't wait long
@@ -375,6 +381,21 @@ public actor EngineClient {
         // The process we just recycled must not count against the crash-loop budget.
         if !restartTimes.isEmpty { restartTimes.removeLast() }
     }
+
+    /// Waits until every request cancelled so far has been acknowledged by the engine (its final `-32800`
+    /// response arrived) and every engine process stopped or recycled because of an unacknowledged cancel has
+    /// exited — i.e. nothing is still writing into an analysis folder. Returns false on timeout.
+    public func waitUntilCancellationsSettled(timeout: TimeInterval) async -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !(awaitingCancelAck.isEmpty && draining.isEmpty) {
+            if Date() >= deadline { return false }
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
+        return true
+    }
+
+    /// True while a cancelled request has not been acknowledged or a stopped process has not exited.
+    public var hasUnsettledCancellations: Bool { !(awaitingCancelAck.isEmpty && draining.isEmpty) }
 
     /// Number of requests awaiting a response (for tests/diagnostics).
     public var pendingCount: Int { pending.count }

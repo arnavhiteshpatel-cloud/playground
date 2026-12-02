@@ -42,6 +42,19 @@ def _tree_hashes(d: Path) -> dict:
     return {str(p.relative_to(d)): _sha(p) for p in sorted(d.rglob("*")) if p.is_file()}
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _isolated_app_support(tmp_path_factory):
+    """The simulation hash index lives in the app-support folder: isolate it per test module."""
+    import os
+    old = os.environ.get("AESTHETICA_APP_SUPPORT")
+    os.environ["AESTHETICA_APP_SUPPORT"] = str(tmp_path_factory.mktemp("appsupport"))
+    yield
+    if old is None:
+        os.environ.pop("AESTHETICA_APP_SUPPORT", None)
+    else:
+        os.environ["AESTHETICA_APP_SUPPORT"] = old
+
+
 @pytest.fixture(scope="module")
 def adir(tmp_path_factory):
     """A real analysis directory (pipeline output) for the bundled synthetic face, upscaled to 640 px."""
@@ -431,3 +444,106 @@ def test_profile_view_refused(adir, monkeypatch):
     with pytest.raises(SimulationInputError) as ei:
         simulate(str(adir), "img0", "glasses", {"style": "round"})
     assert ei.value.code == "unsupported_view"
+
+
+
+# ------------------------------------------------------------------------------------------------ robust recognition
+def _reencode(src, dst, quality=70, scale=1.0, crop=None):
+    im = Image.open(src).convert("RGB")
+    if crop is not None:
+        w, h = im.size
+        im = im.crop((int(crop[0] * w), int(crop[1] * h), int(crop[2] * w), int(crop[3] * h)))
+    if scale != 1.0:
+        im = im.resize((max(1, int(im.width * scale)), max(1, int(im.height * scale))), Image.BICUBIC)
+    im.save(dst, "JPEG", quality=quality)
+    return dst
+
+
+def test_badge_detector_units(tmp_path):
+    from aesthetica.simulate.fingerprint import detect_badge
+    rng = np.random.default_rng(3)
+    base = (rng.uniform(60, 200, (1024, 1365, 3))).astype(np.uint8)
+    import cv2
+    base = cv2.GaussianBlur(base, (0, 0), 6)
+    assert not detect_badge(base)["found"]
+    for corner in ("top_left", "top_right", "bottom_left", "bottom_right"):
+        for sc in (0.6, 1.0, 2.0):
+            im = label.draw_badge(base, corner, sc, "Illustration only - not a photo of a real outcome")
+            p = _reencode_arr(im, tmp_path / "b.jpg", 70, 0.5)
+            b = detect_badge(np.asarray(Image.open(p).convert("RGB")))
+            assert b["found"], (corner, sc, b)          # (corner zones overlap; the position is not asserted)
+
+
+def _reencode_arr(arr, dst, quality, scale):
+    im = Image.fromarray(arr)
+    im = im.resize((int(im.width * scale), int(im.height * scale)), Image.BICUBIC)
+    im.save(dst, "JPEG", quality=quality)
+    return dst
+
+
+@needs_models
+def test_reencoded_resized_cropped_simulations_are_recognised(adir, tmp_path):
+    from aesthetica.simulate.fingerprint import check
+    r = simulate(str(adir), "img0", "glasses", {"style": "aviator", "lens_tint": "grey"})
+    sim = r["path"]
+    c = check(_reencode(sim, tmp_path / "q70.jpg", 70))
+    assert "visible_badge" in c["reasons"] and "registry_match" in c["reasons"] and "png_metadata" not in c["reasons"]
+    assert is_simulation(_reencode(sim, tmp_path / "half.jpg", 85, 0.5))
+    # badge cropped away: the perceptual-hash registry still recognises it
+    c = check(_reencode(sim, tmp_path / "nobadge.jpg", 85, crop=(0.0, 0.0, 1.0, 0.85)))
+    assert not c["badge"]["found"] and "registry_match" in c["reasons"]
+    c = check(_reencode(sim, tmp_path / "crop5.jpg", 85, crop=(0.05, 0.03, 0.97, 0.95)))
+    assert c["is_simulation"]
+
+
+@needs_models
+def test_original_photo_is_never_flagged(adir, tmp_path):
+    """Several simulations of the photo are registered; the original (also re-encoded / resized / cropped) is not
+    refused - its edited regions match the original's signature, not the simulation's."""
+    from aesthetica.simulate.fingerprint import check
+    simulate(str(adir), "img0", "hair_colour", {"preset": "platinum_blonde"})
+    simulate(str(adir), "img0", "facial_hair", {"style": "short_beard"})
+    src = adir / "inputs" / "face.jpg"
+    assert not check(src)["is_simulation"]
+    for name, kw in (("q70", {"quality": 70}), ("half", {"quality": 85, "scale": 0.5}),
+                     ("crop", {"quality": 85, "crop": (0.1, 0.1, 0.9, 0.9)})):
+        c = check(_reencode(src, tmp_path / f"o_{name}.jpg", **kw))
+        assert not c["is_simulation"], (name, c)
+    from aesthetica.io import load_image
+    load_image(str(src))   # the core loader accepts the original
+
+
+@needs_models
+def test_load_image_refuses_reencoded_simulation(adir, tmp_path):
+    from aesthetica.errors import InputError
+    from aesthetica.io import load_image
+    r = simulate(str(adir), "img0", "facial_hair", {"style": "short_beard"})
+    q = _reencode(r["path"], tmp_path / "shared.jpg", 70)
+    with pytest.raises(InputError) as ei:
+        load_image(str(q))
+    assert ei.value.code == "simulated_image"
+
+
+@needs_models
+def test_registry_holds_hashes_only_and_is_deleted_with_the_analysis(tmp_path):
+    import os
+    from aesthetica.simulate.fingerprint import INDEX_FILE, app_support_dir, check
+    d = tmp_path / "a2"
+    (d / "inputs").mkdir(parents=True)
+    from PIL import ImageOps     # mirrored: a different photo from the module's analysis (no shared hashes)
+    ImageOps.mirror(Image.open(pyio.BytesIO(jpeg_bytes())).convert("RGB").resize((640, 640))).save(
+        d / "inputs" / "me.jpg", "JPEG", quality=95)
+    (d / "result.json").write_text(json.dumps({"inputs": [{"input_id": "img0", "source_name": "me.jpg"}]}))
+    r = simulate(str(d), "img0", "glasses", {"style": "round", "frame_color": "red"})
+    reg = json.loads((d / "simulations" / "registry.json").read_text())
+    e = reg["entries"][0]
+    assert set(e) == {"file", "kind", "size", "windows", "edit_box", "sig_sim", "sig_orig"}
+    assert all(isinstance(w[4], str) and len(w[4]) <= 16 for w in e["windows"])     # 64-bit hex hashes
+    assert len(e["sig_sim"]["c"]) == 32 and (d / "simulations" / "registry.json").stat().st_size < 20000
+    idx = json.loads((app_support_dir() / INDEX_FILE).read_text())
+    assert str(d.resolve()) in idx["analysis_dirs"]
+    q = _reencode(r["path"], tmp_path / "copy.jpg", 85, crop=(0.0, 0.0, 1.0, 0.85))
+    assert "registry_match" in check(q)["reasons"]
+    shutil.rmtree(d)                                  # user deletes the analysis -> its hashes are gone
+    assert "registry_match" not in check(q)["reasons"]
+    assert not os.path.exists(d)

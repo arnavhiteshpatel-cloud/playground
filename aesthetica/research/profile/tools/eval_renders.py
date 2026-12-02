@@ -82,6 +82,12 @@ def conditions() -> list[dict]:
     for ident in IDS:
         for fac in (0.6, 0.4, 0.25, 0.18):
             C.append({"group": "resolution", "identity": ident, "view": _v(identity=ident), "x": fac, "resize": fac})
+    # negatives for the "not a profile" gate: three-quarter views 45-55 deg and back / back-oblique views
+    for ident in ("base", "id02"):
+        for yaw in (45, 50, 55):
+            C.append({"group": "negative", "identity": ident, "view": _v(yaw=yaw, identity=ident), "x": yaw})
+    for yaw in (135, 160, 180):
+        C.append({"group": "negative", "identity": "base", "view": _v(yaw=yaw, identity="base"), "x": yaw})
     for i, c in enumerate(C):
         c["name"] = f"{c['group']}_{c['identity']}_{str(c['x']).replace('/', 'p').replace('-', 'm')}"
     return C

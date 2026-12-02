@@ -231,7 +231,17 @@ def test_mediapipe_frontal_pose_is_weak_evidence(fixture_img):
     assert any(q.type == "pose.view_disagreement" for q in r.quality_issues)
     # an implausibly strict protrusion requirement turns the same image into a refusal with a reason
     r2 = analyze_profile(img, pose=pose, options={"tta": 1, "strong_nasal_protrusion_mm": 40.0})
-    assert r2.status == "not_lateral" and r2.measurements == [] and r2.reasons
+    assert r2.status == "not_a_profile" and r2.measurements == [] and r2.reasons
+
+
+def _img(rgb, name="x"):
+    return ImageInput(input_id=name, kind="image", source_path="", rgb=np.ascontiguousarray(rgb))
+
+
+def _assert_refused(r):
+    assert r.status in ("not_a_profile", "failed"), (r.status, r.reasons)
+    assert r.reasons
+    assert all(m.value is None for m in r.measurements) and r.landmarks == {}
 
 
 @needs_seg
@@ -241,5 +251,52 @@ def test_frontal_photo_not_analysed():
     import io as pyio
     from aesthetica.profile import analyze_profile
     rgb = np.asarray(Image.open(pyio.BytesIO(jpeg_bytes())).convert("RGB"))
-    r = analyze_profile(ImageInput(input_id="f", kind="image", source_path="", rgb=rgb), options={"tta": 1})
-    assert r.status in ("not_lateral", "failed"), (r.status, r.reasons)
+    for im in (rgb, rgb[::-1, ::-1], np.rot90(rgb), np.rot90(rgb, 3)):      # upright, upside down, rotated
+        _assert_refused(analyze_profile(_img(im), options={"tta": 1}))
+
+
+@needs_seg
+def test_upside_down_and_rotated_profile_refused(fixture_img):
+    from aesthetica.profile import analyze_profile
+    img, _ = fixture_img
+    rgb = img.rgb
+    for im in (rgb[::-1, ::-1], rgb[::-1], np.rot90(rgb), np.rot90(rgb, 3)):
+        r = analyze_profile(_img(im), options={"tta": 1})
+        assert r.status == "not_a_profile", (r.status, r.reasons)
+        _assert_refused(r)
+
+
+@needs_seg
+@pytest.mark.parametrize("name", ["render_base_yaw180_back.jpg", "render_base_yaw55_3quarter.jpg"])
+def test_back_of_head_and_three_quarter_refused(name):
+    import cv2
+    from aesthetica.profile import analyze_profile
+    rgb = cv2.imread(str(FIX / name))[..., ::-1]
+    r = analyze_profile(_img(rgb), options={"tta": 1})
+    assert r.status == "not_a_profile", (r.status, r.reasons)
+    _assert_refused(r)
+
+
+@needs_seg
+def test_non_face_objects_refused():
+    import cv2
+    from aesthetica.profile import analyze_profile
+    rng = np.random.default_rng(0)
+    img = np.full((800, 600, 3), 150, np.uint8)
+    pts = np.array([[260, 120], [340, 120], [360, 280], [430, 310], [370, 340], [400, 560], [340, 740], [260, 740],
+                    [220, 560], [240, 280]], np.int32)                          # skin-coloured vase with a spout
+    cv2.fillPoly(img, [pts], (200, 150, 125))
+    noise = rng.integers(0, 255, (800, 600, 3), dtype=np.uint8)
+    flat = np.full((800, 600, 3), 128, np.uint8)
+    for im in (img, noise, flat):
+        _assert_refused(analyze_profile(_img(im), options={"tta": 1}))
+
+
+@needs_seg
+def test_true_profile_passes_gate_with_evidence(fixture_img):
+    from aesthetica.profile import analyze_profile
+    img, _ = fixture_img
+    r = analyze_profile(img, options={"tta": 1})
+    gate = r.view["evidence"]["profile_gate"]
+    assert all(v["ok"] for v in gate.values()), gate
+    assert r.status in ("analyzed", "partial")

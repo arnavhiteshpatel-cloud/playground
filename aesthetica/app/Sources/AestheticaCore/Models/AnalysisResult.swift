@@ -25,6 +25,8 @@ public struct AnalysisResult: Decodable, Equatable, Sendable {
     public var provenance: Provenance?
     public var fusion: FusionReport?
     public var videos: [VideoReport]
+    /// Present in a manually corrected result (`recompute` → result_manual.json).
+    public var manualOverrides: ManualOverridesInfo?
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
@@ -47,6 +49,7 @@ public struct AnalysisResult: Decodable, Equatable, Sendable {
         provenance = c.object(Provenance.self, "provenance")
         fusion = c.object(FusionReport.self, "fusion").flatMap { $0.isEmpty ? nil : $0 }
         videos = c.array(VideoReport.self, "videos")
+        manualOverrides = c.object(ManualOverridesInfo.self, "manual_overrides")
     }
 
     /// The capture plan attached to the guidance (`guidance[].capture_plan`), if any.
@@ -135,6 +138,8 @@ public struct InputSummary: Decodable, Equatable, Sendable, Identifiable {
     public var profile: ProfileAnalysis?
     /// Video provenance for frame inputs.
     public var video: VideoFrameInfo?
+    /// Engine view tag ("profile" for lateral inputs), when present.
+    public var view: String?
 
     public var id: String { inputID }
 
@@ -171,6 +176,7 @@ public struct InputSummary: Decodable, Equatable, Sendable, Identifiable {
         timestamp = c.double("timestamp_s")
         profile = c.object(ProfileAnalysis.self, "profile")
         video = c.object(VideoFrameInfo.self, "video")
+        view = c.string("view")
         if let e = c.json("error") {
             errorText = e.stringValue ?? [e["code"]?.stringValue, e["message"]?.stringValue].compactMap { $0 }.joined(separator: ": ")
         } else {
@@ -180,6 +186,29 @@ public struct InputSummary: Decodable, Equatable, Sendable, Identifiable {
 
     public var displayName: String { sourceName ?? inputID }
     public var isVideoFrame: Bool { kind.contains("video") }
+
+    /// True for a lateral/profile input whose measurements come from the silhouette.
+    public var isProfileView: Bool { view == "profile" || profile?.used == true }
+
+    /// Manual landmark correction (`recompute`) applies only to inputs with stored face landmarks and a known
+    /// image size; profile inputs are measured from the silhouette (the engine rejects overrides there).
+    public var allowsLandmarkCorrection: Bool {
+        !landmarks.isEmpty && !isProfileView && (width ?? 0) > 0 && (height ?? 0) > 0
+    }
+
+    /// Why landmark correction is unavailable for this input (nil when it is available).
+    public var landmarkCorrectionUnavailableReason: String? {
+        if landmarks.isEmpty { return "No face landmarks were stored for this photo." }
+        if isProfileView { return "Side-profile measurements come from the silhouette; landmark corrections do not apply to them." }
+        if (width ?? 0) <= 0 || (height ?? 0) <= 0 { return "The image size is unknown, so corrections cannot be checked." }
+        return nil
+    }
+
+    /// Clamps a corrected position to the image (the engine rejects overrides outside it).
+    public func clampedToImage(x: Double, y: Double) -> (x: Double, y: Double) {
+        guard let w = width, let h = height, w > 0, h > 0 else { return (x, y) }
+        return (min(max(x, 0), w), min(max(y, 0), h))
+    }
 
     /// Localisation SD (px) of landmark `i` as a single radius, if available.
     public func landmarkRadiusSD(_ i: Int) -> Double? {
@@ -354,6 +383,13 @@ public struct FaceMeasurement: Decodable, Equatable, Sendable, Identifiable {
     public var tags: [String]
     public var geometry: MeasurementGeometry?
     public var inclusionNote: String?
+    /// MediaPipe landmarks under-represent individual differences for this feature (engine validation "gain").
+    public var attenuated: Bool
+    public var attenuation: Attenuation?
+    /// Values before manual landmark correction (`recompute` output; set on changed measurements).
+    public var original: OriginalMeasurement?
+
+    public static let attenuatedBadgeText = "attenuated (MediaPipe under-represents individual differences for this feature)"
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
@@ -379,6 +415,9 @@ public struct FaceMeasurement: Decodable, Equatable, Sendable, Identifiable {
         tags = c.strings("tags")
         geometry = c.object(MeasurementGeometry.self, "geometry")
         inclusionNote = c.string(["inclusion_note", "why_included", "excluded_reason"])
+        attenuation = c.object(Attenuation.self, "attenuation")
+        attenuated = c.bool("attenuated") ?? (attenuation != nil)
+        original = c.object(OriginalMeasurement.self, "original")
     }
 
     /// A measurement with no usable value is shown as "not measurable" — never imputed.
@@ -410,6 +449,79 @@ public struct FaceMeasurement: Decodable, Equatable, Sendable, Identifiable {
     }
 
     public var evidenceClass: EvidenceClass? { interpretation?.evidenceClass }
+}
+
+/// `attenuation` block of an attenuated measurement (`measure/attenuation.py`).
+public struct Attenuation: Decodable, Equatable, Sendable {
+    /// "not_graded" (descriptive only, no comparison with norms) | "widen" (interpretation interval widened).
+    public var policy: String?
+    public var gain: Double?
+    public var gainCI95: ClosedInterval?
+    public var gainClass: String?
+    public var interpretation: String?
+    public var interpretationCI95: ClosedInterval?
+    public var note: String?
+    public var source: String?
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        policy = c.string("policy")
+        gain = c.double("gain")
+        gainCI95 = c.interval("gain_ci95")
+        gainClass = c.string("gain_class")
+        interpretation = c.string("interpretation")
+        interpretationCI95 = c.interval("interpretation_ci95")
+        note = c.string("note")
+        source = c.string("source")
+    }
+    public var isNotGraded: Bool { policy == "not_graded" }
+    public var policyText: String? {
+        switch policy {
+        case "not_graded"?: return "Not graded: shown descriptively, without comparison to norms."
+        case "widen"?: return "Interpretation interval widened to account for the compression."
+        case let p?: return p.replacingOccurrences(of: "_", with: " ").capitalizedFirst
+        case nil: return nil
+        }
+    }
+    public var gainText: String? {
+        guard let g = gain else { return nil }
+        var s = "Landmark gain \(String(format: "%.2f", g))"
+        if let ci = gainCI95 { s += " (95% CI \(String(format: "%.2f", ci.lo))–\(String(format: "%.2f", ci.hi)))" }
+        return s
+    }
+}
+
+/// Pre-correction values of a measurement changed by manual landmark correction.
+public struct OriginalMeasurement: Decodable, Equatable, Sendable {
+    public var value: Double?
+    public var sd: Double?
+    public var ci95: ClosedInterval?
+    public var status: MeasurementStatus?
+    public var reliability: Reliability?
+    public var geometry: MeasurementGeometry?
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        value = c.double("value"); sd = c.double("sd"); ci95 = c.interval("ci95")
+        status = c.value(MeasurementStatus.self, "status")
+        reliability = c.value(Reliability.self, "reliability")
+        geometry = c.object(MeasurementGeometry.self, "geometry")
+    }
+}
+
+/// `manual_overrides` of a corrected result: which landmarks were moved and which measurements changed.
+public struct ManualOverridesInfo: Decodable, Equatable, Sendable {
+    public var appliedAt: String?
+    public var overrides: LandmarkOverrides
+    public var changedMeasurements: [String]
+    public var manualSDModel: String?
+    public var perInput: [String: JSONValue]
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        appliedAt = c.string("applied_at")
+        overrides = c.object(LandmarkOverrides.self, "overrides") ?? LandmarkOverrides()
+        changedMeasurements = c.strings("changed_measurements")
+        manualSDModel = c.string("manual_sd_model")
+        perInput = c.json("per_input")?.objectValue ?? [:]
+    }
 }
 
 public struct PerInputValue: Decodable, Equatable, Sendable {
@@ -454,29 +566,179 @@ public struct Interpretation: Decodable, Equatable, Sendable {
     }
 }
 
-/// Optional geometry hint for drawing a measurement over landmarks (proposed contract extension):
-/// `{"points":[i,...], "segments":[[i,j],...], "angles":[[a,vertex,b],...], "polylines":[[i,j,k,...]]}`.
+/// Drawing geometry of a measurement. Two forms:
+///  * `exact`: the engine's own drawing geometry (`measure/geometry_draw.py`): the exact points (original-image
+///    pixels) the value was computed from, segments between them, the angle vertex and the reference line.
+///  * index form (registry-derived APPROXIMATION, also accepted from older engines):
+///    `{"points":[i,...], "segments":[[i,j],...], "angles":[[a,vertex,b],...], "polylines":[[i,j,k,...]]}` over
+///    landmark indices.
 public struct MeasurementGeometry: Decodable, Equatable, Sendable {
     public var points: [Int]
     public var segments: [[Int]]
     public var angles: [[Int]]
     public var polylines: [[Int]]
-    public init(points: [Int] = [], segments: [[Int]] = [], angles: [[Int]] = [], polylines: [[Int]] = []) {
+    public var exact: ExactGeometry?
+    public init(points: [Int] = [], segments: [[Int]] = [], angles: [[Int]] = [], polylines: [[Int]] = [], exact: ExactGeometry? = nil) {
         self.points = points; self.segments = segments; self.angles = angles; self.polylines = polylines
+        self.exact = exact
     }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
         func ints(_ v: JSONValue?) -> [Int] { (v?.arrayValue ?? []).compactMap { $0.intValue } }
         func intLists(_ key: String) -> [[Int]] { (c.json(key)?.arrayValue ?? []).map { ints($0) }.filter { !$0.isEmpty } }
+        let rawPoints = c.json("points")?.arrayValue ?? []
+        if rawPoints.contains(where: { $0.arrayValue != nil }) {
+            // Engine coordinate form: points are [x, y] pairs; segments index into them.
+            exact = try? ExactGeometry(from: decoder)
+            points = []; segments = []; angles = []; polylines = []
+            if exact?.points.isEmpty == true { exact = nil }
+            return
+        }
+        exact = nil
         points = ints(c.json("points") ?? c.json("landmarks"))
         segments = intLists("segments").filter { $0.count == 2 }
         angles = intLists("angles").filter { $0.count == 3 }
         polylines = intLists("polylines").filter { $0.count >= 2 }
     }
-    public var isEmpty: Bool { points.isEmpty && segments.isEmpty && angles.isEmpty && polylines.isEmpty }
-    /// Every landmark index referenced by this geometry.
+    public var isEmpty: Bool { exact == nil && points.isEmpty && segments.isEmpty && angles.isEmpty && polylines.isEmpty }
+    /// True for the engine's exact drawing geometry (vs. approximate index geometry).
+    public var isExact: Bool { exact != nil }
+    /// Every landmark index referenced by this geometry (index form), or the `mp:<index>` points of the exact form.
     public var allIndices: Set<Int> {
-        Set(points + segments.flatMap { $0 } + angles.flatMap { $0 } + polylines.flatMap { $0 })
+        if let exact { return Set(exact.landmarkIndices.compactMap { $0 }) }
+        return Set(points + segments.flatMap { $0 } + angles.flatMap { $0 } + polylines.flatMap { $0 })
+    }
+}
+
+public struct GeometryPoint: Equatable, Sendable {
+    public var x: Double
+    public var y: Double
+    public init(x: Double, y: Double) { self.x = x; self.y = y }
+}
+
+/// The engine's exact drawing geometry for one measurement (`frame: "image_px"`: original-image pixels of input
+/// `inputID`). `segments`/`angleVertices` index into `points`; `labels` name the segments (or points).
+public struct ExactGeometry: Decodable, Equatable, Sendable {
+    public struct Reference: Equatable, Sendable {
+        /// "transverse_axis" | "facial_midline" | "facial_vertical" | other
+        public var kind: String
+        public var points: [GeometryPoint]
+        public var title: String {
+            switch kind {
+            case "transverse_axis": return "facial transverse axis"
+            case "facial_midline": return "facial midline"
+            case "facial_vertical": return "facial vertical"
+            default: return kind.replacingOccurrences(of: "_", with: " ")
+            }
+        }
+    }
+
+    /// "distance" | "angle" | "ratio" | "polyline" | "symmetry" (open set).
+    public var type: String
+    public var inputID: String?
+    public var frame: String?
+    public var points: [GeometryPoint]
+    public var pointIDs: [String]
+    public var segments: [[Int]]
+    public var labels: [String]
+    public var angleVertices: [Int]
+    public var reference: Reference?
+    public var note: String?
+
+    public init(type: String, inputID: String?, points: [GeometryPoint], pointIDs: [String] = [], segments: [[Int]] = [],
+                labels: [String] = [], angleVertices: [Int] = [], reference: Reference? = nil, note: String? = nil) {
+        self.type = type; self.inputID = inputID; self.frame = "image_px"; self.points = points; self.pointIDs = pointIDs
+        self.segments = segments.filter { $0.count == 2 && $0.allSatisfy { points.indices.contains($0) } }
+        self.labels = labels; self.angleVertices = angleVertices.filter { points.indices.contains($0) }
+        self.reference = reference; self.note = note
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        func point(_ v: JSONValue) -> GeometryPoint? {
+            guard let a = v.arrayValue, a.count >= 2, let x = a[0].doubleValue, let y = a[1].doubleValue,
+                  x.isFinite, y.isFinite else { return nil }
+            return GeometryPoint(x: x, y: y)
+        }
+        type = c.string("type") ?? "distance"
+        inputID = c.string("input_id")
+        frame = c.string("frame")
+        // Keep indices aligned: an unparsable point becomes NaN and is skipped when drawing.
+        let raw = c.json("points")?.arrayValue ?? []
+        let parsed = raw.map { point($0) }
+        points = parsed.map { $0 ?? GeometryPoint(x: .nan, y: .nan) }
+        let ids = c.strings("point_ids")
+        pointIDs = ids.count == points.count ? ids : ids + Array(repeating: "", count: max(0, points.count - ids.count))
+        let n = points.count
+        func ok(_ i: Int) -> Bool { i >= 0 && i < n && parsed[i] != nil }
+        segments = (c.json("segments")?.arrayValue ?? []).compactMap { s in
+            let a = (s.arrayValue ?? []).compactMap { $0.intValue }
+            return a.count == 2 && ok(a[0]) && ok(a[1]) ? a : nil
+        }
+        labels = c.strings("labels")
+        if let v = c.json("angle_vertex") {
+            if let i = v.intValue { angleVertices = ok(i) ? [i] : [] }
+            else { angleVertices = (v.arrayValue ?? []).compactMap { $0.intValue }.filter(ok) }
+        } else {
+            angleVertices = []
+        }
+        if let r = c.json("reference"), let o = r.objectValue {
+            let pts = (o["points"]?.arrayValue ?? []).compactMap { point($0) }
+            reference = pts.count >= 2 ? Reference(kind: o["kind"]?.stringValue ?? "reference", points: pts) : nil
+        } else {
+            reference = nil
+        }
+        note = c.string("note")
+    }
+
+    /// Whether point `i` can be drawn.
+    public func isValid(_ i: Int) -> Bool { points.indices.contains(i) && points[i].x.isFinite && points[i].y.isFinite }
+
+    /// MediaPipe landmark index for each point id of the form `mp:<index>` (nil otherwise).
+    public var landmarkIndices: [Int?] {
+        pointIDs.map { id in id.hasPrefix("mp:") ? Int(id.dropFirst(3)) : nil }
+    }
+
+    /// Label for segment `k` (labels name segments when there are as many labels as segments).
+    public func segmentLabel(_ k: Int) -> String? {
+        labels.indices.contains(k) && labels.count == segments.count ? labels[k] : nil
+    }
+
+    /// Pairs of segments that meet at an angle vertex (for drawing the angle arc).
+    public var vertexArms: [(vertex: Int, a: Int, b: Int)] {
+        var out: [(vertex: Int, a: Int, b: Int)] = []
+        for v in angleVertices {
+            let others = segments.compactMap { s -> Int? in s[0] == v ? s[1] : (s[1] == v ? s[0] : nil) }
+            if others.count >= 2 { out.append((vertex: v, a: others[0], b: others[1])) }
+        }
+        return out
+    }
+
+    /// Live preview while landmark corrections are pending (before Recompute): every point is moved by the change
+    /// of the anatomical point it stands for. `displacement(id)` returns that change for a point id (`mp:N`,
+    /// a registry landmark name, ...) or nil when unknown; `mean(a,b,...)` ids average their parts. Reference
+    /// lines are kept (the engine re-derives them on Recompute).
+    public func adjusted(displacement: (String) -> GeometryPoint?) -> ExactGeometry {
+        var out = self
+        func delta(for id: String) -> GeometryPoint? {
+            if id.hasPrefix("mean("), id.hasSuffix(")") {
+                let inner = id.dropFirst(5).dropLast()
+                let parts = inner.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+                let ds = parts.map { displacement($0) }
+                guard !parts.isEmpty, ds.contains(where: { $0 != nil }) else { return nil }
+                let known = ds.map { $0 ?? GeometryPoint(x: 0, y: 0) }
+                return GeometryPoint(x: known.map(\.x).reduce(0, +) / Double(parts.count),
+                                     y: known.map(\.y).reduce(0, +) / Double(parts.count))
+            }
+            return displacement(id)
+        }
+        for (i, id) in pointIDs.enumerated() where isValid(i) && !id.isEmpty {
+            if let d = delta(for: id), d.x != 0 || d.y != 0 {
+                out.points[i].x += d.x
+                out.points[i].y += d.y
+            }
+        }
+        return out
     }
 }
 
@@ -692,10 +954,10 @@ public struct FrameworkResult: Decodable, Equatable, Sendable, Identifiable {
     public var communityLabel: String?
     public var id: String { frameworkID }
 
-    /// Neutral display label for a tier id (with the community label alongside when present).
+    /// Neutral display label for a tier id. Community terms are never part of it: they are shown separately,
+    /// secondary and marked (see `CommunityTermPolicy`).
     public func label(forTier t: String) -> String {
         guard let l = tierLabels[t] else { return t.replacingOccurrences(of: "_", with: " ").capitalizedFirst }
-        if let c = l.community, !c.isEmpty { return "\(l.neutral) (\(c))" }
         return l.neutral
     }
 

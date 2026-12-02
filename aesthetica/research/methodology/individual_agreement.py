@@ -5,7 +5,7 @@ import pandas as pd
 
 from common import DERIVED, london_info, london_ratings, save_json, tdsk_ratings
 
-MODELS = ["d_siglip_loose_pooled", "c_elig_geometry_3d", "e_hybrid_elig_siglip", "d_dinov2_loose_pooled"]
+MODELS = ["d_siglipn_loose_pooled", "d_siglip_loose_pooled", "c_elig_geometry_3d", "e_hybrid_elig_siglip", "d_dinov2_loose_pooled"]
 
 
 def main():

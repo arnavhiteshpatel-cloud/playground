@@ -79,6 +79,9 @@ class FrameRecord:
     reason: Optional[str] = None
     rejected: Optional[str] = None
     refined_from: Optional[int] = None
+    segment: Optional[int] = None          # tracker segment (a new one after a face gap or a jump of the face box)
+    other_person: bool = False             # same-subject check: frame shows a different person than the main one
+    identity_uncertain: bool = False       # appearance differs from the rest of the clip (single deviating sample)
 
     def to_json(self) -> dict:
         d = asdict(self)
@@ -221,7 +224,13 @@ def _focal_px_for(meta: dict) -> float:
 
 
 # ------------------------------------------------------------------------------------------------ screening
-def screen(path: str, meta: dict, plan: dict, screen_side: int = 640, progress=None, cancel=None) -> tuple[list[FrameRecord], dict]:
+MAX_ID_SAMPLES = 12
+
+
+def screen(path: str, meta: dict, plan: dict, screen_side: int = 640, progress=None, cancel=None,
+           keep_samples: bool = True) -> tuple[list[FrameRecord], dict, list]:
+    """Returns (records, timing, samples). ``samples`` = [(frame_index, small RGB, landmarks in small px)] kept IN
+    MEMORY ONLY for the same-subject check (segment starts + evenly spaced face frames, <= ~2 x MAX_ID_SAMPLES)."""
     from .decode import iter_screen_frames
     from ..geometry.pose import RIGID_IDS, euler_from_R, fit_pose
     from ..geometry.shape import canonical_shape
@@ -243,6 +252,10 @@ def screen(path: str, meta: dict, plan: dict, screen_side: int = 640, progress=N
     t_decode = t_lmk = t_metrics = 0.0
     targets = plan["targets"]
     n_t = max(1, len(targets))
+    samples: list = []
+    seg = -1
+    n_face = 0
+    sample_every = max(1, n_t // MAX_ID_SAMPLES)
     it = iter_screen_frames(path, meta, targets, screen_side=screen_side, mode=plan.get("mode", "auto"), cancel=cancel)
     try:
         while True:
@@ -272,6 +285,13 @@ def screen(path: str, meta: dict, plan: dict, screen_side: int = 640, progress=N
                 else:
                     j = int(np.argmax(areas))
                 L, bs = cand[j]
+                new_seg = prev_bbox is None or _iou(boxes[j], prev_bbox) < 0.2
+                if new_seg:
+                    seg += 1
+                rec.segment = seg
+                if keep_samples and (new_seg or n_face % sample_every == 0) and len(samples) < 2 * MAX_ID_SAMPLES:
+                    samples.append((int(idx), small.copy(), L / sc))
+                n_face += 1
                 rec.face = True
                 rec.n_faces = len(cand)
                 others = [ar for k, ar in enumerate(areas) if k != j]
@@ -324,7 +344,7 @@ def screen(path: str, meta: dict, plan: dict, screen_side: int = 640, progress=N
     _occlusion(recs)
     timing = {"decode_s": round(t_decode, 3), "landmarks_s": round(t_lmk, 3), "metrics_s": round(t_metrics, 3),
               "total_s": round(time.perf_counter() - t0, 3), "n_screened": len(recs), "focal_px_assumed": f_px}
-    return recs, timing
+    return recs, timing, samples
 
 
 def _relative_sharpness(recs: list[FrameRecord], yaw_win: float = 15.0):

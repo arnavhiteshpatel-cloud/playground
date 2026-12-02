@@ -29,6 +29,9 @@ struct SettingsView: View {
                     ForEach(PreferenceLevel.allCases) { p in Text(p.label).tag(p) }
                 }
                 Toggle("Show community frameworks (evidence class 4)", isOn: $model.settings.showCommunityFrameworks)
+                Toggle("Show community tier terms", isOn: $model.settings.showCommunityTierTerms)
+                Text("Informal forum labels such as “LTN / LTB” are shown only next to the neutral tier label and marked “community term”. Offensive terms are never shown.")
+                    .font(.caption).foregroundStyle(.secondary)
                 Stepper(value: $model.settings.analyzeInactivityTimeoutSeconds, in: 60...3600, step: 60) {
                     Text("Stop waiting after \(Int(model.settings.analyzeInactivityTimeoutSeconds / 60)) min without progress")
                 }
@@ -95,6 +98,7 @@ struct SettingsView: View {
             if let origin = model.engineOrigin {
                 LabeledContent("Location", value: origin)
             }
+            EngineNetworkStatusRow()
             HStack {
                 TextField("Python interpreter (optional override)", text: Binding(
                     get: { model.settings.enginePythonPath ?? "" },
@@ -200,6 +204,7 @@ struct SettingsView: View {
         @Bindable var model = model
         return Section("Privacy") {
             Label("Everything runs locally. No telemetry, no accounts, no network access during analysis.", systemImage: "lock.shield")
+            EngineNetworkStatusRow()
             Label("No notifications, streaks or leaderboards.", systemImage: "bell.slash")
             Text("Export defaults (each can be changed when exporting):").font(.callout)
             Toggle("Include photos", isOn: $model.settings.exportIncludePhotos)
@@ -224,6 +229,42 @@ struct SettingsView: View {
         Task {
             let bytes = await Task.detached(priority: .utility) { lib.diskUsage() }.value
             diskUsage = bytes
+        }
+    }
+}
+
+/// States that the engine runs with network access denied — only once the sandbox demonstrably applied
+/// (verified by a probe inside the same sandbox); otherwise a warning (adversarial audit A-11).
+struct EngineNetworkStatusRow: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        switch model.engineNetworkIsolation {
+        case .denied:
+            Label("The analysis engine runs with network access denied (macOS sandbox profile, verified when it started).",
+                  systemImage: "network.slash")
+                .foregroundStyle(.green)
+                .fixedSize(horizontal: false, vertical: true)
+        case .unknown:
+            Label(model.engineSandboxed
+                  ? "Checking that the engine's network access is denied…"
+                  : "The engine's network isolation is checked when the engine starts.",
+                  systemImage: "network.slash")
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        case .unavailable:
+            Label("Warning: the engine is not sandboxed on this system (sandbox-exec is unavailable). Its network requests are only redirected to a closed local port.",
+                  systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+        case .notConfirmed(let why):
+            VStack(alignment: .leading, spacing: 2) {
+                Label("Warning: the engine runs in a deny-network sandbox, but denial could not be confirmed. Network requests are also redirected to a closed local port.",
+                      systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(why).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+            }
         }
     }
 }

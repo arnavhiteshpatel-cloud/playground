@@ -38,6 +38,7 @@ struct TechnicalAppendixView: View {
                         if m.manualOverride || document.modifiedMeasurementIDs.contains(m.id) {
                             Image(systemName: "hand.draw").foregroundStyle(Palette.override).help("Changed by your landmark corrections")
                         }
+                        if m.attenuated { AttenuatedBadge(measurement: m, compact: true) }
                     }
                 }
                 .width(min: 160, ideal: 220)
@@ -190,6 +191,18 @@ struct MeasurementDetailView: View {
     let document: AnalysisDocument
 
     private var original: FaceMeasurement? { document.original.measurement(measurement.id) }
+
+    /// Pre-correction value: the engine's `original` block, else the value in the original result.
+    private var originalValueText: String {
+        let m = measurement
+        if let o = m.original {
+            guard o.status?.hasValue ?? (o.value != nil), let v = o.value else { return "not measurable" }
+            var t = ValueFormatter.format(v, unit: m.unit)
+            if let ci = o.ci95 { t += " (95% CI \(ValueFormatter.format(ci.lo, unit: nil))–\(ValueFormatter.format(ci.hi, unit: m.unit)))" }
+            return t
+        }
+        return original.map { $0.formattedValue } ?? "—"
+    }
     /// Methodology-registry entry (definitions, formulas, sources) when the result itself lacks them.
     private var entry: MeasurementRegistry.Entry? { model.registry?.entry(measurement.id) }
 
@@ -207,10 +220,23 @@ struct MeasurementDetailView: View {
                 Text(m.formattedValue).font(.title2.monospacedDigit())
                 if let u = m.formattedUncertainty { Text(u).font(.callout).foregroundStyle(.secondary) }
             }
+            if m.attenuated {
+                VStack(alignment: .leading, spacing: 4) {
+                    AttenuatedBadge(measurement: m)
+                    if let a = m.attenuation {
+                        if let p = a.policyText { Text(p).font(.caption) }
+                        if let ci = a.interpretationCI95 {
+                            Text("Interpretation range (95%): \(ValueFormatter.format(ci.lo, unit: nil))–\(ValueFormatter.format(ci.hi, unit: m.unit))")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        if let g = a.gainText { Text(g).font(.caption).foregroundStyle(.secondary) }
+                        if let n = a.note { Text(n).font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                    }
+                }
+            }
             if document.modifiedMeasurementIDs.contains(m.id) || m.manualOverride {
-                let before = original.map { $0.formattedValue } ?? "—"
                 CaveatBanner(title: "Changed by your landmark corrections",
-                             message: "Original value: \(before). The original analysis is preserved; switch versions in the toolbar.",
+                             message: "Original value: \(originalValueText). The original analysis is preserved; switch versions in the toolbar.",
                              systemImage: "hand.draw", tint: Palette.override)
             }
             if !m.reasons.isEmpty {

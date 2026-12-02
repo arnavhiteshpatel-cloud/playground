@@ -86,10 +86,7 @@ def _session(threads: int = 2, model_id: str = MODEL_ID):
     return _SESSION[key]
 
 
-def aligned_crop(rgb: np.ndarray, lm: np.ndarray, iod_frac: float = LOOSE_IOD_FRAC, size: int = OUT_SIZE) -> np.ndarray:
-    """Similarity-aligned crop: eye centres horizontal, eye-centre distance = iod_frac x size, eye midpoint at
-    (0.5, 0.42) of the crop for the loose crop (0.36 for tighter crops)."""
-    import cv2
+def _affine(lm: np.ndarray, iod_frac: float, size: int) -> np.ndarray:
     L = np.asarray(lm)[:, :2]
     er = L[[33, 133]].mean(0)
     el = L[[263, 362]].mean(0)
@@ -101,8 +98,61 @@ def aligned_crop(rgb: np.ndarray, lm: np.ndarray, iod_frac: float = LOOSE_IOD_FR
     c, si = np.cos(-ang) * s, np.sin(-ang) * s
     A = np.array([[c, -si, 0.0], [si, c, 0.0]])
     A[:, 2] = np.array([0.5 * size, ty * size]) - A[:, :2] @ eye_c
+    return A
+
+
+def aligned_crop(rgb: np.ndarray, lm: np.ndarray, iod_frac: float = LOOSE_IOD_FRAC, size: int = OUT_SIZE) -> np.ndarray:
+    """Similarity-aligned crop: eye centres horizontal, eye-centre distance = iod_frac x size, eye midpoint at
+    (0.5, 0.42) of the crop for the loose crop (0.36 for tighter crops)."""
+    import cv2
+    A = _affine(lm, iod_frac, size)
+    s = float(np.hypot(A[0, 0], A[0, 1]))
     return cv2.warpAffine(rgb, A, (size, size), flags=cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC,
                           borderMode=cv2.BORDER_REPLICATE)
+
+
+# ---------------------------------------------------------------------------------------------- exposure normalisation
+# Adversarial audit / validation v2: darkening a photo raised the appearance score.  'expnorm_v1' rescales the crop
+# in LINEAR light by a single gain so that the median luminance of the cheek + forehead skin equals TARGET_SKIN_Y
+# (the median over the reference photos).  This removes exposure AND skin lightness as cues (skin tone is never a
+# scoring input); hue, texture and shape are unchanged.
+TARGET_SKIN_Y = 0.40            # linear luminance: median cheek+forehead skin over the 200 reference photos (London 0.31, 3DSK 0.50)
+GAIN_LIMITS = (0.2, 8.0)
+
+
+def _srgb_to_lin(x):
+    return np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4)
+
+
+def _lin_to_srgb(x):
+    x = np.clip(x, 0.0, 1.0)
+    return np.where(x <= 0.0031308, 12.92 * x, 1.055 * np.power(x, 1 / 2.4) - 0.055)
+
+
+def skin_mask_in_crop(lm: np.ndarray, iod_frac: float = LOOSE_IOD_FRAC, size: int = OUT_SIZE) -> np.ndarray:
+    import cv2
+    from ..segment.regions import REGION_POLYGONS
+    A = _affine(lm, iod_frac, size)
+    P = np.asarray(lm)[:, :2] @ A[:, :2].T + A[:, 2]
+    m = np.zeros((size, size), np.uint8)
+    for name in ("cheek_r", "cheek_l", "forehead"):
+        cv2.fillPoly(m, [np.round(P[REGION_POLYGONS[name]]).astype(np.int32)], 1)
+    return cv2.erode(m, np.ones((3, 3), np.uint8)).astype(bool)
+
+
+def skin_luminance(crop: np.ndarray, mask: np.ndarray) -> float:
+    lin = _srgb_to_lin(crop.astype(np.float64) / 255.0)
+    Y = lin @ np.array([0.2126, 0.7152, 0.0722])
+    v = Y[mask] if mask.sum() > 50 else Y[Y.shape[0] // 3: 2 * Y.shape[0] // 3, Y.shape[1] // 3: 2 * Y.shape[1] // 3].ravel()
+    return float(np.median(v))
+
+
+def exposure_normalise(crop: np.ndarray, lm: np.ndarray, target: float = TARGET_SKIN_Y) -> tuple[np.ndarray, float]:
+    mask = skin_mask_in_crop(lm)
+    y = skin_luminance(crop, mask)
+    g = float(np.clip(target / max(y, 1e-4), *GAIN_LIMITS))
+    lin = _srgb_to_lin(crop.astype(np.float64) / 255.0) * g
+    return (np.round(_lin_to_srgb(lin) * 255.0)).astype(np.uint8), g
 
 
 def embed_crops(crops: np.ndarray, session=None, model_id: str = MODEL_ID) -> np.ndarray:
@@ -119,7 +169,14 @@ def embed_crops(crops: np.ndarray, session=None, model_id: str = MODEL_ID) -> np
     return np.concatenate([h[:, 0], h[:, 1:].mean(1)], 1)
 
 
-def embed_face(rgb: np.ndarray, landmarks: np.ndarray, session=None, model_id: str = MODEL_ID) -> np.ndarray:
-    """Embedding of one face: mean over the original and the horizontally flipped loose crop."""
+PREPROC = "plain"                 # "plain" | "expnorm_v1" (set from the params file by assess/input_features)
+
+
+def embed_face(rgb: np.ndarray, landmarks: np.ndarray, session=None, model_id: str = MODEL_ID,
+               preproc: str | None = None) -> np.ndarray:
+    """Embedding of one face: mean over the original and the horizontally flipped loose crop (optionally
+    exposure-normalised, see exposure_normalise)."""
     cr = aligned_crop(rgb, landmarks, LOOSE_IOD_FRAC)
+    if (preproc or PREPROC) == "expnorm_v1":
+        cr, _ = exposure_normalise(cr, landmarks)
     return embed_crops(np.stack([cr, cr[:, ::-1]]), session, model_id).mean(0)

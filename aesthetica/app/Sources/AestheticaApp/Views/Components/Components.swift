@@ -73,6 +73,48 @@ struct Badge: View {
     }
 }
 
+/// Marks a measurement the engine flags as attenuated: MediaPipe landmarks compress individual differences for
+/// this feature (engine validation "gain"), so it is shown descriptively or with a widened interpretation.
+struct AttenuatedBadge: View {
+    let measurement: FaceMeasurement
+    /// Compact rows show the short word; the full text is in the tooltip and the accessibility label.
+    var compact = false
+
+    var body: some View {
+        Badge(text: compact ? "attenuated" : FaceMeasurement.attenuatedBadgeText, color: .teal, systemImage: "waveform.path")
+            .help(helpText)
+            .accessibilityLabel(FaceMeasurement.attenuatedBadgeText)
+    }
+
+    private var helpText: String {
+        var parts: [String] = ["Attenuated: MediaPipe under-represents individual differences for this feature."]
+        if let a = measurement.attenuation {
+            if let p = a.policyText { parts.append(p) }
+            if let g = a.gainText { parts.append(g + ".") }
+        }
+        return parts.joined(separator: " ")
+    }
+}
+
+/// Secondary, explicitly marked community tier term (never the primary label).
+struct CommunityTermLabel: View {
+    let term: String
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(CommunityTermPolicy.communityTermCaption)
+                .font(.caption2.weight(.semibold))
+                .padding(.horizontal, 4).padding(.vertical, 1)
+                .foregroundStyle(.purple)
+                .background(Color.purple.opacity(0.12), in: Capsule())
+            Text(term).font(.caption).foregroundStyle(.secondary)
+        }
+        .help("Informal label used in online rating communities — not a scientific category. You can hide community terms in Settings.")
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Community term: \(term)")
+    }
+}
+
 struct EvidenceBadge: View {
     let evidence: EvidenceClass
     var body: some View {

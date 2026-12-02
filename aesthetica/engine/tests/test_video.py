@@ -190,3 +190,51 @@ def test_analyze_video_end_to_end(tmp_path):
     assert js["selection"]["n_screened"] == len(va.selection.frames) and "frames" in js["selection"]
     assert {"decode_s", "landmarks_s", "total_s", "full_res_decode_s"} <= set(va.timing)
     assert all(f.rgb.shape[:2] == (H - H % 2, W - W % 2) or f.rgb.shape[:2] == (H, W) for f in va.frames)
+
+
+def test_video_identity_switch_excludes_other_person_frames():
+    from aesthetica.fusion.identity import cohort_mean
+    from aesthetica.video import video_identity
+    rng = np.random.default_rng(0)
+    ua, ub = rng.normal(size=768), rng.normal(size=768)
+    recs = []
+    samples = []
+    for k in range(40):                                     # person A for 0-5 s, a hard cut to person B for 5-8 s
+        t = k * 0.2
+        r = _rec(k * 6, float(10 * np.sin(k / 3.0)), t=t)
+        r.segment = 0                                        # the tracker did not break at the cut
+        recs.append(r)
+        if k % 3 == 0:
+            samples.append((r.index, np.full((8, 8, 3), 0 if t < 5.0 else 255, np.uint8), None))
+
+    def fake_embed(rgb, L):                                  # appearance depends on who is in the frame
+        u = ua if rgb.mean() < 128 else ub
+        return cohort_mean() + 10 * (u / np.linalg.norm(u) + 0.05 * rng.normal(size=768) / 27.7)
+    info = video_identity(recs, samples, embed=fake_embed)
+    assert info["status"] == "several_people" and info["switch_times_s"] and 4.6 <= info["switch_times_s"][0] <= 5.4
+    assert all(r.other_person == (r.t >= 5.0 - 0.2) for r in recs if abs(r.t - 5.0) > 0.4)
+    sel = select_frames(recs, max_frames=8)
+    assert all(r.t < 5.0 for r in sel.selected)
+    assert any("different person" in (r.rejected or "") for r in recs if r.t > 5.5)
+    import json
+    assert len(json.dumps(info)) < 3000                     # summary only: no embedding vectors
+
+
+def test_video_identity_single_person_with_pose_changes():
+    from aesthetica.fusion.identity import cohort_mean
+    from aesthetica.video import video_identity
+    rng = np.random.default_rng(1)
+    u = rng.normal(size=768)
+    recs, samples = [], []
+    for k in range(30):
+        r = _rec(k * 6, float(50 * np.sin(k / 5.0)), t=k * 0.2)
+        r.segment = k // 10                                  # two tracker breaks (e.g. lost at large yaw)
+        recs.append(r)
+        if k % 2 == 0:
+            samples.append((r.index, np.zeros((8, 8, 3), np.uint8), r.yaw))
+
+    def fake_embed(rgb, yaw):                                # same person; appearance drifts with pose only
+        v = u / np.linalg.norm(u) + 0.004 * yaw * np.eye(768)[0]
+        return cohort_mean() + 10 * v
+    info = video_identity(recs, samples, embed=fake_embed)
+    assert info["status"] == "one_person" and not any(r.other_person for r in recs)

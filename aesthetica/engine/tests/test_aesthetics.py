@@ -368,7 +368,7 @@ def test_input_features_without_model(monkeypatch):
     class Face:
         landmarks = canonical_landmarks(scale=20.0, cx=450, cy=450)
 
-    monkeypatch.setattr(A, "available", lambda: False)
+    monkeypatch.setattr(A, "available", lambda *a, **k: False)
     f = input_features(Img(), Face())
     assert f["embedding"] is None and any("not installed" in e for e in f["errors"])
     assert f["skin"] is not None and not any(k.startswith("audit_") for k in f["skin"])

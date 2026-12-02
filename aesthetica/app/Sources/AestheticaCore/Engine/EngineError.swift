@@ -61,7 +61,15 @@ extension EngineError {
         "too_small": "A photo is too small to analyse reliably.",
         "too_large": "A photo is too large to analyse.",
         "video_decode_failed": "No frame of the video could be decoded.",
+        "invalid_landmark_override": "The landmark correction was rejected by the engine.",
     ]
+
+    /// True for a `recompute` request the engine rejected (OverrideError: -32001, data.code invalid_landmark_override).
+    public var isInvalidLandmarkOverride: Bool {
+        if case .rpc(let code, _, let data) = self, code == EngineError.codeInputError,
+           (data?["code"] ?? data?["kind"])?.stringValue == "invalid_landmark_override" { return true }
+        return false
+    }
 }
 
 extension EngineError: LocalizedError {

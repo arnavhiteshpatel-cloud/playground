@@ -33,7 +33,7 @@ class ProfileLandmark:
 @dataclass
 class ProfileResult:
     input_id: str
-    status: str                     # analyzed | partial | not_lateral | failed
+    status: str                     # analyzed | partial | not_a_profile (no measurements) | failed (too small / no result)
     facing: Optional[str]           # "right" | "left" (direction the face points in the image) | None
     facing_confidence: float
     view: dict                      # {"lateral": bool, "yaw_offset_deg": est|None, "yaw_sd_deg", "evidence": {...}}

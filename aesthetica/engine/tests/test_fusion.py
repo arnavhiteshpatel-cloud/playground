@@ -350,3 +350,64 @@ def test_jackknife_widens_two_disagreeing_inputs():
     r = core.fuse_with_outliers(np.array([0.0, 1.0]), np.array([0.01, 0.01]), random_effects=False, birge=False)
     assert r["var_jackknife"] == pytest.approx(0.25, rel=1e-6)       # (x1 - x2)^2 / 4
     assert r["sd"] == pytest.approx(0.5, rel=1e-6)
+
+
+# ------------------------------------------------------------------------------------------------ same-subject check
+def _person(seed, n_views=1, spread=0.15):
+    """Synthetic appearance embeddings: cohort mean + a person direction + small view noise."""
+    from aesthetica.fusion.identity import cohort_mean
+    rng = np.random.default_rng(seed)
+    u = rng.normal(size=768)
+    u /= np.linalg.norm(u)
+    out = []
+    for _ in range(n_views):
+        e = rng.normal(size=768)
+        out.append(cohort_mean() + 10.0 * (u + spread * e / np.linalg.norm(e)))
+    return out
+
+
+def _it(iid, emb, yaw=0.0, q=0):
+    return {"input_id": iid, "label": iid, "yaw": yaw, "embedding": emb, "quality_key": (q,)}
+
+
+def test_same_subject_consistent_majority_and_no_majority():
+    from aesthetica.fusion.identity import same_subject_check
+    a = _person(1, 3)
+    b = _person(2, 2)
+    r = same_subject_check([_it("img0", a[0]), _it("img1", a[1]), _it("img2", a[2])])
+    assert r["status"] == "consistent" and r["excluded"] == []
+    r = same_subject_check([_it("img0", a[0]), _it("img1", a[1]), _it("img2", b[0], q=-1)])
+    assert r["status"] == "majority" and [e["input_id"] for e in r["excluded"]] == ["img2"]
+    assert "different person" in r["excluded"][0]["reason"]
+    r = same_subject_check([_it("img0", a[0]), _it("img1", b[0])])
+    assert r["status"] == "no_majority" and len(r["excluded"]) == 2
+    r = same_subject_check([_it("img0", a[0]), _it("img1", a[1]), _it("img2", b[0]), _it("img3", b[1])])
+    assert r["status"] == "no_majority"                     # 2 vs 2: no clear majority
+
+
+def test_same_subject_report_is_privacy_safe():
+    import json
+    from aesthetica.fusion.identity import PRIVACY_NOTE, same_subject_check
+    a = _person(3, 2)
+    r = same_subject_check([_it("img0", a[0]), _it("img1", a[1])])
+    txt = json.dumps(r)
+    assert len(txt) < 4000 and "embedding" not in json.dumps(r["pairs"])     # no vectors, only rounded similarities
+    assert PRIVACY_NOTE in r["notes"] and "not identity recognition" in PRIVACY_NOTE
+    assert all(isinstance(p["appearance_similarity"], float) for p in r["pairs"])
+
+
+def test_same_subject_profile_pairs_unchecked_and_missing_embeddings():
+    from aesthetica.fusion.identity import same_subject_check
+    a = _person(4, 1)
+    b = _person(5, 1)
+    r = same_subject_check([_it("img0", a[0]), _it("img1", b[0], yaw=75.0)])
+    assert r["pairs"][0]["verdict"] == "unchecked" and r["status"] == "consistent"
+    assert any("not compared" in n for n in r["notes"])
+    r = same_subject_check([_it("img0", None), _it("img1", None)])
+    assert r["embeddings_available"] == 0 and any("unavailable" in n for n in r["notes"])
+
+
+def test_identity_thresholds_ordered():
+    from aesthetica.fusion.identity import T_DIFF, T_SAME
+    for k in ("ff", "fo", "oo"):
+        assert T_DIFF[k] < T_SAME[k]

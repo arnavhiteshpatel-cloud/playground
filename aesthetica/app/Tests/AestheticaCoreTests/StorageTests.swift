@@ -213,9 +213,20 @@ final class SettingsAndLocatorTests: XCTestCase {
         try Data("#!/bin/sh\n".utf8).write(to: py)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: py.path)
         let cfg = try EngineLocator.resolve(settings: settings, paths: paths,
-                                            environment: ["HOME": "/h", "SECRET_TOKEN": "x", "PATH": "/usr/bin"])
+                                            environment: ["HOME": "/h", "SECRET_TOKEN": "x", "PATH": "/usr/bin",
+                                                          "NO_PROXY": "*", "AESTHETICA_ALLOW_NETWORK": "1"],
+                                            sandbox: nil)
         XCTAssertEqual(cfg.executable.path, py.path)
+        XCTAssertEqual(cfg.python.path, py.path)
+        XCTAssertFalse(cfg.sandboxed)
         XCTAssertEqual(cfg.arguments, ["-m", "aesthetica", "serve"])
+        // Proxy block (second layer behind the sandbox): closed port, nothing may bypass it.
+        for k in ["HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY", "https_proxy", "http_proxy", "all_proxy"] {
+            XCTAssertEqual(cfg.environment[k], "http://127.0.0.1:9", k)
+        }
+        XCTAssertEqual(cfg.environment["NO_PROXY"], "")
+        XCTAssertEqual(cfg.environment["no_proxy"], "")
+        XCTAssertNil(cfg.environment["AESTHETICA_ALLOW_NETWORK"])
         XCTAssertEqual(cfg.environment["AESTHETICA_ROOT"], paths.engineDir.path)
         XCTAssertEqual(cfg.environment["AESTHETICA_REGISTRY"], paths.registryDir.path)
         XCTAssertEqual(cfg.environment["AESTHETICA_MODELS"], paths.modelsDir.path)
@@ -224,9 +235,77 @@ final class SettingsAndLocatorTests: XCTestCase {
         XCTAssertNil(cfg.environment["SECRET_TOKEN"], "unrelated environment must not leak into the engine")
         // Settings override wins.
         settings.enginePythonPath = "/bin/sh"
-        let cfg2 = try EngineLocator.resolve(settings: settings, paths: paths, environment: [:])
+        let cfg2 = try EngineLocator.resolve(settings: settings, paths: paths, environment: [:], sandbox: nil)
         XCTAssertEqual(cfg2.executable.path, "/bin/sh")
         XCTAssertEqual(cfg2.origin, "Settings override")
+    }
+
+    func testLocatorWrapsEngineInDenyNetworkSandbox() throws {
+        let home = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: home) }
+        var settings = AppSettings()
+        settings.enginePythonPath = "/bin/sh"
+        let fakeSandbox = URL(fileURLWithPath: "/opt/fake/sandbox-exec")
+        let cfg = try EngineLocator.resolve(settings: settings, paths: AppPaths(root: home), environment: ["PATH": "/usr/bin"],
+                                            sandbox: fakeSandbox)
+        XCTAssertTrue(cfg.sandboxed)
+        XCTAssertEqual(cfg.executable, fakeSandbox)
+        XCTAssertEqual(cfg.python.path, "/bin/sh")
+        XCTAssertEqual(cfg.arguments, ["-p", "(version 1)(allow default)(deny network*)", "/bin/sh", "-m", "aesthetica", "serve"])
+        XCTAssertEqual(cfg.environment["HTTPS_PROXY"], EngineSandbox.deadProxy)
+        XCTAssertEqual(cfg.environment["NO_PROXY"], "")
+        // The default is the real sandbox-exec exactly when it exists (macOS).
+        let exists = FileManager.default.isExecutableFile(atPath: "/usr/bin/sandbox-exec")
+        XCTAssertEqual(EngineSandbox.availableExecutable() != nil, exists)
+        let defaultCfg = try EngineLocator.resolve(settings: settings, paths: AppPaths(root: home), environment: [:])
+        XCTAssertEqual(defaultCfg.sandboxed, exists)
+        #if os(macOS)
+        XCTAssertTrue(defaultCfg.sandboxed, "on macOS the engine must run under sandbox-exec")
+        XCTAssertEqual(defaultCfg.executable.path, "/usr/bin/sandbox-exec")
+        #endif
+    }
+
+    func testSandboxProbeInterpretation() {
+        XCTAssertEqual(EngineSandbox.interpretProbe(output: "noise\nAESTHETICA_PROBE denied denied", exitStatus: 0), .denied)
+        guard case .notConfirmed = EngineSandbox.interpretProbe(output: "AESTHETICA_PROBE denied errno111", exitStatus: 0) else {
+            return XCTFail("a refused (not denied) loopback connection must not count as sandboxed")
+        }
+        guard case .notConfirmed = EngineSandbox.interpretProbe(output: "AESTHETICA_PROBE errnoNone connected", exitStatus: 0) else {
+            return XCTFail("expected notConfirmed")
+        }
+        guard case .notConfirmed = EngineSandbox.interpretProbe(output: "sandbox-exec: invalid profile", exitStatus: 65) else {
+            return XCTFail("expected notConfirmed")
+        }
+        XCTAssertTrue(EngineSandbox.Verification.denied.isDenied)
+        XCTAssertFalse(EngineSandbox.Verification.unavailable.isDenied)
+    }
+
+    /// The probe runs the interpreter through the same wrapper and reports "not confirmed" when nothing denies
+    /// the network (here: a pass-through stand-in for sandbox-exec), and "unavailable" without a sandbox.
+    func testSandboxProbeRunsThroughWrapper() async throws {
+        guard let python = findPython3() else { throw XCTSkip("python3 not available") }
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let wrapper = dir.appendingPathComponent("sandbox-exec")
+        try Data("#!/bin/sh\n[ \"$1\" = \"-p\" ] || exit 64\nshift 2\nexec \"$@\"\n".utf8).write(to: wrapper)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: wrapper.path)
+        let candidate = EngineLocator.Candidate(python: python, origin: "test", devRoot: nil)
+        let launch = EngineLocator.configuration(for: candidate, paths: AppPaths(root: dir),
+                                                 environment: ProcessInfo.processInfo.environment, sandbox: wrapper)
+        let verdict = await EngineSandbox.verifyNetworkDenied(launch)
+        guard case .notConfirmed(let why) = verdict else { return XCTFail("pass-through wrapper must not verify: \(verdict)") }
+        XCTAssertTrue(why.contains("not refused"), why)
+        let plain = EngineLocator.configuration(for: candidate, paths: AppPaths(root: dir), environment: [:], sandbox: nil)
+        let none = await EngineSandbox.verifyNetworkDenied(plain)
+        XCTAssertEqual(none, .unavailable)
+        #if os(macOS)
+        if let real = EngineSandbox.availableExecutable() {
+            let sandboxed = EngineLocator.configuration(for: candidate, paths: AppPaths(root: dir),
+                                                        environment: ProcessInfo.processInfo.environment, sandbox: real)
+            let v = await EngineSandbox.verifyNetworkDenied(sandboxed)
+            XCTAssertEqual(v, .denied, "sandbox-exec deny-network profile must refuse outbound connections")
+        }
+        #endif
     }
 
     func testLocatorDevCheckout() throws {

@@ -1,3 +1,4 @@
+import AestheticaCore
 import Foundation
 import AppKit
 import ImageIO

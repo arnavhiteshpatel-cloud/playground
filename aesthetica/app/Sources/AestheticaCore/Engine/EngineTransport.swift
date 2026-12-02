@@ -33,11 +33,17 @@ public struct EngineLaunchConfiguration: Equatable, Sendable {
     public var workingDirectory: URL?
     /// Short human description of where the engine was found (shown in Settings).
     public var origin: String
+    /// The Python interpreter itself (equal to `executable` unless the launch is wrapped in `sandbox-exec`).
+    public var python: URL
+    /// True when the engine is launched inside the deny-network `sandbox-exec` profile (see `EngineSandbox`).
+    public var sandboxed: Bool
 
     public init(executable: URL, arguments: [String], environment: [String: String],
-                workingDirectory: URL? = nil, origin: String = "") {
+                workingDirectory: URL? = nil, origin: String = "", python: URL? = nil, sandboxed: Bool = false) {
         self.executable = executable; self.arguments = arguments; self.environment = environment
         self.workingDirectory = workingDirectory; self.origin = origin
+        self.python = python ?? executable
+        self.sandboxed = sandboxed
     }
 }
 

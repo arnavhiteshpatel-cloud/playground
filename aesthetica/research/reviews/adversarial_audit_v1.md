@@ -159,7 +159,11 @@ Full engine suite after the fixes: see §6.
 
 ## 6. Test results
 
-`cd engine && ../.venv/bin/python -m pytest -q`: before the audit 458 passed / 2 skipped; after: SEE_FINAL_RUN.
+`cd engine && ../.venv/bin/python -m pytest -q`: before the audit 458 passed / 2 skipped; at the end of the audit
+(tree including other teams' concurrent additions) **618 passed, 4 skipped, 0 failed**. `tests/test_adversarial.py`:
+35 tests (A-11 tests start `python -m aesthetica selftest` twice, ~25 s). An intermediate run failed only
+`test_report_knowledge.py::test_committed_knowledge_is_up_to_date` because other teams had changed registries
+before `knowledge/` was rebuilt; it passed in the final run.
 
 ## 7. Limitations of this audit
 

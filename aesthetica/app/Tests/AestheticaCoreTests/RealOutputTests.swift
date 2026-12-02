@@ -41,7 +41,10 @@ final class RealOutputTests: XCTestCase {
         let fw = try XCTUnwrap(r.assessment?.frameworks.first)
         XCTAssertEqual(fw.mostLikelyTier, "below_average")
         XCTAssertEqual(fw.tierProbabilities.count, 6)
-        XCTAssertEqual(fw.label(forTier: "below_average"), "Below average (LTN / LTB)")
+        // Neutral label only; the community term is separate, secondary and optional.
+        XCTAssertEqual(fw.label(forTier: "below_average"), "Below average")
+        XCTAssertEqual(fw.communityTerm(forTier: "below_average", policy: CommunityTermPolicy()), "LTN / LTB")
+        XCTAssertNil(fw.communityTerm(forTier: "below_average", policy: CommunityTermPolicy(showCommunityTerms: false)))
         XCTAssertEqual(fw.label(forTier: "lower_range"), "Lower part of the reference range")
         XCTAssertTrue(fw.tierSummary?.hasPrefix("Most likely") == true)
         XCTAssertFalse(fw.plausibleRangeLabels.isEmpty)

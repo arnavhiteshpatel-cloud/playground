@@ -369,8 +369,14 @@ def extract(rgb: np.ndarray, face=None, tta_jitter: Optional[dict] = None, refin
     nrm = _normals(G, 1.0)
     # make normals point outward: test with the person map
     probe = G + 3 * nrm
+    # orientation test only where the contour and the probe are away from the crop/image border (contours running
+    # along a clipped border would otherwise vote with the wrong sign)
+    valid = (probe[:, 0] >= 2) & (probe[:, 0] < gw - 3) & (probe[:, 1] >= 2) & (probe[:, 1] < gh - 3) & \
+            (G[:, 0] >= 4) & (G[:, 0] < gw - 5) & (G[:, 1] >= 4) & (G[:, 1] < gh - 5)
+    if valid.sum() < 10:
+        valid = np.ones(len(G), bool)
     xi = np.clip(probe[:, 0].astype(int), 0, gw - 1); yi = np.clip(probe[:, 1].astype(int), 0, gh - 1)
-    if person[yi, xi].mean() > 0.5:
+    if person[yi, xi][valid].mean() > 0.5:
         nrm = -nrm
     inside = G - 3 * nrm
     xi = np.clip(np.round(inside[:, 0]).astype(int), 0, gw - 1); yi = np.clip(np.round(inside[:, 1]).astype(int), 0, gh - 1)
@@ -470,6 +476,7 @@ def extract(rgb: np.ndarray, face=None, tta_jitter: Optional[dict] = None, refin
                       stop_reason=stop_reason, masks=masks, crop_scale=ws,
                       hair_multiclass=hair_mc_c, hair_model=hair_hm_c,
                       meta={"radius_px": float(radius), "seg_px_per_model_px": float(long_side / 256.0),
+                            "image_w": int(W), "image_h": int(H),
                             "head_source": head["source"], "refine": refine, **gc_meta})
 
 

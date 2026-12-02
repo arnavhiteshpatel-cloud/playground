@@ -138,6 +138,11 @@ public struct MeasurementRegistry: Sendable {
         }
     }
 
+    /// Position of an anatomical landmark id ("n", "zy_r", ...) on `lm`, if the registry can construct it.
+    public func point(_ id: String, in lm: [LandmarkPoint]) -> LandmarkPoint? {
+        resolve(id, in: lm).map { position($0, lm) }
+    }
+
     public func position(_ ref: PointRef, _ lm: [LandmarkPoint]) -> LandmarkPoint {
         switch ref {
         case .index(let i): return lm[i]

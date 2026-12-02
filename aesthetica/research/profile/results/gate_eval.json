@@ -1,0 +1,65 @@
+{
+ "groups": {
+  "selftest": {
+   "n": 3,
+   "refused_no_measurements": 3,
+   "measured_any": 0,
+   "examples_measured": []
+  },
+  "fixture": {
+   "n": 4,
+   "refused_no_measurements": 4,
+   "measured_any": 0,
+   "examples_measured": []
+  },
+  "devface": {
+   "n": 22,
+   "refused_no_measurements": 22,
+   "measured_any": 0,
+   "examples_measured": []
+  },
+  "london_front": {
+   "n": 40,
+   "refused_no_measurements": 40,
+   "measured_any": 0,
+   "examples_measured": []
+  },
+  "london_profile": {
+   "n": 40,
+   "refused_no_measurements": 40,
+   "measured_any": 0,
+   "examples_measured": []
+  },
+  "london_3q": {
+   "n": 40,
+   "refused_no_measurements": 40,
+   "measured_any": 0,
+   "examples_measured": []
+  },
+  "render_back_of_head": {
+   "n": 3,
+   "refused_no_measurements": 3,
+   "measured_any": 0,
+   "examples_measured": []
+  },
+  "render_3quarter_45_55": {
+   "n": 6,
+   "refused_no_measurements": 6,
+   "measured_any": 0,
+   "examples_measured": []
+  },
+  "object_shapes": {
+   "n": 6,
+   "refused_no_measurements": 6,
+   "measured_any": 0,
+   "examples_measured": []
+  },
+  "object_vase": {
+   "n": 1,
+   "refused_no_measurements": 1,
+   "measured_any": 0,
+   "examples_measured": []
+  }
+ },
+ "n": 165
+}

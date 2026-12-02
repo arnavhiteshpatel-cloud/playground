@@ -24,7 +24,7 @@ from aesthetica.aesthetics import assess, load_model  # noqa: E402
 from aesthetica.aesthetics import quality_term as QT  # noqa: E402
 
 Z80 = 1.2815515655446004
-EMB = dict(zip(*(lambda z: (z["keys"].tolist(), z["emb"]))(np.load(DERIVED / "embeddings_siglipb16_loose.npz"))))
+EMB = dict(zip(*(lambda z: (z["keys"].tolist(), z["emb"]))(np.load(DERIVED / "embeddings_siglipb16n_loose.npz"))))
 
 
 def run_cached(key, sex):
@@ -35,7 +35,7 @@ def run_cached(key, sex):
     inp["selected"] = True
     sk = js.get("skin") or {}
     if key in EMB:
-        inp["aesthetic_features"] = {"embedding": EMB[key].tolist(), "appearance_model": "siglip_b16_vision",
+        inp["aesthetic_features"] = {"embedding": EMB[key].tolist(), "appearance_model": "siglip_b16_vision", "preproc": "expnorm_v1",
                                      "skin": {k: v for k, v in sk.items() if not k.startswith("audit_")} if sk.get("ok") else None}
     return assess(js["measurements"], [inp], {"sex_presentation": sex})
 
@@ -78,6 +78,12 @@ def main():
     qm = P.get("quality_model")
     rows = [json.loads(l) for l in (DERIVED / "degrade_calib.jsonl").read_text().splitlines()]
     rows = [r for r in rows if r.get("usable")]
+    ZN = {}
+    if (DERIVED / "degrade_calib_n.jsonl").exists():
+        for l in (DERIVED / "degrade_calib_n.jsonl").read_text().splitlines():
+            d = json.loads(l)
+            ZN[(d["key"], d["cond"])] = d["z_app_n"]
+        rows = [r for r in rows if (r["key"], r["cond"]) in ZN]
     orig = {r["key"]: r for r in rows if r["cond"] == "orig"}
     W = 0.35
     deg = {}
@@ -90,7 +96,7 @@ def main():
         m_sd = P["appearance_model"]["resid_sd"][sex]
         dom = P["conditions"]["photo_domain_sd"]["appearance"]
         full_sd = math.sqrt(m_sd ** 2 + dom ** 2 + qd["sd"] ** 2)
-        d = r["z_app"] - o["z_app"]
+        d = ZN[(r["key"], r["cond"])] - ZN[(o["key"], "orig")] if ZN else r["z_app"] - o["z_app"]
         deg.setdefault(r["cond"], []).append({"d": d, "photo_sd": math.sqrt(qd["sd"] ** 2 + qo["sd"] ** 2),
                                               "full_sd": full_sd, "withheld": qd["sd_degradation"] >= W})
     res = {}

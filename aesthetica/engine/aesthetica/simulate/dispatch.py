@@ -218,6 +218,7 @@ def _write_outputs(ctx, kind: str, p: dict, common: dict, res: dict, t0: float) 
     if path.resolve() == src:  # pragma: no cover - impossible by construction, kept as a hard guard
         raise RuntimeError("refusing to overwrite the original photo")
     lab.write_png(path, final, md)
+    _register(ctx, path.name, kind, final, mask)
     out: dict[str, Any] = {
         "path": str(path), "relative_path": str(path.relative_to(ctx.analysis_dir)), "label": "Simulation",
         "simulation": True, "educational": educational, "kind": kind, "input_id": ctx.input_id,
@@ -232,11 +233,13 @@ def _write_outputs(ctx, kind: str, p: dict, common: dict, res: dict, t0: float) 
         cmp_img = lab.side_by_side(np.asarray(ctx.rgb), img, common["label_corner"], common["label_scale"], sub)
         cp = out_dir / f"{stem}_compare.png"
         lab.write_png(cp, cmp_img, {**md, "Aesthetica-Layout": "original|simulation"})
+        _register(ctx, cp.name, kind, cmp_img, mask, layout="compare")
         out["compare_path"] = str(cp)
     for key, im in (res.get("extra_images") or {}).items():
         ep = out_dir / f"{stem}_{key}.png"
-        lab.write_png(ep, lab.draw_badge(im, common["label_corner"], common["label_scale"], sub),
-                      {**md, "Aesthetica-Layer": key})
+        eimg = lab.draw_badge(im, common["label_corner"], common["label_scale"], sub)
+        lab.write_png(ep, eimg, {**md, "Aesthetica-Layer": key})
+        _register(ctx, ep.name, kind, eimg, mask)
         out[f"{key}_path"] = str(ep)
     for key in ("fit", "info"):
         if key in res:
@@ -252,6 +255,15 @@ def _write_outputs(ctx, kind: str, p: dict, common: dict, res: dict, t0: float) 
     tmp.write_text(json.dumps(to_jsonable(side), indent=1, allow_nan=False), encoding="utf-8")
     os.replace(tmp, path.with_suffix(".json"))
     return out
+
+
+def _register(ctx, name: str, kind: str, img: np.ndarray, mask: np.ndarray, layout: str = "single") -> None:
+    """Perceptual-hash registry entry (hashes only) so re-encoded / resized / cropped copies stay recognisable."""
+    from . import fingerprint
+    try:
+        fingerprint.register(ctx.analysis_dir, name, kind, img, np.asarray(ctx.rgb), mask, layout=layout)
+    except Exception as e:  # noqa: BLE001 - badge + metadata still protect the file
+        log.warning("simulation hash registry not updated: %s", e)
 
 
 def _preservation_stats(orig: np.ndarray, sim: np.ndarray, mask: np.ndarray) -> dict:

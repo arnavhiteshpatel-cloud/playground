@@ -105,6 +105,77 @@ jobs:
         run: |
           "$AESTHETICA_HOME/engine/venv/bin/python" -m aesthetica selftest
 
+      - name: Engine under the app's deny-network sandbox (probe + selftest + analyze + recompute)
+        # A-11: the app launches the engine as
+        #   /usr/bin/sandbox-exec -p '(version 1)(allow default)(deny network*)' <python> -m aesthetica serve
+        # with every proxy variable pointed at a closed port. Prove the profile denies the network and that the
+        # engine needs nothing beyond stdio pipes and local files under it.
+        if: always() && steps.install.outcome == 'success'
+        env:
+          AESTHETICA_ROOT: ${{ github.workspace }}/.aesthetica-home/engine
+          AESTHETICA_MODELS: ${{ github.workspace }}/.aesthetica-home/engine/models
+          AESTHETICA_REGISTRY: ${{ github.workspace }}/.aesthetica-home/engine/registry
+          AESTHETICA_OFFLINE: "1"
+          HF_HUB_OFFLINE: "1"
+          PYTHONNOUSERSITE: "1"
+          HTTPS_PROXY: http://127.0.0.1:9
+          HTTP_PROXY: http://127.0.0.1:9
+          ALL_PROXY: http://127.0.0.1:9
+          NO_PROXY: ""
+        run: |
+          set -euo pipefail
+          PY="$AESTHETICA_HOME/engine/venv/bin/python"
+          PROFILE='(version 1)(allow default)(deny network*)'
+          sb() { /usr/bin/sandbox-exec -p "$PROFILE" "$@"; }
+          test -x /usr/bin/sandbox-exec
+          echo "== 1. the profile denies outbound connections (same probe the app runs)"
+          sb "$PY" -I -c '
+          import socket, sys
+          res = []
+          for host in ("192.0.2.1", "127.0.0.1"):
+              try:
+                  s = socket.socket(socket.AF_INET, socket.SOCK_STREAM); s.settimeout(1.5); s.connect((host, 9)); res.append("connected")
+              except PermissionError:
+                  res.append("denied")
+              except OSError as e:
+                  res.append("errno%s" % (e.errno,))
+          print("AESTHETICA_PROBE " + " ".join(res))
+          sys.exit(0 if res == ["denied", "denied"] else 1)'
+          echo "== 2. selftest (models, SHA-256, detection + pipeline on the bundled synthetic face)"
+          sb "$PY" -m aesthetica selftest
+          echo "== 3. real analyze of the bundled synthetic test face (StyleGAN2, not a real person)"
+          WORK="$RUNNER_TEMP/sandboxed-engine"
+          rm -rf "$WORK"; mkdir -p "$WORK/out/inputs"
+          "$PY" -c 'import sys; from aesthetica.detect._selftest_image import jpeg_bytes; open(sys.argv[1], "wb").write(jpeg_bytes())' "$WORK/out/inputs/selftest_face.jpg"
+          sb "$PY" -m aesthetica analyze "$WORK/out/inputs/selftest_face.jpg" --out "$WORK/out" --sex female --tta 4 | tee "$WORK/analyze.json"
+          "$PY" - "$WORK/out/result.json" <<'PYEOF'
+          import json, sys
+          r = json.load(open(sys.argv[1]))
+          assert r["status"] in ("complete", "partial", "qualitative_only"), r["status"]
+          assert r["inputs"][0]["face_detected"], "no face detected in the bundled test image"
+          ms = r["measurements"]
+          # 320 px test image: only the coarse measurements are measurable (13 with the Dec 2026 engine).
+          assert sum(1 for m in ms if m.get("value") is not None) >= 5, "too few measurements"
+          print("sandboxed analyze OK:", r["status"], len(ms), "measurements,",
+                sum(1 for m in ms if m.get("geometry")), "with geometry,", sum(1 for m in ms if m.get("attenuated")), "attenuated")
+          PYEOF
+          echo "== 4. manual landmark correction (recompute) under the sandbox"
+          sb "$PY" - "$WORK/out" <<'PYEOF'
+          import json, sys
+          from aesthetica.offline import enforce_offline
+          enforce_offline()
+          from aesthetica.measure import recompute
+          d = sys.argv[1]
+          r = json.load(open(d + "/result.json"))
+          iid = r["inputs"][0]["input_id"]
+          x, y = r["inputs"][0]["landmarks"][33][:2]
+          out = recompute(d, {iid: {"33": [x - 2.0, y + 1.0]}})
+          changed = out["manual_overrides"]["changed_measurements"]
+          assert changed, "recompute changed nothing"
+          print("sandboxed recompute OK:", len(changed), "measurements changed")
+          PYEOF
+          test -f "$WORK/out/result_manual.json"
+
       - name: Select latest stable Xcode
         # Runs even if other teams' unit tests fail; only needs a working engine install.
         if: always() && steps.install.outcome == 'success'

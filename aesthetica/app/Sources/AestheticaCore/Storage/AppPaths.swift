@@ -89,6 +89,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var showCaptureDiagnostics: Bool = false
     public var analyzeInactivityTimeoutSeconds: Double = 600
     public var showCommunityFrameworks: Bool = true
+    /// Show informal community tier terms (e.g. "LTN / LTB") as a secondary, marked label next to the neutral
+    /// tier label. Offensive / do-not-use terms are never shown, whatever this setting says.
+    public var showCommunityTierTerms: Bool = true
 
     public init() {}
 
@@ -113,6 +116,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         showCaptureDiagnostics = c.bool("showCaptureDiagnostics") ?? d.showCaptureDiagnostics
         analyzeInactivityTimeoutSeconds = c.double("analyzeInactivityTimeoutSeconds").map { max($0, 30) } ?? d.analyzeInactivityTimeoutSeconds
         showCommunityFrameworks = c.bool("showCommunityFrameworks") ?? d.showCommunityFrameworks
+        showCommunityTierTerms = c.bool("showCommunityTierTerms") ?? d.showCommunityTierTerms
     }
 
     public var exportPrivacy: ExportPrivacy {

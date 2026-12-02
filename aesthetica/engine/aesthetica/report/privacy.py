@@ -212,6 +212,26 @@ def apply_privacy(result: dict, privacy: Privacy) -> tuple[dict, list[str]]:
                 if rec.get(k) is not None:
                     log.add(f"reconstruction.{k}")
                 rec[k] = None
+        # Coordinates also live in per-measurement drawing geometry, profile silhouettes/landmarks and mesh
+        # exports: scrub them recursively in every section that can carry them (adversarial audit / app finding).
+        _coord_keys = {"geometry", "contour", "silhouette", "silhouette_px", "landmarks", "landmarks_px",
+                       "landmark_sd", "landmark_samples", "visibility", "points", "vertices", "faces",
+                       "mesh_json", "mesh_obj", "vertex_flags", "vertex_uncertainty", "observed_vertex_mask"}
+
+        def _scrub(o, path):
+            if isinstance(o, dict):
+                for k in list(o.keys()):
+                    if k in _coord_keys and o[k] is not None:
+                        o.pop(k)
+                        log.add(f"{path}.{k}")
+                    else:
+                        _scrub(o[k], f"{path}.{k}")
+            elif isinstance(o, list):
+                for it in o:
+                    _scrub(it, path + "[]")
+        for sec in ("measurements", "inputs", "reconstruction", "fusion", "videos"):
+            if sec in r:
+                _scrub(r[sec], sec)
 
     if not privacy.include_photos:
         arts = r.get("artifacts")

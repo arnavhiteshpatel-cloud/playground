@@ -95,6 +95,8 @@ final class AnalysisDocument: Identifiable {
     var showCorrected = true
     var isRecomputing = false
     var recomputeMessage: String?
+    /// The running `recompute` (deleting the analysis waits for it: the engine cannot interrupt it).
+    @ObservationIgnored var recomputeTask: Task<Void, Never>?
 
     init(entry: LibraryEntry, directory: URL, original: AnalysisResult, corrected: AnalysisResult?, overrides: LandmarkOverrides) {
         self.id = entry.id
@@ -114,6 +116,13 @@ final class AnalysisDocument: Identifiable {
     var modifiedMeasurementIDs: Set<String> {
         guard let corrected else { return [] }
         return OverlayGeometry.modifiedMeasurementIDs(original: original, corrected: corrected)
+    }
+
+    /// Landmark corrections made since the last Recompute (the displayed values do not include them yet).
+    var hasPendingCorrections: Bool {
+        if overrides.isEmpty { return false }
+        guard let applied = corrected?.manualOverrides?.overrides else { return true }
+        return !overrides.matches(applied)
     }
 }
 
@@ -154,6 +163,11 @@ final class AppModel {
     var installerLog: [String] = []
     var isInstalling = false
     @ObservationIgnored private var engine: EngineClient?
+    /// Whether the engine runs inside the deny-network sandbox, and whether that was verified (A-11).
+    var engineSandboxed = false
+    var engineNetworkIsolation: EngineSandbox.Verification = .unknown
+    /// Analyses being deleted (waiting for the engine to stop writing into them).
+    var deletingEntryIDs: Set<String> = []
 
     // MARK: Attestation (D-014) — once per app session, never persisted, no automated age estimation.
     private(set) var hasAttestedThisSession = false
@@ -177,6 +191,13 @@ final class AppModel {
     var capturePlan: CapturePlan?
     var simulationCapabilities: SimulationCapabilities?
     var simulationCapabilitiesError: String?
+    /// Blocked community terms (registry terminology); the show/hide switch comes from Settings.
+    private var termPolicyBase = CommunityTermPolicy()
+    var communityTerms: CommunityTermPolicy {
+        var p = termPolicyBase
+        p.showCommunityTerms = settings.showCommunityTierTerms
+        return p
+    }
 
     init() {
         let rootPaths = AppPaths.standard(settings: nil)
@@ -204,11 +225,16 @@ final class AppModel {
             candidates.append(URL(fileURLWithPath: dev).appendingPathComponent("registry", isDirectory: true))
         }
         Task {
-            let loaded = await Task.detached(priority: .utility) { () -> MeasurementRegistry? in
-                for c in candidates { if let r = MeasurementRegistry.load(registryDirectory: c) { return r } }
-                return nil
+            let loaded = await Task.detached(priority: .utility) { () -> (MeasurementRegistry?, JSONValue?) in
+                var reg: MeasurementRegistry?
+                var terms: JSONValue?
+                for c in candidates where reg == nil { reg = MeasurementRegistry.load(registryDirectory: c) }
+                for c in candidates where terms == nil { terms = CommunityTermPolicy.loadTerminology(registryDirectory: c) }
+                return (reg, terms)
             }.value
-            self.registry = loaded
+            self.registry = loaded.0
+            // The embedded blocklist always applies; the registry's terminology adds to it.
+            self.termPolicyBase = CommunityTermPolicy(terminology: loaded.1)
         }
     }
 
@@ -252,6 +278,17 @@ final class AppModel {
         let client = EngineClient(launch: launch, configuration: config)
         engine = client
         engineOrigin = launch.origin
+        engineSandboxed = launch.sandboxed
+        engineNetworkIsolation = launch.sandboxed ? .unknown : .unavailable
+        if launch.sandboxed {
+            // Claim "network access denied" only once the sandbox demonstrably refuses connections.
+            Task { [weak self] in
+                let verdict = await EngineSandbox.verifyNetworkDenied(launch)
+                guard let self, self.engine === client else { return }
+                self.engineNetworkIsolation = verdict
+                if case .notConfirmed(let why) = verdict { self.appendLog("Network sandbox not confirmed: \(why)") }
+            }
+        }
         Task { [weak self] in
             await client.observeState { state in
                 Task { @MainActor in self?.engineState = state }
@@ -375,28 +412,68 @@ final class AppModel {
         pendingDeletion = entries.first { $0.id == id }
     }
 
+    /// True when the running analysis writes into `entryID` (any running analysis when nil).
+    func isAnalysisRunning(for entryID: String?) -> Bool {
+        guard let job = currentJob, job.isRunning else { return false }
+        guard let entryID else { return true }
+        return job.libraryID == entryID
+    }
+
+    /// Stops whatever is still writing into `entryID` (every analysis when nil) and waits until it has stopped:
+    /// the running analysis is cancelled (RPC `cancel`), then we wait for the engine's acknowledgement — or, if it
+    /// does not acknowledge within the grace period, for the recycled engine process to exit. A running manual
+    /// recompute cannot be interrupted by the engine, so it is awaited. Returns false if that did not happen in time.
+    private func stopWritersBeforeDeleting(_ entryID: String?) async -> Bool {
+        if let job = currentJob, job.isRunning, entryID == nil || job.libraryID == entryID {
+            job.task?.cancel()
+            await job.task?.value
+        }
+        if let doc = openDocument, entryID == nil || doc.id == entryID, let t = doc.recomputeTask {
+            await t.value
+        }
+        guard let engine else { return true }
+        let grace = EngineClient.Configuration().cancelGracePeriod
+        return await engine.waitUntilCancellationsSettled(timeout: grace + 10)
+    }
+
     func delete(_ entry: LibraryEntry) {
         let lib = library
+        deletingEntryIDs.insert(entry.id)
         Task {
+            defer { deletingEntryIDs.remove(entry.id) }
+            guard await stopWritersBeforeDeleting(entry.id) else {
+                alert = AppAlert(title: "Analysis not deleted",
+                                 message: "The engine did not confirm that it stopped working on this analysis. Try again in a moment.")
+                refreshEntries()
+                return
+            }
             do {
                 try await Task.detached { try lib.delete(entry.id) }.value
             } catch {
                 alert = AppAlert(title: "Could not delete analysis", message: Self.describe(error))
             }
             if selectedEntryID == entry.id { select(entryID: nil) }
+            if currentJob?.libraryID == entry.id, currentJob?.isRunning == false { currentJob = nil }
             refreshEntries()
         }
     }
 
-    /// Deletes every analysis, capture and the index (settings and engine are kept).
+    /// Deletes every analysis, capture and the index (settings and engine are kept). A running analysis is
+    /// cancelled first and the engine must have stopped before anything is removed.
     func deleteAllData() {
         let lib = library
         Task {
+            guard await stopWritersBeforeDeleting(nil) else {
+                alert = AppAlert(title: "Data not deleted",
+                                 message: "The engine did not confirm that it stopped the running analysis. Try again in a moment.")
+                return
+            }
             do {
                 try await Task.detached { try lib.deleteAll() }.value
             } catch {
                 alert = AppAlert(title: "Could not delete all data", message: Self.describe(error))
             }
+            currentJob = nil
             select(entryID: nil)
             refreshEntries()
         }
@@ -565,26 +642,53 @@ final class AppModel {
 
     // MARK: Landmark correction
 
+    /// Starts a recompute; the task is kept on the document so deleting the analysis can wait for it.
+    func startRecompute(_ doc: AnalysisDocument) {
+        guard doc.recomputeTask == nil, !doc.isRecomputing else { return }
+        doc.recomputeTask = Task { [weak self] in
+            await self?.recompute(doc)
+            doc.recomputeTask = nil
+        }
+    }
+
+    /// Sends the pending landmark corrections to the engine (`recompute`), which re-measures from the stored
+    /// state and writes `result_manual.json` next to the untouched `result.json`.
     func recompute(_ doc: AnalysisDocument) async {
-        guard !doc.overrides.isEmpty else { return }
+        // Profile inputs are measured from the silhouette; the engine rejects corrections on them.
+        for input in doc.original.inputs where !input.allowsLandmarkCorrection {
+            for i in doc.overrides.indices(for: input.inputID) { doc.overrides.remove(inputID: input.inputID, index: i) }
+        }
+        guard !doc.overrides.isEmpty else {
+            doc.recomputeMessage = "Nothing to recompute: no landmark has been moved."
+            return
+        }
         doc.isRecomputing = true
         doc.recomputeMessage = nil
         defer { doc.isRecomputing = false }
         do {
-            try library.saveOverrides(doc.overrides, for: doc.id)
+            try library.saveOverrides(doc.overrides, for: doc.id, analysisID: doc.original.analysisID)
             let client = try engineClient()
             let response = try await client.recompute(analysisDirectory: doc.directory, overrides: doc.overrides)
             doc.corrected = response.applied(to: doc.original)
             doc.showCorrected = true
             if response.fullResult != nil {
-                try library.saveRecomputed(rawFullResult: response.raw, for: doc.id)
+                // The engine already wrote result_manual.json; older engines only answer.
+                if !library.hasManualResult(doc.id) { try library.saveRecomputed(rawFullResult: response.raw, for: doc.id) }
             } else {
                 try library.saveRecomputedPatch(response.raw, for: doc.id)
             }
-            let n = doc.modifiedMeasurementIDs.count
-            doc.recomputeMessage = n == 0 ? "Recomputed — no measurement changed." : "Recomputed — \(n) measurement(s) changed by your corrections."
+            let n = response.changedMeasurementIDs.isEmpty ? doc.modifiedMeasurementIDs.count : response.changedMeasurementIDs.count
+            doc.recomputeMessage = n == 0
+                ? "Recomputed — no measurement depends on the moved landmarks."
+                : "Recomputed — \(n) measurement(s) depend on your corrections (marked). The original analysis is kept."
         } catch let e as EngineError where e.isFeatureUnavailable {
             doc.recomputeMessage = "Landmark correction is not available in the installed engine yet. Your corrections are saved and can be recomputed later."
+        } catch let e as EngineError where e.isInvalidLandmarkOverride {
+            var detail = ""
+            if case .rpc(_, let message, _) = e { detail = message }
+            doc.recomputeMessage = "The engine rejected the correction: \(detail). Move the point back onto the face inside the photo, or reset corrections."
+        } catch is CancellationError {
+            doc.recomputeMessage = "Recompute cancelled."
         } catch {
             doc.recomputeMessage = Self.describe(error)
         }
@@ -593,13 +697,15 @@ final class AppModel {
 
     /// Saves in-progress landmark corrections (called when a drag ends).
     func persistOverrides(_ doc: AnalysisDocument) {
-        try? library.saveOverrides(doc.overrides, for: doc.id)
+        try? library.saveOverrides(doc.overrides, for: doc.id, analysisID: doc.original.analysisID)
     }
 
     func resetCorrections(_ doc: AnalysisDocument) {
         doc.overrides.removeAll()
         doc.corrected = nil
+        doc.showCorrected = true
         doc.recomputeMessage = "Corrections removed — showing the original analysis."
+        // Removes overrides.json and every corrected result (result_manual.json, ...); result.json is untouched.
         try? library.saveOverrides(doc.overrides, for: doc.id)
         refreshEntries()
     }
@@ -624,6 +730,11 @@ final class AppModel {
                 }
                 let path = try await client.export(analysisDirectory: doc.directory, format: format, privacy: privacy, photos: photos)
                 produced = library.resolve(path, in: doc.id)
+                if format == .json, let data = try? Data(contentsOf: produced) {
+                    // Double-check what leaves the app: the engine keeps measurement geometry (drawn from
+                    // landmark coordinates) even when landmarks are excluded.
+                    try PrivacyFilter.filteredResultJSON(data, privacy: privacy).write(to: produced, options: .atomic)
+                }
             } catch let e as EngineError where e.isFeatureUnavailable && format == .json {
                 // App-side JSON export with the same privacy rules.
                 let raw = try Data(contentsOf: library.resultURL(for: doc.id))

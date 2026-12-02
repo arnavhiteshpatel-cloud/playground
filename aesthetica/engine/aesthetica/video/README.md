@@ -54,6 +54,13 @@ expression neutral (eyes appear closed throughout the clip); no occlusion detect
 frame(s) that add little independent information."* —
 *"Complementary view: three-quarter view, turned to the subject's left (~45 deg); yaw +54 deg, …"*
 
+## Same-subject check across a clip
+`video_identity` (called by `analyze_video` before selection; method, privacy rules and measured behaviour in
+fusion/README.md "Same-subject check"): sample frames are embedded in memory only, like-for-like poses compared, and
+frames of anyone other than the person visible longest are rejected with a reason; `result["videos"][k]["identity"]`
+lists the status, switch times and notes (never embeddings). The tracker also starts a new segment after a face gap
+or a jump of the face box, so cuts are sampled.
+
 ## Measured results (`python -m aesthetica.video._dev_bench`; results/video_bench.json)
 All timings in this container while it was shared with other teams' jobs (load average 49-61 on 4 cores during
 the runs), so they are pessimistic and noisy; OpenCV/BLAS threads limited to 2.

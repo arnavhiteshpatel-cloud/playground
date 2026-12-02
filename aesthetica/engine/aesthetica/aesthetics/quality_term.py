@@ -16,7 +16,10 @@ FEATURES = {
     "jpeg": (("compression", "jpeg_quality_from_pixels"), "low", "lin10"),
     "lowres": (("resolution", "iod_px"), "low", "log2"),
     "noise": (("noise", "noise_sd_native_equiv"), "high", "lin100"),
-    "dark": (("exposure", "skin_L_median"), "low", "lin10"),
+    # frame highlights, NOT skin lightness: skin_L_median of darker-skinned reference faces overlaps darkened copies
+    # (fairness), whereas the frame's 99th-percentile luminance separates under-exposure from skin tone
+    "dark": (("exposure", "image_p99_Y"), "low", "x10"),
+    "overexposed": (("exposure", "skin_clip_high_frac"), "high", "lin100"),   # clipped skin: information lost
     "light_asym": (("lighting", "lr_asymmetry_stops"), "high_abs", "lin"),
     "colour_cast": (("lighting", "cast_magnitude"), "high", "lin10"),
 }
@@ -26,6 +29,7 @@ RETAKE = {
     "lowres": "the face is too small in the image: move closer (rear camera, about 1.2 m or more, 2x zoom) or crop less",
     "noise": "the photo is noisy: use more light so the camera needs less amplification",
     "dark": "the face is under-exposed: face a window or a bright, diffuse light",
+    "overexposed": "parts of the face are over-exposed (clipped): avoid direct sun or flash, use softer light",
     "light_asym": "the lighting is uneven across the face: face the light source so both sides are evenly lit",
     "colour_cast": "the photo has a strong colour cast: use daylight and avoid coloured lights or filters",
 }
@@ -54,6 +58,8 @@ def transform(v, direction, tr):
         return v / 10.0
     if tr == "lin100":
         return v * 100.0
+    if tr == "x10":
+        return v * 10.0
     return v
 
 

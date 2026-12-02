@@ -56,6 +56,9 @@ DEGRADATIONS = {
     "side_light_0.7": lambda im, rng: side_light(im, 0.7),
     "wb_warm": lambda im, rng: im.astype(np.float64) * np.array([1.12, 1.0, 0.78]),
     "wb_cool": lambda im, rng: im.astype(np.float64) * np.array([0.82, 0.97, 1.15]),
+    "bright_1.6": lambda im, rng: _srgb(_lin(im.astype(np.float64)) * 1.6),
+    "bright_2.5": lambda im, rng: _srgb(_lin(im.astype(np.float64)) * 2.5),
+    "dark_0.3": lambda im, rng: _srgb(_lin(im.astype(np.float64)) * 0.3),          # darkening without added noise
     "phone_combo": lambda im, rng: __import__("cv2").GaussianBlur(
         __import__("cv2").resize(im, None, fx=0.4, fy=0.4, interpolation=3), (0, 0), 1.0),  # + jpeg 30 at write
 }
@@ -135,17 +138,24 @@ def run(workers: int, n_per: int):
         for line in LOG.read_text().splitlines():
             d = json.loads(line)
             done.add((d["key"], d["cond"]))
-    for ds in ("london", "3dsk"):
-        for sex in ("female", "male"):
+    picks = []
+    for ds in ("london", "3dsk"):            # draw ALL face picks first so the selection does not depend on the
+        for sex in ("female", "male"):       # list of conditions (it did in the first run; seeds below are per job)
             sub = ft[(ft.dataset == ds) & (ft.sex == sex)]
-            pick = sub.sample(n_per, random_state=int(rng.integers(0, 10 ** 6)))
+            picks.append((sex, sub.sample(n_per, random_state=int(rng.integers(0, 10 ** 6)))))
+    # first-run compatibility: reproduce the faces actually used (keys present in the log)
+    used = sorted({k for k, _ in done})
+    if used:
+        picks = [(None, ft[ft.apply(lambda r: feature_key(r["dataset"], r["face_id"]) in used, axis=1)])]
+    for _sex, pick in picks:
+        if True:
             for _, r in pick.iterrows():
                 key = feature_key(r["dataset"], r["face_id"])
                 js, _ = load_feature(key)
                 src = str(ROOT / js["path"])
                 for cond in ["orig"] + list(DEGRADATIONS):
                     if (key, cond) not in done:
-                        jobs.append((key, sex, src, cond, int(rng.integers(0, 10 ** 6))))
+                        jobs.append((key, r["sex"], src, cond, int(rng.integers(0, 10 ** 6))))
     print(len(jobs), "jobs", flush=True)
     import multiprocessing as mp
     t0 = time.time()

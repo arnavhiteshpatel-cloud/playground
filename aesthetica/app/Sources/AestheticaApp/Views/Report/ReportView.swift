@@ -155,7 +155,7 @@ struct OverviewSection: View {
             }
             HStack(alignment: .top, spacing: 16) {
                 SectionCard(title: "Overall", systemImage: "chart.bar.xaxis") {
-                    ScoreSummaryView(overall: result.assessment?.overall, compact: false)
+                    ScoreSummaryView(overall: result.assessment?.overall, compact: false, terms: model.communityTerms)
                 }
                 .frame(maxWidth: .infinity)
                 SectionCard(title: "Reliability", systemImage: "gauge.with.dots.needle.50percent") {
@@ -174,7 +174,8 @@ struct OverviewSection: View {
                 SectionCard(title: "Frameworks & tiers", systemImage: "list.number") {
                     ForEach(fws) { fw in
                         if model.settings.showCommunityFrameworks || (fw.evidenceClass?.level ?? 0) != 4 {
-                            FrameworkCard(framework: fw, quantitative: result.status.allowsQuantitativeContent)
+                            FrameworkCard(framework: fw, quantitative: result.status.allowsQuantitativeContent,
+                                          terms: model.communityTerms)
                             if fw.id != fws.last?.id { Divider() }
                         }
                     }
@@ -255,6 +256,8 @@ struct OverviewSection: View {
 struct ScoreSummaryView: View {
     let overall: OverallScore?
     var compact = false
+    /// Blocked-term policy for tier labels (the embedded never-shown list applies by default).
+    var terms = CommunityTermPolicy()
 
     var body: some View {
         switch overall?.display ?? .withheld(reason: "No overall assessment is available for this analysis.") {
@@ -287,7 +290,8 @@ struct ScoreSummaryView: View {
                 }
                 if !compact { ScoreContextView(overall: overall) }
                 if !compact, let probs = overall?.tierProbabilities, !probs.isEmpty {
-                    TierProbabilityChart(probabilities: probs, highlighted: overall?.tier)
+                    TierProbabilityChart(probabilities: probs.map { TierProbability(tier: terms.sanitizedLabel($0.tier), probability: $0.probability) },
+                                         highlighted: overall?.tier.map { terms.sanitizedLabel($0) })
                 }
                 if !compact, let basis = overall?.basis {
                     Text("Basis: \(basis)").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -409,16 +413,36 @@ struct ComponentsChart: View {
 struct FrameworkCard: View {
     let framework: FrameworkResult
     let quantitative: Bool
+    /// Community-term display policy (Settings switch + never-shown terms).
+    var terms = CommunityTermPolicy()
 
+    /// The chart is labelled with the neutral tier labels only.
     private var labelledProbabilities: [TierProbability] {
         framework.tierProbabilities.map { tp in
-            TierProbability(tier: framework.label(forTier: tp.tier), probability: tp.probability)
+            TierProbability(tier: framework.neutralLabel(forTier: tp.tier, policy: terms), probability: tp.probability)
         }
     }
 
     private var highlightedLabel: String? {
         guard let id = framework.mostLikelyTier ?? framework.tierID else { return nil }
-        return framework.label(forTier: id)
+        return framework.neutralLabel(forTier: id, policy: terms)
+    }
+
+    struct CommunityTermRow: Identifiable {
+        let id: String
+        let neutral: String
+        let term: String
+    }
+
+    /// Community terms per tier that may be shown (secondary; in chart order).
+    private var communityTermsByTier: [CommunityTermRow] {
+        var rows: [CommunityTermRow] = []
+        for tp in framework.tierProbabilities {
+            if let term = framework.communityTerm(forTier: tp.tier, policy: terms) {
+                rows.append(CommunityTermRow(id: tp.tier, neutral: framework.neutralLabel(forTier: tp.tier, policy: terms), term: term))
+            }
+        }
+        return rows
     }
 
     var body: some View {
@@ -428,11 +452,13 @@ struct FrameworkCard: View {
                 if let e = framework.evidenceClass { EvidenceBadge(evidence: e) }
                 Spacer()
             }
-            if let summary = framework.tierSummary {
+            if let summary = framework.displayedTierSummary(policy: terms) {
+                // Primary: the neutral label.
                 Text(summary).font(.callout.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
             }
-            if let community = framework.communityLabel {
-                Text("Community label: \(community)").font(.caption).foregroundStyle(.purple)
+            if let community = framework.displayedCommunityLabel(policy: terms) {
+                // Secondary and marked; hidden when switched off in Settings, never shown for offensive terms.
+                CommunityTermLabel(term: community)
             }
             if quantitative, let s = framework.score {
                 Text("Score \(formatScore(s))" + (framework.interval.map { " (range \(formatInterval($0)))" } ?? ""))
@@ -442,6 +468,21 @@ struct FrameworkCard: View {
                 // D-011: tier probabilities are always displayed alongside any tier.
                 TierProbabilityChart(probabilities: labelledProbabilities, highlighted: highlightedLabel)
                     .accessibilityLabel("Tier probabilities for \(framework.name)")
+                let communityRows = communityTermsByTier
+                if communityRows.count > 1 {
+                    DisclosureGroup("Community terms for these tiers") {
+                        VStack(alignment: .leading, spacing: 3) {
+                            ForEach(communityRows) { row in
+                                HStack(spacing: 6) {
+                                    Text(row.neutral).font(.caption)
+                                    CommunityTermLabel(term: row.term)
+                                }
+                            }
+                        }
+                        .padding(.top, 2)
+                    }
+                    .font(.caption)
+                }
             }
             ForEach(framework.notes, id: \.self) { n in
                 Text(n).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

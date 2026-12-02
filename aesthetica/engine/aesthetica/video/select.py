@@ -99,6 +99,10 @@ def frame_quality(r: FrameRecord, ctx: dict) -> tuple[float, dict, Optional[str]
         return 0.0, {}, f"{r.n_faces} faces of similar size (subject ambiguous)"
     if r.iod_px < MIN_IOD_PX:
         return 0.0, {}, f"face too small ({r.iod_px:.0f} px between the outer eye corners)"
+    if getattr(r, "other_person", False):
+        return 0.0, {}, "appears to show a different person than the main subject of the video"
+    if getattr(r, "identity_uncertain", False):
+        return 0.0, {}, "appearance differs from the rest of the clip (occlusion, blur or another person)"
     t = {}
     t["sharpness"] = float(np.clip(r.rel_sharpness if r.rel_sharpness is not None else 0.5, 0.05, 1.0))
     mo = r.motion if r.motion is not None else 0.0

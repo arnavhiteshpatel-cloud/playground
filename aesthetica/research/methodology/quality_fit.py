@@ -29,6 +29,10 @@ Z80 = 1.2815515655446004
 def load():
     rows = [json.loads(l) for l in (DERIVED / "degrade_calib.jsonl").read_text().splitlines()]
     rows = [r for r in rows if r.get("usable")]
+    npath = DERIVED / "degrade_calib_n.jsonl"
+    if npath.exists():      # appearance estimates of the selected exposure-normalised model (degrade_renorm.py)
+        zn = {(d["key"], d["cond"]): d["z_app_n"] for d in map(json.loads, npath.read_text().splitlines())}
+        rows = [dict(r, z_app=zn[(r["key"], r["cond"])]) for r in rows if (r["key"], r["cond"]) in zn]
     orig = {r["key"]: r for r in rows if r["cond"] == "orig"}
     return rows, orig
 

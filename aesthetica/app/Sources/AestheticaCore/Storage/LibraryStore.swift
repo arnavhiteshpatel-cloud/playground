@@ -92,6 +92,11 @@ public enum LibraryError: Error, LocalizedError, Equatable {
 public final class LibraryStore: @unchecked Sendable {
     public static let resultFileName = "result.json"
     public static let recomputedFileName = "result_recomputed.json"
+    /// Written by the engine's `recompute` next to result.json (manually corrected full result).
+    public static let manualResultFileName = "result_manual.json"
+    public static let recomputePatchFileName = "recompute_response.json"
+    /// Media the library stores as analysis inputs (the engine also keeps e.g. `<input>_geometry.npz` there).
+    public static let mediaExtensions: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "webp", "tif", "tiff", "mov", "mp4", "m4v"]
     public static let overridesFileName = "overrides.json"
     public static let inputsFolder = "inputs"
     public static let exportsFolder = "exports"
@@ -298,14 +303,26 @@ public final class LibraryStore: @unchecked Sendable {
     }
 
     public func saveRecomputedPatch(_ raw: Data, for id: String) throws {
-        try raw.write(to: directoryURL(for: id).appendingPathComponent("recompute_response.json"), options: .atomic)
+        try raw.write(to: directoryURL(for: id).appendingPathComponent(Self.recomputePatchFileName), options: .atomic)
     }
 
-    /// The corrected result after manual landmark overrides, if any: a saved full result, or the
-    /// saved recompute patch applied on top of `original`.
+    /// The engine-written corrected result (`result_manual.json`), if any.
+    public func loadManualResult(_ id: String) -> AnalysisResult? {
+        let url = directoryURL(for: id).appendingPathComponent(Self.manualResultFileName)
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return try? AnalysisResult.decode(from: data)
+    }
+
+    public func hasManualResult(_ id: String) -> Bool {
+        fm.fileExists(atPath: directoryURL(for: id).appendingPathComponent(Self.manualResultFileName).path)
+    }
+
+    /// The corrected result after manual landmark overrides, if any: the engine's result_manual.json, a full
+    /// result saved by the app, or the saved recompute patch applied on top of `original`.
     public func loadCorrected(_ id: String, original: AnalysisResult) -> AnalysisResult? {
+        if let manual = loadManualResult(id) { return manual }
         if let full = loadRecomputed(id) { return full }
-        let url = directoryURL(for: id).appendingPathComponent("recompute_response.json")
+        let url = directoryURL(for: id).appendingPathComponent(Self.recomputePatchFileName)
         guard let data = try? Data(contentsOf: url), let patch = try? RecomputeResponse(raw: data) else { return nil }
         return patch.applied(to: original)
     }
@@ -316,18 +333,26 @@ public final class LibraryStore: @unchecked Sendable {
         return try? JSONDecoder().decode(LandmarkOverrides.self, from: data)
     }
 
-    public func saveOverrides(_ overrides: LandmarkOverrides, for id: String) throws {
+    /// Saves pending corrections in the engine's overrides.json layout. Empty overrides remove the corrections
+    /// and every corrected result (the original result.json is never touched).
+    public func saveOverrides(_ overrides: LandmarkOverrides, for id: String, analysisID: String? = nil) throws {
         let url = directoryURL(for: id).appendingPathComponent(Self.overridesFileName)
         if overrides.isEmpty {
             try? fm.removeItem(at: url)
-            try? fm.removeItem(at: directoryURL(for: id).appendingPathComponent(Self.recomputedFileName))
-            try? fm.removeItem(at: directoryURL(for: id).appendingPathComponent("recompute_response.json"))
+            removeCorrectedResults(id)
         } else {
             let enc = JSONEncoder()
             enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-            try enc.encode(overrides).write(to: url, options: .atomic)
+            try enc.encode(overrides.fileJSON(analysisID: analysisID)).write(to: url, options: .atomic)
         }
         try? update(id: id) { $0.hasOverrides = !overrides.isEmpty }
+    }
+
+    /// Removes result_manual.json / result_recomputed.json / the recompute patch.
+    public func removeCorrectedResults(_ id: String) {
+        for name in [Self.manualResultFileName, Self.recomputedFileName, Self.recomputePatchFileName] {
+            try? fm.removeItem(at: directoryURL(for: id).appendingPathComponent(name))
+        }
     }
 
     /// Resolves a path from the result JSON: absolute paths are kept, relative ones are resolved
@@ -341,7 +366,10 @@ public final class LibraryStore: @unchecked Sendable {
     public func inputFiles(for id: String) -> [URL] {
         let dir = directoryURL(for: id).appendingPathComponent(Self.inputsFolder)
         let names = (try? fm.contentsOfDirectory(atPath: dir.path)) ?? []
-        return names.filter { !$0.hasPrefix(".") }.sorted().map { dir.appendingPathComponent($0) }
+        // Only the photos/videos themselves: the engine stores per-input state (e.g. `img0_geometry.npz` for
+        // recompute) in the same folder.
+        return names.filter { !$0.hasPrefix(".") && Self.mediaExtensions.contains(($0 as NSString).pathExtension.lowercased()) }
+            .sorted().map { dir.appendingPathComponent($0) }
     }
 
     /// Best local image for an input: engine-provided path, then the copy whose name matches

@@ -20,7 +20,7 @@ bands, rules = cfg["tiers"]["bands"], cfg["tiers"]["rules"]
 o = pd.read_csv(DERIVED / "oof_predictions.csv")
 out = {}
 dom = P["conditions"]["photo_domain_sd"]
-for name, block, meas, mode in (("d_siglip_loose_pooled", P["appearance_model"], P["jitter"]["appearance_pred_rmse_vs_original"], "appearance"),
+for name, block, meas, mode in (("d_siglipn_loose_pooled", P["appearance_model"], P["quality_model"]["modes"]["appearance"]["s0"] * P["quality_model"]["modes"]["appearance"]["scale"], "appearance"),
                                 ("c_elig_geometry_3d", P["geometry_model"], 0.03, "geometry")):
   for variant in ("studio_in_domain", "shipped_with_domain_term"):
     res = {}

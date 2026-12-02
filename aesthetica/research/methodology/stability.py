@@ -11,8 +11,8 @@ import features as F
 from common import save_json
 
 MODELS = {"geometry (c_elig_geometry_3d)": ("c_elig_geometry_3d", "geometry"),
-          "appearance (d_siglip_loose_pooled)": ("d_siglip_loose_pooled", None),
-          "hybrid (e_hybrid_elig_siglip)": ("e_hybrid_elig_siglip", "hybrid")}
+          "appearance (d_siglipn_loose_pooled)": ("d_siglipn_loose_pooled", None),
+          "appearance plain (d_siglip_loose_pooled)": ("d_siglip_loose_pooled", None)}
 
 
 def main():

@@ -2,50 +2,51 @@
  "n_images": 200,
  "n_subjects": 50,
  "status": {
-  "analyzed": 145,
-  "partial": 55
+  "partial": 46,
+  "not_a_profile": 9,
+  "analyzed": 145
  },
  "facing_correct": 1.0,
  "facing_wrong_examples": 0,
  "landmark_found_rate": {
-  "g": 1.0,
-  "n": 0.97,
-  "prn": 1.0,
-  "c": 0.99,
-  "sn": 0.99,
-  "ls": 1.0,
-  "sto": 1.0,
-  "li": 0.995,
-  "sl": 0.805,
-  "pg": 0.8,
-  "gn": 0.8,
-  "me": 0.8,
-  "cer": 0.775,
-  "nk": 0.775
+  "g": 0.955,
+  "n": 0.955,
+  "prn": 0.955,
+  "c": 0.955,
+  "sn": 0.955,
+  "ls": 0.955,
+  "sto": 0.955,
+  "li": 0.955,
+  "sl": 0.785,
+  "pg": 0.78,
+  "gn": 0.78,
+  "me": 0.78,
+  "cer": 0.76,
+  "nk": 0.76
  },
  "flag_rates": {
   "hair_over_forehead": {
    "neutral_male": {
-    "rate": 0.038461538461538464,
-    "n": 52
+    "rate": 0.04,
+    "n": 50
    },
    "neutral_female": {
     "rate": 0.08333333333333333,
     "n": 48
    },
    "smiling_male": {
-    "rate": 0.057692307692307696,
-    "n": 52
+    "rate": 0.06382978723404255,
+    "n": 47
    },
    "smiling_female": {
-    "rate": 0.10416666666666667,
-    "n": 48
+    "rate": 0.08695652173913043,
+    "n": 46
    }
   },
   "beard_over_chin_neck": {
    "neutral_male": {
     "rate": 0.0,
-    "n": 44
+    "n": 43
    },
    "neutral_female": {
     "rate": 0.0,
@@ -53,17 +54,17 @@
    },
    "smiling_male": {
     "rate": 0.0,
-    "n": 35
+    "n": 33
    },
    "smiling_female": {
     "rate": 0.0,
-    "n": 42
+    "n": 41
    }
   },
   "glasses": {
    "neutral_male": {
     "rate": 0.0,
-    "n": 51
+    "n": 50
    },
    "neutral_female": {
     "rate": 0.0,
@@ -71,11 +72,11 @@
    },
    "smiling_male": {
     "rate": 0.0,
-    "n": 48
+    "n": 47
    },
    "smiling_female": {
     "rate": 0.0,
-    "n": 47
+    "n": 46
    }
   },
   "open_mouth": {
@@ -98,289 +99,289 @@
   },
   "head_pitch": {
    "neutral_male": {
-    "rate": 0.019230769230769232,
-    "n": 52
+    "rate": 0.0,
+    "n": 50
    },
    "neutral_female": {
     "rate": 0.08333333333333333,
     "n": 48
    },
    "smiling_male": {
-    "rate": 0.019230769230769232,
-    "n": 52
+    "rate": 0.02127659574468085,
+    "n": 47
    },
    "smiling_female": {
-    "rate": 0.16666666666666666,
-    "n": 48
+    "rate": 0.15217391304347827,
+    "n": 46
    }
   },
   "background_clutter": {
    "neutral_male": {
-    "rate": 0.09615384615384616,
-    "n": 52
+    "rate": 0.1,
+    "n": 50
    },
    "neutral_female": {
     "rate": 0.0,
     "n": 48
    },
    "smiling_male": {
-    "rate": 0.11538461538461539,
-    "n": 52
+    "rate": 0.1276595744680851,
+    "n": 47
    },
    "smiling_female": {
-    "rate": 0.041666666666666664,
-    "n": 48
+    "rate": 0.021739130434782608,
+    "n": 46
    }
   }
  },
  "pitch_deg": {
-  "median": 1.1054573716115526,
-  "p05": -6.533130341119052,
-  "p95": 10.048210111011564
+  "median": 1.0728652284700544,
+  "p05": -6.546103056227372,
+  "p95": 9.434936200624602
  },
  "left_right_agreement_neutral": {
   "cervicomental_angle": {
-   "n_pairs": 39,
-   "median_abs_LR_diff": 5.1927311512719285,
-   "mean_LR_diff": -0.45057348232643374,
-   "per_photo_sd_from_LR": 9.907556022329132,
-   "between_subject_sd": 13.438016104250854,
-   "reliability_ratio": 0.45642088900736155,
-   "mean_value": 127.21339768699858,
-   "neutral_to_smiling_change_median": -3.289295063485355,
-   "neutral_to_smiling_n": 69
+   "n_pairs": 38,
+   "median_abs_LR_diff": 4.878386872894694,
+   "mean_LR_diff": 1.1291941654167472,
+   "per_photo_sd_from_LR": 5.507954060804498,
+   "between_subject_sd": 13.605882220528196,
+   "reliability_ratio": 0.8361195286526533,
+   "mean_value": 127.27343149121775,
+   "neutral_to_smiling_change_median": -4.744016498478658,
+   "neutral_to_smiling_n": 67
   },
   "chin_height_proportion": {
-   "n_pairs": 40,
-   "median_abs_LR_diff": 0.040513531708219,
-   "mean_LR_diff": -0.007924769348343047,
-   "per_photo_sd_from_LR": 0.04923092798534345,
-   "between_subject_sd": 0.05342794501847603,
-   "reliability_ratio": 0.15093858810237792,
-   "mean_value": 0.3387569201766078,
+   "n_pairs": 39,
+   "median_abs_LR_diff": 0.03865496793784606,
+   "mean_LR_diff": -0.013793559071445336,
+   "per_photo_sd_from_LR": 0.042291820587477935,
+   "between_subject_sd": 0.05335097055985532,
+   "reliability_ratio": 0.37161166672330626,
+   "mean_value": 0.34020105800751077,
    "neutral_to_smiling_change_median": 0.023974879000641713,
-   "neutral_to_smiling_n": 71
+   "neutral_to_smiling_n": 69
   },
   "e_line_lower_lip_ratio": {
-   "n_pairs": 40,
-   "median_abs_LR_diff": 0.5561433463071405,
-   "mean_LR_diff": -0.48818610664142514,
-   "per_photo_sd_from_LR": 2.380878148312648,
-   "between_subject_sd": 5.292755814367875,
-   "reliability_ratio": 0.797646545766764,
-   "mean_value": -4.268648901428016,
+   "n_pairs": 39,
+   "median_abs_LR_diff": 0.5441514027975363,
+   "mean_LR_diff": 0.029951669958230287,
+   "per_photo_sd_from_LR": 0.603619867390958,
+   "between_subject_sd": 5.236000878091733,
+   "reliability_ratio": 0.9867099189419898,
+   "mean_value": -4.451732498781585,
    "neutral_to_smiling_change_median": -2.7932520731952417,
-   "neutral_to_smiling_n": 71
+   "neutral_to_smiling_n": 69
   },
   "e_line_upper_lip_ratio": {
-   "n_pairs": 40,
-   "median_abs_LR_diff": 0.4843329571834394,
-   "mean_LR_diff": -0.3064713846291769,
-   "per_photo_sd_from_LR": 1.5757828797007847,
-   "between_subject_sd": 4.5220531636404,
-   "reliability_ratio": 0.8785712770084994,
-   "mean_value": -6.833000125633876,
-   "neutral_to_smiling_change_median": -4.44075505688608,
-   "neutral_to_smiling_n": 71
+   "n_pairs": 39,
+   "median_abs_LR_diff": 0.4862645222241282,
+   "mean_LR_diff": 0.03056796277242723,
+   "per_photo_sd_from_LR": 0.4991192513485766,
+   "between_subject_sd": 4.506702063944155,
+   "reliability_ratio": 0.9877343393115205,
+   "mean_value": -6.963905679239519,
+   "neutral_to_smiling_change_median": -4.509494924368158,
+   "neutral_to_smiling_n": 69
   },
   "facial_convexity_angle_deg": {
-   "n_pairs": 38,
-   "median_abs_LR_diff": 0.8939044931673976,
-   "mean_LR_diff": 0.4603712856219931,
-   "per_photo_sd_from_LR": 2.1479466798317555,
-   "between_subject_sd": 5.607480911864603,
-   "reliability_ratio": 0.8532725449568034,
-   "mean_value": 169.7174234307264,
-   "neutral_to_smiling_change_median": 2.5759147147249166,
-   "neutral_to_smiling_n": 68
+   "n_pairs": 37,
+   "median_abs_LR_diff": 0.8867185936245221,
+   "mean_LR_diff": 0.04541083472200531,
+   "per_photo_sd_from_LR": 1.0510121226732867,
+   "between_subject_sd": 5.524252225886921,
+   "reliability_ratio": 0.9638033438706282,
+   "mean_value": 169.91771625707395,
+   "neutral_to_smiling_change_median": 2.6329364275311917,
+   "neutral_to_smiling_n": 66
   },
   "forehead_inclination_deg": {
-   "n_pairs": 47,
-   "median_abs_LR_diff": 1.5258980084866884,
-   "mean_LR_diff": -0.16391509301588197,
-   "per_photo_sd_from_LR": 2.7046141956601657,
-   "between_subject_sd": 6.508087432776076,
-   "reliability_ratio": 0.8272954065541627,
-   "mean_value": 13.923347478094529,
-   "neutral_to_smiling_change_median": 0.8589858449214929,
-   "neutral_to_smiling_n": 92
+   "n_pairs": 45,
+   "median_abs_LR_diff": 1.3301770249847875,
+   "mean_LR_diff": -0.17410286686271692,
+   "per_photo_sd_from_LR": 2.534785625084372,
+   "between_subject_sd": 6.623112791962154,
+   "reliability_ratio": 0.8535268003130693,
+   "mean_value": 13.797960026932232,
+   "neutral_to_smiling_change_median": 0.9421507554571704,
+   "neutral_to_smiling_n": 85
   },
   "lower_face_proportion": {
    "n_pairs": 39,
    "median_abs_LR_diff": 0.015063788379257925,
-   "mean_LR_diff": -0.00476095578427246,
-   "per_photo_sd_from_LR": 0.01720421190002419,
-   "between_subject_sd": 0.029876594213236497,
-   "reliability_ratio": 0.6684054461559992,
-   "mean_value": 0.5344743423905178,
+   "mean_LR_diff": -0.004979714295904392,
+   "per_photo_sd_from_LR": 0.017112010864943874,
+   "between_subject_sd": 0.029960780434260086,
+   "reliability_ratio": 0.6737910661786177,
+   "mean_value": 0.5345837216463337,
    "neutral_to_smiling_change_median": 0.008372572877070938,
    "neutral_to_smiling_n": 69
   },
   "lower_face_throat_angle_deg": {
-   "n_pairs": 39,
-   "median_abs_LR_diff": 1.9017739226799506,
-   "mean_LR_diff": -1.7654124841971874,
-   "per_photo_sd_from_LR": 7.216895728419613,
-   "between_subject_sd": 8.09546298452149,
-   "reliability_ratio": 0.20527389594687484,
-   "mean_value": 117.1242912568808,
-   "neutral_to_smiling_change_median": -1.6354528526961616,
-   "neutral_to_smiling_n": 69
+   "n_pairs": 38,
+   "median_abs_LR_diff": 1.8606106404544747,
+   "mean_LR_diff": -0.18997646702196577,
+   "per_photo_sd_from_LR": 1.9479656344887086,
+   "between_subject_sd": 6.359122832253411,
+   "reliability_ratio": 0.906164287908251,
+   "mean_value": 116.30516267800206,
+   "neutral_to_smiling_change_median": -1.7806715300234544,
+   "neutral_to_smiling_n": 67
   },
   "lower_third_lip_chin_ratio": {
-   "n_pairs": 40,
-   "median_abs_LR_diff": 0.030421798048419046,
-   "mean_LR_diff": -0.000762973349254277,
-   "per_photo_sd_from_LR": 0.07404721597297771,
-   "between_subject_sd": 0.07808209980143495,
-   "reliability_ratio": 0.10067948356339618,
-   "mean_value": 0.5463464546670769,
-   "neutral_to_smiling_change_median": -0.05955452826690383,
-   "neutral_to_smiling_n": 71
-  },
-  "lower_vertical_height_depth_ratio": {
    "n_pairs": 39,
-   "median_abs_LR_diff": 0.08073817831191032,
-   "mean_LR_diff": -0.11053513624117733,
-   "per_photo_sd_from_LR": 0.449840851491133,
-   "between_subject_sd": 0.4032304215189452,
-   "reliability_ratio": 0.0,
-   "mean_value": 1.0194798680266395,
-   "neutral_to_smiling_change_median": 0.031386951295520604,
+   "median_abs_LR_diff": 0.02974964032861649,
+   "mean_LR_diff": 0.009461389231363927,
+   "per_photo_sd_from_LR": 0.058570463849094215,
+   "between_subject_sd": 0.07472469396483207,
+   "reliability_ratio": 0.38563136365998074,
+   "mean_value": 0.5423372008379773,
+   "neutral_to_smiling_change_median": -0.06436706135410813,
    "neutral_to_smiling_n": 69
   },
+  "lower_vertical_height_depth_ratio": {
+   "n_pairs": 38,
+   "median_abs_LR_diff": 0.07937987593406243,
+   "mean_LR_diff": -0.010596479133884113,
+   "per_photo_sd_from_LR": 0.08379957101971185,
+   "between_subject_sd": 0.19333549224171917,
+   "reliability_ratio": 0.8121287115258732,
+   "mean_value": 0.9627030035921943,
+   "neutral_to_smiling_change_median": 0.03609144715192403,
+   "neutral_to_smiling_n": 67
+  },
   "mentolabial_angle_deg": {
-   "n_pairs": 40,
-   "median_abs_LR_diff": 2.2269151447922795,
-   "mean_LR_diff": 0.006765664440765207,
-   "per_photo_sd_from_LR": 4.186840439745339,
-   "between_subject_sd": 10.556032341740261,
-   "reliability_ratio": 0.84268454300037,
-   "mean_value": 131.94442809831247,
+   "n_pairs": 39,
+   "median_abs_LR_diff": 2.1909336680569,
+   "mean_LR_diff": -0.48383110912826494,
+   "per_photo_sd_from_LR": 3.64720378224888,
+   "between_subject_sd": 10.46981208239393,
+   "reliability_ratio": 0.8786493000940264,
+   "mean_value": 132.29002094762583,
    "neutral_to_smiling_change_median": 5.758795359358544,
-   "neutral_to_smiling_n": 71
+   "neutral_to_smiling_n": 69
   },
   "nasal_dorsum_convexity_ratio": {
-   "n_pairs": 49,
-   "median_abs_LR_diff": 0.5399996451498353,
-   "mean_LR_diff": -0.22836825392198412,
-   "per_photo_sd_from_LR": 0.5972079610356328,
-   "between_subject_sd": 1.8141126355679922,
-   "reliability_ratio": 0.8916266045890627,
-   "mean_value": 1.9153349517656895,
-   "neutral_to_smiling_change_median": 0.35426776841804164,
-   "neutral_to_smiling_n": 95
+   "n_pairs": 48,
+   "median_abs_LR_diff": 0.499629381395724,
+   "mean_LR_diff": -0.23436240620185,
+   "per_photo_sd_from_LR": 0.5947005101886227,
+   "between_subject_sd": 1.81270280052168,
+   "reliability_ratio": 0.8923675042369476,
+   "mean_value": 1.8837588334193784,
+   "neutral_to_smiling_change_median": 0.3525985167153793,
+   "neutral_to_smiling_n": 92
   },
   "nasal_height_proportion": {
    "n_pairs": 39,
    "median_abs_LR_diff": 0.016401371311915658,
-   "mean_LR_diff": 0.005001470429127368,
-   "per_photo_sd_from_LR": 0.017870863006353013,
-   "between_subject_sd": 0.030284325493019213,
-   "reliability_ratio": 0.6517787736305307,
-   "mean_value": 0.4585161231077889,
+   "mean_LR_diff": 0.005215936117759448,
+   "per_photo_sd_from_LR": 0.017773116557527804,
+   "between_subject_sd": 0.030353395274331917,
+   "reliability_ratio": 0.6571433139457994,
+   "mean_value": 0.4584088902634728,
    "neutral_to_smiling_change_median": -0.007370473568922287,
    "neutral_to_smiling_n": 69
   },
   "nasal_tip_projection_sn_ratio": {
    "n_pairs": 48,
    "median_abs_LR_diff": 0.014978260185079972,
-   "mean_LR_diff": 0.004131237041092622,
-   "per_photo_sd_from_LR": 0.012612652181732503,
-   "between_subject_sd": 0.04611250465291075,
-   "reliability_ratio": 0.9251872852043628,
-   "mean_value": 0.37524163789969417,
-   "neutral_to_smiling_change_median": 0.029379528811757427,
-   "neutral_to_smiling_n": 93
+   "mean_LR_diff": 0.004045021554827711,
+   "per_photo_sd_from_LR": 0.012619159373101837,
+   "between_subject_sd": 0.04621949543273021,
+   "reliability_ratio": 0.9254563849418223,
+   "mean_value": 0.3752847456428267,
+   "neutral_to_smiling_change_median": 0.02947812579258735,
+   "neutral_to_smiling_n": 92
   },
   "nasofacial_angle_deg": {
    "n_pairs": 37,
-   "median_abs_LR_diff": 0.3866396384734472,
-   "mean_LR_diff": -0.06967814169732704,
-   "per_photo_sd_from_LR": 0.5547246044953261,
-   "between_subject_sd": 2.7958556847017597,
-   "reliability_ratio": 0.9606336311336937,
-   "mean_value": 33.297925655106404,
+   "median_abs_LR_diff": 0.38812508197038653,
+   "mean_LR_diff": -0.07472228295091785,
+   "per_photo_sd_from_LR": 0.556066339304154,
+   "between_subject_sd": 2.7968321129436613,
+   "reliability_ratio": 0.9604705822062795,
+   "mean_value": 33.30044772573321,
    "neutral_to_smiling_change_median": -0.4033921092578723,
    "neutral_to_smiling_n": 66
   },
   "nasofrontal_angle_deg": {
-   "n_pairs": 47,
-   "median_abs_LR_diff": 2.3074015831527674,
-   "mean_LR_diff": 2.829252322894274,
-   "per_photo_sd_from_LR": 4.269655103315364,
-   "between_subject_sd": 10.047605047624895,
-   "reliability_ratio": 0.8194238128757185,
-   "mean_value": 137.0436476543201,
-   "neutral_to_smiling_change_median": 1.058215996706764,
-   "neutral_to_smiling_n": 91
+   "n_pairs": 46,
+   "median_abs_LR_diff": 2.35904065218719,
+   "mean_LR_diff": 2.8297697700944187,
+   "per_photo_sd_from_LR": 4.319210468432846,
+   "between_subject_sd": 10.169699205076606,
+   "reliability_ratio": 0.8196182821233978,
+   "mean_value": 137.08729748814093,
+   "neutral_to_smiling_change_median": 0.9980954707184537,
+   "neutral_to_smiling_n": 89
   },
   "nasolabial_angle_deg": {
-   "n_pairs": 49,
-   "median_abs_LR_diff": 1.4534137850564832,
-   "mean_LR_diff": -1.0020732824031713,
-   "per_photo_sd_from_LR": 1.9622378127704985,
-   "between_subject_sd": 10.545675892324713,
-   "reliability_ratio": 0.965377817493265,
-   "mean_value": 105.20170111103319,
-   "neutral_to_smiling_change_median": -2.2262309529495212,
-   "neutral_to_smiling_n": 98
+   "n_pairs": 48,
+   "median_abs_LR_diff": 1.378854570069052,
+   "mean_LR_diff": -0.9901026432256067,
+   "per_photo_sd_from_LR": 1.982046817408068,
+   "between_subject_sd": 10.447790391078842,
+   "reliability_ratio": 0.964010242921107,
+   "mean_value": 104.90452564685825,
+   "neutral_to_smiling_change_median": -2.492806133825411,
+   "neutral_to_smiling_n": 92
   },
   "nasomental_angle_deg": {
    "n_pairs": 39,
    "median_abs_LR_diff": 0.6929389154037722,
-   "mean_LR_diff": -0.02022995042953532,
-   "per_photo_sd_from_LR": 0.8034909495244839,
-   "between_subject_sd": 4.333038133042884,
-   "reliability_ratio": 0.9656143723240878,
-   "mean_value": 127.7955045273027,
+   "mean_LR_diff": -0.010400165361852341,
+   "per_photo_sd_from_LR": 0.8016953238095937,
+   "between_subject_sd": 4.3333806852555234,
+   "reliability_ratio": 0.9657733010966028,
+   "mean_value": 127.79058963476885,
    "neutral_to_smiling_change_median": 1.0989349864209856,
    "neutral_to_smiling_n": 69
   },
   "s_line_lower_lip_ratio": {
-   "n_pairs": 40,
-   "median_abs_LR_diff": 1.1865109444445405,
-   "mean_LR_diff": -0.7475815260404889,
-   "per_photo_sd_from_LR": 2.7632219018092807,
-   "between_subject_sd": 6.275575116276283,
-   "reliability_ratio": 0.8061238171434604,
-   "mean_value": -0.781946810472879,
-   "neutral_to_smiling_change_median": -2.8840684710323057,
-   "neutral_to_smiling_n": 71
+   "n_pairs": 39,
+   "median_abs_LR_diff": 1.122668319445573,
+   "mean_LR_diff": -0.2126079796009101,
+   "per_photo_sd_from_LR": 1.441655005536793,
+   "between_subject_sd": 6.285890123518732,
+   "reliability_ratio": 0.9473995914027262,
+   "mean_value": -0.9366216932091388,
+   "neutral_to_smiling_change_median": -2.901372152695597,
+   "neutral_to_smiling_n": 69
   },
   "s_line_upper_lip_ratio": {
-   "n_pairs": 40,
-   "median_abs_LR_diff": 1.0563884864417021,
-   "mean_LR_diff": -0.7919555707052114,
-   "per_photo_sd_from_LR": 2.540245313599144,
-   "between_subject_sd": 5.7222550780388,
-   "reliability_ratio": 0.8029316450867199,
-   "mean_value": -1.268133137538693,
-   "neutral_to_smiling_change_median": -4.239713566708673,
-   "neutral_to_smiling_n": 71
+   "n_pairs": 39,
+   "median_abs_LR_diff": 1.0338088140899364,
+   "mean_LR_diff": -0.4870352646640609,
+   "per_photo_sd_from_LR": 2.196879474635908,
+   "between_subject_sd": 5.7914038571043065,
+   "reliability_ratio": 0.8561053124552925,
+   "mean_value": -1.3247346830109352,
+   "neutral_to_smiling_change_median": -4.4400341028640185,
+   "neutral_to_smiling_n": 69
   },
   "thirds_mid_to_lower_ratio": {
-   "n_pairs": 38,
-   "median_abs_LR_diff": 0.07871460000675196,
-   "mean_LR_diff": 0.06196243613361868,
-   "per_photo_sd_from_LR": 0.10697654738292674,
-   "between_subject_sd": 0.17340634157133167,
-   "reliability_ratio": 0.6194189126397512,
-   "mean_value": 1.1780897287670953,
+   "n_pairs": 37,
+   "median_abs_LR_diff": 0.0743487436445639,
+   "mean_LR_diff": 0.05314932606747767,
+   "per_photo_sd_from_LR": 0.10104314001779093,
+   "between_subject_sd": 0.16787498356043076,
+   "reliability_ratio": 0.6377222168871055,
+   "mean_value": 1.1864133751706607,
    "neutral_to_smiling_change_median": -0.03380807868303204,
-   "neutral_to_smiling_n": 68
+   "neutral_to_smiling_n": 66
   },
   "total_facial_convexity_angle_deg": {
-   "n_pairs": 38,
-   "median_abs_LR_diff": 0.9198736612115965,
-   "mean_LR_diff": 0.5165485809047172,
-   "per_photo_sd_from_LR": 1.304311160812414,
-   "between_subject_sd": 5.102542752064216,
-   "reliability_ratio": 0.9346584975049198,
-   "mean_value": 139.9597441675044,
-   "neutral_to_smiling_change_median": 0.26094830364476707,
-   "neutral_to_smiling_n": 68
+   "n_pairs": 37,
+   "median_abs_LR_diff": 0.9121089191871476,
+   "mean_LR_diff": 0.35123387385370836,
+   "per_photo_sd_from_LR": 1.1006386462876072,
+   "between_subject_sd": 5.145681883154831,
+   "reliability_ratio": 0.9542486779138905,
+   "mean_value": 140.0444297678141,
+   "neutral_to_smiling_change_median": 0.37891708986663275,
+   "neutral_to_smiling_n": 66
   }
  },
- "time_s_median": 2.7304943799972534
+ "time_s_median": 2.0119521617889404
 }

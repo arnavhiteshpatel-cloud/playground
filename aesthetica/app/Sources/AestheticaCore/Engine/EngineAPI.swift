@@ -147,10 +147,38 @@ public struct LandmarkOverrides: Codable, Equatable, Sendable {
         .object(byInput.mapValues { m in .object(m.mapValues { .array($0.map { .double($0) }) }) })
     }
 
+    /// The engine's `overrides.json` layout (written by `recompute`; the app writes the same layout).
+    public func fileJSON(analysisID: String?) -> JSONValue {
+        var o: [String: JSONValue] = [
+            "schema_version": .string("1.0"),
+            "created_at": .string(ISO8601DateFormatter().string(from: Date())),
+            "coordinates": .string("original-image pixels"),
+            "landmark_overrides": json,
+        ]
+        if let analysisID { o["analysis_id"] = .string(analysisID) }
+        return .object(o)
+    }
+
+    /// Same points (within `tolerance` px) for the same landmarks.
+    public func matches(_ other: LandmarkOverrides, tolerance: Double = 1e-6) -> Bool {
+        guard Set(byInput.keys.filter { byInput[$0]?.isEmpty == false })
+                == Set(other.byInput.keys.filter { other.byInput[$0]?.isEmpty == false }) else { return false }
+        for (iid, pts) in byInput {
+            let o = other.byInput[iid] ?? [:]
+            guard Set(pts.keys) == Set(o.keys) else { return false }
+            for (k, p) in pts {
+                guard let q = o[k], p.count >= 2, q.count >= 2,
+                      abs(p[0] - q[0]) <= tolerance, abs(p[1] - q[1]) <= tolerance else { return false }
+            }
+        }
+        return true
+    }
+
     public init(from decoder: Decoder) throws {
-        // Accept both the wrapped form {"by_input": {...}} and the bare wire form.
+        // Accept the engine's overrides.json ({"landmark_overrides": {...}, ...}), the wrapped form
+        // {"by_input": {...}} and the bare wire form {input_id: {index: [x, y]}}.
         let raw = try JSONValue(from: decoder)
-        let o = raw["by_input"]?.objectValue ?? raw.objectValue ?? [:]
+        let o = raw["landmark_overrides"]?.objectValue ?? raw["by_input"]?.objectValue ?? raw.objectValue ?? [:]
         for (inputID, v) in o {
             for (idx, p) in v.objectValue ?? [:] {
                 let a = (p.arrayValue ?? []).compactMap { $0.doubleValue }
@@ -210,7 +238,8 @@ public struct RecomputeResponse: Sendable {
             measurements = c.array(FaceMeasurement.self, "measurements")
             assessment = c.object(Assessment.self, "assessment")
             regions = c.array(RegionReport.self, "regions")
-            changed = c.strings("changed_measurements")
+            let top = c.strings("changed_measurements")
+            changed = top.isEmpty ? (c.json("manual_overrides")?["changed_measurements"]?.arrayValue ?? []).compactMap { $0.stringValue } : top
             looksLikeFullResult = c.contains(AnyKey("schema_version")) && c.contains(AnyKey("inputs"))
         }
     }

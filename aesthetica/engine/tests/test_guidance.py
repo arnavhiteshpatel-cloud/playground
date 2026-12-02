@@ -251,3 +251,40 @@ def test_pipeline_produces_guidance_and_recommendations(tmp_path):
     assert isinstance(res["recommendations"], list)
     for r in res["recommendations"]:
         assert r["priority_tier"] in ("high", "optional", "low_confidence")
+
+
+# ------------------------------------------------------------------------------------------------ validation v2 regression
+@pytest.mark.parametrize("case", ["yaw30", "side_light", "camera_low", "too_close"])
+def test_measured_fix_precedes_generic_view_requests(case):
+    """validation/results/engine_validation_v2.md §5: in 12/25 retake loops a generic 'add a view' item outranked the
+    measured fix (yaw30 -> view_frontal, side_light -> view_profile). Measured, input-specific corrections must come
+    first unless the input is unusable."""
+    meas = make_measurements()
+    if case == "yaw30":
+        inp = make_input(yaw=30.0, exif_f35=50, dist=(0.8, 0.72, 0.88, 0.05))
+        want = "yaw"
+    elif case == "side_light":
+        light = issue("light.harsh_side", severity="moderate", evidence={"lr_asymmetry_stops": 1.6})
+        rr = {r: {"score": 0.7, "label": "moderate", "reasons": ["light.harsh_side (measured, -0.30): light"]}
+              for r in ("skin", "cheekbones", "jaw", "profile")}
+        inp = make_input(exif_f35=50, dist=(1.6, 1.45, 1.75, 0.05), issues=[light], rr=rr,
+                         metrics={"lighting": {"detection": "measured", "values": {"lr_asymmetry_stops": 1.6}}})
+        want = "light_harsh"
+    elif case == "camera_low":
+        inp = make_input(pitch=-20.0, exif_f35=50, dist=(1.6, 1.45, 1.75, 0.05))
+        want = "pitch"
+    else:
+        inp = make_input(exif_f35=52, dist=(0.28, 0.25, 0.31, 0.05))
+        want = "distance"
+    items = guidance.generate([inp], meas, None)
+    first = items[0]
+    assert first["factor"] == want and first["kind"] == "measured_adjustment", [i["factor"] for i in items[:4]]
+    views = [i["priority"] for i in items if i["factor"] in ("view_frontal", "view_profile", "view_oblique", "video")]
+    fixes = [i["priority"] for i in items if i["kind"] == "measured_adjustment" and not i["informational"]]
+    assert not views or max(fixes) < min(views)
+    assert first["show_in_retake"]
+
+
+def test_unusable_input_still_first():
+    items = guidance.generate([make_input("img0", face=False), make_input("img1", yaw=12.0)], make_measurements("img1"), None)
+    assert items[0]["factor"] == "no_face" and items[0]["blocking"]

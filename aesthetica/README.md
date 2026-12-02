@@ -111,8 +111,9 @@ aesthetica/
   sign of the capture assistant is unverified; Capture has an "Invert up/down guidance" switch for this.
 * Some engine corrections are switched on only where independent validation showed that they reduce error, and
   are limited or disabled elsewhere (`validation/results/engine_validation_v1.md`; summary in
-  [docs/PHOTOGRAPHIC_ROBUSTNESS.md](docs/PHOTOGRAPHIC_ROBUSTNESS.md)). A second validation round (v2) is in
-  progress. TODO(final numbers): update this line when `validation/results/engine_validation_v2.*` is published.
+  [docs/PHOTOGRAPHIC_ROBUSTNESS.md](docs/PHOTOGRAPHIC_ROBUSTNESS.md)). A second validation round (v2, with fresh
+  held-out data) published a first report on 2026-12-02 (`validation/results/engine_validation_v2.md`).
+  TODO(final numbers): update this line when v2 is final.
 * Known gaps are listed in [docs/MAINTENANCE.md](docs/MAINTENANCE.md#12-known-limitations-and-open-items) (for
   example: manual landmark correction is saved but cannot yet be recomputed by the engine, and absolute millimetre
   measurements are withheld).

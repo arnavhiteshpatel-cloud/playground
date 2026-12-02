@@ -86,7 +86,8 @@ def _analysis_findings(inputs: list[dict], meas: list[dict], ctx: dict) -> list[
         ben = {m["id"]: (core.COVERAGE_WEIGHT if m.get("status") == "not_measurable" else 0.5) for m in meas
                if specs.get(m["id"], {}).get("view") == "frontal"
                and (m.get("status") == "not_measurable" or m.get("reliability") in ("low", "unavailable"))}
-        out.append((Finding("view_frontal", None, data={"views": sorted(views)}, blocking=True), ben))
+        # not blocking: a turned photo is still usable; the measured 'turn your head' fix ranks first (validation v2)
+        out.append((Finding("view_frontal", None, data={"views": sorted(views)}), ben))
     # profile
     if not any(v.startswith("profile") for v in views):
         ben = {m["id"]: core.COVERAGE_WEIGHT for m in meas if m.get("status") == "not_measurable"
@@ -203,10 +204,23 @@ def explain(inputs_summary, measurements, assessment=None, options: Optional[dic
             ev *= 0.5
         entries.append({"finding": f, "inp": None, "benefit": ben, "ev": ev, "members": []})
 
-    def sort_key(e):
+    def tier(e):
+        """Ordering groups (validation v2, 12/25 loops had a generic view request above the specific fix):
+        0 inputs unusable for the analysis (no face, unreadable, face below the hard size limit, ambiguous subject);
+        1 measured, input-specific corrections of the photos already taken (pose, distance, light, occlusion,
+          expression, ...); 2 generic additions (extra views, smiling photo, video); 3 informational / lens metadata."""
         f = e["finding"]
-        pclass = FACTORS.get(f.factor, (4,))[0]
-        return (0 if f.blocking else 1, -round(e["ev"], 6), pclass)
+        if f.blocking:
+            return 0
+        if f.informational or f.factor == "intrinsics":
+            return 3
+        if f.input_id is None and not e["members"]:
+            return 2
+        return 1
+
+    def sort_key(e):
+        pclass = FACTORS.get(e["finding"].factor, (4,))[0]
+        return (tier(e), -round(e["ev"], 6), pclass)
     entries = [e for e in entries if e["finding"].blocking or e["ev"] >= 0.01
                or e["finding"].factor in ("intrinsics",)]
     entries.sort(key=sort_key)

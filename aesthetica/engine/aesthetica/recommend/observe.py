@@ -265,9 +265,23 @@ class Observer:
             o.basis = [{"measurement_id": mid, "status": m.get("status"), "reliability": m.get("reliability"),
                         "value": round(x, 4), "gate": gate}]
             return
+        # attenuated measurements (measure team: MediaPipe gain << 1 -> true between-face differences are compressed):
+        # policy 'not_graded' -> never an observation; 'widen' -> interval widened (factor from the measure module, else
+        # 1/gain, else 2) - field names per measure/README (accepted spellings below until the contract is final)
+        att = bool(m.get("attenuated")) or str(m.get("attenuation") or "").lower() in ("true", "yes")
+        pol = str(m.get("attenuation_policy") or m.get("policy") or m.get("grading") or "").lower()
+        if att and pol in ("not_graded", "not-graded", "ungraded") or pol == "not_graded":
+            o.reason = f"{mid} is attenuated (low landmark gain) and not graded by the measurement module"
+            o.basis = [{"measurement_id": mid, "status": m.get("status"), "attenuated": True, "policy": pol}]
+            return
         sd = finite(m.get("sd"))
         if sd is None:
             sd = 0.3 * (sens.get("between_sd") or abs(x) * 0.05 or 1.0)
+        widen = 1.0
+        if att and pol == "widen":
+            gain = finite(m.get("gain"))
+            widen = finite(m.get("widen_factor")) or (1.0 / gain if gain and 0 < gain < 1 else 2.0)
+            sd = sd * widen
         # perspective bias as an INTERVAL (not a point): the value seen from far away lies in
         # [x - b_hi, x - b_lo] where [b_lo, b_hi] is the drift range over the camera-distance interval
         srcs = [p.get("input_id") for p in (m.get("per_input") or []) if (p.get("weight") or 0) > 0]
@@ -295,7 +309,8 @@ class Observer:
                 o.cap = min(o.cap, 0.6)
                 o.reason = f"confounded by {k2} = {o2.level}"
         o.basis = [{"measurement_id": mid, "name": m.get("name"), "value": round(float(m["value"]), 4),
-                    "unit": m.get("unit"), "sd": round(sd, 4), "perspective_bias_interval": [round(b_lo, 4), round(b_hi, 4)],
+                    "unit": m.get("unit"), "sd": round(sd, 4), "attenuation_widen_factor": round(widen, 3) if widen != 1.0 else None,
+                    "perspective_bias_interval": [round(b_lo, 4), round(b_hi, 4)],
                     "perspective_bias_basis": binfo,
                     "ci95": m.get("ci95"), "reliability": rel, "status": m.get("status"), "input_ids": srcs,
                     "cutpoints": cuts, "cutpoint_provenance": spec.get("provenance")}]

@@ -161,7 +161,8 @@ final class AppFacingAPITests: XCTestCase {
         _ = lib.diskUsage()
         _ = LibraryStore.exportsFolder
         _ = (settings.performanceMode.label, settings.performanceMode.ttaPasses, settings.defaultSexPresentation.label)
-        _ = (settings.budget.label, settings.maintenance, settings.frameworks, settings.showCommunityFrameworks)
+        _ = (settings.budget.label, settings.maintenance, settings.preferences.answeredCount, settings.showCommunityFrameworks)
+        _ = (settings.exportIncludeLandmarks, settings.exportIncludeSourceNames, settings.excludeLibraryFromBackups)
         _ = (settings.autoCaptureEnabled, settings.captureIncludeHeadTurnVideo, settings.showCaptureDiagnostics)
         _ = (settings.cameraHorizontalFOVDegrees, settings.analyzeInactivityTimeoutSeconds, settings.exportIncludePhotos)
         _ = (settings.exportIncludeEXIF, settings.enginePythonPath, settings.dataLocation)
@@ -283,5 +284,36 @@ final class AppFacingAPIv2Tests: XCTestCase {
         let resolved = KnowledgeBase.resolveCitations(in: "x", sources: [])
         for src in resolved.cited { _ = (src.citation, src.link?.absoluteString) }
         _ = kb.article(forMeasurement: "x")?.title
+    }
+}
+
+/// Core API used by the preference / privacy / re-analysis UI (same call shapes as the views).
+final class AppFacingAPIv3Tests: XCTestCase {
+    func testPreferencesPrivacySurface() {
+        var prefs = UserPreferences()
+        for section in PreferenceQuestion.Section.allCases {
+            _ = (section.id, section.title, section.footer)
+            for q in PreferenceCatalog.questions.filter({ $0.section == section }) {
+                _ = (q.id, q.title, q.help, q.multi, q.key)
+                if q.multi {
+                    for o in q.options { prefs.toggle(q.key, o.value, on: !prefs.values(q.key).contains(o.value)) }
+                } else {
+                    let current = prefs.value(q.key) ?? ""
+                    prefs.set(q.key, current.isEmpty ? q.options.first?.value : nil)
+                    for o in q.options { _ = (o.value, o.label) }
+                }
+            }
+        }
+        prefs.showAllStylingOptions = true
+        _ = (prefs.answeredCount, PreferenceCatalog.questions.count)
+        var settings = AppSettings()
+        settings.preferences = prefs
+        _ = ExportPrivacy(includePhotos: settings.exportIncludePhotos, includeEXIF: settings.exportIncludeEXIF,
+                          includeLandmarks: settings.exportIncludeLandmarks, includeSourceNames: settings.exportIncludeSourceNames)
+        _ = (settings.excludeLibraryFromBackups, PerformanceMode.allCases.map { ($0.id, $0.label, $0.ttaPasses) })
+        var options = AnalyzeOptions(outputDirectory: URL(fileURLWithPath: "/tmp"))
+        options.preferences = prefs
+        _ = options.userPrefs
+        if case .score? = Optional(OverallScore.Display.withheld(reason: "x")) { XCTFail() }
     }
 }

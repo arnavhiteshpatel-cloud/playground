@@ -225,7 +225,7 @@ classes, attractiveness research overview, facial anatomy and landmarks.
 | `results/baseline_mediapipe.{md,json}` | Raw MediaPipe vs ground truth |
 | `results/engine_validation_v1.{md,json}` | ENABLE / LIMIT / DISABLE verdicts (summary in [PHOTOGRAPHIC_ROBUSTNESS.md](PHOTOGRAPHIC_ROBUSTNESS.md)) |
 | `results/render_selftest.json`, `evaluate_selftest.json`, `gt_definition_summary.json`, `visibility_crosscheck.json`, `identities_preview.jpg` | Harness self-checks |
-| `results/engine_validation_v2.*` | **Pending.** TODO(final numbers) |
+| `results/engine_validation_v2.{md,json}` | First report 2026-12-02 06:02: re-checks on the current engine plus a fresh held-out set, landmark "gain", mm scale, score consistency on London, guidance loop, fusion. Headlines in [PHOTOGRAPHIC_ROBUSTNESS.md §10](PHOTOGRAPHIC_ROBUSTNESS.md#10-validation-status-and-known-failures). TODO(final numbers) |
 | `out/`, `renders/` | Git-ignored raw outputs (real-face material stays here only) |
 
 ## 5. The built knowledge base (`knowledge/`)

@@ -43,7 +43,7 @@ final class EngineClientTests: XCTestCase {
         t.onSend = { req, tr in
             guard req["method"] == "analyze", let id = req["id"]?.intValue else { return }
             XCTAssertEqual(req["params"]?["options"]?["sex_presentation"], "unspecified")
-            XCTAssertEqual(req["params"]?["options"]?["tta"], 4)
+            XCTAssertEqual(req["params"]?["options"]?["tta"], 8, "validated default: 8 TTA passes")
             XCTAssertEqual(req["params"]?["options"]?["user_prefs"]?["budget"], "low")
             DispatchQueue.global().async {
                 tr.emitJSON(#"{"jsonrpc":"2.0","method":"progress","params":{"request_id":\#(id),"stage":"detect_faces","fraction":0.25}}"#)

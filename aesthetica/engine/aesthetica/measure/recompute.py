@@ -3,20 +3,31 @@
     recompute(analysis_dir, landmark_overrides) -> updated result dict
         landmark_overrides = {input_id: {landmark_index (int or str, 0..477): [x, y]}}   (original-image px)
 
+Each call is relative to the ORIGINAL analysis (``result.json``, never modified): send the complete set of overrides.
+
 Procedure (no detection is re-run):
-  1. load ``result.json`` (+ ``inputs/<input_id>_geometry.npz`` when present: TTA landmark samples, visibility,
-     frontalised landmarks); validate the overrides (known input with landmarks, index 0..477, finite x/y inside the
-     image) - invalid requests raise :class:`OverrideError` (an InputError, code ``invalid_landmark_override``);
-  2. apply the overrides to the stored landmarks and to every stored sample: a manual point gets the manual position
-     plus a small fixed spread (MANUAL_SD_FRAC_IOD x inter-ocular distance, floor MANUAL_SD_MIN_PX; an ASSUMED
-     manual-placement precision, not a measured one) and is excluded from the TTA-calibrated SD inflation;
-  3. recompute, for each overridden input, every measurement whose construction uses an overridden landmark
-     (measurement_dependencies); others keep their original result. The frontalised landmarks are NOT recomputed for
-     an input with overrides (no detection/geometry rerun), so dependent values come from the raw image frame;
-  4. re-fuse dependent measurements across inputs (aesthetica.fusion) when the analysis had several inputs;
-  5. re-run aesthetics.assess / guidance.generate / recommend.generate on the updated measurement set;
-  6. write ``result_manual.json`` and ``overrides.json`` next to ``result.json`` (which is never modified) and return
-     the updated result. Changed measurements carry ``manual_override: true`` and ``original`` (the previous value).
+  1. load ``result.json`` and, per overridden input, ``inputs/<input_id>_geometry.npz`` (TTA landmark samples,
+     visibility, camera R/t/f, frontalised landmarks); validate the overrides (known input with landmarks, not a
+     lateral/profile view, index 0..477, finite numeric x/y inside the image) - invalid requests raise
+     :class:`OverrideError` (an InputError; code ``invalid_landmark_override``) listing every problem;
+  2. apply the overrides to the stored landmarks and to every stored sample. A manual point gets the manual position
+     plus a small fixed spread: SD = max(MANUAL_SD_MIN_PX, MANUAL_SD_FRAC_IOD x inter-ocular distance). This is an
+     ASSUMED manual-placement precision (not measured); it is not TTA-calibrated, so it is never SD-inflated;
+  3. rebuild the per-input state (pose/camera and quality from result.json; frontalised landmarks re-derived from
+     the stored camera fit with the same back-projection as geometry.normalize - only after checking that the stored
+     frontalisation is reproduced exactly; otherwise the frontalised path is dropped and said so);
+  4. compute every measurement twice from that rebuilt state - with the original landmarks (baseline) and with the
+     overrides. A measurement is "changed" when its construction uses an overridden landmark
+     (:func:`measurement_dependencies`) or when its status/reliability differs from the baseline or its value/SD by more
+     than INDIRECT_FRAC_SD x its SD (indirect dependencies: roll alignment, normalisation origin, iris scale). Changed measurements get the new result, ``manual_override:
+     true`` and ``original`` (the previous value from result.json); all others keep their original result.
+     Measurements whose reported value comes from a true-profile silhouette are kept (landmarks are not used);
+  5. re-fuse changed measurements across inputs (aesthetica.fusion) when several inputs contributed;
+  6. re-run aesthetics.assess / guidance.generate / recommend.generate on the updated measurement set. The image-model
+     features are not stored with an analysis (privacy): they are recomputed from the original photo when it is
+     present at ``analysis_dir/inputs/<source_name>``; otherwise a previous appearance-model assessment is reused
+     unchanged (its score does not depend on the measurements) and only the measurement-driven parts are updated;
+  7. write ``result_manual.json`` and ``overrides.json`` next to ``result.json`` and return the updated result.
 """
 from __future__ import annotations
 
@@ -25,6 +36,7 @@ import datetime as _dt
 import json
 import math
 import os
+from numbers import Real
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Optional
@@ -32,63 +44,49 @@ from typing import Any, Optional
 import numpy as np
 
 from ..errors import InputError
-from ..types import FaceObservation, MeasurementResult
+from ..types import FaceObservation, NormalizedFace
 from . import topology as topo
 from .compute import compute_all, result_to_dict
-from .landmarks import FaceFrame, load_landmark_map
+from .landmarks import load_landmark_map
 from .registry import measurement_specs
 
-MANUAL_SD_FRAC_IOD = 0.005      # assumed manual placement precision: 0.5 % of the inter-ocular distance (not measured)
+MANUAL_SD_FRAC_IOD = 0.005      # ASSUMED manual placement precision: 0.5 % of the inter-ocular distance (not measured)
 MANUAL_SD_MIN_PX = 0.5
-DEFAULT_K = 8
+DEFAULT_K = 8                   # samples rebuilt from landmark_sd when the TTA samples were not stored
+PROFILE_METHOD = "profile_silhouette"
+_REL_TOL = 1e-7
+INDIRECT_FRAC_SD = 0.05         # indirect effects (roll alignment, normalisation origin) below 5 % of the SD are ignored
 
 
 class OverrideError(InputError):
-    """Invalid ``recompute`` request (bad analysis directory or landmark overrides)."""
+    """Invalid ``recompute`` request (missing analysis, bad landmark overrides)."""
     code = "invalid_landmark_override"
 
 
-# ------------------------------------------------------------------------------------------------ helpers
-def _iod(L: np.ndarray) -> float:
-    r = 0.5 * (L[33, :2] + L[133, :2])
-    l = 0.5 * (L[263, :2] + L[362, :2])
-    return float(np.linalg.norm(l - r))
-
-
-def measurement_dependencies(spec: dict, lmap: Optional[dict] = None) -> set:
-    """MediaPipe landmark indices a measurement's construction uses directly (anatomical landmarks + fixed index sets
-    of the formula: normalisers, symmetry subsets/midline, face-oval levels, iris scale for absolute values)."""
+# ------------------------------------------------------------------------------------------------ dependencies
+def measurement_dependencies(spec: dict, landmarks=None, lmap: Optional[dict] = None) -> set:
+    """MediaPipe landmark indices a measurement's construction actually uses: the formula is evaluated once on
+    ``landmarks`` ((478,3) image px; default a synthetic canonical face) and every anatomical landmark it reads
+    (FaceFrame.accessed, incl. data-dependent constructions such as extreme / widest pair / contour) is expanded to
+    its MediaPipe indices; plus the fixed index sets formulas use directly (bilateral/midline sets, face-oval
+    levels, shape subsets) and, for absolute values, the iris-scale landmarks. Indirect effects (roll alignment,
+    normalisation origin) are detected numerically by :func:`recompute`."""
+    from . import defs
+    from .compute import _frame_kind
+    from .landmarks import FaceFrame
     lmap = lmap if lmap is not None else load_landmark_map()
-    F = SimpleNamespace(lmap=lmap)
-    idx: set = set()
-
-    def from_lid(lid):
-        c = (lmap.get(lid) or {}).get("mediapipe_construction") or {}
-        t = c.get("type")
-        if t == "index":
-            idx.add(int(c["index"]))
-        elif t in ("midpoint", "mean", "extreme"):
-            idx.update(int(i) for i in c["indices"])
-        elif t == "widest_pair":
-            r = [int(i) for i in c["indices"]]
-            idx.update(r)
-            idx.update(int(topo.SYMMETRY_PERM[i]) for i in r)
-        elif t == "contour_at":
-            idx.update(int(i) for i in c["contour"])
-            from_lid(c["at"])
-
-    for lid in spec.get("anatomical_landmarks", []):
-        from_lid(lid)
+    L = np.asarray(landmarks, dtype=np.float64) if landmarks is not None else _canonical_face()
     fn = spec.get("compute")
     p = spec.get("compute_params") or {}
-    bio = {33, 263}
-    if fn in ("vertical_gap_ratio", "brow_thickness_ratio", "pair_height_difference", "brow_height_difference",
-              "midline_offset", "procrustes_asymmetry"):
-        idx |= bio
-        for lid in (p.get("normalizer") or []):
-            if isinstance(lid, str):
-                from_lid(lid)
-    if fn in ("midline_offset", "hemiface_width_asymmetry"):
+    idx: set = set()
+    F = FaceFrame(L, kind=_frame_kind(spec, "image"), mm_per_unit=1.0, lmap=lmap)
+    try:
+        getattr(defs, fn)(F, **p)
+    except Exception:  # noqa: BLE001 - not evaluable here (e.g. needs a quality metric): landmarks read so far count
+        pass
+    for lid in list(F.accessed) + list(spec.get("anatomical_landmarks") or []):
+        idx.update(int(i) for i in F.indices_for(lid))
+    if fn in ("midline_offset", "hemiface_width_asymmetry", "axis_deviation_deg"):
         r = topo.BILATERAL_RIGHT_ALL
         idx.update(int(i) for i in r)
         idx.update(int(topo.SYMMETRY_PERM[i]) for i in r)
@@ -105,57 +103,80 @@ def measurement_dependencies(spec: dict, lmap: Optional[dict] = None) -> set:
     if fn == "shape_distance_from_reference":
         from .defs import STABLE_SHAPE_SUBSET
         idx.update(int(i) for i in STABLE_SHAPE_SUBSET)
-    if fn == "vertical_offset_ratio":
-        for lid in (p.get("normalizer") or ("sn", "me")):
-            from_lid(lid)
-    if spec.get("absolute_scale_required"):
+    if idx and (spec.get("absolute_scale_required") or spec.get("unit") == "mm"):
         idx.update([469, 471, 474, 476, 33, 133, 159, 145, 263, 362, 386, 374])   # iris scale + eye-open gate
     return idx
+
+
+def _canonical_face(scale: float = 20.0) -> np.ndarray:
+    """Mirror-symmetric 478x3 face in image-like axes (MediaPipe canonical mesh + synthetic irises)."""
+    V = np.load(Path(__file__).with_name("data") / "mediapipe_canonical_face_468.npy")
+    L = np.zeros((topo.N_LANDMARKS, 3))
+    L[:468] = np.stack([V[:, 0], -V[:, 1], -V[:, 2]], axis=1) * scale
+    for centre, ring, eye in ((468, (469, 470, 471, 472), (33, 133, 159, 145)),
+                              (473, (476, 475, 474, 477), (263, 362, 386, 374))):
+        c = L[list(eye)].mean(axis=0)
+        s = 1.0 if centre == 468 else -1.0
+        L[centre] = c
+        for j, d in zip(ring, ([s, 0, 0], [0, -1, 0], [-s, 0, 0], [0, 1, 0])):
+            L[j] = c + 0.55 * scale * np.asarray(d, float)
+    L[:, 0] += 500.0
+    L[:, 1] += 600.0
+    return L
+
+
+# ------------------------------------------------------------------------------------------------ validation
+def _is_num(v) -> bool:
+    return isinstance(v, Real) and not isinstance(v, bool)
 
 
 def _validate(result: dict, overrides: Any) -> dict:
     if not isinstance(overrides, dict) or not overrides:
         raise OverrideError("landmark_overrides must be a non-empty object {input_id: {landmark_index: [x, y]}}")
     inputs = {e.get("input_id"): e for e in result.get("inputs") or []}
-    problems = []
+    problems: list[str] = []
     clean: dict = {}
     for iid, pts in overrides.items():
         e = inputs.get(iid)
         if e is None:
-            problems.append(f"unknown input_id '{iid}' (known: {', '.join(map(str, inputs))})")
+            problems.append(f"unknown input_id '{iid}' (known: {', '.join(map(str, inputs)) or 'none'})")
             continue
         if e.get("landmarks") is None:
-            problems.append(f"input '{iid}' has no stored landmarks (no face was analysed)")
+            problems.append(f"input '{iid}' has no stored landmarks (no face was analysed in it)")
+            continue
+        if e.get("view") == "profile" or ((e.get("profile") or {}).get("used")):
+            problems.append(f"input '{iid}' is a lateral/profile view: its measurements come from the silhouette, "
+                            "landmark overrides do not apply")
             continue
         if not isinstance(pts, dict) or not pts:
             problems.append(f"input '{iid}': overrides must be a non-empty object {{landmark_index: [x, y]}}")
             continue
         W, H = e.get("width"), e.get("height")
-        out = {}
+        out: dict = {}
         for k, xy in pts.items():
-            try:
-                i = int(str(k).strip())
-                if str(i) != str(k).strip() and not isinstance(k, int):
-                    raise ValueError
-            except (TypeError, ValueError):
-                problems.append(f"input '{iid}': landmark index '{k}' is not an integer")
+            ks = str(k).strip()
+            if isinstance(k, bool) or not (isinstance(k, int) or (ks.isdigit() and str(int(ks)) == ks)):
+                problems.append(f"input '{iid}': landmark index '{k}' is not a non-negative integer")
                 continue
+            i = int(ks)
             if not 0 <= i < topo.N_LANDMARKS:
                 problems.append(f"input '{iid}': landmark index {i} outside 0..{topo.N_LANDMARKS - 1}")
                 continue
-            if not isinstance(xy, (list, tuple)) or len(xy) != 2:
-                problems.append(f"input '{iid}' landmark {i}: expected [x, y]")
+            if i in out:
+                problems.append(f"input '{iid}': landmark index {i} given more than once")
                 continue
-            try:
-                x, y = float(xy[0]), float(xy[1])
-            except (TypeError, ValueError):
-                problems.append(f"input '{iid}' landmark {i}: coordinates must be numbers")
+            if not isinstance(xy, (list, tuple)) or len(xy) != 2 or not all(_is_num(v) for v in xy):
+                problems.append(f"input '{iid}' landmark {i}: expected [x, y] with two numbers")
                 continue
+            x, y = float(xy[0]), float(xy[1])
             if not (math.isfinite(x) and math.isfinite(y)):
                 problems.append(f"input '{iid}' landmark {i}: coordinates must be finite")
                 continue
-            if W is not None and H is not None and not (0.0 <= x <= float(W) and 0.0 <= y <= float(H)):
-                problems.append(f"input '{iid}' landmark {i}: ({x:.1f}, {y:.1f}) outside the image (0..{W} x 0..{H} px)")
+            if W is None or H is None:
+                problems.append(f"input '{iid}': image size unknown - cannot check the override bounds")
+                continue
+            if not (0.0 <= x <= float(W) and 0.0 <= y <= float(H)):
+                problems.append(f"input '{iid}' landmark {i}: ({x:g}, {y:g}) is outside the image (0..{W} x 0..{H} px)")
                 continue
             out[i] = (x, y)
         if out:
@@ -165,245 +186,422 @@ def _validate(result: dict, overrides: Any) -> dict:
     return clean
 
 
+# ------------------------------------------------------------------------------------------------ state rebuild
+def _iod(L: np.ndarray) -> float:
+    r = 0.5 * (L[33, :2] + L[133, :2])
+    l = 0.5 * (L[263, :2] + L[362, :2])
+    return float(np.linalg.norm(l - r))
+
+
 def _load_npz(adir: Path, result: dict, iid: str) -> dict:
-    for a in (result.get("artifacts") or {}).get("geometry") or []:
-        if a.get("input_id") == iid:
-            p = adir / a["path"]
-            if p.is_file():
-                return dict(np.load(p, allow_pickle=False))
-    p = adir / "inputs" / f"{iid}_geometry.npz"
-    return dict(np.load(p, allow_pickle=False)) if p.is_file() else {}
+    cands = [adir / a["path"] for a in ((result.get("artifacts") or {}).get("geometry") or [])
+             if isinstance(a, dict) and a.get("input_id") == iid and a.get("path")]
+    cands.append(adir / "inputs" / f"{iid}_geometry.npz")
+    root = adir.resolve()
+    for p in cands:
+        try:
+            p = p.resolve()
+            if p.is_file() and root in p.parents:
+                with np.load(p, allow_pickle=False) as z:
+                    return {k: z[k] for k in z.files}
+        except (OSError, ValueError):
+            continue
+    return {}
 
 
-def _face_with_overrides(e: dict, g: dict, ov: dict, seed: int = 0) -> tuple[FaceObservation, list[str]]:
-    notes = []
-    L = np.asarray(g.get("landmarks") if g.get("landmarks") is not None else e["landmarks"], dtype=np.float64).copy()
+def _faces(e: dict, g: dict, ov: dict, seed: int = 0) -> tuple[FaceObservation, FaceObservation, list[str], float]:
+    """(baseline face, overridden face, notes, manual SD px) rebuilt from the stored state."""
+    notes: list[str] = []
+    L0 = np.asarray(g["landmarks"] if g.get("landmarks") is not None else e["landmarks"], dtype=np.float64)
     S = g.get("landmark_samples")
     if S is not None and np.ndim(S) == 3 and len(S) >= 2:
-        S = np.asarray(S, dtype=np.float64).copy()
-    else:   # no stored samples: rebuild a spread from the stored per-landmark SD (independent axes)
-        sd = np.asarray(g.get("landmark_sd") if g.get("landmark_sd") is not None else e.get("landmark_sd") or np.full((478, 2), np.nan), float)
-        rng = np.random.default_rng(seed)
-        S = np.repeat(L[None], DEFAULT_K, axis=0)
-        if np.isfinite(sd).any():
-            S[:, :, :2] += rng.normal(0.0, 1.0, (DEFAULT_K, L.shape[0], 2)) * np.nan_to_num(sd)[None]
+        S0 = np.asarray(S, dtype=np.float64)
+    else:   # TTA samples not stored: rebuild a spread from the stored per-landmark SD (independent axes)
+        sd = g.get("landmark_sd") if g.get("landmark_sd") is not None else e.get("landmark_sd")
+        sd = np.asarray(sd if sd is not None else np.full((topo.N_LANDMARKS, 2), np.nan), dtype=np.float64)
+        S0 = np.repeat(L0[None], DEFAULT_K, axis=0)
+        if sd.shape == (L0.shape[0], 2) and np.isfinite(sd).any():
+            S0[:, :, :2] += np.random.default_rng(seed).normal(size=(DEFAULT_K, L0.shape[0], 2)) * np.nan_to_num(sd)[None]
             notes.append("landmark samples rebuilt from the stored per-landmark SD (TTA samples not stored)")
         else:
-            S = L[None].copy()
-    msd = max(MANUAL_SD_MIN_PX, MANUAL_SD_FRAC_IOD * _iod(L))
+            S0 = L0[None].copy()
+    msd = max(MANUAL_SD_MIN_PX, MANUAL_SD_FRAC_IOD * _iod(L0))
+    L1, S1 = L0.copy(), S0.copy()
     rng = np.random.default_rng(seed + 1)
-    for i, (x, y) in ov.items():
-        L[i, 0], L[i, 1] = x, y
-        S[:, i, 0] = x + rng.normal(0.0, msd, len(S))
-        S[:, i, 1] = y + rng.normal(0.0, msd, len(S))
-        if len(S) > 1:   # keep the sample mean exactly at the manual position
-            S[:, i, 0] += x - S[:, i, 0].mean()
-            S[:, i, 1] += y - S[:, i, 1].mean()
-    vis = g.get("visibility")
-    vis = np.asarray(vis if vis is not None else (e.get("visibility") or np.ones(478)), dtype=np.float64).copy()
-    vis[list(ov)] = 1.0          # the user placed (i.e. saw) these landmarks
+    for i, (x, y) in sorted(ov.items()):
+        L1[i, 0], L1[i, 1] = x, y          # depth (z) of a manual point: unchanged (not observable in 2D)
+        d = rng.normal(0.0, msd, (len(S1), 2))
+        if len(S1) > 1:
+            d -= d.mean(axis=0)            # sample mean exactly at the manual position
+        S1[:, i, 0], S1[:, i, 1] = x + d[:, 0], y + d[:, 1]
+    vis0 = g.get("visibility") if g.get("visibility") is not None else e.get("visibility")
+    vis0 = np.asarray(vis0 if vis0 is not None else np.ones(L0.shape[0]), dtype=np.float64)
+    vis1 = vis0.copy()
+    vis1[sorted(ov)] = 1.0                 # the user placed (i.e. saw) these landmarks
     bs = dict(((e.get("expression") or {}).get("blendshapes_top") or {}))
+    # stored samples/SD are the core's per-region inflated ones (detect_faces default, VAL-v1 section 6)
+    infl = {"applied_to_samples": True, "source": "stored analysis (detect_faces default inflation)"}
+    common = dict(input_id=e["input_id"], face_index=0, n_faces_in_image=int(e.get("n_faces") or 1),
+                  bbox=tuple(e.get("bbox") or (0, 0, 0, 0)), landmark_sd=np.full((L0.shape[0], 2), np.nan),
+                  blendshapes=bs, mp_transform=None)
+    f0 = FaceObservation(landmarks=L0, landmark_samples=S0, visibility=vis0,
+                         meta={"landmark_sd_inflation": infl, "iod_px": _iod(L0)}, **common)
+    f1 = FaceObservation(landmarks=L1, landmark_samples=S1, visibility=vis1,
+                         meta={"landmark_sd_inflation": infl, "iod_px": _iod(L1), "manual_landmark_indices": sorted(ov),
+                               "manual_sd_px": msd}, **common)
     notes.append(f"{len(ov)} landmark(s) placed manually (assumed placement SD {msd:.2f} px)")
-    face = FaceObservation(input_id=e["input_id"], face_index=0, n_faces_in_image=int(e.get("n_faces") or 1),
-                           bbox=tuple(e.get("bbox") or (0, 0, 0, 0)), landmarks=L,
-                           landmark_sd=np.full((478, 2), np.nan), landmark_samples=S, visibility=vis, blendshapes=bs,
-                           mp_transform=None, meta={"manual_landmark_indices": sorted(ov), "manual_sd_px": msd,
-                                                    "iod_px": _iod(L)})
-    return face, notes
+    return f0, f1, notes, msd
 
 
-def _pose_from_json(e: dict) -> Optional[dict]:
+def _pose(e: dict) -> Optional[dict]:
     p = e.get("pose")
     if not p:
         return None
     cam = e.get("camera") or {}
-    return {"yaw": p.get("yaw", 0.0), "pitch": p.get("pitch", 0.0), "roll": p.get("roll", 0.0), "view_class": p.get("view_class"),
-            "f35_source": cam.get("f35_source") or "", "distance_m": cam.get("distance_m") or {},
-            "meta": {"exif_trusted": cam.get("exif_trusted"), "iris_scale": cam.get("iris_scale") or {}}}
+    meta = {k: v for k, v in (("exif_trusted", cam.get("exif_trusted")), ("iris_scale", cam.get("iris_scale")),
+                              ("view_yaw", p.get("view_yaw")), ("lateral", p.get("lateral")),
+                              ("frontal_measurements_allowed", p.get("frontal_measurements_allowed")))
+            if v is not None}
+    return {"yaw": float(p.get("yaw") or 0.0), "pitch": float(p.get("pitch") or 0.0), "roll": float(p.get("roll") or 0.0),
+            "view_class": p.get("view_class"), "f35_source": cam.get("f35_source") or "",
+            "distance_m": dict(cam.get("distance_m") or {}), "meta": meta}
 
 
-def _quality_from_json(e: dict) -> dict:
+def _quality(e: dict) -> dict:
     q = e.get("quality") or {}
-    return {"issues": list(q.get("issues") or []), "metrics": q.get("metrics") or {},
-            "region_reliability": e.get("region_reliability") or {}}
+    flags = (e.get("camera") or {}).get("flags") or []
+    issues = [i for i in (q.get("issues") or []) if i not in flags]   # camera flags were appended for the summary only
+    return {"issues": issues, "metrics": q.get("metrics") or {}, "region_reliability": e.get("region_reliability") or {}}
 
 
-def _entry_result(m: dict, entry: dict) -> MeasurementResult:
-    """Per-input result rebuilt from a fused measurement's per_input entry (for re-fusion)."""
+def _normalized(e: dict, g: dict, f0: FaceObservation, f1: FaceObservation, ov: dict
+                ) -> tuple[Optional[NormalizedFace], Optional[NormalizedFace], str]:
+    """Frontalised landmarks (baseline, overridden) re-derived with geometry.normalize's back-projection from the
+    stored camera fit; only when the stored frontalisation is reproduced exactly."""
+    pj = e.get("pose") or {}
+    if not pj:
+        return None, None, "no camera pose stored: raw-image methods only"
+    if pj.get("frontal_measurements_allowed") is False:
+        return None, None, "oblique view band: no frontalised landmarks (as in the original analysis)"
+    need = ("R", "t", "f_px", "cx", "cy", "normalized")
+    if any(g.get(k) is None for k in need):
+        return None, None, "frontalised landmarks / camera fit not stored: raw-image methods only"
+    try:
+        from ..geometry.normalize import _frame, backproject, validated_envelope
+        from ..geometry.pose import shape_points
+        from ..geometry.shape import eye_centres, ipd_proxy
+        cam = e.get("camera") or {}
+        shape = cam.get("shape_model") or "canonical"
+        Xm = shape_points(f0, shape)        # model of the original fit (the pose is not refitted)
+        R, t = np.asarray(g["R"], float), np.asarray(g["t"], float).ravel()
+        f, cx, cy = float(g["f_px"]), float(g["cx"]), float(g["cy"])
+        dist = cam.get("distance_m") or {}
+        k_scale = dist.get("scale_factor_vs_canonical")
+        iris_used = bool(dist.get("iris_used", str(dist.get("method", "")).startswith("iris")))
+        scale = float(k_scale) if (iris_used and k_scale) else None
+        stored = np.asarray(g["normalized"], float)
+        main0 = _frame(backproject(f0.landmarks, f, cx, cy, R, t, Xm), scale)
+        tol = 1e-6 * max(1.0, float(np.nanmax(np.abs(stored))))
+        if main0.shape != stored.shape or not np.all(np.abs(main0 - stored) <= tol):
+            return None, None, "stored frontalisation not reproducible from the stored camera fit: raw-image methods only"
+        Xh1 = backproject(f1.landmarks, f, cx, cy, R, t, Xm)
+        main1 = _frame(Xh1, scale)
+        r, l = eye_centres(Xh1)
+        origin = (r + l) / 2.0
+        fac = scale if scale is not None else 1.0 / (ipd_proxy(Xh1) + 1e-12)
+        ns = g.get("normalized_samples")
+        ns = np.asarray(ns, float) if ns is not None and np.ndim(ns) == 3 else main0[None]
+        ns1 = ns + (main1 - main0)[None]
+        idx = sorted(ov)
+        for k in range(len(ns1)):   # manual points: their manual spread propagated through the stored camera fit
+            Xk = backproject(f1.landmark_samples[k % len(f1.landmark_samples)], f, cx, cy, R, t, Xm)
+            ns1[k, idx] = (Xk[idx] - origin) * fac
+        env = validated_envelope(SimpleNamespace(yaw=float(pj.get("yaw") or 0.0),
+                                                 distance_m=dict(cam.get("distance_m") or {}), meta=_pose(e)["meta"]))
+        meta = {"samples_inflated": True, "scale_validated": False, "validated_envelope": env,
+                "rebuilt_by": "measure.recompute (stored camera fit; pose not refitted)"}
+        units = "mm" if scale is not None else "ipd"
+        method = "persp_backproject_v1/model"
+        n0 = NormalizedFace(landmarks_frontal=main0, samples=ns, scale_known=scale is not None, units=units,
+                            method=method, validated=False, meta=dict(meta))
+        n1 = NormalizedFace(landmarks_frontal=main1, samples=ns1, scale_known=scale is not None, units=units,
+                            method=method, validated=False, meta=dict(meta))
+        return n0, n1, "frontalised landmarks re-derived from the stored camera fit (pose not refitted)"
+    except Exception as ex:  # noqa: BLE001
+        return None, None, f"frontalisation not rebuilt ({type(ex).__name__}): raw-image methods only"
+
+
+def _differs(a, b, frac_sd: float = INDIRECT_FRAC_SD) -> bool:
+    """Material difference between two results of one measurement: status/reliability, availability, or a value/SD
+    change larger than ``frac_sd`` x the measurement SD (relative 1e-4 when no SD) - used for indirect effects."""
+    if (a.status, a.reliability) != (b.status, b.reliability):
+        return True
+    sd = a.sd if (a.sd is not None and np.isfinite(a.sd) and a.sd > 0) else None
+    for x, y in ((a.value, b.value), (a.sd, b.sd)):
+        if (x is None) != (y is None):
+            return True
+        if x is None:
+            continue
+        tol = frac_sd * sd if sd is not None else 1e-4 * max(1.0, abs(float(x)))
+        if abs(float(x) - float(y)) > max(tol, _REL_TOL * max(1.0, abs(float(x)))):
+            return True
+    return False
+
+
+def _profile_preferred(m: dict) -> bool:
+    return any(isinstance(p, dict) and p.get("method") == PROFILE_METHOD and (p.get("weight") or 0) > 0
+               for p in m.get("per_input") or [])
+
+
+def _entry_result(m: dict, entry: dict):
+    """Per-input result rebuilt from a fused measurement's per_input entry (inputs that were not overridden)."""
+    from ..types import MeasurementResult
     v = entry.get("value")
-    st = entry.get("status") or ("measured" if v is not None else "not_measurable")
-    rel = entry.get("reliability") or (m.get("reliability") if v is not None else "unavailable")
-    return MeasurementResult(id=m["id"], name=m.get("name", m["id"]), region=m.get("region", "overall"), value=v, unit=m.get("unit", ""),
-                             sd=entry.get("sd"), ci95=None, status=st if v is not None else "not_measurable",
-                             reliability=rel if v is not None else "unavailable",
-                             reasons=[entry["excluded_reason"]] if entry.get("excluded_reason") else [],
-                             per_input=[dict(entry, weight=1.0, excluded_reason=None)] if v is not None else [], role=m.get("role", "descriptive"))
-
-
-def _uses_appearance(assessment: dict) -> bool:
-    comps = (assessment or {}).get("components") or []
-    return any((c or {}).get("id") == "holistic_appearance" for c in comps)
+    ok = v is not None and entry.get("status") not in (None, "not_measurable")
+    pi = dict({k: entry.get(k) for k in ("input_id", "value", "sd", "method")}, weight=1.0, excluded_reason=None)
+    return MeasurementResult(id=m["id"], name=m.get("name", m["id"]), region=m.get("region", "overall"),
+                             value=v if ok else None, unit=m.get("unit", ""), sd=entry.get("sd") if ok else None, ci95=None,
+                             status=entry.get("status") if ok else "not_measurable",
+                             reliability=(entry.get("reliability") or "low") if ok else "unavailable",
+                             reasons=[] if ok else [str(entry.get("excluded_reason") or "not measurable")],
+                             per_input=[pi] if ok else [], role=m.get("role", "descriptive"))
 
 
 # ------------------------------------------------------------------------------------------------ main
-def recompute(analysis_dir: str, landmark_overrides: dict, options: Optional[dict] = None) -> dict:
+def recompute(analysis_dir: str, landmark_overrides: dict) -> dict:
+    """Apply manual landmark overrides to a saved analysis and write ``result_manual.json`` (see module doc)."""
+    if not isinstance(analysis_dir, (str, os.PathLike)) or not str(analysis_dir):
+        raise OverrideError("analysis_dir must be a directory path", code="not_found")
     adir = Path(analysis_dir)
+    if adir.is_file() and adir.name == "result.json":
+        adir = adir.parent
     rpath = adir / "result.json"
     if not rpath.is_file():
         raise OverrideError(f"no result.json in '{analysis_dir}'", code="not_found")
     try:
         original = json.loads(rpath.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as e:
-        raise OverrideError(f"result.json unreadable ({e})", code="corrupted")
+    except (OSError, ValueError) as ex:
+        raise OverrideError(f"result.json unreadable ({type(ex).__name__})", code="corrupted")
     ov = _validate(original, landmark_overrides)
     res = copy.deepcopy(original)
     inputs = {e["input_id"]: e for e in res.get("inputs") or []}
     specs = {s["id"]: s for s in measurement_specs()}
     lmap = load_landmark_map()
-    deps = {mid: measurement_dependencies(s, lmap) for mid, s in specs.items()}
-    limitations = []
-    # ---- per-input recomputation
+    meas = list(res.get("measurements") or [])
+    by_id = {m.get("id"): k for k, m in enumerate(meas)}
+    limitations: list[str] = []
+    diag: dict = {}
+
+    # ---- 1. per overridden input: baseline + overridden recomputation from the stored state
     new_per_input: dict[str, dict] = {}
-    affected: set = set()
+    changed: set = set()
     for iid, pts in ov.items():
         e = inputs[iid]
         g = _load_npz(adir, original, iid)
-        face, notes = _face_with_overrides(e, g, pts)
-        ids = [mid for mid, d in deps.items() if d & set(pts) and specs[mid]["compute"] not in ("profile_silhouette_only",)]
-        affected |= set(ids)
+        f0, f1, notes, msd = _faces(e, g, pts)
+        n0, n1, nnote = _normalized(e, g, f0, f1, pts)
+        pose, qual = _pose(e), _quality(e)
         img = SimpleNamespace(input_id=iid, width=e.get("width"), height=e.get("height"))
-        rs = compute_all(img, face, _pose_from_json(e), None, _quality_from_json(e), measure_ids=ids)
-        for r in rs:
-            r.reasons = list(r.reasons) + notes + ["manual landmark override: frontalised landmarks not recomputed - value from "
-                                                   "the raw image frame with the manually placed landmark(s)"]
-        new_per_input[iid] = {r.id: r for r in rs}
-        # keep the summary landmarks in sync (inputs_summary for the downstream stages)
+        ids = [mid for mid in by_id if mid in specs and specs[mid].get("compute") != "profile_silhouette_only"]
+        base = {r.id: r for r in compute_all(img, f0, pose, n0, qual, measure_ids=ids)} if ids else {}
+        new = {r.id: r for r in compute_all(img, f1, pose, n1, qual, measure_ids=ids)} if ids else {}
+        direct = {mid for mid in ids if measurement_dependencies(specs[mid], f1.landmarks, lmap) & set(pts)}
+        numeric = {mid for mid in ids if mid in base and mid in new and _differs(base[mid], new[mid])}
+        mine = {mid for mid in (direct | numeric) if mid in new and not _profile_preferred(meas[by_id[mid]])}
+        skipped = sorted(mid for mid in (direct | numeric) if mid in by_id and _profile_preferred(meas[by_id[mid]]))
+        if skipped:
+            limitations.append(f"{iid}: {', '.join(skipped)} keep their true-profile (silhouette) value - landmark "
+                               "overrides on the frontal photo do not change it")
+        # reproduction check of the original single-input results (diagnostic for the rebuilt state)
+        rep, n_status = [], 0
+        for mid, r in base.items():
+            m = meas[by_id[mid]]
+            n_status += int((r.status, r.reliability) != (m.get("status"), m.get("reliability")))
+            pi = [p for p in m.get("per_input") or [] if isinstance(p, dict) and p.get("input_id") == iid]
+            if pi and len(m.get("per_input") or []) == len(pi) and m.get("value") is not None and r.value is not None:
+                rep.append(abs(float(r.value) - float(m["value"])) / max(1e-9, abs(float(m["value"]))))
+        diag[iid] = {"n_overridden": len(pts), "manual_sd_px": round(msd, 3), "normalized": nnote,
+                     "n_direct_dependents": len(direct & mine), "n_indirect_dependents": len(mine - direct),
+                     "baseline_reproduction": {"n_compared": len(rep),
+                                               "n_rel_diff_over_1e-6": int(sum(x > 1e-6 for x in rep)),
+                                               "n_status_or_reliability_differs": n_status,
+                                               "max_rel_diff": float(max(rep)) if rep else None}}
+        for mid in mine:
+            r = new[mid]
+            r.reasons = list(r.reasons) + notes + ([] if "re-derived" in nnote else [nnote])
+            if mid not in direct:
+                r.reasons.append("indirectly affected by the manual landmark(s) (alignment / normalisation / scale)")
+        new_per_input[iid] = {mid: new[mid] for mid in mine}
+        changed |= mine
+        # inputs_summary for the downstream stages
         L = np.asarray(e["landmarks"], dtype=float)
+        sd = np.asarray(e["landmark_sd"], dtype=float) if e.get("landmark_sd") is not None else None
         for i, (x, y) in pts.items():
             L[i, 0], L[i, 1] = x, y
+            if sd is not None and sd.shape == (L.shape[0], 2):
+                sd[i] = msd
         e["landmarks"] = L.tolist()
+        if sd is not None:
+            e["landmark_sd"] = sd.tolist()
+        if e.get("visibility") is not None:
+            v = np.asarray(e["visibility"], dtype=float)
+            v[sorted(pts)] = 1.0
+            e["visibility"] = v.tolist()
         e["manual_landmarks"] = {str(i): [x, y] for i, (x, y) in sorted(pts.items())}
         if not (e.get("expression") or {}).get("blendshapes_top"):
-            limitations.append(f"{iid}: no stored blendshapes - expression gating not applied in the recomputation")
-    # ---- merge into the measurement list (re-fuse when several inputs contributed)
-    meas = res.get("measurements") or []
-    by_id = {m["id"]: i for i, m in enumerate(meas)}
-    n_inputs = len([e for e in res.get("inputs") or [] if e.get("landmarks") is not None])
-    fused_new: dict[str, MeasurementResult] = {}
-    if n_inputs > 1 and affected:
+            limitations.append(f"{iid}: no stored blendshapes - expression gating could not be re-applied")
+
+    # ---- 2. fuse (several contributing inputs) or take the overridden input's result
+    contrib = {p.get("input_id") for m in meas for p in (m.get("per_input") or [])
+               if isinstance(p, dict) and p.get("method") != PROFILE_METHOD and p.get("input_id") is not None}
+    final: dict = {}
+    if len(contrib) > 1 and changed:
         try:
             from ..fusion import fuse_with_report
+            order = list(inputs)
             per_input = []
-            for iid, e in inputs.items():
-                if e.get("landmarks") is None:
-                    continue
+            for iid in sorted(contrib, key=lambda x: order.index(x) if x in order else len(order)):
+                e = inputs.get(iid) or {"input_id": iid, "kind": "reconstruction"}
                 ms = []
-                for mid in affected:
+                for mid in sorted(changed):
                     if iid in new_per_input and mid in new_per_input[iid]:
                         ms.append(new_per_input[iid][mid])
-                    elif mid in by_id:
-                        m = meas[by_id[mid]]
-                        ent = next((x for x in m.get("per_input") or [] if x.get("input_id") == iid and "status" in x), None) or \
-                            next((x for x in m.get("per_input") or [] if x.get("input_id") == iid), None)
-                        if ent is not None:
-                            ms.append(_entry_result(m, ent))
-                per_input.append({"input_id": iid, "measurements": ms, "face": None, "pose": _pose_from_json(e), "normalized": None,
-                                  "quality": None, "kind": e.get("kind", "image"), "summary": e})
+                        continue
+                    m = meas[by_id[mid]]
+                    ent = [p for p in m.get("per_input") or [] if isinstance(p, dict) and p.get("input_id") == iid
+                           and p.get("method") != PROFILE_METHOD]
+                    if ent:
+                        ms.append(_entry_result(m, max(ent, key=lambda p: p.get("weight") or 0)))
+                per_input.append({"input_id": iid, "measurements": ms, "face": None, "pose": _pose(e), "normalized": None,
+                                  "quality": None, "kind": e.get("kind", "image"), "summary": e,
+                                  "video_id": (e.get("video") or {}).get("video_id"), "timestamp_s": e.get("timestamp_s")})
             fused, _rep = fuse_with_report(per_input)
-            fused_new = {m.id: m for m in fused}
+            final = {m.id: m for m in fused}
         except Exception as ex:  # noqa: BLE001
-            limitations.append(f"re-fusion failed ({type(ex).__name__}: {str(ex)[:120]}); values from the overridden input only")
-    if not fused_new:
-        for iid in new_per_input:
-            for mid, r in new_per_input[iid].items():
-                fused_new.setdefault(mid, r)
-    changed = []
-    for mid in sorted(affected):
-        r = fused_new.get(mid)
+            limitations.append(f"re-fusion failed ({type(ex).__name__}: {str(ex)[:120]}); values from the overridden "
+                               "input only")
+    for iid in new_per_input:
+        for mid, r in new_per_input[iid].items():
+            final.setdefault(mid, r)
+    for mid in sorted(changed):
+        r = final.get(mid)
         if r is None:
             continue
         d = result_to_dict(r)
-        old = meas[by_id[mid]] if mid in by_id else None
-        if old is not None:
-            for k in ("reference", "percentile_claim", "interpretation"):
-                if old.get(k) is not None:
-                    d[k] = old[k]
-            d["original"] = {k: old.get(k) for k in ("value", "sd", "ci95", "status", "reliability", "geometry")}
-            if old.get("geometry") and not d.get("geometry"):
-                d["geometry"] = old["geometry"]
+        old = meas[by_id[mid]]
+        if not d.get("geometry"):   # fusion builds new results: drawing geometry from the overridden input
+            gid = (old.get("geometry") or {}).get("input_id")
+            src = new_per_input.get(gid, {}).get(mid) if gid else None
+            src = src or next((new_per_input[i][mid] for i in new_per_input if mid in new_per_input[i]), None)
+            d["geometry"] = (getattr(src, "geometry", None) if src is not None else None) or old.get("geometry")
+        for k in ("reference", "percentile_claim", "interpretation"):
+            if old.get(k) is not None and k not in d:
+                d[k] = old[k]
+        d["original"] = {k: old.get(k) for k in ("value", "sd", "ci95", "status", "reliability", "geometry")}
         d["manual_override"] = True
-        if mid in by_id:
-            meas[by_id[mid]] = d
-        else:
-            meas.append(d)
-        changed.append(mid)
+        meas[by_id[mid]] = d
     res["measurements"] = meas
-    # ---- downstream stages
+    changed_ids = sorted(mid for mid in changed if mid in final)
+
+    # ---- 3. downstream stages on the updated measurement set
     opts = dict(res.get("options") or {})
-    a_opts = {k: opts.get(k) for k in ("sex_presentation", "frameworks", "user_prefs")}
-    a_opts["sex_presentation"] = a_opts.get("sex_presentation") or "unspecified"
+    a_opts = {"sex_presentation": opts.get("sex_presentation") or "unspecified",
+              "frameworks": list(opts.get("frameworks") or []), "user_prefs": dict(opts.get("user_prefs") or {})}
     summary = res.get("inputs") or []
-    features = {}
-    for e in summary:
-        if e.get("landmarks") is None:
+    if meas:
+        _downstream(adir, original, res, summary, a_opts, limitations)
+    else:
+        limitations.append("the original analysis has no measurements: assessment, guidance and recommendations not re-run")
+
+    # ---- 4. write
+    stamp = _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")
+    ov_json = {iid: {str(i): [float(x), float(y)] for i, (x, y) in sorted(p.items())} for iid, p in ov.items()}
+    res["manual_overrides"] = {
+        "applied_at": stamp, "overrides": ov_json, "changed_measurements": changed_ids,
+        "original_result": "result.json",
+        "manual_sd_model": (f"max({MANUAL_SD_MIN_PX} px, {MANUAL_SD_FRAC_IOD} x inter-ocular distance) per axis - "
+                            "assumed manual placement precision, not measured"),
+        "per_input": diag}
+    res["limitations"] = list(res.get("limitations") or []) + [
+        f"Manual landmark overrides on {', '.join(sorted(ov))}: {len(changed_ids)} measurement(s) recomputed "
+        "(flagged manual_override; previous values under 'original'). Detection and the camera fit were not re-run."
+    ] + limitations
+    res.pop("result_path", None)
+    from ..jsonutil import dumps, to_jsonable
+    res = to_jsonable(res)
+    out = adir / "result_manual.json"
+    tmp = out.with_name(out.name + ".tmp")
+    tmp.write_text(dumps(res, indent=1), encoding="utf-8")
+    os.replace(tmp, out)
+    otmp = adir / "overrides.json.tmp"
+    otmp.write_text(dumps({"schema_version": "1.0", "analysis_id": res.get("analysis_id"), "created_at": stamp,
+                           "coordinates": "original-image pixels", "landmark_overrides": ov_json}, indent=1),
+                    encoding="utf-8")
+    os.replace(otmp, adir / "overrides.json")
+    res["result_path"] = str(out)
+    return res
+
+
+def _downstream(adir: Path, original: dict, res: dict, summary: list, a_opts: dict, limitations: list) -> None:
+    """aesthetics.assess -> guidance.generate -> recommend.generate (pipeline order) on the updated result."""
+    features: dict = {}
+    eligible = [e for e in summary if e.get("landmarks") is not None and e.get("view") != "profile"
+                and (e.get("pose") or {}).get("frontal_measurements_allowed", True) is not False]
+    for e in eligible:
+        name = os.path.basename(str(e.get("source_name") or ""))
+        src = adir / "inputs" / name
+        if not name or not src.is_file():
             continue
-        src = adir / "inputs" / str(e.get("source_name") or "")
-        if e.get("source_name") and src.is_file():
-            try:
-                from ..aesthetics import input_features
-                from ..io import load_image
-                img = load_image(str(src), input_id=e["input_id"])
-                if img.width == e.get("width") and img.height == e.get("height"):
-                    face = SimpleNamespace(landmarks=np.asarray(e["landmarks"], float))
-                    features[e["input_id"]] = input_features(img, face, None)
-            except Exception as ex:  # noqa: BLE001
-                limitations.append(f"{e['input_id']}: appearance features not recomputed ({type(ex).__name__})")
+        try:
+            from ..aesthetics import input_features
+            from ..io import load_image
+            img = load_image(str(src), input_id=e["input_id"])
+            if (img.width, img.height) != (e.get("width"), e.get("height")):
+                limitations.append(f"{e['input_id']}: stored photo size differs from the analysed image - appearance "
+                                   "features not recomputed")
+                continue
+            features[e["input_id"]] = input_features(img, SimpleNamespace(landmarks=np.asarray(e["landmarks"], float)), None)
+        except Exception as ex:  # noqa: BLE001
+            limitations.append(f"{e['input_id']}: appearance features not recomputed ({type(ex).__name__})")
     prev = original.get("assessment") or {}
-    reuse_prev = _uses_appearance(prev) and len(features) < len([e for e in summary if e.get("landmarks") is not None])
+    prev_mode = (prev.get("overall") or {}).get("model_mode") or (
+        "appearance" if any((c or {}).get("id") == "holistic_appearance" for c in prev.get("components") or []) else None)
+    all_feats = bool(eligible) and len(features) == len(eligible)
     try:
         from ..aesthetics import assess
-        if reuse_prev:
+        a_inputs = [dict(e, aesthetic_features=features.get(e.get("input_id"))) for e in summary]
+        fresh = assess(res["measurements"], a_inputs, a_opts)
+        regions = (fresh.pop("regions", None) or []) if isinstance(fresh, dict) else []
+        if prev_mode == "appearance" and not all_feats:
+            # the score is the image model, which needs the (unstored) photo: reuse it unchanged
             assessment = copy.deepcopy(prev)
             assessment.setdefault("limitations", []).append(
-                "Manual landmark override: the image-model (appearance) assessment was reused unchanged - the original photo "
-                "is not stored with the analysis and the appearance embedding depends on the landmarks only through the "
-                "face crop; measurements, guidance and recommendations were recomputed.")
-            regions = res.get("regions") or []
+                "Manual landmark override: the image-model (appearance) assessment was reused from the original "
+                "analysis - the original photo is not stored with the analysis (place it at inputs/<file name> to "
+                "recompute it). Measurements, regions, guidance and recommendations were recomputed.")
+            limitations.append("appearance-model assessment reused from the original analysis (photo not stored)")
         else:
-            a_inputs = [dict(e, aesthetic_features=features.get(e.get("input_id"))) for e in summary]
-            assessment = assess(res["measurements"], a_inputs, a_opts)
-            regions = assessment.pop("regions", None) or [] if isinstance(assessment, dict) else []
+            assessment = fresh
             if features:
-                limitations.append("appearance features recomputed from the stored original photo(s)")
+                limitations.append("appearance features recomputed from the stored original photo(s) with the manual "
+                                   "landmarks")
         res["assessment"], res["regions"] = assessment, regions
+        ovl = (res["assessment"] or {}).get("overall") or {}
+        if res.get("status") in ("complete", "partial", "qualitative_only") and isinstance(res["assessment"], dict):
+            if ovl.get("score") is None:
+                res["status"] = "qualitative_only"
+            elif res.get("status") == "qualitative_only":
+                res["status"] = "complete"
     except Exception as ex:  # noqa: BLE001
         limitations.append(f"assessment not recomputed ({type(ex).__name__}: {str(ex)[:120]}); previous assessment kept")
     try:
         from ..guidance import generate as g_generate
         res["guidance"] = list(g_generate(summary, res["measurements"], res.get("assessment")) or [])
     except Exception as ex:  # noqa: BLE001
-        limitations.append(f"guidance not recomputed ({type(ex).__name__})")
+        limitations.append(f"guidance not recomputed ({type(ex).__name__}); previous guidance kept")
     try:
         from ..recommend import generate as r_generate
-        res["recommendations"] = list(r_generate(res["measurements"], res.get("regions"), res.get("assessment"), a_opts) or [])
+        res["recommendations"] = list(r_generate(res["measurements"], res.get("regions"), res.get("assessment"),
+                                                 a_opts) or [])
     except Exception as ex:  # noqa: BLE001
-        limitations.append(f"recommendations not recomputed ({type(ex).__name__})")
-    # ---- write
-    stamp = _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")
-    res["manual_overrides"] = {"applied_at": stamp, "overrides": {iid: {str(i): list(xy) for i, xy in sorted(p.items())} for iid, p in ov.items()},
-                               "changed_measurements": changed, "original_result": "result.json",
-                               "manual_sd_model": f"max({MANUAL_SD_MIN_PX} px, {MANUAL_SD_FRAC_IOD} x inter-ocular distance) - assumed"}
-    res["limitations"] = list(res.get("limitations") or []) + [
-        f"Manual landmark overrides applied to {', '.join(sorted(ov))}: {len(changed)} measurement(s) recomputed "
-        "(flagged manual_override)."] + limitations
-    from ..jsonutil import to_jsonable
-    res = to_jsonable(res)
-    out = adir / "result_manual.json"
-    tmp = out.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(res, indent=1, allow_nan=False), encoding="utf-8")
-    os.replace(tmp, out)
-    (adir / "overrides.json").write_text(json.dumps({"schema_version": "1.0", "created_at": stamp,
-                                                     "landmark_overrides": res["manual_overrides"]["overrides"]}, indent=1),
-                                         encoding="utf-8")
-    res["result_path"] = str(out)
-    return res
+        limitations.append(f"recommendations not recomputed ({type(ex).__name__}); previous recommendations kept")

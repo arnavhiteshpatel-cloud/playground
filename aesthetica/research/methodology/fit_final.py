@@ -138,6 +138,13 @@ def main():
         p = RESULTS / nm
         if p.exists():
             extra[nm[:-5]] = json.loads(p.read_text())
+    qc = RESULTS / "quality_calibration.json"
+    if qc.exists():
+        q = json.loads(qc.read_text())
+        extra["quality_model"] = {k: q[k] for k in ("reference_thresholds", "features", "retake")}
+        extra["quality_model"]["modes"] = {m: {k: v[k] for k in ("s0", "b", "scale", "coverage80_oof_all", "rms_shift_all")}
+                                           for m, v in q["modes"].items()}
+        extra["quality_model"]["source"] = "research/methodology/degrade_calib.py + quality_fit.py"
     if "interactions" in extra:
         ret = extra["interactions"].get("retained", [])
         extra["interactions"] = {

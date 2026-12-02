@@ -612,8 +612,9 @@ models:
     accuracy_reported: n/a
     known_limitations: "Texture hallucination; not identity-preserving on large facial regions"
     demographic_evaluation: none
-    recommended: true
-    notes: "PERMISSIVE (code + declared weights). Best first choice for small, local edits (stray hair, blemish removal previews)."
+    recommended: false
+    required: false
+    notes: "OPTIONAL download, off by default (simulation team: regrew beard texture, 37-46 s per pass). Code Apache-2.0; released weights trained on Places2 - dataset terms recorded in research/simulation/MODELS.md; used only under the personal non-commercial scope (D-010). Not part of the default install."
 
   - id: sd15_inpainting
     purpose: "Diffusion inpainting for hairstyle/grooming simulation"

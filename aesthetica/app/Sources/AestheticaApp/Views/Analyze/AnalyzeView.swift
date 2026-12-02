@@ -30,6 +30,11 @@ struct AnalyzeView: View {
             .frame(maxWidth: .infinity)
         }
         .navigationTitle("Analyze")
+        .sheet(isPresented: $model.isPreferencesSheetPresented) {
+            PreferencesSheet(title: "Preferences for this analysis", preferences: $model.analysisPreferences,
+                             secondaryActionTitle: "Save as My Defaults",
+                             secondaryAction: { model.settings.preferences = model.analysisPreferences })
+        }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { model.isImporting = true } label: { Label("Add Photos…", systemImage: "plus") }
@@ -116,16 +121,17 @@ struct AnalyzeView: View {
         return SectionCard(title: "Options", systemImage: "slider.horizontal.3") {
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 12) {
                 GridRow {
-                    Text("Reference norms")
+                    Text("Reference panel")
                     VStack(alignment: .leading, spacing: 4) {
-                        Picker("Reference norms", selection: $model.sexPresentation) {
+                        Picker("Reference panel", selection: $model.sexPresentation) {
                             ForEach(SexPresentation.allCases) { s in Text(s.label).tag(s) }
                         }
                         .labelsHidden()
                         .pickerStyle(.segmented)
                         .frame(maxWidth: 320)
-                        Text("Chosen by you; Aesthetica never infers it. “Unspecified” uses pooled reference ranges where available.")
+                        Text("Chosen by you; Aesthetica never infers it. The overall estimate is only defined relative to a rater panel of the chosen presentation — with “Unspecified” you get measurements, photo feedback and advice, but the score and reference positions are withheld. You can re-run with either reference later.")
                             .font(.caption).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 GridRow {
@@ -143,6 +149,13 @@ struct AnalyzeView: View {
                     }
                     .labelsHidden()
                     .frame(maxWidth: 220)
+                }
+                GridRow {
+                    Text("Preferences")
+                    HStack {
+                        Button("Edit Preferences…") { model.isPreferencesSheetPresented = true }
+                        Text("\(model.analysisPreferences.answeredCount) answered").font(.caption).foregroundStyle(.secondary)
+                    }
                 }
                 GridRow {
                     Text("Performance")
@@ -272,6 +285,9 @@ struct AnalysisProgressPanel: View {
                         ProgressView().progressViewStyle(.linear).accessibilityLabel("Analysis in progress")
                     }
                     if let m = job.message { Text(m).font(.caption).foregroundStyle(.secondary) }
+                    ForEach(job.importWarnings, id: \.self) { w in
+                        Label(w, systemImage: "location.slash").font(.caption).foregroundStyle(.orange)
+                    }
                     if !job.stagesSeen.isEmpty {
                         Text("Completed stages: " + job.stagesSeen.dropLast().joined(separator: " › "))
                             .font(.caption2).foregroundStyle(.tertiary).lineLimit(2)

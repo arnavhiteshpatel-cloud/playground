@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import math
 import os
+import re
 from dataclasses import replace
 from typing import Optional
 
@@ -283,6 +284,34 @@ def _secondary_entries(m: MeasurementResult, input_id: str) -> list:
     return out
 
 
+_RE_POSE = re.compile(r"pose-drift uncertainty ([0-9.eE+-]+)")
+_RE_SCALE = re.compile(r"absolute scale: .*\(\+/-([0-9.]+)%\)")
+
+
+def systematic_sd(m: MeasurementResult, rho_sys: float = RHO_SYS) -> tuple[float, str]:
+    """Systematic (non-averaging) part of one input's SD: the larger of (a) the correlated share of its variance
+    under the fusion correlation model, sqrt(rho_sys) * SD, and (b) the explicit systematic terms the measurement
+    module reports (empirical pose drift, absolute-scale prior) combined in quadrature."""
+    if m.sd is None or not np.isfinite(m.sd):
+        return 0.0, ""
+    a = math.sqrt(rho_sys) * float(m.sd)
+    pose = scale = 0.0
+    for r in m.reasons or []:
+        mm = _RE_POSE.search(r)
+        if mm:
+            try:
+                pose = max(pose, abs(float(mm.group(1))))
+            except ValueError:
+                pass
+        mm = _RE_SCALE.search(r)
+        if mm and m.value is not None:
+            scale = max(scale, abs(float(m.value)) * float(mm.group(1)) / 100.0)
+    b = math.hypot(pose, scale)
+    if b > a:
+        return min(b, float(m.sd)), "pose-drift / scale terms reported by the measurement"
+    return a, f"correlated share sqrt({rho_sys:g}) of its SD"
+
+
 def _primary_method(m: MeasurementResult) -> str:
     for e in m.per_input or []:
         if (e.get("weight") or 0) > 0 and e.get("value") is not None:
@@ -309,6 +338,8 @@ def fuse_with_report(per_input: list[dict], options: Optional[dict] = None) -> t
     from ..measure import get_spec
     opts = dict(options or {})
     rho_sys = float(opts.get("rho_sys", RHO_SYS))
+    use_birge = bool(opts.get("birge", True))
+    use_floor = bool(opts.get("systematic_floor", True))
     infos = [input_info(k, p) for k, p in enumerate(per_input)]
     by_input: list[dict] = []
     order: list[str] = []
@@ -418,7 +449,7 @@ def fuse_with_report(per_input: list[dict], options: Optional[dict] = None) -> t
         v = np.array(v)
         v_rep = np.array(v_rep)
         rho = R_all[np.ix_(cands, cands)]
-        res = core.fuse_with_outliers(x, v, rho, v_report=v_rep)
+        res = core.fuse_with_outliers(x, v, rho, v_report=v_rep, birge=use_birge)
         z = res["z_loo"]
         unit = base.unit
         for j, k in enumerate(cands):
@@ -468,6 +499,14 @@ def fuse_with_report(per_input: list[dict], options: Optional[dict] = None) -> t
         reasons += out_txt + notes
         kbest = max(kept, key=lambda k: entries[k]["weight"])
         most_inf[mid] = infos[kbest]["input_id"]
+        if res.get("birge2", 1.0) > 1.0 and res["var_birge"] >= res["var_re"] and res["var_birge"] > 0:
+            reasons.append(f"interval widened by the Birge ratio ({math.sqrt(res['birge2']):.2f}): inputs disagree "
+                           "beyond their stated SDs")
+        sys_floor, sys_note = systematic_sd(by_input[kbest][mid], rho_sys)
+        if use_floor and sys_floor > sd:
+            reasons.append(f"SD floored at the systematic uncertainty of the best input ({sys_floor:.3g} {unit}; "
+                           f"{sys_note}): systematic errors do not average out across photos taken the same way")
+            sd = sys_floor
         reasons += [f"[{infos[kbest]['input_id']}] {r}" for r in by_input[kbest][mid].reasons[:3]]
         status = max((by_input[k][mid].status for k in kept), key=lambda s: STATUS_RANK.get(s, 0))
         rel = "unavailable"

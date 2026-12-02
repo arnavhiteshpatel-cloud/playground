@@ -20,6 +20,25 @@ Since then (not yet re-run on CI — pushing was not permitted from this session
 * Workflow: selftest and Swift↔engine integration run whenever the engine install succeeded, even if other
   teams' pytest fails.
 
+## Fix pass after the docs-team cross-check (CI run 46821830239 was green before this change)
+
+* Privacy: `ExportPrivacy` now carries all four engine keys (`include_photos`, `include_landmarks`,
+  `include_exif`, `include_source_names`), always sent explicitly; four export switches + Settings defaults
+  (all off). Core test checks the exact request keys; the real-engine integration test (Linux) verifies a
+  privacy-restricted JSON export contains no landmark coordinates (and the engine includes them when allowed).
+* "Unspecified" copy corrected (score and reference positions are withheld); report offers female/male
+  re-runs of the same photos.
+* Preferences: `PreferenceCatalog` (33 user-input keys, exact vocabulary values; registry-snapshot test) →
+  `options.user_prefs`; Settings section + per-analysis sheet. `frameworks` setting/option removed; `budget/
+  maintenance = any` no longer sent (not in the engine vocabulary).
+* Performance: default 8 TTA passes ("Standard (validated)"), "Faster" = 4; legacy settings migrate.
+* Capture fallback targets ¾ = ±30° (±4°), profile = ±85° (≥ 80°); head-turn video 15 s.
+* Library import strips GPS losslessly (ImageIO; plain copy + warning as fallback) — app-side code, not
+  compilable here; library/captures excluded from Time Machine by default (`URLResourceValues.isExcludedFromBackup`).
+* Linux: **112 tests, 0 failures** (3 env-gated skips); AppModel type-checks; all 19 UI files parse.
+  New/changed UI files needing the macOS compile: PreferencesView (new), SettingsView, AnalyzeView, RootView
+  (export sheet), ReportView (reference choice), CaptureView, ImageLoader (`LibraryImport`).
+
 ## Update for the engine of 2026-12-02 (app CI run 46808255588 was green before this change)
 
 New Core code (all compiled and tested on Linux, **105 tests, 0 failures**, 3 env-gated skips): result sections

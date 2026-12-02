@@ -1,0 +1,427 @@
+{
+ "_note": "TEST FIXTURE: user-input observation keys (registry/observation_mapping.yaml + observation_vocabulary.yaml, 2026-12-02)",
+ "keys": {
+  "user.age_band": {
+   "aliases": [
+    "age_band"
+   ],
+   "values": [
+    "18_24",
+    "25_34",
+    "35_44",
+    "45_54",
+    "55_plus"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "pref.goal": {
+   "aliases": [
+    "goal"
+   ],
+   "values": [
+    "photo_presentation",
+    "everyday",
+    "both"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "pref.budget": {
+   "aliases": [
+    "budget"
+   ],
+   "values": [
+    "low",
+    "medium",
+    "high"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "pref.maintenance": {
+   "aliases": [
+    "maintenance"
+   ],
+   "values": [
+    "low",
+    "medium",
+    "high"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "pref.makeup_interest": {
+   "aliases": [
+    "makeup_interest"
+   ],
+   "values": [
+    "none",
+    "curious",
+    "regular"
+   ],
+   "multi": false,
+   "default": "none"
+  },
+  "pref.facial_hair_openness": {
+   "aliases": [
+    "facial_hair_openness"
+   ],
+   "values": [
+    "yes",
+    "no",
+    "undecided"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "user.facial_hair_growth": {
+   "aliases": [
+    "facial_hair_growth"
+   ],
+   "values": [
+    "full",
+    "patchy",
+    "minimal",
+    "unknown"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "pref.hair_length_openness": {
+   "aliases": [
+    "hair_length_openness"
+   ],
+   "values": [
+    "short_only",
+    "short_or_medium",
+    "any",
+    "keep_current_length"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "pref.jawline_emphasis": {
+   "aliases": [
+    "jawline_emphasis"
+   ],
+   "values": [
+    "accentuate",
+    "soften",
+    "no_preference"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "pref.interest_in_procedures": {
+   "aliases": [
+    "interest_in_procedures"
+   ],
+   "values": [
+    "none",
+    "educational"
+   ],
+   "multi": false,
+   "default": "none"
+  },
+  "user.procedure_topic_requested": {
+   "aliases": [
+    "procedure_topic_requested"
+   ],
+   "values": [
+    "none",
+    "hair_restoration",
+    "orthodontics",
+    "teeth_whitening",
+    "neuromodulators",
+    "fillers",
+    "rhinoplasty",
+    "eyelid_surgery",
+    "chin_jaw",
+    "facelift",
+    "skin_resurfacing",
+    "microblading"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "user.reported_practices": {
+   "aliases": [
+    "reported_practices"
+   ],
+   "values": [
+    "none",
+    "bone_smashing",
+    "mewing_for_bone_change",
+    "jaw_trainer_devices",
+    "dnp",
+    "extreme_diet",
+    "sarms_or_steroids",
+    "unregulated_peptides",
+    "melanotan",
+    "diy_injections_or_fillers",
+    "skin_bleaching_products",
+    "tanning_beds",
+    "unsupervised_prescription_drugs"
+   ],
+   "multi": true,
+   "default": null
+  },
+  "user.appearance_distress": {
+   "aliases": [
+    "appearance_distress"
+   ],
+   "values": [
+    "low",
+    "moderate",
+    "high"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "user.wears_glasses": {
+   "aliases": [
+    "wears_glasses"
+   ],
+   "values": [
+    "yes",
+    "no",
+    "considering"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "user.rx_strength": {
+   "aliases": [
+    "rx_strength"
+   ],
+   "values": [
+    "none",
+    "mild",
+    "strong_minus",
+    "strong_plus",
+    "unknown"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "user.sunscreen_use": {
+   "aliases": [
+    "sunscreen_use"
+   ],
+   "values": [
+    "daily",
+    "sometimes",
+    "never"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "user.sun_exposure": {
+   "aliases": [
+    "sun_exposure"
+   ],
+   "values": [
+    "low",
+    "moderate",
+    "high"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "user.sleep_hours": {
+   "aliases": [
+    "sleep_hours"
+   ],
+   "values": [
+    "lt_6",
+    "6_to_7",
+    "ge_7"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "user.smoking": {
+   "aliases": [
+    "smoking"
+   ],
+   "values": [
+    "yes",
+    "no"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "user.fruit_veg_intake": {
+   "aliases": [
+    "fruit_veg_intake"
+   ],
+   "values": [
+    "low",
+    "adequate"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "user.skin_concern_reported": {
+   "aliases": [
+    "skin_concern_reported",
+    "skin_concerns"
+   ],
+   "values": [
+    "none",
+    "acne_or_breakouts",
+    "dryness",
+    "oiliness",
+    "redness_or_sensitivity",
+    "dark_spots",
+    "fine_lines",
+    "razor_irritation"
+   ],
+   "multi": true,
+   "default": null
+  },
+  "user.hair_loss_concern": {
+   "aliases": [
+    "hair_loss_concern"
+   ],
+   "values": [
+    "yes",
+    "no"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "user.tight_hairstyles": {
+   "aliases": [
+    "tight_hairstyles"
+   ],
+   "values": [
+    "yes",
+    "no"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "user.weeks_since_haircut": {
+   "aliases": [
+    "weeks_since_haircut"
+   ],
+   "values": [
+    "lt_4",
+    "4_to_8",
+    "gt_8"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "user.dental_concern_reported": {
+   "aliases": [
+    "dental_concern_reported"
+   ],
+   "values": [
+    "none",
+    "shade",
+    "alignment",
+    "both"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "user.weight_goal_opt_in": {
+   "aliases": [
+    "weight_goal_opt_in"
+   ],
+   "values": [
+    "no",
+    "yes"
+   ],
+   "multi": false,
+   "default": "no"
+  },
+  "user.cultural_grooming_constraints": {
+   "aliases": [
+    "cultural_grooming_constraints"
+   ],
+   "values": [
+    "none",
+    "present"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "user.photo_purpose": {
+   "aliases": [
+    "photo_purpose"
+   ],
+   "values": [
+    "analysis_capture",
+    "profile_dating",
+    "professional_headshot",
+    "social",
+    "id_document"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "pref.wants_tan_look": {
+   "aliases": [
+    "wants_tan_look"
+   ],
+   "values": [
+    "yes",
+    "no"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "pref.colour_analysis_interest": {
+   "aliases": [
+    "colour_analysis_interest"
+   ],
+   "values": [
+    "yes",
+    "no"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "pref.hair_colour_change_interest": {
+   "aliases": [
+    "hair_colour_change_interest"
+   ],
+   "values": [
+    "yes",
+    "no"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "hair.texture": {
+   "aliases": [
+    "hair_texture"
+   ],
+   "values": [
+    "straight",
+    "wavy",
+    "curly",
+    "coily"
+   ],
+   "multi": false,
+   "default": null
+  },
+  "eyes.upper_lid_show": {
+   "aliases": [
+    "upper_lid_show",
+    "eyelid_type"
+   ],
+   "values": [
+    "low",
+    "medium",
+    "high"
+   ],
+   "multi": false,
+   "default": null
+  }
+ }
+}

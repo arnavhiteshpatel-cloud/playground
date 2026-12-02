@@ -30,5 +30,5 @@ def registry_dir() -> Path:
 def model_path(name: str) -> Path:
     p = models_dir() / name
     if not p.exists():
-        raise FileNotFoundError(f"Model file '{name}' not found in {models_dir()}. Run scripts/install_engine.sh (or scripts/fetch_models.py).")
+        raise FileNotFoundError(f"Model file '{name}' not found in {models_dir()}. Run scripts/install_engine.sh (it downloads and SHA-256-verifies all runtime models).")
     return p

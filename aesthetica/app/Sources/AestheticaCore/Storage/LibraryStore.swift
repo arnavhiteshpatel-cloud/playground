@@ -182,10 +182,28 @@ public final class LibraryStore: @unchecked Sendable {
         paths.libraryDir.appendingPathComponent(id, isDirectory: true)
     }
 
+    /// Copies one input file into the library; returns a user-facing warning if something could not be
+    /// done as intended (e.g. location metadata could not be removed). The default is a plain copy.
+    public typealias FileCopier = @Sendable (_ source: URL, _ destination: URL) throws -> String?
+
+    public static let plainCopier: FileCopier = { src, dst in
+        try FileManager.default.copyItem(at: src, to: dst)
+        return nil
+    }
+
     /// Creates a new entry and folder, copying the inputs into `inputs/`. Returns the entry and the
     /// copied input URLs (the paths that should be sent to the engine).
     public func createEntry(title: String, inputs: [URL], sexPresentation: SexPresentation,
                             id: String = UUID().uuidString) throws -> (LibraryEntry, [URL]) {
+        let r = try createEntry(title: title, inputs: inputs, sexPresentation: sexPresentation, id: id, copier: Self.plainCopier)
+        return (r.entry, r.copied)
+    }
+
+    /// Like `createEntry(title:inputs:sexPresentation:id:)` with a custom copier (the app strips GPS
+    /// metadata losslessly); also returns the copier's warnings.
+    public func createEntry(title: String, inputs: [URL], sexPresentation: SexPresentation, id: String = UUID().uuidString,
+                            copier: FileCopier) throws -> (entry: LibraryEntry, copied: [URL], warnings: [String]) {
+        var warnings: [String] = []
         guard Self.isValidID(id) else { throw LibraryError.invalidID(id) }
         let dir = directoryURL(for: id)
         let inputsDir = dir.appendingPathComponent(Self.inputsFolder, isDirectory: true)
@@ -202,7 +220,7 @@ public final class LibraryStore: @unchecked Sendable {
                 }
                 usedNames.insert(name.lowercased())
                 let dst = inputsDir.appendingPathComponent(name)
-                try fm.copyItem(at: src, to: dst)
+                if let w = try copier(src, dst) { warnings.append(w) }
                 copied.append(dst)
             }
         } catch {
@@ -217,7 +235,21 @@ public final class LibraryStore: @unchecked Sendable {
         all.removeAll { $0.id == id }
         all.append(entry)
         try saveIndexLocked(all)
-        return (entry, copied)
+        return (entry: entry, copied: copied, warnings: warnings)
+    }
+
+    /// Marks (or unmarks) the library and capture folders as excluded from Time Machine backups
+    /// (NSURLIsExcludedFromBackupKey). No-op on platforms without the attribute.
+    public func setExcludedFromBackup(_ exclude: Bool) throws {
+        #if os(macOS)
+        for dir in [paths.libraryDir, paths.capturesDir] {
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            var url = dir
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = exclude
+            try url.setResourceValues(values)
+        }
+        #endif
     }
 
     public func update(_ entry: LibraryEntry) throws {

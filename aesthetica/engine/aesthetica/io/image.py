@@ -92,12 +92,13 @@ def _to_rgb_uint8(img: Image.Image, traits: dict) -> np.ndarray:
         return np.repeat(g[..., None], 3, axis=2)
     has_alpha = mode in ("RGBA", "LA", "PA", "RGBa", "La") or (mode == "P" and "transparency" in img.info)
     if has_alpha:
-        rgba = np.asarray(img.convert("RGBA")).astype(np.float32)
-        alpha = rgba[..., 3:4] / 255.0
+        # A-12: compositing used to run in float32 on the full-resolution image (~16 bytes/px plus temporaries):
+        # an 8000x8000 RGBA PNG (64 MP, well under the 300 MP limit) was OOM-killed at > 5 GB. Composite in uint8.
+        rgba = img.convert("RGBA")
         traits["had_alpha"] = True
-        traits["alpha_fraction_transparent"] = float(np.mean(alpha[..., 0] < 0.5))
-        rgb = rgba[..., :3] * alpha + 128.0 * (1.0 - alpha)
-        return np.clip(np.round(rgb), 0, 255).astype(np.uint8)
+        traits["alpha_fraction_transparent"] = float(np.mean(np.asarray(rgba.getchannel("A")) < 128))
+        bg = Image.new("RGBA", rgba.size, (128, 128, 128, 255))
+        return np.asarray(Image.alpha_composite(bg, rgba).convert("RGB"), dtype=np.uint8)
     if mode != "RGB":
         img = img.convert("RGB")
     return np.asarray(img, dtype=np.uint8)
@@ -228,6 +229,16 @@ def load_image(path: str, input_id: Optional[str] = None, max_analysis_pixels: i
     except Exception as e:
         raise InputError(f"{p.name}: failed to apply orientation ({type(e).__name__})", "corrupted",
                          {"path": str(p)}) from e
+    # A-12: shrink huge non-JPEG images by an integer factor BEFORE colour / alpha conversion (JPEGs were already
+    # reduced by draft()); the factor keeps >= max_analysis_pixels, the exact INTER_AREA resize below finishes.
+    W1, H1 = img.size
+    if W1 * H1 > max_analysis_pixels:
+        f = int((W1 * H1 / max_analysis_pixels) ** 0.5)
+        if f >= 2:
+            try:
+                img = img.reduce(f)
+            except (ValueError, NotImplementedError, OSError):
+                pass   # mode without reduce() support (e.g. P, I;16): fall back to the full-size path
     img = _icc_to_srgb(img, traits)
     traits.setdefault("bit_depth", 8)
     try:

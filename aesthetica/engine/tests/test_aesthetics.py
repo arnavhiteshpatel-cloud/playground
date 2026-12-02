@@ -102,6 +102,9 @@ def synthetic_params(rng_seed=0) -> dict:
                   "male": {}},
         "family_support": {"female": {f: "supported" for f in FAMILIES}, "male": {"typicality": "weak"}},
         "jitter": {"appearance_pred_sd": 0.1},
+        "quality_model": {"reference_thresholds": {"blur": 0.5, "jpeg": 8.0, "lowres": 7.0},
+                          "modes": {m: {"s0": 0.2, "b": {"blur": 0.2, "jpeg": 0.1, "lowres": 0.15}, "scale": 1.0}
+                                    for m in ("appearance", "geometry")}},
         "conditions": {"smiling_sd": {"appearance": 0.3, "geometry": 0.5},
                        "photo_domain_sd": {"appearance": 0.5, "geometry": 0.2}},
     }
@@ -133,12 +136,18 @@ def reg(tmp_path):
     return str(tmp_path)
 
 
-def make_input(landmarks=None, yaw=1.0, pitch=2.0, expr="neutral", emb=None, skin=None, issues=None):
+def qmetrics(blur=0.0, jpeg_q=95.0, iod=220.0):
+    return {"sharpness": {"values": {"sigma_excess_canon_px": blur}}, "compression": {"values": {"jpeg_quality_from_pixels": jpeg_q}},
+            "resolution": {"values": {"iod_px": iod}}}
+
+
+def make_input(landmarks=None, yaw=1.0, pitch=2.0, expr="neutral", emb=None, skin=None, issues=None, metrics=None):
     L = canonical_landmarks() if landmarks is None else landmarks
     inp = {"input_id": "img0", "face_detected": True, "selected": True, "landmarks": L.tolist(),
            "landmark_sd": np.full((478, 2), 1.0).tolist(),
            "pose": {"yaw": yaw, "pitch": pitch, "roll": 0.0, "view_class": "frontal"},
-           "expression": {"state": expr}, "quality": {"issues": issues or [], "overall_label": "good"}}
+           "expression": {"state": expr},
+           "quality": {"issues": issues or [], "overall_label": "good", "metrics": metrics if metrics is not None else qmetrics()}}
     feats = {}
     if emb is not None:
         feats["embedding"] = list(map(float, emb))
@@ -413,3 +422,25 @@ def test_skin_not_attributed_to_person_under_noncomparable_photo(reg):
     sk_items = [w for w in bad["weaker_points"] if w.get("component") == "skin_evenness"]
     assert sk_items and all(w["category"] == "photography" for w in sk_items)
     assert not any(s.get("component") == "skin_evenness" for s in bad["strengths"])
+
+
+def test_input_quality_widens_then_withholds(reg):
+    e0 = np.zeros(768)
+    sds = []
+    for blur in (0.0, 0.8, 1.6):
+        r = run(reg, emb=e0, metrics=qmetrics(blur=blur))
+        assert r["overall"]["score"] is not None
+        sds.append(r["overall"]["uncertainty"]["sd_total"])
+    assert sds[0] < sds[1] < sds[2]                                   # worse evidence -> less certain
+    r = run(reg, emb=e0, metrics=qmetrics(blur=3.0, jpeg_q=20.0))
+    assert r["overall"]["score"] is None and "Photo quality too low" in r["overall"]["withheld_reason"]
+    assert "blur" in r["overall"]["withheld_reason"] and "Retake" in r["overall"]["withheld_reason"]
+    assert any(w["category"] == "photography" for w in r["weaker_points"])
+    assert r["components"]                                             # qualitative output kept
+
+
+def test_expression_explicit_in_basis(reg):
+    r = run(reg, emb=np.zeros(768), expr="smile")
+    assert "smiling" in r["overall"]["basis"].lower() or "smile" in r["overall"]["basis"].lower()
+    assert r["overall"]["expression"]["smiling"] is True
+    assert r["overall"]["uncertainty"]["components_sd"]["photo_conditions"] > 0

@@ -176,6 +176,9 @@ def main(argv=None) -> int:
     p.set_defaults(fn=cmd_selftest)
     a = ap.parse_args(argv)
     _setup_logging(a.log_level)
+    # A-11: MediaPipe Tasks phones home (play.googleapis.com/log); block all proxy-aware egress before any model loads.
+    from .offline import enforce_offline
+    enforce_offline()
     return int(a.fn(a) or 0)
 
 

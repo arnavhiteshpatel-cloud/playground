@@ -26,6 +26,7 @@ from typing import Any, Optional
 
 import numpy as np
 
+from . import quality_term as QT
 from . import shape as S
 from . import tiers as T
 
@@ -242,16 +243,23 @@ def predict_input(inp: dict, meas: dict, sex: str, cfg: dict, P: dict, rng: np.r
             fam_sims.append({f: sum(v for c in fc if (v := c2.get(c)) is not None) for f, fc in P["families"].items()})
     sd_geom = float(np.std(sims)) if sims else 0.0
     fam_sd = {f: float(np.std([d[f] for d in fam_sims])) for f in P["families"]} if fam_sims else {}
+    # input-quality term: predicted same-person shift from the quality module's measured degradation metrics
+    q = QT.quality_sd(((inp.get("quality") or {}).get("metrics") or {}), P.get("quality_model"), mode)
     if mode == "appearance":
-        # measured photo-processing jitter of the appearance prediction (research/methodology/photo_jitter.py)
-        j = P.get("jitter") or {}
-        sd_meas = float(j.get("appearance_pred_rmse_vs_original") or j.get("appearance_pred_sd") or 0.3)
-        sd_missing = 0.0
+        if q["sd"] is not None:
+            floor = math.sqrt(max(q["sd"] ** 2 - q["sd_degradation"] ** 2, 0.0))
+            deg = q["sd_degradation"]
+        else:    # no calibrated quality model: measured photo-processing jitter (photo_jitter.py)
+            j = P.get("jitter") or {}
+            floor, deg = float(j.get("appearance_pred_rmse_vs_original") or j.get("appearance_pred_sd") or 0.3), 0.0
+        sd_meas, sd_missing = floor, 0.0
     else:
-        sd_meas, sd_missing = sd_geom, math.sqrt(miss_var)
+        floor_q = math.sqrt(max((q["sd"] or 0.0) ** 2 - (q["sd_degradation"] or 0.0) ** 2, 0.0))
+        sd_meas, sd_missing, deg = math.hypot(sd_geom, floor_q), math.sqrt(miss_var), (q["sd_degradation"] or 0.0)
     return {"input_id": inp.get("input_id"), "mode": mode, "z": float(z), "p_app": p_app, "p_int": p_int,
             "explanatory_only": mode == "appearance", "contrib": contrib, "x": x, "raw": raw,
-            "sd_meas": sd_meas, "sd_missing": sd_missing, "sd_explanatory_meas": sd_geom, "fam_sd": fam_sd,
+            "sd_meas": sd_meas, "sd_quality": deg, "quality": q, "sd_missing": sd_missing, "sd_explanatory_meas": sd_geom,
+            "fam_sd": fam_sd, "expression": ((inp.get("expression") or {}).get("state") or "unknown"),
             "missing": [c for c, v in contrib.items() if v is None]}
 
 
@@ -485,24 +493,33 @@ def assess(measurements, inputs_summary, options) -> dict:  # noqa: C901
     between = float(np.var([p["z"] for p in preds], ddof=1)) if n > 1 else 0.0
     sd_meas = math.sqrt(np.mean([p["sd_meas"] ** 2 for p in preds]) / n + between)
     sd_missing = float(np.mean([p["sd_missing"] for p in preds]))
+    sd_quality = math.sqrt(float(np.mean([p["sd_quality"] ** 2 for p in preds])))   # photo-specific; not reduced by n
+    q_contrib: dict = {}
+    for p in preds:
+        for k, v in (p["quality"].get("contributions") or {}).items():
+            q_contrib[k] = max(q_contrib.get(k, 0.0), v)
+    q_missing = sorted({k for p in preds for k in (p["quality"].get("missing") or [])})
     mp = P["appearance_model"] if mode == "appearance" else P["geometry_model"]
     sd_model = float(mp["resid_sd"][sex])
     sd_cond, cond_notes = condition_sd(conds, cfg, P, mode)
     # every user photo is outside the studio reference domain: measured cross-panel level shift (fit_final.py)
     sd_domain = float(((P.get("conditions") or {}).get("photo_domain_sd") or {}).get(mode) or 0.0)
-    sd_total = math.sqrt(sd_model ** 2 + sd_meas ** 2 + sd_cond ** 2 + sd_missing ** 2 + sd_domain ** 2)
+    sd_total = math.sqrt(sd_model ** 2 + sd_meas ** 2 + sd_cond ** 2 + sd_missing ** 2 + sd_domain ** 2 + sd_quality ** 2)
     var_parts = {"model": sd_model ** 2, "photo_domain": sd_domain ** 2, "measurement": sd_meas ** 2,
-                 "photo_conditions": sd_cond ** 2, "missing_components": sd_missing ** 2}
+                 "input_quality": sd_quality ** 2, "photo_conditions": sd_cond ** 2, "missing_components": sd_missing ** 2}
     tot_var = sum(var_parts.values())
     shares = {k: v / tot_var for k, v in var_parts.items()}
-    input_share = shares["measurement"] + shares["photo_conditions"] + shares["missing_components"]
+    input_share = shares["measurement"] + shares["input_quality"] + shares["photo_conditions"] + shares["missing_components"]
     trace.append({"step": "prediction", "mode": mode, "n_inputs_used": n, "z_estimate": round(z, 3),
                   "per_input": [{"input_id": p["input_id"], "z": round(p["z"], 3),
                                  "appearance_model_z": None if p["p_app"] is None else round(p["p_app"], 3),
                                  "interpretable_model_z": round(p["p_int"], 3),
                                  "interpretable_role": "explanatory only" if p["explanatory_only"] else "score",
                                  "missing": p["missing"]} for p in preds],
+                  "input_quality": {"sd": round(sd_quality, 3), "variance_by_metric": {k: round(v, 4) for k, v in q_contrib.items()},
+                                    "metrics_missing": q_missing},
                   "sd": {"model": round(sd_model, 3), "photo_domain": round(sd_domain, 3), "measurement": round(sd_meas, 3),
+                         "input_quality": round(sd_quality, 3),
                          "photo_conditions": round(sd_cond, 3),
                          "missing_components": round(sd_missing, 3), "total": round(sd_total, 3)}})
     # ---------------- validity / withholding
@@ -512,6 +529,16 @@ def assess(measurements, inputs_summary, options) -> dict:  # noqa: C901
     skin_ok, skin_why = skin_comparable(elig)
     strengths, weaker = strengths_weaker(comps, sex, P, photo_points, conds, skin_ok, skin_why)
     sens = sensitivity(comps, var_parts, shares, cond_notes)
+    qmax = float(W.get("max_input_degradation_sd", 0.5))
+    if sd_quality >= qmax:
+        top = [k for k, _ in sorted(q_contrib.items(), key=lambda kv: -kv[1]) if q_contrib[k] > 0][:3]
+        tips = "; ".join(QT.RETAKE.get(k, k) for k in top) or "retake a sharper, evenly lit, uncompressed photo"
+        reason = (f"Photo quality too low for a numeric estimate: the measured degradation ({', '.join(top) or 'several metrics'}) "
+                  f"could move the estimate by about ±{Z80 * sd_quality:.1f} points on its own (limit ±{Z80 * qmax:.1f}). "
+                  f"Retake: {tips}.")
+        weaker = weaker + [{"title": "Photo quality limits the estimate", "category": "photography", "basis": [f"quality:{k}" for k in top],
+                            "evidence_class": 1, "confidence": "moderate", "explanation": reason}]
+        return _withheld(reason, cfg, lim, strengths, weaker, comps, trace, sens, regions)
     if ho["r_ci"][0] < W["min_heldout_r_lower95"]:
         reason = (f"The {'geometry-only' if mode == 'geometry' else 'appearance'} model has no demonstrated held-out validity for "
                   f"{sex} faces (cross-validated r = {ho['r']:.2f}, 95% CI {ho['r_ci'][0]:.2f} to {ho['r_ci'][1]:.2f}); "
@@ -537,6 +564,11 @@ def assess(measurements, inputs_summary, options) -> dict:  # noqa: C901
                 "Most of the uncertainty is the model's limit (how well photos predict panel ratings) and the difference "
                 "between your photo and the studio reference photos, not a fixable photo problem: the estimate cannot "
                 f"be narrower than about ±{Z80 * math.hypot(sd_model, sd_domain):.1f} points even with good photos.")
+    exprs = sorted({p["expression"] for p in preds})
+    smiling = bool(conds.get("smiling"))
+    expr_note = (", ".join(exprs) + (" — the reference photos were neutral; smiling photos shift estimates (same-person "
+                 f"RMS {((P.get('conditions') or {}).get('smiling_sd') or {}).get(mode, 0):.2f} points), added to the interval"
+                 if smiling else (" (as in the reference photos)" if exprs == ["neutral"] else " — added to the interval")))
     pct = {d: T.reference_percentile(z, np.asarray(P["reference_z"][sex][d])) for d in ("london", "3dsk")}
     band = P["rater_band"][sex]
     rq10 = band["q10"]["intercept"] + band["q10"]["slope"] * z
@@ -547,7 +579,8 @@ def assess(measurements, inputs_summary, options) -> dict:  # noqa: C901
                  f"{P['n_faces'][sex]['london']} {sex} faces; 3DSK: 200 Central European raters, {P['n_faces'][sex]['3dsk']} {sex} faces)")
     basis = (f"{'Holistic image (SigLIP) model' if mode == 'appearance' else 'Geometry-only (landmark) model'}; {n} frontal-equivalent photo(s); "
              f"estimated {panel_txt}. Held-out accuracy for {sex} faces: r = {ho['r']:.2f} "
-             f"(95% CI {ho['r_ci'][0]:.2f}–{ho['r_ci'][1]:.2f}), mean absolute error {ho['mae']:.2f} points.")
+             f"(95% CI {ho['r_ci'][0]:.2f}–{ho['r_ci'][1]:.2f}), mean absolute error {ho['mae']:.2f} points. "
+             f"Expression: {expr_note}.")
     overall = {
         "score": ds["value"], "interval": [dlo["value"], dhi["value"]], "scale_id": cfg["score"]["scale_id"],
         "confidence_label": conf, "basis": basis, "withheld_reason": None,
@@ -571,6 +604,7 @@ def assess(measurements, inputs_summary, options) -> dict:  # noqa: C901
                                            "people is separate from the estimate's uncertainty.",
                                    "source": "research/methodology/rater_model.py"},
         "model_mode": mode, "photo_condition_notes": cond_notes,
+        "expression": {"states": exprs, "smiling": smiling, "note": expr_note},
     }
     fw = {"framework_id": cfg["tiers"]["framework_id"], "name": cfg["tiers"]["name"], "score": ds["value"],
           "interval": [dlo["value"], dhi["value"]], "tier": disp["text"], "tier_id": disp["tier_ids"][0],

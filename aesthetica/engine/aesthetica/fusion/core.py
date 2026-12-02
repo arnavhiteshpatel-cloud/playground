@@ -9,11 +9,15 @@ Model for one measurement observed by n inputs:  x_i = mu + b_i + e_i,
 Estimator (``robust_fuse``):
   * weights  w_i = h_i / ((v_i + tau^2) * c_i), c_i = sum_j rho_ij (redundancy: k near-identical inputs share one
     input's weight), h_i = Huber weight of the standardised residual r_i = (x_i - mu) / sqrt(v_i + tau^2), k = 1.5;
-  * mu = sum w_i x_i / sum w_i, iterated with tau^2 (method of moments, DerSimonian-Laird form with the
-    effective degrees of freedom n_eff - 1) and h_i until convergence (deterministic: start at the weighted median);
-  * Var(mu) = w^T S w / (sum w)^2, S_ij = rho_ij s_i s_j, s_i = sqrt(v_i + tau^2): the exact variance of a fixed-
-    weight linear combination under the correlation model - two copies of the same input therefore never halve the
-    interval (with rho = 1 the variance is unchanged);
+  * tau^2: DerSimonian-Laird method of moments on the inputs' STATED variances (all inputs, no Huber
+    down-weighting, effective df = n_eff - 1; ``heterogeneity``); mu = sum w_i x_i / sum w_i iterated with h_i
+    (deterministic: weighted-median start);
+  * Var(mu) = max(Var_RE, Var_FE * max(1, R_B^2)): Var_RE = w^T S w / (sum w)^2 with S_ij = rho_ij s_i s_j,
+    s_i = sqrt(v_i + tau^2) (exact variance of the weighted mean under the correlation model - two copies of the
+    same input never halve the interval); Var_FE the same without tau^2, inflated by the Birge ratio R_B^2 = Q/df
+    when the inputs disagree beyond their stated SDs (validation v2: fused intervals under-covered without it);
+  * the caller (fuse.py) additionally floors the fused SD at the systematic component of the best input
+    (systematic errors such as perspective or pose drift do not average out across photos taken the same way);
   * n_eff = (sum w)^2 / (w^T rho w): the number of independent inputs worth of information.
 Outliers (``leave_one_out``): z_i = (x_i - mu_-i) / sqrt(v_i + Var(mu_-i) + tau_-i^2) with the estimate refitted
 without input i; |z| > 3 with >= 3 inputs => outlier (excluded one at a time, worst first, at most a third of inputs).
@@ -52,10 +56,31 @@ def correlated_mean(x, v, rho, w=None) -> tuple[float, float]:
     return mu, var
 
 
+def heterogeneity(x, vr, rho) -> dict:
+    """Disagreement of the inputs beyond their STATED variances (all inputs, no Huber down-weighting, so that a
+    disagreeing input cannot hide the heterogeneity): Cochran's Q with redundancy-corrected weights, effective
+    df = n_eff - 1, DerSimonian-Laird tau^2 and the Birge ratio R_B^2 = Q / df."""
+    x = np.asarray(x, float)
+    vr = np.maximum(np.asarray(vr, float), 1e-18)
+    c = np.asarray(rho, float).sum(1)
+    b = 1.0 / (vr * c)
+    mu = float(np.sum(b * x) / np.sum(b))
+    Q = float(np.sum(b * (x - mu) ** 2))
+    df = max(effective_n(rho) - 1.0, 0.0)        # independent-input count (equal weights): n - 1 if independent
+    sw = float(np.sum(b))
+    denom = sw - float(np.sum(b ** 2)) / sw
+    tau2 = max(0.0, (Q - df) / denom) if (df > 0 and denom > 0) else 0.0
+    birge2 = (Q / df) if df > 0 else 1.0
+    I2 = max(0.0, (Q - df) / Q) if Q > 0 and df > 0 else 0.0
+    return {"Q": Q, "df": df, "tau2": tau2, "birge2": birge2, "I2": I2}
+
+
 def robust_fuse(x, v, rho=None, huber_k: float = HUBER_K, random_effects: bool = True, max_iter: int = 50,
-                v_report=None) -> dict:
-    """``v``: variances used for weighting (may be inflated by reliability); ``v_report``: variances used for the
-    reported Var(mu) (default ``v``) - so that a duplicated input keeps exactly its own SD."""
+                v_report=None, birge: bool = True) -> dict:
+    """``v``: variances used for weighting (may be inflated by reliability); ``v_report``: the inputs' stated
+    variances, used for heterogeneity and the reported Var(mu) (default ``v``), so a duplicated input keeps exactly
+    its own SD. Heterogeneity is handled twice (the larger variance wins): random effects (tau^2 added to every
+    input) and Birge-ratio inflation of the fixed-effect variance (x max(1, Q/df))."""
     x = np.asarray(x, float)
     v = np.maximum(np.asarray(v, float), 1e-18)
     vr = v if v_report is None else np.maximum(np.asarray(v_report, float), 1e-18)
@@ -64,42 +89,36 @@ def robust_fuse(x, v, rho=None, huber_k: float = HUBER_K, random_effects: bool =
     c = rho.sum(1)
     if n == 1:
         return {"mu": float(x[0]), "var": float(vr[0]), "sd": float(math.sqrt(vr[0])), "weights": np.ones(1),
-                "tau2": 0.0, "n_eff": 1.0, "Q": 0.0, "df": 0.0, "I2": 0.0, "huber": np.ones(1), "redundancy": c,
-                "iterations": 0, "residual_z": np.zeros(1)}
-    b0 = 1.0 / (v * c)
+                "tau2": 0.0, "n_eff": 1.0, "Q": 0.0, "df": 0.0, "I2": 0.0, "birge2": 1.0, "var_re": float(vr[0]),
+                "var_birge": float(vr[0]), "huber": np.ones(1), "redundancy": c, "iterations": 0,
+                "residual_z": np.zeros(1)}
+    het = heterogeneity(x, vr, rho)
+    tau2 = het["tau2"] if random_effects else 0.0
+    s2 = v + tau2
+    b0 = 1.0 / (s2 * c)
     mu = weighted_median(x, b0)
-    tau2 = 0.0
     h = np.ones(n)
     it = 0
-    Q = df = 0.0
     for it in range(1, max_iter + 1):
-        # random-effects tau^2 (moments, fixed-effect weights corrected for redundancy)
-        mu_fe = float(np.sum(b0 * h * x) / np.sum(b0 * h))
-        Q = float(np.sum(b0 * h * (x - mu_fe) ** 2))
-        ne = effective_n(rho, b0 * h)
-        df = max(ne - 1.0, 0.0)
-        if random_effects and df > 0:
-            sw = np.sum(b0 * h)
-            denom = sw - np.sum((b0 * h) ** 2) / sw
-            tau2_new = max(0.0, (Q - df) / denom) if denom > 0 else 0.0
-        else:
-            tau2_new = 0.0
-        s2 = v + tau2_new
         r = (x - mu) / np.sqrt(s2)
-        h_new = np.where(np.abs(r) <= huber_k, 1.0, huber_k / np.maximum(np.abs(r), 1e-12))
-        w = h_new / (s2 * c)
+        h = np.where(np.abs(r) <= huber_k, 1.0, huber_k / np.maximum(np.abs(r), 1e-12))
+        w = h / (s2 * c)
         mu_new = float(np.sum(w * x) / np.sum(w))
-        done = abs(mu_new - mu) <= 1e-10 * (1 + abs(mu)) and abs(tau2_new - tau2) <= 1e-12 * (1 + tau2)
-        mu, tau2, h = mu_new, tau2_new, h_new
+        done = abs(mu_new - mu) <= 1e-10 * (1 + abs(mu))
+        mu = mu_new
         if done:
             break
-    s = np.sqrt(vr + tau2)
-    w = h / ((v + tau2) * c)
-    var = float(w @ (rho * np.outer(s, s)) @ w / w.sum() ** 2)
-    I2 = max(0.0, (Q - df) / Q) if Q > 0 and df > 0 else 0.0
+    w = h / (s2 * c)
+    sr = np.sqrt(vr + tau2)
+    var_re = float(w @ (rho * np.outer(sr, sr)) @ w / w.sum() ** 2)
+    s0 = np.sqrt(vr)
+    var_fe = float(w @ (rho * np.outer(s0, s0)) @ w / w.sum() ** 2)
+    var_b = var_fe * max(1.0, het["birge2"]) if birge else var_fe
+    var = max(var_re, var_b)
     return {"mu": mu, "var": var, "sd": math.sqrt(max(var, 0.0)), "weights": w / w.sum(), "tau2": tau2,
-            "n_eff": effective_n(rho, w), "Q": Q, "df": df, "I2": I2, "huber": h, "redundancy": c, "iterations": it,
-            "residual_z": (x - mu) / s}
+            "n_eff": effective_n(rho, w), "Q": het["Q"], "df": het["df"], "I2": het["I2"], "birge2": het["birge2"],
+            "var_re": var_re, "var_birge": var_b, "huber": h, "redundancy": c, "iterations": it,
+            "residual_z": (x - mu) / sr}
 
 
 def q_test_p(Q: float, df: float) -> Optional[float]:

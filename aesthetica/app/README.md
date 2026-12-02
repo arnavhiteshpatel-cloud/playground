@@ -95,9 +95,19 @@ corrections.
   environment.
 * **Attestation (D-014)**: before the first analysis (or Photo Lab comparison) of a session the user confirms
   "the person in these photos is an adult (18+) who has consented to this analysis"; no age estimation is used.
-* **Analyze**: drop zone (`onDrop` of file URLs) + `fileImporter`, user-chosen reference norms (Unspecified /
-  Female / Male, never inferred), budget/maintenance preferences, performance mode (TTA passes), live progress
-  with stage names, fraction, elapsed time and Cancel (⌘.).
+* **Analyze**: drop zone (`onDrop` of file URLs) + `fileImporter`, user-chosen reference panel (Female / Male /
+  Unspecified, never inferred — with Unspecified the engine withholds the score and reference positions; the
+  report then offers "View with female / male reference" re-runs on the same photos, both allowed),
+  budget/maintenance, a per-analysis **Preferences** sheet, performance mode (8 TTA passes = validated default,
+  "Faster" = 4), live progress with stage names, fraction, elapsed time and Cancel (⌘.).
+* **Preferences** (Settings defaults + per analysis): every user-input key the recommendation engine reads
+  (`registry/observation_mapping.yaml` `method: user_pref`, values from `observation_vocabulary.yaml`, rules in
+  `engine/aesthetica/recommend/policy.yaml`): goal, photo purpose, age band, makeup interest, facial-hair openness
+  and growth, hair length/texture/colour, jawline emphasis, glasses, habits and self-reported concerns, opt-in
+  educational procedure topics, harm-reduction practice checklist, appearance distress (well-being override),
+  cultural/religious grooming constraints, "show all styling options". Sent in `options.user_prefs` under the
+  engine's alias names; unanswered keys are omitted (as is `budget/maintenance = any`). `PreferenceCatalog` is
+  unit-tested against a snapshot of the registry vocabulary.
 * **Report** (Library → item): Overview (score framed as "estimated position relative to <rater panel>" (D-011)
   with interval, capped display/percentile and confidence — or "Score withheld" + reason; tier probabilities always shown,
   frameworks with tier-probability charts, reliability, key findings, strengths, most valuable improvements,
@@ -118,13 +128,21 @@ corrections.
   capture quality) at ~15 fps → `CaptureGuide` (Core) decides adjustments: turn left/right, chin up/down,
   level head, move left/right, camera up/down, move back/closer (pinhole distance from pupil spacing),
   too dark/bright, uneven light, hold still, low quality. Guided sequence: frontal, ¾ left/right, profiles
-  (timer capture), optional head-turn video; auto-capture only when enabled; engine `quick_check` on each
+  (timer capture), optional head-turn video (15 s; protocol 12–18 s); the engine's `capture_plan` drives
+  views/tolerances/gates when present, otherwise ¾ views at ~30° (frontal measurements are excluded from 35°) and
+  profiles at ≥ 80°; auto-capture only when enabled; engine `quick_check` on each
   still when available; hand-off to Analyze.
 * **Library**: thumbnails, status, search, context menu, side-by-side comparison with a prominent caveat that
   differences may be photographic (plus detected capture-condition differences and per-measurement
   "beyond combined uncertainty" flags). No notifications, streaks or leaderboards.
-* **Export** (⌘E): PDF/HTML/JSON via RPC `export` with privacy toggles (photos & landmarks, EXIF); JSON falls
-  back to an app-side export with the same privacy rules if the engine lacks `export`.
+* **Export** (⌘E): PDF/HTML/JSON via RPC `export`. The four switches map 1:1 to the engine's privacy keys
+  (`include_photos`, `include_landmarks`, `include_exif`, `include_source_names`) and are always sent explicitly
+  (defaults all off); photos are passed as an `{input_id: path}` map only when included. JSON falls back to an
+  app-side export with the same rules if the engine lacks `export`.
+* **Library privacy**: photos are copied into the library with GPS metadata removed losslessly
+  (`CGImageDestinationCopyImageSource` + `kCGImageMetadataShouldExcludeGPS`; camera/focal EXIF kept for the
+  engine); if a format cannot be rewritten losslessly the original is copied and a warning is shown. The library
+  and captures folders are excluded from Time Machine by default (Settings toggle).
 * **Photo Lab / Style Lab**: RPC `photo_lab` / `simulate`; "not available" is shown gracefully; every
   simulated image is watermarked and labelled "Simulation — not a prediction" and never re-analysed.
 * **Encyclopedia**: Markdown from `Resources/Knowledge` (bundle) or the installed knowledge folder; block-level

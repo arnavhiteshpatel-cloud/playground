@@ -152,7 +152,7 @@ final class LibraryStoreTests: XCTestCase {
 final class SettingsAndLocatorTests: XCTestCase {
     func testSettingsDefaultsForMissingKeys() throws {
         let s = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"performanceMode":"thorough","unknownKey":1,"budget":"LOW"}"#.utf8))
-        XCTAssertEqual(s.performanceMode, .thorough)
+        XCTAssertEqual(s.performanceMode, .standard, "legacy \"thorough\" maps to the validated default")
         XCTAssertEqual(s.performanceMode.ttaPasses, 8)
         XCTAssertEqual(s.budget, .low)
         XCTAssertEqual(s.defaultSexPresentation, .unspecified)
@@ -165,8 +165,9 @@ final class SettingsAndLocatorTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dir) }
         let url = dir.appendingPathComponent("settings.json")
         var s = AppSettings()
-        s.performanceMode = .fast
-        s.frameworks = ["a", "b"]
+        s.performanceMode = .faster
+        s.preferences.set("pref.makeup_interest", "curious")
+        s.preferences.toggle("user.skin_concern_reported", "dryness", on: true)
         s.enginePythonPath = "/x/python3"
         try SettingsStore.save(s, to: url)
         XCTAssertEqual(SettingsStore.load(from: url), s)

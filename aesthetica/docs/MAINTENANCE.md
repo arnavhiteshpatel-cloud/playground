@@ -393,7 +393,9 @@ Engine and methodology:
 * **Geometric warp (liquify) detection is not implemented.** Portrait-mode, mirror, HDR, makeup and posture
   detection are missing too.
 * **MediaPipe "shape compression"**: it captures only part of real between-person shape differences (35–84 % for jaw
-  width on renders). A per-measurement gain calibration is a PROJECT_STATE TODO for validation v2.
+  width on renders). Validation v2 §3 measured a "gain" per measurement and recommends flagging 14 strongly
+  attenuated measures (gain < 0.45) as "attenuated" and not interpreting small differences in them. The engine
+  does not implement this flag yet ([PHOTOGRAPHIC_ROBUSTNESS.md §10](PHOTOGRAPHIC_ROBUSTNESS.md#10-validation-status-and-known-failures)).
 * Quality thresholds are mostly synthetic-calibrated; several are `[heuristic]`. Expression thresholds were set on
   a young, narrow 3DSK sample.
 * The reference panels are small, young and mostly white; the fairness audit is inconclusive for small groups; the

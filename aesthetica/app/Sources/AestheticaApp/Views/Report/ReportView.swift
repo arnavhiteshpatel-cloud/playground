@@ -132,8 +132,27 @@ struct OverviewSection: View {
     let result: AnalysisResult
     let document: AnalysisDocument
 
+    /// Analysed with "Unspecified" → the engine withholds the score and reference positions.
+    private var needsReferenceChoice: Bool {
+        let sex = result.options?.sexPresentation ?? document.entry.sexPresentation
+        guard sex == .unspecified else { return false }
+        if case .score? = result.assessment?.overall?.display { return false }
+        return true
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
+            if needsReferenceChoice {
+                SectionCard(title: "Choose a reference panel to see the estimate", systemImage: "person.2") {
+                    Text("The overall estimate is only defined relative to a rater panel of a chosen sex presentation, so it was withheld. Aesthetica never infers this from your photos. You can re-run the same photos with either reference — viewing both is fine.")
+                        .font(.callout).fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        Button("View with Female Reference") { model.reanalyze(document.entry, with: .female) }
+                        Button("View with Male Reference") { model.reanalyze(document.entry, with: .male) }
+                    }
+                    .disabled(model.currentJob?.isRunning == true)
+                }
+            }
             HStack(alignment: .top, spacing: 16) {
                 SectionCard(title: "Overall", systemImage: "chart.bar.xaxis") {
                     ScoreSummaryView(overall: result.assessment?.overall, compact: false)

@@ -91,3 +91,6 @@ the proposed change. Nothing here has been edited by us.
 21. **Template quirk** (T10): `skin.daily_broad_spectrum_sunscreen` reads "You reported using sunscreen
     {key:user.sunscreen_use}{observation}." The engine renders `{observation}` as empty for rules triggered only by
     answers; please drop the placeholder there.
+22. **Measurement attenuation fields** (measure team, pending): the recommendation stage reads `attenuated: true` with
+    `attenuation_policy` (also accepts `policy` / `grading`) = `not_graded` (no observation) or `widen` (SD x
+    `widen_factor`, else 1/`gain`, else 2). Please confirm the final field names in measure/README.

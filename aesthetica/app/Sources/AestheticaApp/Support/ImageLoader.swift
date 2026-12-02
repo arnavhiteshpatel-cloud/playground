@@ -76,3 +76,28 @@ enum ImageLoader {
         return data as Data
     }
 }
+
+/// Copies photos into the library, removing GPS/location metadata LOSSLESSLY (no re-encoding) while
+/// keeping camera and focal-length EXIF, which the engine needs for perspective correction.
+enum LibraryImport {
+    static let copyStrippingLocation: LibraryStore.FileCopier = { source, destination in
+        guard MediaTypes.isImage(source) else {
+            try FileManager.default.copyItem(at: source, to: destination)
+            return nil
+        }
+        if stripLocation(from: source, to: destination) { return nil }
+        // Lossless path unavailable for this format: plain copy, and say so.
+        try? FileManager.default.removeItem(at: destination)
+        try FileManager.default.copyItem(at: source, to: destination)
+        return "Location data could not be removed from \(source.lastPathComponent) without re-encoding; the library copy keeps it. It stays on this Mac."
+    }
+
+    private static func stripLocation(from source: URL, to destination: URL) -> Bool {
+        guard let src = CGImageSourceCreateWithURL(source as CFURL, nil),
+              let type = CGImageSourceGetType(src),
+              let dest = CGImageDestinationCreateWithURL(destination as CFURL, type, 1, nil) else { return false }
+        let options: [CFString: Any] = [kCGImageMetadataShouldExcludeGPS: true]
+        // Copies the encoded image data unchanged; only the metadata is rewritten. Finalizes on success.
+        return CGImageDestinationCopyImageSource(dest, src, options as CFDictionary, nil)
+    }
+}

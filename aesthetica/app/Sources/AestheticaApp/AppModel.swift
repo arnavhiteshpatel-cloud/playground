@@ -57,6 +57,8 @@ final class AnalysisJob: Identifiable {
     var fraction: Double?
     var message: String?
     var stagesSeen: [String] = []
+    /// Non-fatal notes from importing the photos (e.g. location data could not be removed).
+    var importWarnings: [String] = []
     let startedAt = Date()
     @ObservationIgnored var task: Task<Void, Never>?
 
@@ -137,6 +139,9 @@ final class AppModel {
     var sexPresentation: SexPresentation
     var budget: PreferenceLevel
     var maintenance: PreferenceLevel
+    /// Answers for the recommendation engine for the next analysis (starts from the Settings defaults).
+    var analysisPreferences: UserPreferences
+    var isPreferencesSheetPresented = false
     var currentJob: AnalysisJob?
 
     // MARK: Engine
@@ -184,8 +189,10 @@ final class AppModel {
         sexPresentation = loaded.defaultSexPresentation
         budget = loaded.budget
         maintenance = loaded.maintenance
+        analysisPreferences = loaded.preferences
         try? p.ensureDirectories()
         entries = library.entries()
+        try? library.setExcludedFromBackup(loaded.excludeLibraryFromBackups)
         loadRegistry()
     }
 
@@ -227,6 +234,11 @@ final class AppModel {
             try? paths.ensureDirectories()
             select(entryID: nil)
             refreshEntries()
+        }
+        if old.dataLocation != new.dataLocation || old.excludeLibraryFromBackups != new.excludeLibraryFromBackups {
+            do { try library.setExcludedFromBackup(new.excludeLibraryFromBackups) } catch {
+                alert = AppAlert(title: "Could not change the backup setting", message: Self.describe(error))
+            }
         }
     }
 
@@ -409,6 +421,25 @@ final class AppModel {
         sexPresentation = settings.defaultSexPresentation
         budget = settings.budget
         maintenance = settings.maintenance
+        analysisPreferences = settings.preferences
+    }
+
+    /// Re-runs an analysis on the same photos with a chosen reference panel (the score is only defined
+    /// relative to a same-sex-presentation panel; the app never infers it). Both choices are allowed.
+    func reanalyze(_ entry: LibraryEntry, with sex: SexPresentation) {
+        guard currentJob?.isRunning != true else {
+            alert = AppAlert(title: "An analysis is already running", message: "Wait for it to finish, then try again.")
+            return
+        }
+        let files = library.inputFiles(for: entry.id)
+        guard !files.isEmpty else {
+            alert = AppAlert(title: "Photos not available", message: "The photos of this analysis are no longer in the library.")
+            return
+        }
+        pendingInputs = files
+        sexPresentation = sex
+        selection = .analyze
+        startAnalysis()
     }
 
     func addInputs(_ urls: [URL]) {
@@ -474,9 +505,12 @@ final class AppModel {
         do {
             let client = try engineClient()
             let title = job.title
-            let (entry, copied) = try await Task.detached(priority: .userInitiated) {
-                try lib.createEntry(title: title, inputs: inputs, sexPresentation: sex)
+            let created = try await Task.detached(priority: .userInitiated) {
+                try lib.createEntry(title: title, inputs: inputs, sexPresentation: sex, copier: LibraryImport.copyStrippingLocation)
             }.value
+            let entry = created.entry
+            let copied = created.copied
+            job.importWarnings = created.warnings
             entryID = entry.id
             job.libraryID = entry.id
             try lib.update(id: entry.id) { $0.state = .running }
@@ -487,8 +521,8 @@ final class AppModel {
             options.sexPresentation = sex
             options.budget = budget
             options.maintenance = maintenance
+            options.preferences = analysisPreferences
             options.performance = settings.performanceMode
-            options.frameworks = settings.frameworks.isEmpty ? nil : settings.frameworks
             options.libraryID = entry.id
             job.phase = .running
             job.stage = "Starting engine"

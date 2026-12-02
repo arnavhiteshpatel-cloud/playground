@@ -144,7 +144,7 @@ final class CaptureGuidanceTests: XCTestCase {
         // Subject looking straight; target shows the LEFT side → must turn to their right.
         let e = g.evaluate(sample(yaw: 0), target: .threeQuarterLeftSide, autoCaptureEnabled: false)
         XCTAssertTrue(e.adjustments.contains { $0.kind == .turnRight })
-        XCTAssertEqual(e.yawError ?? 0, 35, accuracy: 1e-9)
+        XCTAssertEqual(e.yawError ?? 0, 30, accuracy: 1e-9)
         let e2 = CaptureGuide().evaluate(sample(yaw: -12), target: .frontal, autoCaptureEnabled: false)
         XCTAssertTrue(e2.adjustments.contains { $0.kind == .turnLeft })
         let e3 = CaptureGuide().evaluate(sample(yaw: -33), target: .threeQuarterLeftSide, autoCaptureEnabled: false)
@@ -391,7 +391,7 @@ final class PrivacyAndNormalsTests: XCTestCase {
         // Measurements survive and the filtered JSON is still a valid result.
         let r = try AnalysisResult.decode(from: filtered)
         XCTAssertEqual(r.measurements.count, 3)
-        let keep = try PrivacyFilter.filteredResultJSON(raw, privacy: ExportPrivacy(includePhotos: true, includeEXIF: true))
+        let keep = try PrivacyFilter.filteredResultJSON(raw, privacy: ExportPrivacy(includePhotos: true, includeEXIF: true, includeLandmarks: true, includeSourceNames: true))
         let k = try JSONDecoder().decode(JSONValue.self, from: keep)
         XCTAssertNotNil(k["inputs"]?[0]?["exif"])
         XCTAssertEqual(k["inputs"]?[0]?["landmarks"]?.arrayValue?.count, 478)
@@ -511,5 +511,128 @@ extension MeasurementRegistry.PointRef {
         case .index(let i): return lm[i]
         case .constructed(let p): return p
         }
+    }
+}
+
+final class PrivacyAndPreferencesTests: XCTestCase {
+    func testExportRequestCarriesEveryEnginePrivacyKey() async throws {
+        let t = FakeTransport()
+        t.onSend = { req, tr in
+            guard let id = req["id"]?.intValue else { return }
+            tr.emitJSON(#"{"jsonrpc":"2.0","id":\#(id),"result":"/tmp/out.json"}"#)
+        }
+        let client = EngineClient(transportFactory: { t })
+        let photo = URL(fileURLWithPath: "/tmp/a.jpg")
+        _ = try await client.export(analysisDirectory: URL(fileURLWithPath: "/tmp/x"), format: .json,
+                                    privacy: ExportPrivacy(), photos: ["img0": photo])
+        let req = try XCTUnwrap(t.sent.first { $0["method"] == "export" })
+        let privacy = try XCTUnwrap(req["params"]?["privacy"]?.objectValue)
+        XCTAssertEqual(Set(privacy.keys), Set(ExportPrivacy.engineKeys), "exactly the keys report/privacy.py accepts")
+        XCTAssertEqual(privacy["include_landmarks"], false, "landmarks must be excluded explicitly (engine default is true)")
+        XCTAssertEqual(privacy["include_source_names"], false)
+        XCTAssertEqual(privacy["include_photos"], false)
+        XCTAssertEqual(privacy["include_exif"], false)
+        XCTAssertNil(req["params"]?["photos"], "photos are only sent when included")
+
+        _ = try await client.export(analysisDirectory: URL(fileURLWithPath: "/tmp/x"), format: .pdf,
+                                    privacy: ExportPrivacy(includePhotos: true, includeEXIF: false, includeLandmarks: true, includeSourceNames: true),
+                                    photos: ["img0": photo])
+        let req2 = try XCTUnwrap(t.sent.last { $0["method"] == "export" })
+        XCTAssertEqual(req2["params"]?["privacy"]?["include_landmarks"], true)
+        XCTAssertEqual(req2["params"]?["photos"]?["img0"], .string(photo.path))
+        XCTAssertEqual(AppSettings().exportPrivacy, ExportPrivacy(), "privacy-protective defaults")
+    }
+
+    func testPrivacyFilterHonoursEachSwitch() throws {
+        let raw = try Fixtures.data("real_two_female.json")
+        let noLandmarks = try JSONDecoder().decode(JSONValue.self, from: PrivacyFilter.filteredResultJSON(
+            raw, privacy: ExportPrivacy(includePhotos: true, includeEXIF: true, includeLandmarks: false, includeSourceNames: true)))
+        XCTAssertNil(noLandmarks["inputs"]?[0]?["landmarks"])
+        XCTAssertNotNil(noLandmarks["inputs"]?[0]?["exif"])
+        XCTAssertEqual(noLandmarks["inputs"]?[0]?["source_name"], "tpdne_1.jpg")
+        let noNames = try JSONDecoder().decode(JSONValue.self, from: PrivacyFilter.filteredResultJSON(
+            raw, privacy: ExportPrivacy(includePhotos: true, includeEXIF: true, includeLandmarks: true, includeSourceNames: false)))
+        XCTAssertEqual(noNames["inputs"]?[0]?["source_name"], "img0")
+        XCTAssertEqual(noNames["fusion"]?["inputs"]?[0]?["label"], "img0")
+        XCTAssertNotNil(noNames["inputs"]?[0]?["landmarks"])
+        XCTAssertEqual(Set(noNames["export_privacy"]?.objectValue?.keys ?? [:].keys), Set(ExportPrivacy.engineKeys))
+    }
+
+    func testAnalyzeUserPrefsWireFormat() {
+        var o = AnalyzeOptions(outputDirectory: URL(fileURLWithPath: "/tmp/x"))
+        var prefs = UserPreferences()
+        prefs.set("pref.makeup_interest", "curious")
+        prefs.set("user.appearance_distress", "high")
+        prefs.set("user.cultural_grooming_constraints", "present")
+        prefs.set("user.age_band", "25_34")
+        prefs.set("pref.goal", "not-a-value")
+        prefs.toggle("user.skin_concern_reported", "dryness", on: true)
+        prefs.toggle("user.skin_concern_reported", "oiliness", on: true)
+        prefs.toggle("user.reported_practices", "none", on: true)
+        prefs.showAllStylingOptions = true
+        o.preferences = prefs
+        let up = o.json["user_prefs"]?.objectValue ?? [:]
+        XCTAssertNil(up["budget"], "\"any\" is not in the engine vocabulary and is not sent")
+        XCTAssertNil(up["maintenance"])
+        XCTAssertEqual(up["makeup_interest"], "curious")
+        XCTAssertEqual(up["appearance_distress"], "high")
+        XCTAssertEqual(up["cultural_grooming_constraints"], "present")
+        XCTAssertEqual(up["age_band"], "25_34")
+        XCTAssertNil(up["goal"], "values outside the vocabulary are dropped")
+        XCTAssertEqual(up["skin_concern_reported"], ["dryness", "oiliness"])
+        XCTAssertEqual(up["reported_practices"], ["none"])
+        XCTAssertEqual(up["show_all_styling_options"], true)
+        XCTAssertNil(o.json["frameworks"], "frameworks are not sent (the engine applies its documented framework)")
+        o.budget = .low
+        XCTAssertEqual(o.json["user_prefs"]?["budget"], "low")
+        // "none" in a multi-select is exclusive.
+        prefs.toggle("user.reported_practices", "dnp", on: true)
+        XCTAssertEqual(prefs.values("user.reported_practices"), ["dnp"])
+        prefs.toggle("user.reported_practices", "none", on: true)
+        XCTAssertEqual(prefs.values("user.reported_practices"), ["none"])
+    }
+
+    func testCatalogMatchesRegistryVocabulary() throws {
+        let fixture = try JSONDecoder().decode(JSONValue.self, from: Fixtures.data("registry_user_input_vocabulary.json"))
+        let keys = try XCTUnwrap(fixture["keys"]?.objectValue)
+        for q in PreferenceCatalog.questions {
+            let spec = try XCTUnwrap(keys[q.key], "\(q.key) is not a user-input key in the registry")
+            let aliases = (spec["aliases"]?.arrayValue ?? []).compactMap { $0.stringValue }
+            XCTAssertEqual(q.wireName, aliases.first, q.key)
+            let values = (spec["values"]?.arrayValue ?? []).compactMap { $0.stringValue }
+            XCTAssertEqual(Set(q.values), Set(values), "\(q.key) values differ from the vocabulary")
+            XCTAssertEqual(q.multi, spec["multi"]?.boolValue ?? false, q.key)
+        }
+        let covered = Set(PreferenceCatalog.questions.map { $0.key }).union(["pref.budget", "pref.maintenance"])
+        XCTAssertEqual(Set(keys.keys).subtracting(covered), [], "every user-input key has a question")
+    }
+
+    func testLegacySettingsDecode() throws {
+        let legacy = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"performanceMode":"balanced","frameworks":["x"]}"#.utf8))
+        XCTAssertEqual(legacy.performanceMode, .standard)
+        XCTAssertEqual(legacy.performanceMode.ttaPasses, 8)
+        XCTAssertTrue(legacy.excludeLibraryFromBackups)
+        let fast = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"performanceMode":"fast"}"#.utf8))
+        XCTAssertEqual(fast.performanceMode, .faster)
+        XCTAssertEqual(fast.performanceMode.ttaPasses, 4)
+        var s = AppSettings()
+        s.preferences.set("pref.goal", "both")
+        let back = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(s))
+        XCTAssertEqual(back.preferences.value("pref.goal"), "both")
+    }
+
+    func testCustomCopierWarningsAreReturned() throws {
+        let root = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let src = root.appendingPathComponent("p.jpg")
+        try Data("x".utf8).write(to: src)
+        let store = LibraryStore(paths: AppPaths(root: root.appendingPathComponent("home")))
+        let r = try store.createEntry(title: "t", inputs: [src], sexPresentation: .female) { s, d in
+            try FileManager.default.copyItem(at: s, to: d)
+            return "could not strip GPS from \(s.lastPathComponent)"
+        }
+        XCTAssertEqual(r.warnings, ["could not strip GPS from p.jpg"])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: r.copied[0].path))
+        XCTAssertNoThrow(try store.setExcludedFromBackup(true))
     }
 }

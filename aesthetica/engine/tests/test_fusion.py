@@ -2,6 +2,7 @@
 view complementarity gating, explanations and the consistency report. Pure computation - no models needed."""
 from __future__ import annotations
 
+import math
 
 import numpy as np
 import pytest
@@ -96,7 +97,7 @@ def test_no_outlier_rejection_with_two_inputs():
 def test_random_effects_widen_interval_for_heterogeneous_inputs():
     x = np.array([0.0, 1.0, 2.0, 3.0])
     v = np.full(4, 0.01)
-    fe = core.robust_fuse(x, v, random_effects=False, huber_k=1e9)
+    fe = core.robust_fuse(x, v, random_effects=False, huber_k=1e9, birge=False)
     re = core.robust_fuse(x, v, random_effects=True, huber_k=1e9)
     assert re["tau2"] > 0.5
     assert re["sd"] > 5 * fe["sd"]
@@ -271,3 +272,64 @@ def test_reconstruction_pseudo_input_used_only_for_profile_measurements():
     assert m[fr].value == pytest.approx(1.9)               # img1 is oblique -> excluded; reconstruction never used
     e3d = [e for e in m[fr].per_input if e["input_id"] == "mv3d"][0]
     assert e3d["weight"] == 0.0 and "only used for profile" in e3d["excluded_reason"]
+
+
+# ------------------------------------------------------------------------------------------------ interval calibration
+def test_birge_inflation_when_inputs_disagree_beyond_stated_sd():
+    r = core.robust_fuse(np.array([0.0, 1.0]), np.array([0.01, 0.01]), random_effects=False, huber_k=1e9)
+    assert r["birge2"] == pytest.approx(50.0)
+    assert r["sd"] == pytest.approx(0.5, rel=1e-6)          # sqrt(0.005 * 50)
+    r0 = core.robust_fuse(np.array([0.0, 1.0]), np.array([0.01, 0.01]), random_effects=False, birge=False, huber_k=1e9)
+    assert r0["sd"] == pytest.approx(math.sqrt(0.005))
+    # agreeing inputs: no inflation (R_B^2 < 1 is not used to shrink)
+    r1 = core.robust_fuse(np.array([0.0, 0.01]), np.array([0.01, 0.01]))
+    assert r1["sd"] == pytest.approx(math.sqrt(0.005), rel=1e-6)
+
+
+def test_systematic_floor_at_best_input():
+    ins = [_inp(f"img{k}", [_m("fwhr", 1.90 + 0.001 * k, 0.02)], yaw=float(y)) for k, y in enumerate((-30, -10, 10, 30, 0, 20))]
+    out = fuse(ins)
+    assert out[0].sd >= math.sqrt(0.5) * 0.02 - 1e-12        # 6 near-independent views cannot beat the systematic part
+    assert any("floored" in r for r in out[0].reasons)
+    # explicit systematic terms reported by the measurement module are honoured
+    m = _m("fwhr", 1.9, 0.02)
+    m.reasons.append("pose-drift uncertainty 0.018 ratio from empirical sensitivity at yaw 12, pitch 3 deg")
+    from aesthetica.fusion.fuse import systematic_sd
+    assert systematic_sd(m)[0] == pytest.approx(0.018)
+    out2 = fuse([_inp("img0", [m], yaw=-20.0), _inp("img1", [_m("fwhr", 1.9, 0.02)], yaw=20.0)])
+    assert out2[0].sd >= 0.018 - 1e-12
+
+
+def _coverage(trials, make, opts=None, seed=0):
+    rng = np.random.default_rng(seed)
+    hit = 0
+    for _ in range(trials):
+        vals, sds, yaws = make(rng)
+        ins = [_inp(f"img{k}", [_m("fwhr", 1.9 + v, s)], yaw=y) for k, (v, s, y) in enumerate(zip(vals, sds, yaws))]
+        f = fuse_with_report(ins, opts)[0][0]
+        hit += f.ci95[0] <= 1.9 <= f.ci95[1]
+    return hit / trials
+
+
+def test_coverage_with_shared_systematic_error():
+    """Validation v2 failure mode: inputs taken 'the same way' share half of their (individually calibrated) error
+    variance; independent-looking views must not shrink the interval below the shared part."""
+    def make(rng):
+        s = 0.02
+        shared = rng.normal(0, s * math.sqrt(0.5))
+        vals = shared + rng.normal(0, s * math.sqrt(0.5), 4)
+        return vals, [s] * 4, [-25.0, 0.0, 15.0, 30.0]
+    cov = _coverage(500, make)
+    cov_old = _coverage(500, make, {"systematic_floor": False, "birge": False})
+    assert cov >= 0.90
+    assert cov_old < cov
+
+
+def test_coverage_with_understated_sds():
+    """Stated SDs half the true error: random effects + Birge inflation restore the coverage."""
+    def make(rng):
+        vals = rng.normal(0, 0.04, 4)
+        return vals, [0.02] * 4, [-25.0, -8.0, 8.0, 25.0]
+    cov = _coverage(1000, make, seed=1)
+    cov_old = _coverage(1000, make, {"systematic_floor": False, "birge": False}, seed=1)
+    assert cov >= 0.875 and cov > cov_old       # measured 0.880 vs 0.857 (4 inputs: tau^2 is estimated from 4 values)

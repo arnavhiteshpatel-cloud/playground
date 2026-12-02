@@ -8,9 +8,10 @@ decision D-009). Every number names its source. Numbers marked **dev** were meas
 development data. Numbers marked **held-out** were measured by the independent validation team on data the engine
 teams did not tune on.
 
-> A second validation round is in progress (`validation/scripts/v2_component_run.py`, experiment file
-> `validation/experiments/fresh_v2.yaml`). **TODO(final numbers):** add the v2 verdicts and figures to sections 4
-> and 10 once `validation/results/engine_validation_v2.*` is published.
+> A second validation round (v2) published its first report at 06:02 on 2026-12-02
+> (`validation/results/engine_validation_v2.md`). Its headlines are summarised in §10 ("Validation v2: preliminary headlines"). Sections 3–9 still quote
+> v1 and development numbers. **TODO(final numbers):** fold the final v2 figures into sections 3–9 when v2 is
+> declared final.
 
 ---
 
@@ -284,7 +285,10 @@ at weight 0. Absolute mm values need a scale and are not reported.
   machine-readable `capture_plan`.
 * **Engine limitations are never blamed on the photo** (for example the missing hairline model).
 * **Validation of the guidance loop** (VALIDATION_PLAN §5.6: apply the instruction to a re-rendered view and check
-  that the error falls). TODO(final numbers): not reported in VAL-v1.
+  that the error falls). Not in VAL-v1. Preliminary v2 (§10 ("Validation v2: preliminary headlines")): for 5 distortions × 5 held-out renders, the top
+  measured adjustment targeted the introduced error in 100 % of loops, and the median error fell (for example too
+  close 2.20 → 0.86, yaw 30° 1.93 → 1.02, side light 1.88 → 0.50). But in 12 of 25 loops the literal first item
+  was a generic "add a frontal/profile view" request. **TODO(final numbers).**
 
 ## 9. The live capture assistant (app side)
 
@@ -310,9 +314,41 @@ engine's analysis of each photo is what counts; the assistant only helps you get
   6. TTA SD ~3.6× too small → per-region inflation.
   7. Normalisation without EXIF over-corrects widths → disabled.
   8. Partial side crop (60 % of the face width) not detected → still open.
-* **v2** (in progress): re-runs the v1 component checks on the current engine and on fresh held-out views
-  (`heldout_v2`). The engine was calibrated on v1 statistics, so v1 items are no longer independent.
-  **TODO(final numbers).**
+* **v2**: re-runs the v1 checks on the current engine, and adds a **fresh** held-out set (`heldout_v2`), because
+  the engine was calibrated on v1 statistics, so v1 items are no longer independent. Headlines in §10 ("Validation v2: preliminary headlines").
+
+### Validation v2: preliminary headlines (report of 2026-12-02 06:02; TODO(final numbers))
+
+From `validation/results/engine_validation_v2.md` §0–§6 (fresh held-out renders unless stated):
+
+* **ENABLE confirmed.** Calibrated landmark SD: 2-SD coverage 0.976 (raw TTA 0.590); brows and face-oval regions
+  still need a little more (×1.05–1.24). Numeric distance only with trusted EXIF: median error 1.0 %, p90 4.9 %,
+  coverage 1.00. Stale-EXIF crops: 100 % flagged (v1: 0/5). Eye-open gate: 0 closed-eye renders used for iris scale
+  (v1: 21). Oblique-band exclusion: 51/53 views at a true 35–53° excluded, 0/124 at 0–30°. London profile routing:
+  0/103 profile images gave frontal-landmark measurements. Measurement `ci95` coverage 0.969 (with EXIF) and 0.962
+  (without). Retake guidance: see §8.
+* **Fusion.** "Moderate" sets: fused median error 1.30 vs 1.66 for the median single photo (best single 0.54),
+  coverage 0.94. "Mixed-quality" sets: 1.58 vs 1.94 (best single 0.88), coverage 0.85, which is under target.
+* **LIMIT.** Pose SD still under-covers in some bands: pitch at 0–15° (0.90), roll at 35–53° (0.74), and > 53°.
+  Distance bounds without EXIF: coverage 0.92, qualitative only. Reliability labels did not track accuracy after
+  moving from 0.28 m to 1.5 m.
+* **Landmark "gain"** (detected change ÷ true change, measured with known warps of 34 real London faces and
+  synthetic identities). Faithful (0.85–1.15): e.g. `eye_separation_ratio`, `midface_ratio`, `eme_angle_deg`,
+  `smile_width_ratio`. Attenuated but stable (0.45–0.85): e.g. `facial_index`, `fwhr`, `chin_philtrum_ratio`,
+  `thirds_mid_to_lower_ratio`, `lip_fullness_ratio`. **Strongly attenuated (< 0.45)**, so real differences are
+  mostly invisible to the landmarks: `bigonial_bizygomatic_ratio`, `bitemporal_bizygomatic_ratio`,
+  `chin_height_proportion`, `forehead_width_ratio`, `jaw_contour_angle_frontal_deg`, `lower_face_proportion`,
+  `nasal_height_proportion`, `nasal_index`, `nose_to_face_width_ratio`, `nose_to_mouth_width_ratio`,
+  `nose_width_to_intercanthal_ratio`, and the jaw/face, nose-length/face and nose/mouth harness ratios.
+  Recommendation: flag these as "attenuated" and do not interpret small differences. **Not yet implemented in the
+  engine.**
+* **Absolute mm: keep disabled (D-013 stays).** At population level the ÷ 1.06 correction removes the bias
+  (engine/manual scale ratio 1.011). For an individual, the scale uncertainty is ~5.5 % (1 SD), which is as large
+  as typical between-person differences.
+* **Score consistency (London, 53 subjects).** Neutral front: never withheld. Smiling front: withheld 21 %; versus
+  neutral, median abs difference 0.30 and the same most-likely tier in 56 %. Degraded copies: the estimate stayed
+  inside the original interval in every case; median shifts 0.1–0.8 (1.5 for JPEG quality 8). Median 80 %
+  interval width 2.8 (neutral) / 2.9 (smiling) points.
 * **Ground-truth limits** (VALIDATION_PLAN §9): one male head scan with closed eyes, no hair, no expression, smooth
   deformations; MediaPipe-semantic ground truth; no real camera pipelines (HDR, beautification, lens distortion).
   Eye, iris, expression, hair, skin-tone and age effects can only be checked on the real London photos, and there

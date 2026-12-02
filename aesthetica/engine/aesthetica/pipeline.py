@@ -573,6 +573,23 @@ def provenance() -> dict:
     mp = Path(_resolve_model())
     models.append({"id": "mediapipe_face_landmarker", "version": "float16 (registry/models.yaml)",
                    "file": mp.name, "sha256": _sha256_file(mp)})
+    try:   # appearance model of the selected aesthetic methodology (D-017), if installed
+        from .aesthetics import appearance as _app
+        ap = _app.model_path()
+        if ap is not None:
+            models.append({"id": "siglip_b16_vision_onnx", "version": "SigLIP-B/16 vision, fp32 ONNX (registry/models.yaml)",
+                           "file": Path(ap).name, "sha256": _sha256_file(Path(ap))})
+    except Exception:  # noqa: BLE001
+        pass
+    try:   # segmentation models (quality/segment)
+        from .paths import models_dir as _md
+        for mid, rel in (("mediapipe_selfie_multiclass_256", "mediapipe/selfie_multiclass_256x256.tflite"),
+                         ("mediapipe_hair_segmenter", "mediapipe/hair_segmenter.tflite")):
+            fp = Path(_md()) / rel
+            if fp.is_file():
+                models.append({"id": mid, "version": "registry/models.yaml", "file": fp.name, "sha256": _sha256_file(fp)})
+    except Exception:  # noqa: BLE001
+        pass
     reg = {}
     try:
         import yaml
@@ -688,6 +705,34 @@ def _annotate_selection(usable: list[dict], by_id: dict, report: Optional[dict],
         e["selection_reason"] = (prev + " " if prev else "") + txt[0].upper() + txt[1:] + "."
 
 
+class OptionError(AestheticaError, ValueError):
+    """Invalid analysis option (JSON-RPC -32602)."""
+
+    code = "invalid_option"
+
+
+# (min, max) for integer options. Adversarial audit A-10: tta="abc" crashed after the whole analysis had run,
+# max_faces=0 surfaced as a misleading "model_init_failed" ModelError, and unbounded tta / max_video_frames let a
+# single request run for hours.
+_INT_OPTION_RANGES = {"tta": (1, 32), "max_faces": (1, 10), "max_video_frames": (1, 64)}
+
+
+def _validate_options(opts: dict) -> None:
+    for k, (lo, hi) in _INT_OPTION_RANGES.items():
+        v = opts.get(k)
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v or int(v) != v:
+            raise OptionError(f"option {k} must be an integer in [{lo}, {hi}], got {v!r}", details={"option": k})
+        if not lo <= int(v) <= hi:
+            raise OptionError(f"option {k} must be in [{lo}, {hi}], got {v!r}", details={"option": k})
+        opts[k] = int(v)
+    if opts.get("output_dir") is not None and not isinstance(opts["output_dir"], (str, os.PathLike)):
+        raise OptionError("option output_dir must be a path string", details={"option": "output_dir"})
+    if not isinstance(opts.get("frameworks") or [], list):
+        raise OptionError("option frameworks must be a list", details={"option": "frameworks"})
+    if not isinstance(opts.get("user_prefs") or {}, dict):
+        raise OptionError("option user_prefs must be an object", details={"option": "user_prefs"})
+
+
 def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callable] = None,
             cancel_token: Any = None) -> dict:
     """Run the full analysis on image/video paths. Returns the §4 result dict (JSON-serialisable)."""
@@ -699,6 +744,7 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
     opts.update({k: v for k, v in (options or {}).items() if v is not None})
     if opts["sex_presentation"] not in ("male", "female", "unspecified"):
         opts["sex_presentation"] = "unspecified"
+    _validate_options(opts)
     ctx = _Ctx(progress_cb, cancel_token, len(paths))
     ctx.progress("start", 0.0, f"{len(paths)} input(s)")
     if not paths:

@@ -139,8 +139,10 @@ completed. For each input the stages are: load → detect (landmarks with TTA) �
 (combining inputs) → assessment → guidance → recommendations → report files. For videos, a screening stage comes
 first.
 
-**Cancel** (⌘.) stops the analysis between stages; no result is saved. If the engine does not stop within about
-10 seconds, the app restarts it so that the next analysis is not stuck.
+**Cancel** (⌘.) stops the analysis between stages and no result is saved. The entry stays in the Library marked
+*Cancelled*, still holding the copied photos, until you delete it. Failed analyses are kept the same way, with
+the error message. If the engine does not stop within about 10 seconds, the app restarts it so that the next
+analysis is not stuck.
 
 When it finishes, the analysis opens in the **Library**. On the 4-core Linux development machine, one photo took
 about 19 seconds at 8 passes. Times on Apple Silicon have not been measured.
@@ -280,9 +282,11 @@ Measurements are then combined **per measurement**, never by averaging scores:
   report then names it and the likely reason, for example "photo 4 … deviates most …; likely due to pitch +15 deg
   (others ~−1 deg)". With only two disagreeing inputs, nothing is excluded, but the disagreement is flagged and
   the interval widened.
-* Honest result from development tests (renders of one head): fusing several near-frontal photos was not more
-  accurate than the single frontal photo for the typical measurement. It protects you from relying on a worse
-  photo and shows where photos disagree. It is not a precision multiplier.
+* Honest result: in development tests (renders of one head), fusing several near-frontal photos was not more
+  accurate than the single frontal photo for the typical measurement. In the independent v2 validation, fused
+  values had a lower error than the typical single photo (median 1.30 vs 1.66) but a higher error than the best
+  single photo. Fusion protects you from relying on a worse photo and shows where photos disagree. It is not a
+  precision multiplier. **TODO(final numbers)**
 
 The overall estimate uses the eligible frontal photos and averages *their predictions*; the spread between photos
 is added to the uncertainty.
@@ -377,8 +381,8 @@ tiers if together they reach 80 %; otherwise "Most likely *X* (*P* %); plausible
 photos the last form is the usual one, because the interval spans about four tiers.
 
 **Uncertainty explanation.** The report names the largest source of uncertainty. It says "retake photos" **only**
-when photo and measurement problems make up more than half of it. Otherwise it explains that the estimate cannot
-be narrower (about ±1.3 points) even with perfect photos.
+when photo and measurement problems make up more than half of it. Otherwise it explains how narrow the estimate could
+become even with perfect photos (about ±1.3 points for the female reference in a test run).
 
 **Reliability card.** Inputs used, measured vs not measurable counts, photo quality label, view, camera distance
 (only when known from trustworthy EXIF), and a reliability chip per facial region.

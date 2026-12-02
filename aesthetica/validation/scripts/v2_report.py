@@ -100,6 +100,27 @@ def main():
         V["DISABLE"].append("Interpreting small differences in strongly attenuated measures (gain < 0.45: real differences mostly invisible "
                             "to the landmarks): " + ", ".join(att) + " - flag 'attenuated', do not grade.")
     V["DISABLE"].append("Absolute mm measurements (D-013 stays): see section 2.")
+    SCc = LO.get("score_consistency") or {}
+    sm = (SCc.get("vs_neutral_front") or {}).get("smiling_front")
+    if sm:
+        V["ENABLE"].append(f"Score withholding for non-frontal views (all London 3/4 and profile photos withheld) and smile consistency: "
+                           f"smiling vs neutral front median |diff| {f(sm['abs_diff_median'])} (p90 {f(sm['abs_diff_p90'])}), inside the "
+                           f"neutral interval {pct(sm['within_neutral_interval'])}, same most-likely tier {pct(sm['tier_same'])} (n={sm['n']}).")
+    DGd = LO.get("degraded") or {}
+    if DGd:
+        wr = [d["interval_width_ratio_median"] for d in DGd.values() if d.get("interval_width_ratio_median") is not None]
+        mx = max((d["abs_diff_max"] or 0) for d in DGd.values())
+        ts = {c: d.get("tier_same") for c, d in DGd.items()}
+        V["LIMIT"].append(f"Score under degraded copies of the same photo: never withheld, interval width ratio {min(wr):.2f}-{max(wr):.2f} "
+                          f"(i.e. intervals do not widen), score shifts up to {mx:.1f} points (all inside the original interval); most-likely "
+                          "tier unchanged in " + ", ".join(f"{c} {pct(v)}" for c, v in ts.items() if v is not None) +
+                          ". The system does not become less certain on worse evidence; it relies on an already wide interval.")
+    obl = (MC.get("oblique_band") or {}).get("heldout_v2/yaw>53") or {}
+    pm = (MC.get("by_group") or {}).get("heldout_v2/exif/profile_module")
+    if pm:
+        V["LIMIT"].append(f"Profile module on oblique (true |yaw| > 53 deg, not true profile) renders: {obl.get('profile_module_values')} values, "
+                          f"ci95 coverage {f(pm['ci95_coverage'])} (EXIF, n={pm['n']}), median |err| {f(pm['abs_err_median'])} %: restrict the profile "
+                          "module to near-true profiles or widen its intervals with the estimated yaw offset.")
     if GU:
         bd = GU.get("by_distortion", {})
         tgt = [v["targets_dominant"] for v in bd.values() if v.get("targets_dominant") is not None]

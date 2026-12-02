@@ -1,6 +1,6 @@
 # Engine validation v2 (Team 16, independent)
 
-Analysis 2026-12-02 06:02. Engine = current `engine/aesthetica` (full `pipeline.analyze` with `reconstruct=False`, TTA 8; component-level calls for pose/distance/landmark SD). Scripts: `validation/scripts/v2_*.py`; raw outputs in `validation/out/v2/` (real-face images, warps and degraded copies stay there).
+Analysis 2026-12-02 06:06. Engine = current `engine/aesthetica` (full `pipeline.analyze` with `reconstruct=False`, TTA 8; component-level calls for pose/distance/landmark SD). Scripts: `validation/scripts/v2_*.py`; raw outputs in `validation/out/v2/` (real-face images, warps and degraded copies stay there).
 
 **Independence caveat.** The core team set several calibration constants from statistics in the v1 report, which were computed on the v1 held-out split (landmark-SD inflation per region, pose-SD inflation by yaw band, iris factor 1.06 from London neutral fronts, the 35 deg exclusion band). Re-testing those claims on the same items is circular, so v2 adds a FRESH held-out set (`heldout_v2`: 200 new random views of id04-id08, generated after the engine changes; `validation/experiments/fresh_v2.yaml`). Calibration verdicts below use `heldout_v2`; v1 items are shown for comparison. Because of a heavily loaded shared machine (one pipeline worker was OOM-killed), the pipeline-level runs cover the subsets stated in each section (job order was shuffled, so partial sets are unbiased samples).
 
@@ -12,16 +12,20 @@ Analysis 2026-12-02 06:02. Engine = current `engine/aesthetica` (full `pipeline.
 - Stale-EXIF detection: 100 % of crop-with-stale-EXIF items flagged, distance bounds cover 1.00 (v1: 0/5).
 - Eye-open gate: iris scale used on closed-eye renders: heldout {'noexif': 0, 'exif': 0}, heldout_v2 {'noexif': 0, 'exif': 0} (v1: 21).
 - Oblique-band exclusion: fresh true |yaw| 35-53 deg: 51/53 excluded; 0-30 deg: 0/124 excluded.
-- Profile routing (London): 0/103 profile images yield frontal-landmark measurements; profile module used on 103; no score given on any 3/4 or profile image (0 scores).
+- Profile routing (London): 0/134 profile images yield frontal-landmark measurements; profile module used on 134; no score given on any 3/4 or profile image (0 scores).
 - Measurement ci95 (heldout_v2/exif): coverage 0.969 over 706 values (median |err| 1.94).
 - Measurement ci95 (heldout_v2/noexif): coverage 0.962 over 878 values (median |err| 2.37).
+- Score withholding for non-frontal views (all London 3/4 and profile photos withheld) and smile consistency: smiling vs neutral front median |diff| 0.30 (p90 0.70), inside the neutral interval 100 %, same most-likely tier 67 % (n=27).
 - Retake guidance: top measured adjustment targeted the introduced error in camera_low 100 %, pitch_down20 100 %, side_light 100 %, too_close 100 %, yaw30 100 %; median error before -> after: camera_low 2.29->1.10, pitch_down20 2.07->0.99, side_light 1.88->0.50, too_close 2.20->0.86, yaw30 1.93->1.02.
 - Fusion (moderate): fused median |err| 1.30 vs median single 1.66 / best single 0.54; fused ci95 coverage 0.94.
 
 ### LIMIT
 - Pose SD still under-covers on fresh data (EXIF): pitch at 0-15 deg (cov 0.90, bias -1.5); roll at 30-35 deg (cov 0.85, bias +0.9); pitch at 35-53 deg (cov 0.89, bias -0.1); roll at 35-53 deg (cov 0.74, bias -0.0); pitch at >53 deg (cov 0.75, bias +1.2); roll at >53 deg (cov 0.50, bias -4.7).
 - Distance bounds without EXIF: fresh coverage 0.92, median hi/lo 8.6 (qualitative only).
+- Measurements with ci95 coverage < 0.85 (n >= 15): chin_contour_angle_deg [heldout/noexif] 0.79, facial_index [heldout/noexif] 0.75, gonion_vertical_position [heldout_v2/noexif] 0.75, gonion_vertical_position [heldout/noexif] 0.64, hemiface_width_asymmetry [heldout_v2/exif] 0.77, jaw_contour_angle_frontal_deg [heldout/noexif] 0.82, jaw_region_asymmetry [heldout/noexif] 0.46, lip_height_ratio [heldout/noexif] 0.74, nose_region_asymmetry [heldout/noexif] 0.79.
 - Attenuated but stable (gain 0.45-0.85; flag 'attenuated', widen interpretation or divide deviations by the gain): ratio:chin_height_lowerface, ratio:face_width_height, ratio:intercanthal_biocular, ratio:midface_lowerface, ratio:mouth_width_face_width, reg:chin_contour_angle_deg, reg:chin_philtrum_ratio, reg:chin_width_ratio, reg:eye_aspect_ratio, reg:eye_width_to_intercanthal_ratio, reg:facial_index, reg:fwhr, reg:interbrow_distance_ratio, reg:intercanthal_index, reg:lip_fullness_ratio, reg:lower_third_lip_chin_ratio, reg:thirds_mid_to_lower_ratio.
+- Score under degraded copies of the same photo: never withheld, interval width ratio 1.00-1.05 (i.e. intervals do not widen), score shifts up to 1.5 points (all inside the original interval); most-likely tier unchanged in blur_s2 62 %, blur_s5 56 %, dark_noisy 36 %, jpeg_q15 67 %, jpeg_q8 38 %, res_x0.25 100 %, res_x0.4 89 %, side_light 78 %, wb_3500 73 %. The system does not become less certain on worse evidence; it relies on an already wide interval.
+- Profile module on oblique (true |yaw| > 53 deg, not true profile) renders: 15 values, ci95 coverage 0.40 (EXIF, n=10), median |err| 14.19 %: restrict the profile module to near-true profiles or widen its intervals with the estimated yaw offset.
 - Guidance ordering: in 12/25 loops the literal top item was a generic setup request (['view_frontal', 'view_profile']) ranked above the adjustment that fixes the dominant error; show measured adjustments for the current photo first.
 - Reliability labels vs accuracy: in 5 loops (['too_close']) the number of high/moderate-reliability measurements fell after following the guidance although the median error fell (e.g. moving from 0.28 m to 1.5 m with 52 mm): reliability labels are not tracking accuracy there.
 - Fusion (mixed_quality): fused median |err| 1.58 vs median single 1.94 / best single 0.88; fused ci95 coverage 0.85.
@@ -312,43 +316,43 @@ Oblique band (items by TRUE |yaw|): frontal-landmark measurements reported / ite
 
 | folder | n | face detected | frontal-landmark measurements reported | profile-module measurements | profile module used | score given | view classes / status |
 |---|---|---|---|---|---|---|---|
-| neutral_front | 44 | 44 | 44 | 0 | 0 | 44 | {'view_frontal': 41, 'status_complete': 44, 'view_near_frontal': 3} |
-| neutral_left_3quarter | 24 | 24 | 12 | 0 | 0 | 0 | {'view_oblique': 24, 'status_qualitative_only': 24} |
-| neutral_left_profile | 28 | 15 | 0 | 28 | 28 | 0 | {'view_None': 13, 'status_qualitative_only': 28, 'view_profile': 15} |
-| neutral_right_3quarter | 29 | 29 | 10 | 0 | 0 | 0 | {'view_oblique': 29, 'status_qualitative_only': 29} |
-| neutral_right_profile | 27 | 18 | 0 | 27 | 27 | 0 | {'view_profile': 18, 'status_qualitative_only': 27, 'view_None': 9} |
-| smiling_front | 29 | 29 | 29 | 0 | 0 | 23 | {'view_frontal': 27, 'status_complete': 23, 'status_qualitative_only': 6, 'view_near_frontal': 2} |
-| smiling_left_3quarter | 30 | 30 | 18 | 0 | 0 | 0 | {'view_oblique': 30, 'status_qualitative_only': 30} |
-| smiling_left_profile | 21 | 5 | 0 | 21 | 21 | 0 | {'view_None': 16, 'status_qualitative_only': 21, 'view_profile': 5} |
-| smiling_right_3quarter | 29 | 29 | 12 | 0 | 0 | 0 | {'view_oblique': 29, 'status_qualitative_only': 29} |
-| smiling_right_profile | 27 | 14 | 0 | 27 | 27 | 0 | {'view_None': 13, 'status_qualitative_only': 27, 'view_profile': 14} |
+| neutral_front | 52 | 52 | 52 | 0 | 0 | 52 | {'view_frontal': 48, 'status_complete': 52, 'view_near_frontal': 4} |
+| neutral_left_3quarter | 32 | 32 | 14 | 0 | 0 | 0 | {'view_oblique': 32, 'status_qualitative_only': 32} |
+| neutral_left_profile | 34 | 18 | 0 | 34 | 34 | 0 | {'view_None': 16, 'status_qualitative_only': 34, 'view_profile': 18} |
+| neutral_right_3quarter | 33 | 33 | 11 | 0 | 0 | 0 | {'view_oblique': 33, 'status_qualitative_only': 33} |
+| neutral_right_profile | 34 | 24 | 0 | 34 | 34 | 0 | {'view_profile': 24, 'status_qualitative_only': 34, 'view_None': 10} |
+| smiling_front | 34 | 34 | 34 | 0 | 0 | 28 | {'view_frontal': 32, 'status_complete': 28, 'status_qualitative_only': 6, 'view_near_frontal': 2} |
+| smiling_left_3quarter | 34 | 34 | 20 | 0 | 0 | 0 | {'view_oblique': 34, 'status_qualitative_only': 34} |
+| smiling_left_profile | 33 | 9 | 0 | 33 | 33 | 0 | {'view_None': 24, 'status_qualitative_only': 33, 'view_profile': 9} |
+| smiling_right_3quarter | 33 | 33 | 14 | 0 | 0 | 0 | {'view_oblique': 33, 'status_qualitative_only': 33} |
+| smiling_right_profile | 33 | 17 | 0 | 33 | 33 | 0 | {'view_None': 16, 'status_qualitative_only': 33, 'view_profile': 17} |
 
 Profile-module re-test, same person left vs right profile (median |difference| vs SD across all profile values):
 
 | measurement | pairs | median |L-R| | SD across values |
 |---|---|---|---|
-| cervicomental_angle | 20 | 2.81 | 13.13 |
-| chin_height_proportion | 20 | 0.02 | 0.07 |
-| e_line_lower_lip_ratio | 20 | 0.55 | 4.88 |
-| e_line_upper_lip_ratio | 20 | 0.49 | 3.82 |
-| facial_convexity_angle_deg | 20 | 1.06 | 5.22 |
-| forehead_inclination_deg | 20 | 0.85 | 6.28 |
-| lower_face_proportion | 20 | 0.01 | 0.03 |
-| lower_face_throat_angle_deg | 20 | 1.41 | 7.40 |
-| lower_third_lip_chin_ratio | 20 | 0.03 | 0.09 |
-| lower_vertical_height_depth_ratio | 20 | 0.04 | 0.19 |
-| mentolabial_angle_deg | 20 | 1.63 | 11.17 |
-| nasal_dorsum_convexity_ratio | 23 | 0.57 | 1.82 |
-| nasal_height_proportion | 20 | 0.01 | 0.03 |
-| nasal_tip_projection_sn_ratio | 23 | 0.01 | 0.04 |
-| nasofacial_angle_deg | 20 | 0.63 | 3.08 |
-| nasofrontal_angle_deg | 22 | 2.38 | 8.79 |
-| nasolabial_angle_deg | 24 | 1.17 | 8.83 |
-| nasomental_angle_deg | 20 | 0.35 | 4.25 |
-| s_line_lower_lip_ratio | 20 | 0.94 | 5.49 |
-| s_line_upper_lip_ratio | 20 | 1.07 | 4.58 |
-| thirds_mid_to_lower_ratio | 20 | 0.05 | 0.17 |
-| total_facial_convexity_angle_deg | 20 | 0.76 | 5.33 |
+| cervicomental_angle | 29 | 2.57 | 14.86 |
+| chin_height_proportion | 30 | 0.02 | 0.07 |
+| e_line_lower_lip_ratio | 30 | 0.53 | 5.05 |
+| e_line_upper_lip_ratio | 30 | 0.44 | 4.13 |
+| facial_convexity_angle_deg | 30 | 0.92 | 5.58 |
+| forehead_inclination_deg | 30 | 0.93 | 6.53 |
+| lower_face_proportion | 30 | 0.01 | 0.03 |
+| lower_face_throat_angle_deg | 29 | 1.22 | 7.82 |
+| lower_third_lip_chin_ratio | 30 | 0.04 | 0.10 |
+| lower_vertical_height_depth_ratio | 29 | 0.05 | 0.19 |
+| mentolabial_angle_deg | 30 | 1.63 | 11.15 |
+| nasal_dorsum_convexity_ratio | 33 | 0.55 | 1.77 |
+| nasal_height_proportion | 30 | 0.01 | 0.03 |
+| nasal_tip_projection_sn_ratio | 33 | 0.01 | 0.04 |
+| nasofacial_angle_deg | 30 | 0.64 | 3.18 |
+| nasofrontal_angle_deg | 32 | 2.38 | 9.53 |
+| nasolabial_angle_deg | 34 | 0.91 | 9.94 |
+| nasomental_angle_deg | 30 | 0.39 | 4.41 |
+| s_line_lower_lip_ratio | 30 | 0.74 | 5.75 |
+| s_line_upper_lip_ratio | 30 | 0.84 | 5.06 |
+| thirds_mid_to_lower_ratio | 30 | 0.06 | 0.19 |
+| total_facial_convexity_angle_deg | 30 | 0.79 | 5.58 |
 
 ## 2. Absolute (mm) scale after the /1.06 correction (D-013)
 
@@ -437,27 +441,27 @@ Handling rule (recommended): faithful (gain 0.85-1.15, IQR <= 0.35) -> use as is
 
 ## 4. Overall score / tier consistency (London real faces)
 
-Subjects analysed: 53. Score withheld fraction by folder: neutral_front 0 %, neutral_left_3quarter 100 %, neutral_left_profile 100 %, neutral_right_3quarter 100 %, neutral_right_profile 100 %, smiling_front 21 %, smiling_left_3quarter 100 %, smiling_left_profile 100 %, smiling_right_3quarter 100 %, smiling_right_profile 100 %.
+Subjects analysed: 53. Score withheld fraction by folder: neutral_front 0 %, neutral_left_3quarter 100 %, neutral_left_profile 100 %, neutral_right_3quarter 100 %, neutral_right_profile 100 %, smiling_front 18 %, smiling_left_3quarter 100 %, smiling_left_profile 100 %, smiling_right_3quarter 100 %, smiling_right_profile 100 %.
 
 Median interval width by folder: neutral_front 2.80, smiling_front 2.90.
 
 | vs neutral front | n | median |diff| | p90 |diff| | median diff | inside neutral interval | same most-likely tier |
 |---|---|---|---|---|---|---|
-| smiling_front | 16 | 0.30 | 0.65 | 0.20 | 1.00 | 0.56 |
+| smiling_front | 27 | 0.30 | 0.70 | 0.10 | 1.00 | 0.67 |
 
 Degraded copies of the same neutral-front photo:
 
 | degradation | n | score withheld | median |diff| | max |diff| | median diff | interval width ratio | inside original interval | same most-likely tier | confidence labels |
 |---|---|---|---|---|---|---|---|---|---|
-| blur_s2 | 4 | 0 % | 0.25 | 0.50 | 0.15 | 1.08 | 1.00 | 0.75 | {'low': 4} |
-| blur_s5 | 2 | 0 % | 0.80 | 0.90 | 0.80 | 1.16 | 1.00 | 0.00 | {'low': 2} |
-| dark_noisy | 4 | 0 % | 0.45 | 0.60 | 0.35 | 1.07 | 1.00 | 0.25 | {'low': 4} |
-| jpeg_q15 | 2 | 0 % | 0.30 | 0.60 | 0.30 | 1.10 | 1.00 | 0.50 | {'low': 2} |
-| jpeg_q8 | 1 | 0 % | 1.50 | 1.50 | 1.50 | 0.93 | 1.00 | 0.00 | {'low': 1} |
-| res_x0.25 | 3 | 0 % | 0.10 | 0.20 | 0.00 | 1.04 | 1.00 | 1.00 | {'low': 3} |
-| res_x0.4 | 3 | 0 % | 0.20 | 0.40 | 0.20 | 1.00 | 1.00 | 1.00 | {'low': 3} |
-| side_light | 4 | 0 % | 0.10 | 0.10 | 0.10 | 1.00 | 1.00 | 0.50 | {'low': 4} |
-| wb_3500 | 4 | 0 % | 0.15 | 0.20 | 0.15 | 0.96 | 1.00 | 0.75 | {'low': 4} |
+| blur_s2 | 8 | 0 % | 0.25 | 0.60 | -0.05 | 1.05 | 1.00 | 0.62 | {'low': 8} |
+| blur_s5 | 9 | 0 % | 0.50 | 0.90 | 0.40 | 1.04 | 1.00 | 0.56 | {'low': 9} |
+| dark_noisy | 11 | 0 % | 0.40 | 1.00 | 0.30 | 1.04 | 1.00 | 0.36 | {'low': 11} |
+| jpeg_q15 | 9 | 0 % | 0.20 | 0.70 | 0.20 | 1.03 | 1.00 | 0.67 | {'low': 9} |
+| jpeg_q8 | 8 | 0 % | 0.55 | 1.50 | 0.55 | 1.02 | 1.00 | 0.38 | {'low': 8} |
+| res_x0.25 | 9 | 0 % | 0.10 | 0.40 | 0.00 | 1.00 | 1.00 | 1.00 | {'low': 9} |
+| res_x0.4 | 9 | 0 % | 0.10 | 0.40 | 0.00 | 1.00 | 1.00 | 0.89 | {'low': 9} |
+| side_light | 9 | 0 % | 0.10 | 0.20 | 0.10 | 1.00 | 1.00 | 0.78 | {'low': 9} |
+| wb_3500 | 11 | 0 % | 0.10 | 0.50 | 0.10 | 1.00 | 1.00 | 0.73 | {'low': 11} |
 
 ## 5. Retake-guidance loop (held-out renders)
 

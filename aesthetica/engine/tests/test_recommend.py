@@ -369,3 +369,18 @@ def test_inputs_bridge_from_guidance():
     assert any(r["rule_id"] == "photo.step_back_and_zoom" for r in recs)
     recs2 = recommend.generate(list(m), [], None, {"sex_presentation": "unspecified", "user_prefs": {}})
     assert not any(r["rule_id"] == "photo.step_back_and_zoom" for r in recs2)   # other object -> no stale inputs
+
+
+def test_attenuated_measurements():
+    """Measure-team contract (pending): attenuated + not_graded -> no observation; widen -> wider interval."""
+    prefs = {"wears_glasses": "yes", "goal": "everyday"}
+    ng = meas("facial_index", 99.0, 1.0)
+    ng.update(attenuated=True, attenuation_policy="not_graded")
+    o = explain([ng], [inp(dist=2.0)], prefs=prefs)["observations"]["face.length_to_width"]
+    assert o["state"] == "unknown" and "attenuated" in o["reason"]
+    base = explain([meas("facial_index", 93.0, 1.0)], [inp(dist=2.0)], prefs=prefs)["observations"]["face.length_to_width"]
+    wd = meas("facial_index", 93.0, 1.0)
+    wd.update(attenuated=True, attenuation_policy="widen", gain=0.4)
+    o2 = explain([wd], [inp(dist=2.0)], prefs=prefs)["observations"]["face.length_to_width"]
+    assert base["state"] == "confident" and o2["certainty"] < base["certainty"]
+    assert o2["basis"][0]["attenuation_widen_factor"] == pytest.approx(2.5)

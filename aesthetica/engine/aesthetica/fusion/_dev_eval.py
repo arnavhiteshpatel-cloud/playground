@@ -1,30 +1,47 @@
 """DEVELOPMENT-ONLY evaluation of measurement-level fusion on the harness DEVELOPMENT split (identities base, id01,
-id02, id03), following VALIDATION_PLAN 5.7: fused error vs the best single input (oracle) and vs the median of the
-inputs, interval coverage, robustness to a degraded input, and the duplicate-input (correlation) check.
+id02, id03), following VALIDATION_PLAN 5.7: fused error vs the frontal photo / the median input / the best input,
+95 % interval coverage, and the duplicate-input check.
 
-Input set per identity (6 photos, analysed independently by the full pipeline, no EXIF):
-  frontal 50 mm @ 0.8 m (yaw 0), yaw +10, yaw -10, yaw +20, pitch +20, and frontal with a hand over the mouth.
-Ground truth per measurement: ``measure.compute_from_landmarks(frame="frontal")`` on the GT 3D landmarks (engine
-head frame, i.e. the orthographic frontal geometry). Only frontal 2D scale-free measurements (ratios, indices,
-angles) are scored; mm measurements need an absolute scale that the renders cannot validate (closed eyes, no iris).
-Outputs (git-ignored): validation/out/multiview_dev/results/fusion_eval.{json,md}.
+Each development item is analysed ONCE on its own by the full pipeline (TTA 8, no EXIF) and its per-input record
+(measurements + capture descriptors) is cached; photo sets are then fused offline - identical to what
+``pipeline.analyze`` does with several inputs, because every input is analysed independently before fusion.
+Sets per identity (dev analogues of the validation team's held-out sets; dev has no yaw 25 / pitch 15 / 0.28 m):
+  orig6          frontal 0.8 m, yaw +10, yaw -10, yaw +20, pitch +20, frontal with a hand over the mouth
+  mixed_quality  frontal 0.8 m, yaw +20, 26 mm at 0.30 m, pitch +20
+  mixed_quality2 frontal 0.8 m, yaw +30, 26 mm at 0.25 m, pitch +10
+  moderate       yaw +10, yaw -10, pitch -10, dolly 1.0 m
+GT per measurement: ``measure.compute_from_landmarks(frame="frontal")`` on the GT 3D landmarks (frontal orthographic
+geometry). Scored: frontal 2D scale-free measurements. Variants: the fusion as shipped vs without the Birge
+inflation / systematic floor (``fuse_with_report`` options) to document what each part does.
+Outputs (git-ignored): validation/out/multiview_dev/results/fusion_eval.{json,md}, cache/fusion_items_<id>.pkl.
 
-Run: python -m aesthetica.fusion._dev_eval
+Run: python -m aesthetica.fusion._dev_eval cache base   (one process per identity: memory)
+     python -m aesthetica.fusion._dev_eval eval
 """
 from __future__ import annotations
 
 import json
+import pickle
 import sys
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "validation" / "out" / "multiview_dev"
 DEV_IDS = ("base", "id01", "id02", "id03")
-SET = (("yaw_sweep", "yaw=0"), ("yaw_sweep", "yaw=10"), ("yaw_sweep", "yaw=-10"), ("yaw_sweep", "yaw=20"),
-       ("pitch_sweep", "pitch=20"), ("occlusion", "frontal/hand_mouth"))
+ITEMS = {"f0": ("yaw_sweep", "yaw=0"), "y10": ("yaw_sweep", "yaw=10"), "y-10": ("yaw_sweep", "yaw=-10"),
+         "y20": ("yaw_sweep", "yaw=20"), "y30": ("yaw_sweep", "yaw=30"), "p20": ("pitch_sweep", "pitch=20"),
+         "p10": ("pitch_sweep", "pitch=10"), "p-10": ("pitch_sweep", "pitch=-10"),
+         "s030": ("distance_fixed_26mm", "dist=0.3"), "s025": ("distance_fixed_26mm", "dist=0.25"),
+         "d100": ("distance_dolly", "dist=1.0"), "hand": ("occlusion", "frontal/hand_mouth")}
+SETS = {"orig6": ("f0", "y10", "y-10", "y20", "p20", "hand"), "mixed_quality": ("f0", "y20", "s030", "p20"),
+        "mixed_quality2": ("f0", "y30", "s025", "p10"), "moderate": ("y10", "y-10", "p-10", "d100")}
+VARIANTS = {"shipped (RE + Birge + systematic floor)": {},
+            "without systematic floor": {"systematic_floor": False},
+            "without Birge and floor (previous v0.1)": {"systematic_floor": False, "birge": False}}
 
 
 def _sys_path():
@@ -32,115 +49,148 @@ def _sys_path():
         sys.path.insert(0, str(ROOT))
 
 
-def run(ids=DEV_IDS) -> dict:
-    """Per identity (cached in results/fusion_eval_<id>.json so that a killed run can resume)."""
-    rows, dup = [], []
-    for ident in ids:
-        p = OUT / "results" / f"fusion_eval_{ident}.json"
-        if not p.exists():
-            r = run_one(ident)
-            if r is None:
-                continue
-            p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text(json.dumps(r, default=float))
-        r = json.loads(p.read_text())
-        rows += r["rows"]
-        dup += r["duplicate_check"]
-    return {"rows": rows, "duplicate_check": dup}
+def _light(p: dict) -> dict:
+    """Picklable per-input record with what fusion reads."""
+    pose, face, q = p.get("pose"), p.get("face"), p.get("quality")
+    g = lambda o, k, d=None: (o.get(k, d) if isinstance(o, dict) else getattr(o, k, d)) if o is not None else d
+    metrics = g(q, "metrics", {}) or {}
+    return {"input_id": p["input_id"], "kind": p.get("kind"), "measurements": list(p.get("measurements") or []),
+            "face": SimpleNamespace(blendshapes=dict(g(face, "blendshapes", {}) or {}),
+                                    meta={"iod_px": (g(face, "meta", {}) or {}).get("iod_px")}) if face is not None else None,
+            "pose": SimpleNamespace(yaw=pose.yaw, pitch=pose.pitch, roll=pose.roll, view_class=pose.view_class,
+                                    distance_m={"est": (pose.distance_m or {}).get("est")}) if pose is not None else None,
+            "quality": {"metrics": {k: metrics.get(k) for k in ("sharpness", "resolution") if k in metrics},
+                        "region_reliability": dict(g(q, "region_reliability", {}) or {})},
+            "summary": {"source_name": (p.get("summary") or {}).get("source_name"),
+                        "exif": {"file_sha256": ((p.get("summary") or {}).get("exif") or {}).get("file_sha256")}}}
 
 
-def run_one(ident: str) -> dict | None:
+def cache_identity(ident: str):
     _sys_path()
+    import aesthetica.fusion as fmod
     from validation.harness.dataset import Dataset
-    from aesthetica.measure import compute_from_landmarks, measurement_specs
     from aesthetica.pipeline import analyze
-    from aesthetica.reconstruct._dev_eval import gt_to_engine_mm
+    out_p = OUT / "cache" / f"fusion_items_{ident}.pkl"
+    have = pickle.loads(out_p.read_bytes()) if out_p.exists() else {}
     ds = Dataset("dev")
-    ids = (ident,)
+    recs = {}
+    for r in ds.records(identity=ident):
+        for key, (exp, cond) in ITEMS.items():
+            if r.experiment == exp and r.condition == cond:
+                recs[key] = r
+    orig = fmod.fuse_with_report
+    captured = {}
+
+    def spy(per_input, options=None):
+        captured["p"] = _light(per_input[0])
+        return orig(per_input, options)
+    fmod.fuse_with_report = spy
+    try:
+        for key, rec in recs.items():
+            if key in have:
+                continue
+            t0 = time.time()
+            analyze([str(rec.image_path)], {"tta": 8, "write_artifacts": False, "reconstruct": False})
+            have[key] = captured.pop("p", None)
+            print(ident, key, f"{time.time() - t0:.1f}s", flush=True)
+            out_p.parent.mkdir(parents=True, exist_ok=True)
+            out_p.write_bytes(pickle.dumps(have))
+    finally:
+        fmod.fuse_with_report = orig
+    gt = recs["f0"].gt()
+    (OUT / "cache" / f"fusion_gt_{ident}.npy").write_bytes(pickle.dumps(gt["p_head_m"]))
+
+
+def evaluate(ids=DEV_IDS) -> dict:
+    from aesthetica.fusion import fuse_with_report
+    from aesthetica.measure import compute_from_landmarks, measurement_specs
+    from aesthetica.reconstruct._dev_eval import gt_to_engine_mm
     specs = {s["id"]: s for s in measurement_specs()}
     scored = [m for m, s in specs.items() if s.get("view") == "frontal" and s.get("dims") != "3d"
               and not s.get("absolute_scale_required")]
     rows = []
     dup = []
     for ident in ids:
-        recs = {}
-        for r in ds.records(identity=ident):
-            for exp, cond in SET:
-                if r.experiment == exp and r.condition == cond:
-                    recs[(exp, cond)] = r
-        if len(recs) < len(SET):
-            print("missing items for", ident, [k for k in SET if k not in recs])
+        cp = OUT / "cache" / f"fusion_items_{ident}.pkl"
+        if not cp.exists():
             continue
-        order = [recs[k] for k in SET]
-        Xgt = gt_to_engine_mm(order[0].gt()["p_head_m"])
+        items = pickle.loads(cp.read_bytes())
+        Xgt = gt_to_engine_mm(pickle.loads((OUT / "cache" / f"fusion_gt_{ident}.npy").read_bytes()))
         gt = {}
         for m in scored:
             try:
                 gt[m] = float(compute_from_landmarks(m, Xgt, frame="frontal"))
             except Exception:
                 pass
-        t0 = time.time()
-        res = analyze([str(r.image_path) for r in order], {"tta": 8, "write_artifacts": False, "reconstruct": False})
-        dt = time.time() - t0
-        ids_in = [e["input_id"] for e in res["inputs"]]
-        for m in res["measurements"]:
-            if m["id"] not in gt or m["value"] is None:
+        for set_name, keys in SETS.items():
+            if not all(items.get(k) for k in keys):
                 continue
-            g = gt[m["id"]]
-            per = {}
-            for p in m["per_input"]:          # first entry per input = its primary value (secondaries follow)
-                if p.get("value") is not None and not str(p.get("excluded_reason") or "").startswith("secondary"):
-                    per.setdefault(p["input_id"], p)
-            errs = {k: abs(p["value"] - g) for k, p in per.items()}
-            used = [k for k, p in per.items() if (p.get("weight") or 0) > 0]
-            rows.append({"identity": ident, "id": m["id"], "unit": m["unit"], "gt": g, "fused": m["value"],
-                         "fused_err": abs(m["value"] - g), "sd": m["sd"],
-                         "covered": (m["ci95"] is not None and m["ci95"][0] <= g <= m["ci95"][1]),
-                         "n_used": len(used), "per_input_err": errs,
-                         "frontal_err": errs.get(ids_in[0]), "best_err": min(errs.values()) if errs else None,
-                         "median_err": float(np.median(list(errs.values()))) if errs else None,
-                         "used_inputs": used})
-        # duplicate check: the frontal photo twice vs once
-        one = analyze([str(order[0].image_path)], {"tta": 8, "write_artifacts": False, "reconstruct": False})
-        two = analyze([str(order[0].image_path)] * 2, {"tta": 8, "write_artifacts": False, "reconstruct": False})
-        s1 = {m["id"]: m["sd"] for m in one["measurements"] if m["sd"]}
-        s2 = {m["id"]: m["sd"] for m in two["measurements"] if m["sd"]}
-        dup.append({"identity": ident, "median_sd_ratio_twice_vs_once": float(np.median([s2[k] / s1[k] for k in s1 if k in s2]))})
-        rows.append({"identity": ident, "_timing_s": dt, "_outliers": res["fusion"].get("outliers", []),
-                     "_summary": res["fusion"].get("summary", [])})
-        print(ident, f"{dt:.1f}s", flush=True)
+            per = []
+            for j, k in enumerate(keys):
+                d = dict(items[k])
+                d["input_id"] = f"img{j}"
+                d["summary"] = dict(d["summary"], exif={"file_sha256": f"{ident}-{k}"})
+                per.append(d)
+            singles = {f"img{j}": {m.id: m for m in items[k]["measurements"]} for j, k in enumerate(keys)}
+            for vname, vopt in VARIANTS.items():
+                fused, rep = fuse_with_report(per, vopt)
+                for m in fused:
+                    if m.id not in gt or m.value is None:
+                        continue
+                    g = gt[m.id]
+                    errs = {iid: abs(sm[m.id].value - g) for iid, sm in singles.items()
+                            if m.id in sm and sm[m.id].value is not None}
+                    single_cov = [sm[m.id].ci95[0] <= g <= sm[m.id].ci95[1] for sm in singles.values()
+                                  if m.id in sm and sm[m.id].ci95]
+                    used = [e["input_id"] for e in m.per_input if (e.get("weight") or 0) > 0]
+                    rows.append({"identity": ident, "set": set_name, "variant": vname, "id": m.id, "gt": g,
+                                 "fused": m.value, "sd": m.sd, "fused_err": abs(m.value - g), "n_used": len(used),
+                                 "covered": bool(m.ci95 and m.ci95[0] <= g <= m.ci95[1]),
+                                 "frontal_err": errs.get("img0"), "median_err": float(np.median(list(errs.values()))) if errs else None,
+                                 "best_err": min(errs.values()) if errs else None, "single_cov": single_cov,
+                                 "single_sd_median": float(np.median([sm[m.id].sd for sm in singles.values()
+                                                                      if m.id in sm and sm[m.id].sd])) if errs else None})
+        # duplicate check (shipped variant): frontal photo twice
+        d0 = dict(items["f0"], input_id="img0")
+        d1 = dict(items["f0"], input_id="img1")
+        fused, _ = fuse_with_report([d0, d1])
+        one = {m.id: m.sd for m in items["f0"]["measurements"] if m.sd}
+        r = [m.sd / one[m.id] for m in fused if m.sd and m.id in one]
+        dup.append({"identity": ident, "median_sd_ratio_twice_vs_once": float(np.median(r)) if r else None})
     return {"rows": rows, "duplicate_check": dup}
 
 
 def summarise(out: dict) -> str:
-    rows = [r for r in out["rows"] if "id" in r]
-    multi = [r for r in rows if r["n_used"] >= 2]
-    f = lambda k, rs: float(np.median([r[k] for r in rs if r.get(k) is not None]))
-    rel = lambda rs, k: float(np.median([r["fused_err"] / max(r[k], 1e-9) for r in rs if r.get(k) not in (None, 0)]))
-    lines = ["| set | n (identity x measurement) | median |err| fused | frontal photo only | median of inputs | "
-             "best single input (oracle) | fused <= frontal-only (share) | 95 % CI coverage |", "|---|---|---|---|---|---|---|---|"]
-    for name, rs in (("all fused measurements", rows), ("measurements fused from >= 2 inputs", multi)):
-        if not rs:
-            continue
-        share = float(np.mean([r["fused_err"] <= r["frontal_err"] + 1e-12 for r in rs if r.get("frontal_err") is not None]))
-        cov = float(np.mean([r["covered"] for r in rs]))
-        lines.append(f"| {name} | {len(rs)} | {f('fused_err', rs):.4f} | {f('frontal_err', rs):.4f} | "
-                     f"{f('median_err', rs):.4f} | {f('best_err', rs):.4f} | {share:.2f} | {cov:.2f} |")
-    lines.append("")
-    lines.append("Median per-measurement ratio fused error / frontal-only error: "
-                 f"{rel(multi, 'frontal_err'):.2f}; / median-of-inputs error: {rel(multi, 'median_err'):.2f}")
+    import collections
+    rows = [r for r in out["rows"] if r["n_used"] >= 2]
+    lines = ["| set | variant | n (id x measure, >= 2 inputs) | coverage fused ci95 | coverage single ci95 | "
+             "fused SD / median single SD | geo-mean err ratio fused/frontal | fused/median input | fused <= median input |",
+             "|---|---|---|---|---|---|---|---|---|"]
+    g = collections.OrderedDict()
+    for r in rows:
+        g.setdefault((r["set"], r["variant"]), []).append(r)
+    for (sname, vname), rs in g.items():
+        cov = np.mean([r["covered"] for r in rs])
+        scov = np.mean([c for r in rs for c in r["single_cov"]])
+        wr = np.median([r["sd"] / r["single_sd_median"] for r in rs if r["single_sd_median"]])
+        rf = [r["fused_err"] / r["frontal_err"] for r in rs if r["frontal_err"]]
+        rm = [r["fused_err"] / r["median_err"] for r in rs if r["median_err"]]
+        gm = lambda a: float(np.exp(np.mean(np.log(np.asarray(a) + 1e-9)))) if a else float("nan")
+        le = np.mean([r["fused_err"] <= r["median_err"] + 1e-12 for r in rs if r["median_err"] is not None])
+        lines.append(f"| {sname} | {vname} | {len(rs)} | {cov:.3f} | {scov:.3f} | {wr:.2f} | {gm(rf):.3f} | {gm(rm):.3f} | {le:.2f} |")
     for d in out["duplicate_check"]:
-        lines.append(f"* {d['identity']}: same photo given twice -> median SD ratio vs once = {d['median_sd_ratio_twice_vs_once']:.3f}")
-    outl = [o for r in out["rows"] if "_outliers" in r for o in r["_outliers"]]
-    lines.append(f"* outliers flagged/excluded: {len(outl)}; examples:")
-    for o in outl[:6]:
-        lines.append(f"  - {o['explanation']}")
+        lines.append(f"* {d['identity']}: same photo twice -> median SD ratio vs once = {d['median_sd_ratio_twice_vs_once']:.3f}")
     return "\n".join(lines)
 
 
 def main():
-    ids = tuple(a for a in sys.argv[1:] if a in DEV_IDS) or DEV_IDS
-    out = run(ids)
+    a = sys.argv[1:]
+    if a and a[0] == "cache":
+        for ident in (a[1:] or DEV_IDS):
+            cache_identity(ident)
+        return
+    _sys_path()
+    out = evaluate()
     res = OUT / "results"
     res.mkdir(parents=True, exist_ok=True)
     (res / "fusion_eval.json").write_text(json.dumps(out, indent=1, default=float))

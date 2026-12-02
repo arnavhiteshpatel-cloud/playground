@@ -144,6 +144,8 @@ struct ExportSheet: View {
     @State private var format: ExportFormat = .pdf
     @State private var includePhotos = false
     @State private var includeEXIF = false
+    @State private var includeLandmarks = false
+    @State private var includeSourceNames = false
     @State private var isExporting = false
 
     var body: some View {
@@ -154,9 +156,11 @@ struct ExportSheet: View {
                     ForEach(ExportFormat.allCases) { f in Text(f.label).tag(f) }
                 }
                 .pickerStyle(.segmented)
-                Toggle("Include photos and landmark positions", isOn: $includePhotos)
+                Toggle("Include photos", isOn: $includePhotos)
+                Toggle("Include landmark coordinates", isOn: $includeLandmarks)
                 Toggle("Include camera metadata (EXIF)", isOn: $includeEXIF)
-                Text("Exports are written only where you choose. Excluding photos also removes landmark coordinates, which form a biometric face template. Measurements and their uncertainty are always included.")
+                Toggle("Include original file names", isOn: $includeSourceNames)
+                Text("Exports are written only where you choose. Landmark coordinates form a biometric face template. Measurements and their uncertainty are always included.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             .formStyle(.grouped)
@@ -166,7 +170,8 @@ struct ExportSheet: View {
                     .keyboardShortcut(.cancelAction)
                 Button {
                     isExporting = true
-                    let privacy = ExportPrivacy(includePhotos: includePhotos, includeEXIF: includeEXIF)
+                    let privacy = ExportPrivacy(includePhotos: includePhotos, includeEXIF: includeEXIF,
+                                                includeLandmarks: includeLandmarks, includeSourceNames: includeSourceNames)
                     let f = format
                     Task {
                         await model.export(document, format: f, privacy: privacy)
@@ -185,6 +190,8 @@ struct ExportSheet: View {
         .onAppear {
             includePhotos = model.settings.exportIncludePhotos
             includeEXIF = model.settings.exportIncludeEXIF
+            includeLandmarks = model.settings.exportIncludeLandmarks
+            includeSourceNames = model.settings.exportIncludeSourceNames
         }
     }
 }

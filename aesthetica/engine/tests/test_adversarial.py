@@ -190,3 +190,120 @@ def test_A09_observer_marks_non_numeric_distance():
             captured["r"] = fn(inp)
     OB.Observer._m_distance_levels(_O(), None, {"cutpoints_m": [0.5, 1.2], "levels": ["near", "mid", "far"]})
     assert captured["r"][2]["distance_numeric"] is False
+
+
+# ---------------------------------------------------------------------------------------------- option validation
+@pytest.mark.parametrize("opts", [{"tta": "abc"}, {"tta": 0}, {"tta": 10_000}, {"max_faces": 0}, {"max_faces": -1},
+                                  {"max_video_frames": 10**9}, {"tta": 2.5}, {"tta": True}, {"frameworks": "x"},
+                                  {"user_prefs": [1]}, {"output_dir": 5}])
+def test_A10_invalid_options_rejected_before_any_work(opts):
+    from aesthetica import pipeline
+    with pytest.raises(pipeline.OptionError):
+        pipeline.analyze(["/nonexistent/should_not_be_read.jpg"], opts)
+
+
+def test_A10_invalid_options_are_invalid_params_over_rpc():
+    srv, out = _server()
+    srv.handle_line(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "analyze",
+                                "params": {"inputs": ["/nonexistent.jpg"], "options": {"max_faces": 0}}}))
+    _wait(srv)
+    m = out.messages()[0]
+    assert m["error"]["code"] == -32602 and m["error"]["data"]["code"] == "invalid_option"
+
+
+# ---------------------------------------------------------------------------------------------- network egress
+def _proxy_listener():
+    import socket
+    srv = socket.socket()
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(8)
+    srv.settimeout(0.5)
+    hits = []
+    stop = threading.Event()
+
+    def loop():
+        while not stop.is_set():
+            try:
+                c, _ = srv.accept()
+            except OSError:
+                continue
+            try:
+                c.settimeout(2)
+                hits.append(c.recv(512))
+            except OSError:
+                hits.append(b"?")
+            c.close()
+    t = threading.Thread(target=loop, daemon=True)
+    t.start()
+    return srv, hits, stop
+
+
+def _run_selftest_via_proxy(extra_env: dict) -> list:
+    srv, hits, stop = _proxy_listener()
+    port = srv.getsockname()[1]
+    env = dict(os.environ, GLOG_minloglevel="2", HTTPS_PROXY=f"http://127.0.0.1:{port}",
+               https_proxy=f"http://127.0.0.1:{port}", HTTP_PROXY=f"http://127.0.0.1:{port}",
+               http_proxy=f"http://127.0.0.1:{port}")
+    for k in ("NO_PROXY", "no_proxy"):
+        env.pop(k, None)
+    env.update(extra_env)
+    p = subprocess.run([sys.executable, "-m", "aesthetica", "selftest", "--json"], capture_output=True, timeout=600,
+                       env=env, cwd=str(Path(__file__).resolve().parents[1]))
+    time.sleep(1.0)
+    stop.set()
+    srv.close()
+    assert p.returncode in (0, 1), p.stderr[-1500:]
+    return hits
+
+
+def test_A11_engine_entry_point_makes_no_network_requests():
+    """MediaPipe Tasks sends usage logs to play.googleapis.com; the engine entry point must block it. The canary
+    proxy listener sees the CONNECT when the kill switch is disabled (AESTHETICA_ALLOW_NETWORK=1)."""
+    hits = _run_selftest_via_proxy({})
+    assert hits == [], hits
+
+
+def test_A11_canary_detects_telemetry_without_kill_switch():
+    hits = _run_selftest_via_proxy({"AESTHETICA_ALLOW_NETWORK": "1"})
+    if not hits:
+        pytest.skip("this MediaPipe build sent no telemetry (nothing to detect)")
+    assert any(b"play.googleapis.com" in h or h == b"?" for h in hits), hits
+
+
+def test_A11_enforce_offline_sets_dead_proxies():
+    from aesthetica.offline import DEAD_PROXY, enforce_offline
+    env = {"HTTPS_PROXY": "http://corp:3128", "NO_PROXY": "play.googleapis.com"}
+    assert enforce_offline(env)
+    assert env["HTTPS_PROXY"] == env["https_proxy"] == env["ALL_PROXY"] == DEAD_PROXY and "NO_PROXY" not in env
+    env2 = {"AESTHETICA_ALLOW_NETWORK": "1"}
+    assert not enforce_offline(env2) and "HTTPS_PROXY" not in env2
+
+
+# ---------------------------------------------------------------------------------------------- huge inputs
+def test_A12_large_rgba_png_decodes_within_memory_budget(tmp_path):
+    """A 64 MP RGBA PNG was OOM-killed (> 5 GB) by float32 alpha compositing; uint8 compositing + early integer
+    reduction keep a 36 MP RGBA decode well under 1.2 GB peak RSS (measured in a fresh interpreter)."""
+    from PIL import Image
+    p = tmp_path / "big_rgba.png"
+    Image.new("RGBA", (6000, 6000), (120, 90, 60, 200)).save(p, compress_level=1)
+    code = ("import resource, json; from aesthetica.io import load_image; im = load_image(%r); "
+            "print(json.dumps({'shape': list(im.rgb.shape), 'px': [int(v) for v in im.rgb[3, 3]], "
+            "'rss_mb': resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024}))" % str(p))
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=300,
+                       cwd=str(Path(__file__).resolve().parents[1]))
+    assert r.returncode == 0, r.stderr[-1500:]
+    out = json.loads(r.stdout.strip().splitlines()[-1])
+    assert out["shape"] == [6000, 6000, 3]
+    assert all(abs(a - b) <= 1 for a, b in zip(out["px"], (122, 98, 75)))     # 0.784*c + 0.216*128
+    if sys.platform.startswith("linux"):                                       # ru_maxrss is KiB on Linux
+        assert out["rss_mb"] < 1200, out
+
+
+def test_A12_huge_png_is_reduced_before_conversion(tmp_path):
+    from PIL import Image
+    from aesthetica.io import load_image
+    p = tmp_path / "huge.png"
+    Image.new("LA", (12000, 9000), (100, 255)).save(p, compress_level=1)      # 108 MP, alpha path
+    im = load_image(str(p), max_analysis_pixels=20_000_000)
+    assert im.rgb.shape[0] * im.rgb.shape[1] <= 20_000_000 * 1.01
+    assert im.exif["had_alpha"] and abs(im.exif["decode_scale"] - im.rgb.shape[1] / 12000) < 1e-6

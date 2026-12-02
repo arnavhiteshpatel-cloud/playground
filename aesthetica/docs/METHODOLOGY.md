@@ -73,7 +73,7 @@ linking study (one panel re-rating faces of both sets) exists; it is the first i
 ### 1.3 Sex presentation
 The reference is chosen from the user-selected `sex_presentation` and never inferred. `female` and `male` select
 the female or male reference faces and sex-specific model parameters. **`unspecified` withholds the numeric score**
-(with qualitative observations, photo feedback and descriptive measurement positions still returned), because the
+(qualitative observations, photo feedback, guidance and the measurements themselves are still returned; positions relative to a reference panel are not, since no panel is selected), because the
 estimand is defined only within a same-sex reference and a mixed reference would require either inferring sex or
 comparing ratings across differently-rated face sexes. The app may let the user view either reference (two calls).
 

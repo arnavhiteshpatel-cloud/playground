@@ -249,7 +249,10 @@ class Server:
             opts = p.get("options") or {}
             if not isinstance(opts, dict):
                 raise RpcError(INVALID_PARAMS, "options must be an object")
-            return pipeline.analyze(inputs, opts, self._progress_cb(rid), ev)
+            try:
+                return pipeline.analyze(inputs, opts, self._progress_cb(rid), ev)
+            except pipeline.OptionError as e:
+                raise RpcError(INVALID_PARAMS, e.message, e.to_dict())
         if method == "quick_check":
             if not isinstance(p.get("path"), str):
                 raise RpcError(INVALID_PARAMS, "quick_check requires params.path")

@@ -81,6 +81,7 @@ withholding:
   max_off_axis_deg: 20            # frontal-equivalent input required (view_class frontal or near_frontal)
   max_abs_pitch_deg: 20
   max_interval80_width: 3.2       # score10 points; wider -> numeric score withheld
+  max_input_degradation_sd: 0.5   # predicted same-person shift from measured photo degradation (RMS, points); at or above -> withheld with retake guidance
   min_heldout_r_lower95: 0.20     # model mode must have demonstrated held-out validity for this sex
   expressions_scored: [neutral, smile, broad_smile, open_mouth, squint, brow_raise, frown, lips_pursed, gaze_off, asymmetric, unknown]
   # quality-module states (aesthetica.quality.expression). Not scored: eyes_closed. smile / broad_smile / open_mouth

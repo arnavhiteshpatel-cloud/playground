@@ -7,7 +7,7 @@ struct SettingsView: View {
     @State private var confirmDeleteAll = false
     @State private var showLog = false
     @State private var diskUsage: Int64?
-    @State private var frameworksText = ""
+    @State private var editingPreferences = false
 
     var body: some View {
         @Bindable var model = model
@@ -17,10 +17,10 @@ struct SettingsView: View {
                 Picker("Performance", selection: $model.settings.performanceMode) {
                     ForEach(PerformanceMode.allCases) { p in Text(p.label).tag(p) }
                 }
-                Picker("Reference norms", selection: $model.settings.defaultSexPresentation) {
+                Picker("Reference panel", selection: $model.settings.defaultSexPresentation) {
                     ForEach(SexPresentation.allCases) { s in Text(s.label).tag(s) }
                 }
-                Text("Used only to pick reference ranges. You choose it for each analysis; it is never inferred from your photos.")
+                Text("The overall estimate is defined only relative to a rater panel of the chosen sex presentation. With “Unspecified”, measurements and advice are shown but the score and reference positions are withheld. You choose for each analysis (you may run both); it is never inferred from your photos.")
                     .font(.caption).foregroundStyle(.secondary)
                 Picker("Budget", selection: $model.settings.budget) {
                     ForEach(PreferenceLevel.allCases) { p in Text(p.label).tag(p) }
@@ -28,12 +28,16 @@ struct SettingsView: View {
                 Picker("Maintenance", selection: $model.settings.maintenance) {
                     ForEach(PreferenceLevel.allCases) { p in Text(p.label).tag(p) }
                 }
-                TextField("Frameworks (comma-separated ids; empty = engine default)", text: $frameworksText)
-                    .onSubmit { applyFrameworks() }
                 Toggle("Show community frameworks (evidence class 4)", isOn: $model.settings.showCommunityFrameworks)
                 Stepper(value: $model.settings.analyzeInactivityTimeoutSeconds, in: 60...3600, step: 60) {
                     Text("Stop waiting after \(Int(model.settings.analyzeInactivityTimeoutSeconds / 60)) min without progress")
                 }
+            }
+            Section("Preferences for suggestions") {
+                LabeledContent("Answered", value: "\(model.settings.preferences.answeredCount) of \(PreferenceCatalog.questions.count)")
+                Text("Goals, style openness (makeup, facial hair, hair length), self-reported habits and opt-in topics (educational procedure information, well-being). Used only to choose and rank suggestions; you can change them for each analysis.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Button("Edit Preferences…") { editingPreferences = true }
             }
             Section("Capture") {
                 Toggle("Auto-capture when the frame is ready", isOn: $model.settings.autoCaptureEnabled)
@@ -50,10 +54,9 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Settings")
-        .onDisappear { applyFrameworks() }
-        .onAppear {
-            frameworksText = model.settings.frameworks.joined(separator: ", ")
-            refreshUsage()
+        .onAppear { refreshUsage() }
+        .sheet(isPresented: $editingPreferences) {
+            PreferencesSheet(title: "Default preferences", preferences: $model.settings.preferences)
         }
         .confirmationDialog("Delete all Aesthetica data?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
             Button("Delete All Analyses, Photos and Captures", role: .destructive) {
@@ -198,8 +201,14 @@ struct SettingsView: View {
         return Section("Privacy") {
             Label("Everything runs locally. No telemetry, no accounts, no network access during analysis.", systemImage: "lock.shield")
             Label("No notifications, streaks or leaderboards.", systemImage: "bell.slash")
-            Toggle("Include photos and landmark positions in exports by default", isOn: $model.settings.exportIncludePhotos)
-            Toggle("Include camera metadata (EXIF) in exports by default", isOn: $model.settings.exportIncludeEXIF)
+            Text("Export defaults (each can be changed when exporting):").font(.callout)
+            Toggle("Include photos", isOn: $model.settings.exportIncludePhotos)
+            Toggle("Include landmark coordinates (a biometric face template)", isOn: $model.settings.exportIncludeLandmarks)
+            Toggle("Include camera metadata (EXIF)", isOn: $model.settings.exportIncludeEXIF)
+            Toggle("Include original file names", isOn: $model.settings.exportIncludeSourceNames)
+            Toggle("Exclude the library from Time Machine backups", isOn: $model.settings.excludeLibraryFromBackups)
+            Text("Location (GPS) data is removed from photos when they are copied into the library; camera and lens data are kept because the analysis needs them.")
+                .font(.caption).foregroundStyle(.secondary)
             Text("Engine logs never contain image data or landmark coordinates and are kept in memory only.")
                 .font(.caption).foregroundStyle(.secondary)
             Button(role: .destructive) {
@@ -208,12 +217,6 @@ struct SettingsView: View {
                 Label("Delete All Data…", systemImage: "trash")
             }
         }
-    }
-
-    private func applyFrameworks() {
-        model.settings.frameworks = frameworksText.split(separator: ",")
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
     }
 
     private func refreshUsage() {

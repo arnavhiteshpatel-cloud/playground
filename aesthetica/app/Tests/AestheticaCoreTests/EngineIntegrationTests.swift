@@ -45,7 +45,10 @@ final class EngineIntegrationTests: XCTestCase {
         let outDir = home.appendingPathComponent("library/integration", isDirectory: true)
         try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
         var options = AnalyzeOptions(outputDirectory: outDir)
-        options.performance = .fast
+        options.performance = .faster
+        options.preferences.set("pref.makeup_interest", "curious")
+        options.preferences.set("user.age_band", "25_34")
+        options.preferences.set("user.appearance_distress", "low")
         let progress = Collector<EngineProgress>()
         let response = try await client.analyze(inputs: [image], options: options) { progress.append($0) }
         let r = response.result
@@ -92,6 +95,11 @@ final class EngineIntegrationTests: XCTestCase {
         do {
             let path = try await client.export(analysisDirectory: outDir, format: .json, privacy: ExportPrivacy())
             XCTAssertTrue(FileManager.default.fileExists(atPath: path), "export did not write \(path)")
+            // Privacy: with every switch off the export must not contain landmark coordinates or EXIF.
+            let exported = try String(contentsOfFile: path, encoding: .utf8)
+            XCTAssertFalse(exported.contains("\"landmarks\": [[") || exported.contains("\"landmarks\":[["),
+                           "landmark coordinates leaked into a privacy-restricted export")
+            XCTAssertFalse(exported.contains("\"landmark_sd\": [[") || exported.contains("\"landmark_sd\":[["))
         } catch let e as EngineError where e.isFeatureUnavailable {
             print("integration: export not available in this engine")
         }

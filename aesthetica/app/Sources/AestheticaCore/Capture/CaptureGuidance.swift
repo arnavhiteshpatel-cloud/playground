@@ -76,29 +76,31 @@ public enum CaptureTarget: String, CaseIterable, Codable, Identifiable, Sendable
     public var instruction: String {
         switch self {
         case .frontal: return "Look straight into the camera with a relaxed, neutral expression."
-        case .threeQuarterLeftSide: return "Turn your head to your right until your left cheek faces the camera (about 35°)."
-        case .threeQuarterRightSide: return "Turn your head to your left until your right cheek faces the camera (about 35°)."
+        case .threeQuarterLeftSide: return "Turn your head to your right until your left cheek faces the camera (about 30°)."
+        case .threeQuarterRightSide: return "Turn your head to your left until your right cheek faces the camera (about 30°)."
         case .profileLeftSide: return "Turn your head fully to your right so the camera sees your left profile."
         case .profileRightSide: return "Turn your head fully to your left so the camera sees your right profile."
         }
     }
 
-    /// Target yaw in degrees (+ = turned to the subject's left).
+    /// Target yaw in degrees (+ = turned to the subject's left). Fallback values when the engine has not
+    /// provided a capture plan: ¾ views at ~30° (frontal measurements are excluded from 35°, while the
+    /// multi-view 3-D fit benefits up to ~40°); profiles aim at 85° and accept ≥ 80°.
     public var targetYaw: Double {
         switch self {
         case .frontal: return 0
-        case .threeQuarterLeftSide: return -35
-        case .threeQuarterRightSide: return 35
-        case .profileLeftSide: return -80
-        case .profileRightSide: return 80
+        case .threeQuarterLeftSide: return -30
+        case .threeQuarterRightSide: return 30
+        case .profileLeftSide: return -85
+        case .profileRightSide: return 85
         }
     }
 
     public var yawTolerance: Double {
         switch self {
         case .frontal: return 5
-        case .threeQuarterLeftSide, .threeQuarterRightSide: return 10
-        case .profileLeftSide, .profileRightSide: return 15
+        case .threeQuarterLeftSide, .threeQuarterRightSide: return 4
+        case .profileLeftSide, .profileRightSide: return 5
         }
     }
 

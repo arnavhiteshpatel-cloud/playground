@@ -14,8 +14,9 @@ MODULES="$(cd "$APP" && swift build --show-bin-path)/Modules"
 [[ -d "$MODULES" ]] || MODULES="$(cd "$APP" && swift build --show-bin-path)"
 
 cat > "$WORK/Stubs.swift" <<'EOF'
-// Stand-ins (NOT app code) for AppKit / UniformTypeIdentifiers symbols used by AppModel.swift.
+// Stand-ins (NOT app code) for AppKit / UniformTypeIdentifiers / ImageIO symbols used by AppModel.swift.
 import Foundation
+import AestheticaCore
 struct UTType: Hashable { let identifier: String
     static let image = UTType(identifier: "public.image"); static let movie = UTType(identifier: "public.movie")
     static let mpeg4Movie = UTType(identifier: "public.mpeg-4"); static let quickTimeMovie = UTType(identifier: "com.apple.quicktime-movie")
@@ -25,6 +26,7 @@ enum NSApplication { struct ModalResponse: Equatable { static let OK = ModalResp
     var canCreateDirectories = false; var url: URL?; func runModal() -> NSApplication.ModalResponse { .OK } }
 final class NSWorkspace: @unchecked Sendable { static let shared = NSWorkspace(); func activateFileViewerSelecting(_ urls: [URL]) {} }
 enum ImageLoader { static func writeThumbnail(from: URL, to: URL, maxPixel: Int = 320) -> Bool { true } }
+enum LibraryImport { static let copyStrippingLocation: LibraryStore.FileCopier = { _, _ in nil } }
 EOF
 sed -e 's/^import SwiftUI$/import Foundation/' -e 's/^import AppKit$//' -e 's/^import UniformTypeIdentifiers$//' \
     "$APP/Sources/AestheticaApp/AppModel.swift" > "$WORK/AppModel.swift"

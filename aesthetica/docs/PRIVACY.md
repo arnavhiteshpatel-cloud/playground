@@ -25,7 +25,7 @@ is **not implemented yet**, this page says so (section 9).
 |---|---|
 | No network access during analysis, export, simulation or browsing the Encyclopedia | A code search finds no networking code in the engine's runtime modules or in the app. The engine is started with `HF_HUB_OFFLINE=1` and `AESTHETICA_OFFLINE=1`, and only a fixed list of environment variables is passed to it (`app/Sources/AestheticaCore/Engine/EngineLocator.swift`). The HTML export loads no external resources (Content-Security-Policy `default-src 'none'`). |
 | No telemetry or analytics | No such code or SDK exists in the app or the engine. |
-| The installer sends nothing about you | It only downloads packages from PyPI and model files from the URLs in `registry/models.yaml`, verified by SHA-256. |
+| The installer sends nothing about you | It only downloads packages from PyPI, model files from the URLs in `registry/models.yaml` (verified by SHA-256) and, if it uses `uv`, a Python 3.12 build through `uv python install`. |
 
 **Limitation:** this is a property of the code, not something macOS enforces. The app is ad-hoc signed and **not
 sandboxed**, so the operating system would not stop a future change from using the network (section 9). To check
@@ -42,7 +42,7 @@ Storage**.
 | `engine/` | Python venv, `models/`, `registry/`, `research/`, `knowledge/`, `install_manifest.json`, `models_status.json`, `simulate_capabilities.json` | No. The manifest records the engine version, Python version, machine type, the path of the project folder you installed from, and the install time. |
 | `settings.json` | Your preferences (defaults, export defaults, capture options, optional Python path, optional library location) | Your chosen default sex presentation and preferences; no images. |
 | `index.json` | One entry per analysis: title (taken from the first input's file name), input file names, dates, state, result status, overall score or "withheld", the sex presentation you chose, engine version, error message if it failed, whether you made corrections | Yes: file names, score. It is a cache that is rebuilt from the folders if missing. |
-| `library/<id>/inputs/` | **Byte-for-byte copies** of the photos and videos you analysed | **Yes.** The copies keep *all* original file metadata, including GPS location if your camera recorded it (section 9). |
+| `library/<id>/inputs/` | **Byte-for-byte copies** of the photos and videos you analysed (also for analyses that were cancelled or failed; they stay until you delete the entry) | **Yes.** The copies keep *all* original file metadata, including GPS location if your camera recorded it (section 9). |
 | `library/<id>/inputs/<input>_geometry.npz` | Landmark positions, their test-time-augmentation samples and spreads, visibility, camera pose, normalised landmarks | Yes (face geometry). |
 | `library/<id>/result.json` | The full analysis: for each input a selected subset of the camera metadata (see below), the 478 landmark positions with uncertainties, the 8 strongest expression coefficients, pose, camera estimates, quality issues and metrics; then all measurements, region descriptions, the assessment (score, interval, tiers), guidance, recommendations, fusion and video-selection reports, 3D reconstruction metadata, limitations and versions | Yes |
 | `library/<id>/artifacts/` | `<input>_landmarks.png` (your photo with the landmark mesh drawn on it) and `<input>_normalized.png` | Yes (face imagery) |

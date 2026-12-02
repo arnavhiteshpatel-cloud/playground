@@ -29,39 +29,42 @@ public enum PreferenceLevel: String, Codable, CaseIterable, Sendable, Identifiab
     }
 }
 
-/// Speed/accuracy trade-off: number of test-time-augmentation passes for landmark uncertainty.
+/// Speed/accuracy trade-off: number of test-time-augmentation (TTA) passes for landmark uncertainty.
+/// 8 passes is the validated setting and the default; 4 is offered as a faster option.
 public enum PerformanceMode: String, Codable, CaseIterable, Sendable, Identifiable {
-    case fast, balanced, thorough
+    case standard, faster
     public var id: String { rawValue }
     public var ttaPasses: Int {
         switch self {
-        case .fast: return 1
-        case .balanced: return 4
-        case .thorough: return 8
+        case .standard: return 8
+        case .faster: return 4
         }
     }
     public var label: String {
         switch self {
-        case .fast: return "Fast (1 pass, less uncertainty information)"
-        case .balanced: return "Balanced (4 passes)"
-        case .thorough: return "Thorough (8 passes, best uncertainty estimates)"
+        case .standard: return "Standard (8 passes, validated)"
+        case .faster: return "Faster (4 passes)"
         }
     }
     public init(from decoder: Decoder) throws {
-        let s = (try? decoder.singleValueContainer().decode(String.self)) ?? ""
-        self = PerformanceMode(rawValue: OpenEnumNormalizer.normalize(s)) ?? .balanced
+        let s = OpenEnumNormalizer.normalize((try? decoder.singleValueContainer().decode(String.self)) ?? "")
+        switch s {
+        case "faster", "fast": self = .faster
+        // Legacy "balanced" (old 4-pass default) and "thorough" move to the validated default.
+        default: self = .standard
+        }
     }
 }
 
 /// `options` for `analyze`. Unknown keys are expected to be ignored by the engine.
 public struct AnalyzeOptions: Equatable, Sendable {
     public var sexPresentation: SexPresentation = .unspecified
-    /// `nil` = let the engine use its default framework set.
-    public var frameworks: [String]? = nil
     public var budget: PreferenceLevel = .any
     public var maintenance: PreferenceLevel = .any
+    /// Answers for the recommendation engine (sent in `user_prefs`).
+    public var preferences = UserPreferences()
     public var outputDirectory: URL
-    public var performance: PerformanceMode = .balanced
+    public var performance: PerformanceMode = .standard
     /// App-side library id (hint; the engine generates its own `analysis_id`).
     public var libraryID: String?
     /// Additional engine options (forward compatibility; merged last, never overriding the above).
@@ -69,15 +72,22 @@ public struct AnalyzeOptions: Equatable, Sendable {
 
     public init(outputDirectory: URL) { self.outputDirectory = outputDirectory }
 
+    /// `user_prefs` as the engine reads them: budget/maintenance (only when chosen — "any" is not in the
+    /// engine vocabulary) plus every answered preference under its alias name.
+    public var userPrefs: [String: JSONValue] {
+        var prefs = preferences.wireValues
+        if budget != .any { prefs["budget"] = .string(budget.rawValue) }
+        if maintenance != .any { prefs["maintenance"] = .string(maintenance.rawValue) }
+        return prefs
+    }
+
     public var json: JSONValue {
         var o: [String: JSONValue] = [
             "sex_presentation": .string(sexPresentation.rawValue),
-            "user_prefs": ["budget": .string(budget.rawValue), "maintenance": .string(maintenance.rawValue)],
+            "user_prefs": .object(userPrefs),
             "output_dir": .string(outputDirectory.path),
             "tta": .int(performance.ttaPasses),
-            "performance_mode": .string(performance.rawValue),
         ]
-        if let frameworks { o["frameworks"] = .array(frameworks.map { .string($0) }) }
         if let libraryID { o["library_id"] = .string(libraryID) }
         for (k, v) in extra where o[k] == nil { o[k] = v }
         return .object(o)
@@ -212,13 +222,24 @@ public enum ExportFormat: String, CaseIterable, Sendable, Identifiable {
     public var label: String { rawValue.uppercased() }
 }
 
+/// Export privacy switches, mapped 1:1 to the engine's `report/privacy.py` keys (it rejects unknown keys).
+/// Every key is always sent explicitly, so the engine's own defaults (which include landmarks and file
+/// names) never apply silently.
 public struct ExportPrivacy: Equatable, Sendable, Codable {
     public var includePhotos: Bool
     public var includeEXIF: Bool
-    public init(includePhotos: Bool = false, includeEXIF: Bool = false) {
+    public var includeLandmarks: Bool
+    public var includeSourceNames: Bool
+    public init(includePhotos: Bool = false, includeEXIF: Bool = false,
+                includeLandmarks: Bool = false, includeSourceNames: Bool = false) {
         self.includePhotos = includePhotos; self.includeEXIF = includeEXIF
+        self.includeLandmarks = includeLandmarks; self.includeSourceNames = includeSourceNames
     }
-    var json: JSONValue { ["include_photos": .bool(includePhotos), "include_exif": .bool(includeEXIF)] }
+    public static let engineKeys = ["include_photos", "include_exif", "include_landmarks", "include_source_names"]
+    public var json: JSONValue {
+        ["include_photos": .bool(includePhotos), "include_exif": .bool(includeEXIF),
+         "include_landmarks": .bool(includeLandmarks), "include_source_names": .bool(includeSourceNames)]
+    }
 }
 
 /// Output of `simulate` — always a labelled simulation, never fed back into analysis.

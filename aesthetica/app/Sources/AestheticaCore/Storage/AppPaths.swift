@@ -69,15 +69,19 @@ public struct AppPaths: Equatable, Sendable {
 /// so adding settings never breaks an existing file.
 public struct AppSettings: Codable, Equatable, Sendable {
     public var enginePythonPath: String? = nil
-    public var performanceMode: PerformanceMode = .balanced
+    public var performanceMode: PerformanceMode = .standard
     public var dataLocation: String? = nil
     public var defaultSexPresentation: SexPresentation = .unspecified
     public var budget: PreferenceLevel = .any
     public var maintenance: PreferenceLevel = .any
-    /// Framework ids passed to the engine; empty = engine default.
-    public var frameworks: [String] = []
+    /// Default answers for the recommendation engine (editable per analysis).
+    public var preferences = UserPreferences()
     public var exportIncludePhotos: Bool = false
     public var exportIncludeEXIF: Bool = false
+    public var exportIncludeLandmarks: Bool = false
+    public var exportIncludeSourceNames: Bool = false
+    /// Mark the library folder as excluded from Time Machine backups.
+    public var excludeLibraryFromBackups: Bool = true
     public var autoCaptureEnabled: Bool = false
     public var captureIncludeHeadTurnVideo: Bool = false
     /// Horizontal field of view assumed for distance guidance when the camera does not report one.
@@ -97,9 +101,12 @@ public struct AppSettings: Codable, Equatable, Sendable {
         defaultSexPresentation = c.value(SexPresentation.self, "defaultSexPresentation") ?? d.defaultSexPresentation
         budget = c.value(PreferenceLevel.self, "budget") ?? d.budget
         maintenance = c.value(PreferenceLevel.self, "maintenance") ?? d.maintenance
-        frameworks = c.strings("frameworks")
+        preferences = c.value(UserPreferences.self, "preferences") ?? d.preferences
         exportIncludePhotos = c.bool("exportIncludePhotos") ?? d.exportIncludePhotos
         exportIncludeEXIF = c.bool("exportIncludeEXIF") ?? d.exportIncludeEXIF
+        exportIncludeLandmarks = c.bool("exportIncludeLandmarks") ?? d.exportIncludeLandmarks
+        exportIncludeSourceNames = c.bool("exportIncludeSourceNames") ?? d.exportIncludeSourceNames
+        excludeLibraryFromBackups = c.bool("excludeLibraryFromBackups") ?? d.excludeLibraryFromBackups
         autoCaptureEnabled = c.bool("autoCaptureEnabled") ?? d.autoCaptureEnabled
         captureIncludeHeadTurnVideo = c.bool("captureIncludeHeadTurnVideo") ?? d.captureIncludeHeadTurnVideo
         cameraHorizontalFOVDegrees = c.double("cameraHorizontalFOVDegrees").map { min(max($0, 30), 120) } ?? d.cameraHorizontalFOVDegrees
@@ -109,7 +116,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     }
 
     public var exportPrivacy: ExportPrivacy {
-        ExportPrivacy(includePhotos: exportIncludePhotos, includeEXIF: exportIncludeEXIF)
+        ExportPrivacy(includePhotos: exportIncludePhotos, includeEXIF: exportIncludeEXIF,
+                      includeLandmarks: exportIncludeLandmarks, includeSourceNames: exportIncludeSourceNames)
     }
 }
 

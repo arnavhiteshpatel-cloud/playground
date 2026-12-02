@@ -348,7 +348,7 @@ struct CaptureView: View {
     private var headTurnRow: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Head-turn video (optional)").font(.callout.weight(.semibold))
-            Text(model.capturePlan?.videoProtocol ?? "Slowly turn from your left profile to your right profile over about 6 seconds.")
+            Text(model.capturePlan?.videoProtocol ?? "Camera fixed at eye level about 1.5 m away. Start at one profile and turn slowly to the other over about 15 seconds with a neutral face.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
                 if camera.isRecording {
@@ -422,8 +422,8 @@ struct CaptureView: View {
         camera.startRecording(to: url) { result in
             headTurnVideo = result
         }
-        // The engine's protocol asks for a slow 12–18 s turn; the default sequence uses ~6 s.
-        let seconds: UInt64 = model.capturePlan?.videoProtocol != nil ? 18 : 7
+        // Protocol: a slow turn over 12–18 s (≤ 15°/s); recording stops after 15 s (or earlier with Stop).
+        let seconds: UInt64 = 15
         Task {
             try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
             camera.stopRecording()

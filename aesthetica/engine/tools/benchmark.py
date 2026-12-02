@@ -39,7 +39,6 @@ import argparse
 import json
 import math
 import os
-import platform
 import shutil
 import struct
 import subprocess
@@ -384,7 +383,11 @@ def make_inputs(out: Path, mode: str, faces_dir=None, want_video=True) -> dict:
             specs.append(("video_60s_1080p", 1080, 1920, 60.0, 61))
         for name, vw, vh, dur, n_unique in specs:
             t2 = time.perf_counter()
-            path, codec = make_video(rend, out / f"{name}.mp4", vw, vh, dur, n_unique)
+            try:
+                path, codec = make_video(rend, out / f"{name}.mp4", vw, vh, dur, n_unique)
+            except Exception as e:  # noqa: BLE001 - report, keep benchmarking the rest
+                inp["notes"][name] = {"error": f"{type(e).__name__}: {e}"}
+                continue
             inp[name] = str(path)
             inp["notes"][name] = {"codec": codec, "seconds_to_generate": _r(time.perf_counter() - t2, 1),
                                   "unique_rendered_poses": n_unique, "size": [vw, vh], "duration_s": dur}
@@ -409,13 +412,16 @@ def make_video(rend, path: Path, W: int, H: int, dur: float, n_unique: int, fps:
     rng = np.random.default_rng(5)
     noise_bank = [rng.normal(0, 1.8, (H, W, 3)).astype(np.float32) for _ in range(4)]
 
+    import cv2
+
     def frame(k):
         yaw, pitch = _traj(k / fps, dur)
         j = int(np.argmin(np.abs(yaws - yaw)))
-        pq = round(pitch / 2.0) * 2.0
+        pq = round(pitch / 4.0) * 4.0
         key = (j, pq)
-        if key not in cache:
-            cache[key] = rend.render(W, H, yaw=float(yaws[j]), pitch=pq, f35=26, dist=0.40, noise=0).astype(np.float32)
+        if key not in cache:          # rendered at half resolution and upscaled (phone video is soft anyway)
+            r = rend.render(W // 2, H // 2, yaw=float(yaws[j]), pitch=pq, f35=26, dist=0.40, noise=0)
+            cache[key] = cv2.resize(r, (W, H), interpolation=cv2.INTER_CUBIC).astype(np.float32)
         f = cache[key] + noise_bank[k % 4]
         return np.clip(f + 0.5, 0, 255).astype(np.uint8)
 
@@ -433,12 +439,20 @@ def make_video(rend, path: Path, W: int, H: int, dur: float, n_unique: int, fps:
             pr.wait()
         if pr.returncode == 0 and path.exists():
             return path, "h264 (ffmpeg libx264, CRF 23, GOP 60)"
-    import cv2
-    vw = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, (W, H))
-    for k in range(n):
-        vw.write(cv2.cvtColor(frame(k), cv2.COLOR_RGB2BGR))
-    vw.release()
-    return path, "mpeg4 part 2 (OpenCV VideoWriter mp4v; ffmpeg not found)"
+    for cc, label in (("mp4v", "mpeg4 part 2 (OpenCV VideoWriter mp4v; ffmpeg not found)"),
+                      ("avc1", "h264 (OpenCV VideoWriter avc1; ffmpeg not found)")):
+        vw = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*cc), fps, (W, H))
+        if not vw.isOpened():
+            continue
+        for k in range(n):
+            vw.write(cv2.cvtColor(frame(k), cv2.COLOR_RGB2BGR))
+        vw.release()
+        cap = cv2.VideoCapture(str(path))
+        ok = cap.isOpened() and cap.read()[0]
+        cap.release()
+        if ok:
+            return path, label
+    raise RuntimeError("no video encoder available (ffmpeg missing and OpenCV could not write mp4v/avc1)")
 
 
 # ================================================================================================ worker
@@ -468,7 +482,7 @@ def worker_main(plan_path: str) -> int:
     sys.path.insert(0, str(ENGINE))
     from aesthetica.perf import apply_env
     apply_env()
-    import numpy as np  # noqa: F401
+    import numpy  # noqa: F401  (loads BLAS after the thread variables are set, as in the engine process)
     from aesthetica import pipeline
     from aesthetica.offline import enforce_offline
     enforce_offline()
@@ -500,10 +514,34 @@ def worker_main(plan_path: str) -> int:
 
 
 def _apply_legacy():
-    """Dev-only 'before' configuration: library-default thread pools, full-resolution segmenter crops."""
+    """Dev-only 'before' configuration (Team 14 changes undone in this worker process): library-default BLAS pools,
+    ONNX Runtime 2 threads with spinning, full-resolution segmenter crops, uncached segmenter model hashes,
+    pure-Python YAML parsing, the duplicate simulated-image check in simulate(). (The query-gray reuse in the
+    simulation registry check is not undone; the RPC scenario only disables warm-up and thread settings.)"""
+    import hashlib
+
+    import yaml
+
+    import aesthetica.perf as P
     import aesthetica.segment.core as SC
-    SC.SEG_INPUT_MAX_SIDE = None
+    import aesthetica.segment.models as SM
+    import aesthetica.simulate.context as C
     os.environ["AESTHETICA_THREADS"] = "off"
+    SC.SEG_INPUT_MAX_SIDE = None
+    yaml.CSafeLoader = yaml.SafeLoader
+    SM.model_info = lambda name: {"id": name, "path": str(SM.find_model(name)),
+                                  "sha256": hashlib.sha256(SM.find_model(name).read_bytes()).hexdigest()}
+    so = P.session_options
+    P.session_options = lambda threads=None, allow_spinning=None, static_shapes=None, log_severity=None: so(
+        threads or 2, True if allow_spinning is None else allow_spinning, static_shapes, log_severity)
+    dec = C._decode
+
+    def _decode(path, entry, input_id):
+        from aesthetica.simulate.label import is_simulation
+        if is_simulation(path):
+            raise C._simulation_as_source(path)
+        return dec(path, entry, input_id)
+    C._decode = _decode
 
 
 def _timed(fn, reps):
@@ -552,6 +590,14 @@ def sc_models(sc, plan, pipeline):
     from aesthetica.aesthetics.assess import load_model
     load_model()
     out["aesthetic_params_load_s"] = _r(time.perf_counter() - t)
+    # whole pipeline once more: the remaining lazy imports / registry parsing (process-cold) vs warm
+    work = Path(tempfile.mkdtemp(prefix="bench_models_"))
+    src = work / "selftest_face.jpg"
+    src.write_bytes(jpeg_bytes())
+    for label in ("analyze_320_first_s", "analyze_320_warm_s"):
+        t = time.perf_counter()
+        pipeline.analyze([str(src)], {"output_dir": str(work / label), "tta": 2})
+        out[label] = _r(time.perf_counter() - t)
     return out
 
 
@@ -611,10 +657,14 @@ def sc_stages(sc, plan, pipeline):
                        "n_measurements": len(r["measurements"]),
                        "score": (r.get("assessment") or {}).get("overall", {}).get("score")}
     try:
+        if int(sc.get("export_reps", 1)) < 1:
+            raise StopIteration
         from aesthetica.report import export
         m, _, pdf = _timed(lambda: export(str(work), "pdf", {"include_photos": True}), int(sc.get("export_reps", 1)))
         res["stages"]["report: PDF export"] = _r(m)
         res["pdf_kb"] = _r(Path(pdf).stat().st_size / 1024, 0)
+    except StopIteration:
+        pass
     except Exception as e:  # noqa: BLE001
         res["export_error"] = f"{type(e).__name__}: {e}"
     res["analysis_dir"] = str(work)
@@ -856,13 +906,20 @@ def rpc_scenario(py, env, inputs, mode) -> dict:
         c.smp.begin("cold_start")
         dt, msg, _ = c.call("ping", timeout=300)
         out["spawn_to_first_ping_s"] = _r(time.perf_counter() - c.t_spawn)
-        out["cold_start"] = c.smp.end()
         out["ping_result"] = (msg or {}).get("result")
+        wu = ((msg or {}).get("result") or {}).get("warmup") or {}
+        while wu.get("status") in ("queued", "running") and time.perf_counter() - c.t_spawn < 600:
+            time.sleep(0.1)
+            wu = ((c.call("ping")[1] or {}).get("result") or {}).get("warmup") or {}
+        out["warmup"] = dict(wu, spawn_to_ready_s=_r(time.perf_counter() - c.t_spawn))
+        out["cold_start"] = c.smp.end()
         lat = [c.call("ping")[0] for _ in range(20 if mode == "short" else 100)]
         out["ping_idle_ms"] = {"p50": _r(1000 * _median(lat), 2), "p95": _r(1000 * _pct(lat, 0.95), 2),
                                "max": _r(1000 * max(lat), 2)}
         work = Path(tempfile.mkdtemp(prefix="bench_rpc_"))
-        for label in ("analyze_1024_first (process-cold: model loads)", "analyze_1024_warm"):
+        first = "analyze_1024_first (after warm-up)" if out["warmup"].get("status") == "done" else \
+            "analyze_1024_first (process-cold: model loads)"
+        for label in (first, "analyze_1024_warm"):
             od = work / label.split(" ")[0]
             od.mkdir()
             c.smp.begin(label)
@@ -905,6 +962,19 @@ def rpc_scenario(py, env, inputs, mode) -> dict:
         tail = c.err.read()[-2000:]
         if c.p.returncode not in (0, None):
             out["stderr_tail"] = tail
+    if mode == "full":                    # the same first analysis without the warm-up (what warm-up saves)
+        c = RpcClient(py, dict(env, AESTHETICA_WARMUP="0"))
+        try:
+            c.call("ping", timeout=300)
+            od = Path(tempfile.mkdtemp(prefix="bench_rpc_cold_"))
+            c.smp.begin("cold")
+            dt, msg, rid = c.call("analyze", {"inputs": [inputs["face_1024"]],
+                                              "options": {"output_dir": str(od), "sex_presentation": "female", "tta": 8}})
+            out["analyze_1024_first (no warm-up: process-cold)"] = {
+                "s": _r(dt), "status": ((msg or {}).get("result") or {}).get("status"), "process": c.smp.end(),
+                "progress": _progress_stats(c.progress.get(rid, []), 0, None) | {"max_gap_s": None}}
+        finally:
+            c.close()
     return out
 
 
@@ -1009,7 +1079,11 @@ def markdown(R: dict) -> str:
         L.append(f"| spawn → first `ping` reply (cold start: interpreter + server import) | {_fmt(rpc.get('spawn_to_first_ping_s'))} s |")
         pi = rpc.get("ping_idle_ms") or {}
         L.append(f"| `ping` latency idle p50 / p95 | {_fmt(pi.get('p50'))} / {_fmt(pi.get('p95'))} ms |")
-        for k in ("analyze_1024_first (process-cold: model loads)", "analyze_1024_warm"):
+        wu = rpc.get("warmup") or {}
+        L.append(f"| engine warm-up (background, first worker job) | {wu.get('status')}, {_fmt(wu.get('seconds'))} s; "
+                 f"spawn → warm {_fmt(wu.get('spawn_to_ready_s'))} s, peak RSS "
+                 f"{_fmt((rpc.get('cold_start') or {}).get('peak_rss_mb'), 0)} MB |")
+        for k in [k for k in rpc if k.startswith("analyze_1024")]:
             a = rpc.get(k) or {}
             pr = a.get("progress") or {}
             L.append(f"| `{k.split(' ')[0]}` {k[len(k.split(' ')[0]):]} | {_fmt(a.get('s'))} s, peak RSS "
@@ -1031,7 +1105,8 @@ def markdown(R: dict) -> str:
                  f"{_fmt(m.get('segment_first_s'))} s vs warm {_fmt(m.get('segment_warm_s'))} s; SigLIP session (SHA-256 + "
                  f"load) {_fmt(m.get('appearance_session_s'))} s "
                  f"[{(m.get('appearance_session') or {}).get('provider') if isinstance(m.get('appearance_session'), dict) else m.get('appearance_session')}]; "
-                 f"aesthetic params {_fmt(m.get('aesthetic_params_load_s'))} s")
+                 f"aesthetic params {_fmt(m.get('aesthetic_params_load_s'))} s; whole pipeline on the 320 px face: first "
+                 f"{_fmt(m.get('analyze_320_first_s'))} s vs warm {_fmt(m.get('analyze_320_warm_s'))} s")
         L.append("")
     sizes = [k for k in ("stages_1024", "stages_12mp") if k in W]
     if sizes:
@@ -1104,8 +1179,15 @@ def markdown(R: dict) -> str:
                          f"{'yes' if c.get('passes_equivalence') else 'NO'}{' + faster' if c.get('faster') else ''} |")
         L.append("")
     if R.get("accel_pipeline"):
-        L.append("Pipeline with the calibrated accelerator (AESTHETICA_ONNX_ACCEL=auto): " +
-                 json.dumps(R["accel_pipeline"], default=str)[:500])
+        ap_ = R["accel_pipeline"]
+        cpu_st = ((W.get("stages_1024") or {}).get("result") or {})
+        ses = ap_.get("session") if isinstance(ap_.get("session"), dict) else {}
+        L.append(f"Pipeline with the calibrated accelerator (AESTHETICA_ONNX_ACCEL=auto; session provider "
+                 f"{ses.get('provider')}, {ses.get('providers')}, load {ses.get('load_s')} s): appearance embedding "
+                 f"stage {_fmt((cpu_st.get('stages') or {}).get('appearance embedding (+skin stats)'), 3)} s (CPU) → "
+                 f"{_fmt((ap_.get('stages') or {}).get('appearance embedding (+skin stats)'), 3)} s; full analyze "
+                 f"{_fmt((cpu_st.get('pipeline') or {}).get('wall_s'))} s → {_fmt((ap_.get('pipeline') or {}).get('wall_s'))} s; "
+                 f"score CPU {(cpu_st.get('pipeline') or {}).get('score')} vs accelerated {(ap_.get('pipeline') or {}).get('score')}")
         L.append("")
     g = R.get("mediapipe_gpu")
     if g:
@@ -1158,6 +1240,7 @@ def main(argv=None) -> int:
     env.setdefault("AESTHETICA_APP_SUPPORT", str(out / "app_support"))      # simulation hash index: isolated
     if a.legacy:
         env["AESTHETICA_THREADS"] = "off"
+        env["AESTHETICA_WARMUP"] = "0"
     R: dict = {"mode": a.mode, "legacy": a.legacy, "started": time.strftime("%Y-%m-%d %H:%M:%S"),
                "python": a.python, "out": str(out)}
     try:
@@ -1181,7 +1264,7 @@ def main(argv=None) -> int:
                      "tta": (1, 8) if a.mode == "short" else (1, 4, 8), "full_reps": 1})
     if want("multi"):
         scen.append({"name": "multi_3_photos", "kind": "analyze", "paths": inputs["multi3"]})
-    if want("video"):
+    if want("video") and "video_12s_720p" in inputs:
         scen.append({"name": "video_12s_720p", "kind": "analyze", "paths": [inputs["video_12s_720p"]]})
         if "video_60s_1080p" in inputs:
             scen.append({"name": "video_60s_1080p", "kind": "analyze", "paths": [inputs["video_60s_1080p"]]})
@@ -1203,7 +1286,7 @@ def main(argv=None) -> int:
             aenv = dict(env, AESTHETICA_ONNX_ACCEL="auto")
             w = run_worker(a.python, [{"name": "models", "kind": "models"},
                                       {"name": "stages_1024_accel", "kind": "stages", "path": inputs["face_1024"],
-                                       "reps": reps, "tta": (8,), "full_reps": 1}], aenv)
+                                       "reps": 2, "tta": (8,), "full_reps": 1, "export_reps": 0}], aenv)
             R["accel_pipeline"] = {"session": ((w["scenarios"].get("models") or {}).get("result") or {}).get("appearance_session"),
                                    "stages": ((w["scenarios"].get("stages_1024_accel") or {}).get("result") or {}).get("stages"),
                                    "pipeline": ((w["scenarios"].get("stages_1024_accel") or {}).get("result") or {}).get("pipeline")}

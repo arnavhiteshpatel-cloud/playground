@@ -217,6 +217,7 @@ def _write_outputs(ctx, kind: str, p: dict, common: dict, res: dict, t0: float) 
     src = Path(ctx.source_path).resolve()
     if path.resolve() == src:  # pragma: no cover - impossible by construction, kept as a hard guard
         raise RuntimeError("refusing to overwrite the original photo")
+    _require_analysis_dir(ctx)
     lab.write_png(path, final, md)
     _register(ctx, path.name, kind, final, mask)
     out: dict[str, Any] = {
@@ -232,12 +233,14 @@ def _write_outputs(ctx, kind: str, p: dict, common: dict, res: dict, t0: float) 
     if common["compare"]:
         cmp_img = lab.side_by_side(np.asarray(ctx.rgb), img, common["label_corner"], common["label_scale"], sub)
         cp = out_dir / f"{stem}_compare.png"
+        _require_analysis_dir(ctx)
         lab.write_png(cp, cmp_img, {**md, "Aesthetica-Layout": "original|simulation"})
         _register(ctx, cp.name, kind, cmp_img, mask, layout="compare")
         out["compare_path"] = str(cp)
     for key, im in (res.get("extra_images") or {}).items():
         ep = out_dir / f"{stem}_{key}.png"
         eimg = lab.draw_badge(im, common["label_corner"], common["label_scale"], sub)
+        _require_analysis_dir(ctx)
         lab.write_png(ep, eimg, {**md, "Aesthetica-Layer": key})
         _register(ctx, ep.name, kind, eimg, mask)
         out[f"{key}_path"] = str(ep)
@@ -252,9 +255,20 @@ def _write_outputs(ctx, kind: str, p: dict, common: dict, res: dict, t0: float) 
     side["diagnostics"] = res.get("diagnostics", {})
     tmp = path.with_suffix(".json.tmp")
     from ..jsonutil import to_jsonable
+    _require_analysis_dir(ctx)
     tmp.write_text(json.dumps(to_jsonable(side), indent=1, allow_nan=False), encoding="utf-8")
     os.replace(tmp, path.with_suffix(".json"))
     return out
+
+
+def _require_analysis_dir(ctx) -> None:
+    """Adversarial audit v2 (V2-07): the app deletes an analysis folder without waiting for a running simulation;
+    write_png's mkdir(parents=True) then re-created <analysis>/simulations/ with a simulated image of the user's
+    face (and its hash registry) inside an analysis the user had deleted."""
+    if not Path(ctx.analysis_dir).is_dir():
+        from .errors import SimulationInputError
+        raise SimulationInputError("the analysis was deleted while the simulation was running; nothing was written",
+                                   "not_found")
 
 
 def _register(ctx, name: str, kind: str, img: np.ndarray, mask: np.ndarray, layout: str = "single") -> None:

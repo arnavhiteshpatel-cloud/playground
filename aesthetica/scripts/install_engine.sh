@@ -423,6 +423,14 @@ if [[ $SELFTEST -eq 1 ]]; then
     "$VPY" -m aesthetica selftest
 fi
 
+# Apple Silicon acceleration check (D-022): enables Core ML for the appearance model ONLY if, on this machine, it
+# reproduces the CPU embeddings/scores (cosine >= 0.999, scores identical to 2 decimals) and is faster. Never fatal.
+if [[ "$(uname -s)" == "Darwin" && "$MODEL_STATUS" != "incomplete" ]]; then
+  log "Checking Core ML acceleration for the appearance model (keeps CPU if it does not reproduce CPU results)"
+  AESTHETICA_ROOT="$ENGINE_DIR" AESTHETICA_MODELS="$MODELS_DIR" AESTHETICA_REGISTRY="$REGISTRY_DIR" \
+    "$VPY" -m aesthetica.perf calibrate --write || echo "    (acceleration check skipped/failed - CPU will be used)"
+fi
+
 log "Engine $ENGINE_VERSION installed in $ENGINE_DIR (models: $MODEL_STATUS)"
 echo "    The app finds it automatically. Python: $VPY"
 [[ "$MODEL_STATUS" == "incomplete" ]] && exit 3

@@ -131,16 +131,91 @@ def _is_num(v) -> bool:
     return isinstance(v, Real) and not isinstance(v, bool)
 
 
+MAX_PROBLEMS_REPORTED = 20      # adversarial audit v2 (V2-04): 1e5 bad keys produced a 15 MB error message
+MAX_DISPLACEMENT_IOD = 1.0      # a "correction" further than one eye spacing from the detection is not a correction
+_LR_PAIRS = ((33, 263), (133, 362), (61, 291), (234, 454))      # subject's right (image left) -> left
+_VERTICAL_CHAIN = ((10,), (105, 334), (33, 133, 263, 362), (1,), (13,), (152,))   # top -> bottom of the face
+
+
+def _face_axes(L: np.ndarray):
+    r = 0.5 * (L[33, :2] + L[133, :2])
+    l = 0.5 * (L[263, :2] + L[362, :2])
+    d = l - r
+    n = float(np.linalg.norm(d))
+    if not math.isfinite(n) or n < 1e-6:
+        return None
+    u = d / n
+    return u, np.array([-u[1], u[0]]), n
+
+
+def _plausibility_problems(iid: str, L0: np.ndarray, pts: dict) -> list[str]:
+    """V2-03: absurd overrides (all points collapsed, eyes swapped left/right, chin above the eyes) were accepted
+    and reported as 'measured' values. Reject overrides that break the face's own left/right and top-to-bottom order
+    (only relations that hold in the detected landmarks are enforced), collapse or explode the eye spacing, or move a
+    point further than MAX_DISPLACEMENT_IOD eye spacings from its detected position."""
+    L1 = L0.copy()
+    for i, (x, y) in pts.items():
+        L1[i, 0], L1[i, 1] = x, y
+    a0, a1 = _face_axes(L0), _face_axes(L1)
+    if a0 is None:
+        return []
+    out = []
+    if a1 is None or not (0.5 <= a1[2] / a0[2] <= 2.0):
+        out.append(f"input '{iid}': the overrides change the eye spacing from {a0[2]:.0f} px to "
+                   f"{0.0 if a1 is None else a1[2]:.0f} px (allowed 0.5x-2x) - collapsed or implausible landmarks")
+        return out
+    far = [i for i in pts if np.linalg.norm(L1[i, :2] - L0[i, :2]) > MAX_DISPLACEMENT_IOD * a0[2]]
+    if far:
+        out.append(f"input '{iid}': landmark(s) {', '.join(map(str, sorted(far)[:10]))} moved more than "
+                   f"{MAX_DISPLACEMENT_IOD:g}x the eye spacing from the detected position - re-take the photo instead")
+    for a, b in _LR_PAIRS:
+        if (L0[b, :2] - L0[a, :2]) @ a0[0] > 0 and not ((L1[b, :2] - L1[a, :2]) @ a1[0] > 0):
+            out.append(f"input '{iid}': landmarks {a} and {b} would swap the face's left and right side")
+    lv0 = [float(np.mean([L0[i, :2] @ a0[1] for i in g])) for g in _VERTICAL_CHAIN]
+    lv1 = [float(np.mean([L1[i, :2] @ a1[1] for i in g])) for g in _VERTICAL_CHAIN]
+    for k in range(len(_VERTICAL_CHAIN) - 1):
+        if lv0[k] < lv0[k + 1] and not lv1[k] < lv1[k + 1]:
+            out.append(f"input '{iid}': landmarks {_VERTICAL_CHAIN[k]} would no longer be above "
+                       f"{_VERTICAL_CHAIN[k + 1]} (forehead > brows > eyes > nose > lip > chin order)")
+    return out
+
+
+def _excluded_inputs(result: dict) -> dict:
+    ex = {}
+    for e in ((result.get("same_subject_check") or {}).get("excluded") or []):
+        if isinstance(e, dict) and e.get("input_id") is not None:
+            ex[e["input_id"]] = e.get("reason") or "excluded by the same-subject check"
+    for e in result.get("inputs") or []:
+        if "separate_analysis" in (e.get("used_for") or []):
+            ex.setdefault(e.get("input_id"), "analysed separately (the inputs appear to show different people)")
+    return ex
+
+
+def _raise_problems(problems: list) -> None:
+    shown = problems[:MAX_PROBLEMS_REPORTED]
+    more = len(problems) - len(shown)
+    raise OverrideError("invalid landmark overrides: " + "; ".join(shown) + (f"; ... and {more} more" if more else ""),
+                        details={"problems": shown, "n_problems": len(problems)})
+
+
 def _validate(result: dict, overrides: Any) -> dict:
     if not isinstance(overrides, dict) or not overrides:
         raise OverrideError("landmark_overrides must be a non-empty object {input_id: {landmark_index: [x, y]}}")
     inputs = {e.get("input_id"): e for e in result.get("inputs") or []}
+    excluded = _excluded_inputs(result)
     problems: list[str] = []
     clean: dict = {}
     for iid, pts in overrides.items():
         e = inputs.get(iid)
         if e is None:
-            problems.append(f"unknown input_id '{iid}' (known: {', '.join(map(str, inputs)) or 'none'})")
+            problems.append(f"unknown input_id '{str(iid)[:40]}' (known: {', '.join(map(str, inputs)) or 'none'})")
+            continue
+        if iid in excluded:   # V2-02: never let corrections pull an excluded (other-person) input back in
+            problems.append(f"input '{iid}' is not part of this analysis' combined result ({excluded[iid]}); "
+                            "landmark corrections cannot be applied to it")
+            continue
+        if isinstance(pts, dict) and len(pts) > topo.N_LANDMARKS:
+            problems.append(f"input '{iid}': {len(pts)} overrides given, at most {topo.N_LANDMARKS} landmarks exist")
             continue
         if e.get("landmarks") is None:
             problems.append(f"input '{iid}' has no stored landmarks (no face was analysed in it)")
@@ -169,7 +244,10 @@ def _validate(result: dict, overrides: Any) -> dict:
             if not isinstance(xy, (list, tuple)) or len(xy) != 2 or not all(_is_num(v) for v in xy):
                 problems.append(f"input '{iid}' landmark {i}: expected [x, y] with two numbers")
                 continue
-            x, y = float(xy[0]), float(xy[1])
+            try:
+                x, y = float(xy[0]), float(xy[1])
+            except OverflowError:          # V2-04: a 400-digit JSON integer raised OverflowError (-32603)
+                x = y = float("inf")
             if not (math.isfinite(x) and math.isfinite(y)):
                 problems.append(f"input '{iid}' landmark {i}: coordinates must be finite")
                 continue
@@ -181,9 +259,15 @@ def _validate(result: dict, overrides: Any) -> dict:
                 continue
             out[i] = (x, y)
         if out:
+            L0 = np.asarray(e["landmarks"], dtype=np.float64)
+            if L0.ndim == 2 and L0.shape[0] >= topo.N_LANDMARKS and L0.shape[1] >= 2 and np.isfinite(L0[:, :2]).all():
+                bad = _plausibility_problems(iid, L0, out)
+                if bad:
+                    problems += bad
+                    continue
             clean[iid] = out
     if problems:
-        raise OverrideError("invalid landmark overrides: " + "; ".join(problems), details={"problems": problems})
+        _raise_problems(problems)
     return clean
 
 

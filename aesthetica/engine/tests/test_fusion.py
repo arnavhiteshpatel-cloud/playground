@@ -411,3 +411,25 @@ def test_identity_thresholds_ordered():
     from aesthetica.fusion.identity import T_DIFF, T_SAME
     for k in ("ff", "fo", "oo"):
         assert T_DIFF[k] < T_SAME[k]
+
+
+def test_identity_calibration_matches_embedding_pipeline_in_use():
+    """Audit V2-10: thresholds must be calibrated on the embedding the pipeline actually compares. Fails whenever the
+    model, crop or pre-processing of aesthetics.input_features changes without re-running
+    `python -m aesthetica.fusion._dev_identity_calib`."""
+    from aesthetica.fusion import _cohort_mean, identity as I
+    cur = I.embedding_pipeline()
+    rec = I.CALIBRATION.get("embedding_pipeline") or {}
+    assert rec.get("id") == cur["id"], f"calibrated for {rec}, in use {cur}"
+    assert _cohort_mean.PIPELINE_ID == cur["id"]
+    assert I.calibration_matches() == (True, "")
+    assert I.T_DIFF == I.CALIBRATION["t_diff"] and I.T_SAME == I.CALIBRATION["t_same"]
+
+
+def test_identity_calibration_mismatch_is_reported(monkeypatch):
+    from aesthetica.fusion import identity as I
+    monkeypatch.setitem(I.CALIBRATION, "embedding_pipeline", {"id": "0000000000000000"})
+    a = _person(7, 2)
+    r = I.same_subject_check([_it("img0", a[0]), _it("img1", a[1])])
+    assert r["thresholds"]["calibration_matches_pipeline"] is False
+    assert any("calibrated for embedding pipeline" in n for n in r["notes"])

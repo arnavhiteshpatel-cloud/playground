@@ -22,6 +22,13 @@ Error codes: -32700 parse, -32600 invalid request, -32601 unknown method, -32602
 -32002 model error, -32004 not implemented in this engine build.
 Heavy methods run on a single worker thread (one analysis at a time, queued in order); ping/cancel are answered
 immediately.
+
+Warm-up (docs/PERFORMANCE.md): ``python -m aesthetica serve`` queues, as the worker's first job, a silent analysis of
+the bundled synthetic self-test face (no files written) so that imports, model loading (MediaPipe landmarker and
+segmenters, SigLIP session incl. its SHA-256 check) and registry parsing happen while the app is idle rather than in
+the user's first analysis (process-cold first analysis ~9 s vs ~3 s warm in the dev container). It is cancelled by
+``shutdown`` / EOF, never reported as a request, and its state is in ``ping`` -> ``warmup``.
+``AESTHETICA_WARMUP=0`` disables it.
 """
 from __future__ import annotations
 
@@ -32,7 +39,9 @@ import json
 import logging
 import os
 import sys
+import tempfile
 import threading
+import time
 import traceback
 from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any, Optional
@@ -72,8 +81,11 @@ def _valid_id(rid: Any) -> bool:
     return rid is None or (isinstance(rid, (str, int, float)) and not isinstance(rid, bool))
 
 
+WARMUP_ENV = "AESTHETICA_WARMUP"
+
+
 class Server:
-    def __init__(self, rx=None, tx=None):
+    def __init__(self, rx=None, tx=None, warmup: bool = False):
         self.rx = rx if rx is not None else sys.stdin
         self.tx = tx if tx is not None else sys.stdout
         self._lock = threading.Lock()
@@ -81,6 +93,41 @@ class Server:
         self._jobs_lock = threading.Lock()
         self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="aesthetica-job")
         self._stop = False
+        self._warm_cancel = threading.Event()
+        self.warmup_state: dict = {"status": "disabled"}
+        if warmup:
+            self.warmup_state = {"status": "queued"}
+            self._pool.submit(self._warmup)
+
+    def _warmup(self) -> None:
+        """First job on the worker thread: load everything a real analysis needs (see module docstring)."""
+        if self._warm_cancel.is_set():
+            self.warmup_state = {"status": "cancelled", "seconds": 0.0}
+            return
+        t0 = time.perf_counter()
+        self.warmup_state = {"status": "running"}
+        tmp = None
+        try:
+            from . import pipeline
+            from .detect._selftest_image import jpeg_bytes
+            fd, tmp = tempfile.mkstemp(suffix=".jpg", prefix="aesthetica_warmup_")
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(jpeg_bytes())
+            pipeline.analyze([tmp], {"write_artifacts": False, "tta": 2}, None, self._warm_cancel)
+            importlib.import_module("aesthetica.report")
+            self.warmup_state = {"status": "done", "seconds": round(time.perf_counter() - t0, 3)}
+        except CancelledError:
+            self.warmup_state = {"status": "cancelled", "seconds": round(time.perf_counter() - t0, 3)}
+        except Exception as e:  # noqa: BLE001 - a failed warm-up only means the first analysis is slower
+            log.warning("engine warm-up failed: %s", type(e).__name__)
+            self.warmup_state = {"status": "failed", "error": type(e).__name__,
+                                 "seconds": round(time.perf_counter() - t0, 3)}
+        finally:
+            if tmp:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
 
     # ---------------------------------------------------------------------------------------- transport
     def send(self, obj: dict) -> None:
@@ -150,10 +197,12 @@ class Server:
         try:
             if method == "ping":
                 res = _health()
+                res["warmup"] = dict(self.warmup_state)
             elif method == "cancel":
                 res = self._cancel(params)
             elif method == "shutdown":
                 self._stop = True
+                self._warm_cancel.set()
                 res = {"ok": True}
             elif method in ("analyze", "quick_check", "photo_lab", "recompute", "simulate", "export"):
                 self._submit(rid, method, params, is_notification)
@@ -297,6 +346,7 @@ class Server:
             if self._stop:
                 break
         # EOF or shutdown: cancel queued work only on EOF (app went away); let running jobs finish on shutdown
+        self._warm_cancel.set()
         if not self._stop:
             with self._jobs_lock:
                 for job in self._jobs.values():
@@ -320,7 +370,7 @@ def serve() -> int:
         rx = sys.stdin
     log.info("aesthetica engine %s serving JSON-RPC on stdio", __version__)
     try:
-        return Server(rx, tx).serve_forever()
+        return Server(rx, tx, warmup=os.environ.get(WARMUP_ENV, "1").strip() not in ("0", "false", "no")).serve_forever()
     finally:
         try:
             tx.flush()

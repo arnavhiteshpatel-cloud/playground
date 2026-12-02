@@ -71,7 +71,7 @@ def _fine_sharpness(rgb: np.ndarray, L: np.ndarray) -> float:
     return float(lap[m].var()) if m.sum() > 50 else float("nan")
 
 
-def video_identity(recs: list, samples: list, embed=None) -> dict:
+def video_identity(recs: list, samples: list, embed=None, progress=None) -> dict:
     """Same-subject check across a clip (audit B-01: a video cutting from one person to another must not be merged).
 
     Sample frames (segment starts after tracker breaks + evenly spaced face frames) are embedded IN MEMORY with the
@@ -92,7 +92,7 @@ def video_identity(recs: list, samples: list, embed=None) -> dict:
             from ..aesthetics import appearance as A
             if not A.available():
                 raise RuntimeError("appearance model not installed")
-            embed = lambda rgb, L: A.embed_face(rgb, L)      # noqa: E731
+            embed = I.embed_rgb                               # same embedding pipeline as aesthetics.input_features
         except Exception as e:  # noqa: BLE001
             if n_seg > 1:
                 out["notes"].append(f"The face track was interrupted {n_seg - 1} time(s) and the same-subject check "
@@ -100,8 +100,13 @@ def video_identity(recs: list, samples: list, embed=None) -> dict:
             return out
     by_idx = {r.index: r for r in recs}
     items = []
-    for idx, rgb, L in samples:
+    for k, (idx, rgb, L) in enumerate(samples):
         r = by_idx.get(idx)
+        if progress is not None:      # UI granularity: ~0.3 s per sample, ~16 samples per clip (docs/PERFORMANCE.md)
+            try:
+                progress(k / max(1, len(samples)), f"same-person check {k + 1}/{len(samples)}")
+            except Exception:  # noqa: BLE001
+                pass
         try:
             e = embed(rgb, L)
         except Exception:  # noqa: BLE001
@@ -257,7 +262,8 @@ def analyze_video(path: str, max_frames: int = 8, video_id: str = "vid0", screen
     if not recs:
         raise InputError(f"{p.name}: could not decode any frame", "video_decode_failed", {"path": str(p)})
     t_id = time.perf_counter()
-    identity = video_identity(recs, samples)
+    idp = (lambda f, m: progress(0.8 + 0.04 * f, m)) if progress else None
+    identity = video_identity(recs, samples, progress=idp)
     del samples                                   # sample frames (and their embeddings) are never kept
     tim["identity_s"] = round(time.perf_counter() - t_id, 3)
     t1 = time.perf_counter()

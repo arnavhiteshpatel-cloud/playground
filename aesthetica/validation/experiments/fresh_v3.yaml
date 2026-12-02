@@ -1,0 +1,25 @@
+# Validation v3 (2026-12-02): FRESH held-out views generated after the v2 changes (fusion x1.2 factor, quality term,
+# attenuation flags were tuned on DEV / v2 statistics). Split: heldout_v3 (validation team only).
+experiments:
+  - name: v3_random_views
+    kind: scenario
+    description: Random pose / distance / focal / camera height / lighting; light JPEG (regression checks).
+    n: {heldout_v3: 24}
+    view: {W: 960, H: 1280, f35: 50, dist: 0.8, key_I: 2.0, amb_I: 0.6, shadow_radius: 2}
+    jitter: {yaw: [-55, 55], pitch: [-25, 25], roll: [-15, 15], dist: [0.3, 2.0], f35: [24, 85], cam_pitch: [-10, 10],
+             tx: [-0.03, 0.03], ty: [-0.03, 0.03], light_az: [-60, 60], light_el: [0, 50]}
+    ops: [{op: jpeg, q: 90}]
+  - name: v3_fusion_pool
+    kind: scenario
+    description: Mixed-quality pool for multi-photo sets (consecutive samples of 4 form a set).
+    n: {heldout_v3: 12}
+    view: {W: 960, H: 1280, f35: 35, dist: 0.6, key_I: 2.0, amb_I: 0.6, shadow_radius: 2}
+    jitter: {yaw: [-40, 40], pitch: [-20, 20], roll: [-10, 10], dist: [0.3, 1.5], f35: [24, 77], light_az: [-70, 70], light_el: [0, 50]}
+    ops: [{op: jpeg, q: 75}]
+  - name: v3_shared_close
+    kind: scenario
+    description: Shared-bias set - all photos 26 mm at 0.28-0.34 m with small pose changes (common perspective bias).
+    n: {heldout_v3: 4}
+    view: {W: 960, H: 1280, f35: 26, dist: 0.31, key_I: 1.9, amb_I: 0.7, shadow_radius: 3}
+    jitter: {yaw: [-8, 8], pitch: [-6, 6], roll: [-4, 4], dist: [0.28, 0.34], light_az: [-30, 30], light_el: [10, 40]}
+    ops: [{op: jpeg, q: 88}]

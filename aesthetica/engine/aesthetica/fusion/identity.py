@@ -32,11 +32,61 @@ from typing import Callable, Optional
 
 import numpy as np
 
+import hashlib
+import json
+from pathlib import Path
+
 FRONTAL_MAX_YAW = 20.0
 OBLIQUE_MAX_YAW = 60.0
+CALIBRATION_FILE = Path(__file__).with_name("identity_calibration.json")
+
+
+def _load_calibration() -> dict:
+    """Thresholds + the embedding-pipeline id they were calibrated on (written by _dev_identity_calib.py)."""
+    try:
+        return json.loads(CALIBRATION_FILE.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+CALIBRATION = _load_calibration()
 # centred-cosine thresholds by view-pair class (London calibration, fusion/README.md)
-T_DIFF = {"ff": 0.73, "fo": 0.50, "oo": 0.80}
-T_SAME = {"ff": 0.83, "fo": 0.71, "oo": 0.87}
+T_DIFF = dict(CALIBRATION.get("t_diff") or {"ff": 0.73, "fo": 0.50, "oo": 0.80})
+T_SAME = dict(CALIBRATION.get("t_same") or {"ff": 0.83, "fo": 0.71, "oo": 0.87})
+
+
+def embedding_pipeline() -> dict:
+    """Description of the embedding the pipeline compares: exactly what ``aesthetics.input_features`` produces
+    (model id from the methodology params, model file SHA-256, crop geometry, flip averaging, exposure
+    pre-processing and its constants). ``id`` = short hash of that description."""
+    from ..aesthetics import appearance as A
+    try:
+        from ..aesthetics import load_model
+        _, P = load_model()
+        am = (P or {}).get("appearance_model") or {}
+    except Exception:  # noqa: BLE001
+        am = {}
+    mid = am.get("model_id", A.MODEL_ID)
+    pre = am.get("preproc", "plain")
+    d = {"model_id": mid, "model_sha256": A.MODELS.get(mid, {}).get("sha256"), "crop": "loose",
+         "iod_frac": A.LOOSE_IOD_FRAC, "size": A.OUT_SIZE, "flip_mean": True, "preproc": pre}
+    if pre == "expnorm_v1":
+        d.update({"target_skin_y": getattr(A, "TARGET_SKIN_Y", None), "gain_limits": list(getattr(A, "GAIN_LIMITS", ()))})
+    d["id"] = hashlib.sha256(json.dumps(d, sort_keys=True).encode()).hexdigest()[:16]
+    return d
+
+
+def calibration_matches() -> tuple[bool, str]:
+    """(True, "") if the thresholds were calibrated on the embedding pipeline in use, else (False, explanation)."""
+    want = (CALIBRATION.get("embedding_pipeline") or {}).get("id")
+    try:
+        cur = embedding_pipeline()
+    except Exception as e:  # noqa: BLE001
+        return False, f"embedding pipeline unknown ({type(e).__name__})"
+    if want and want == cur["id"]:
+        return True, ""
+    return False, (f"same-subject thresholds were calibrated for embedding pipeline {want} but {cur['id']} "
+                   f"({cur.get('preproc')}) is in use: verdicts are less reliable")
 # geometric fallback (only used when no embedding is available): same-person London frontal pairs p99.5
 GEO_DIFF_PCT_IOD = 4.5
 PRIVACY_NOTE = ("Same-subject check: each input's appearance embedding was compared only with the other inputs of "
@@ -164,6 +214,9 @@ def same_subject_check(items: list[dict], embed: Optional[Callable] = None,
     groups.sort(key=lambda g: (-len(g), min(order.index(k) for k in g)))
     ids = lambda g: [items[k]["input_id"] for k in g]
     notes = [PRIVACY_NOTE]
+    ok_cal, why_cal = calibration_matches()
+    if not ok_cal and have_emb:
+        notes.append(why_cal)
     if have_emb < n:
         notes.append(f"appearance embedding unavailable for {n - have_emb} input(s): checked by face shape only "
                      "(weak) or not at all")
@@ -174,7 +227,13 @@ def same_subject_check(items: list[dict], embed: Optional[Callable] = None,
         status, main = "single_input", ids(groups[0]) if groups else []
     elif len(groups) == 1:
         status, main = "consistent", ids(groups[0])
-    elif len(groups[0]) * 2 > n:
+    elif (_n_sources(items, groups[0]) * 2 > _n_sources(items, range(n))
+          and not _has_unconfirmed(groups[0], rel)):
+        # V2-08: votes are counted per SOURCE (a video's frames are one source), otherwise three frames of one
+        # clip outvote - and exclude - a photo of the person the user actually meant
+        # Adversarial audit v2 (V2-01): once a "different" pair shows that the set mixes people, a majority group
+        # held together only by "unconfirmed" pairs is not evidence of one person (three different people:
+        # tpdne_5 + tpdne_13 at similarity 0.75 outvoted and excluded tpdne_1, then were fused and scored).
         status, main = "majority", ids(groups[0])
         for g in groups[1:]:
             for k in g:
@@ -191,15 +250,27 @@ def same_subject_check(items: list[dict], embed: Optional[Callable] = None,
                                  "reason": "the inputs appear to show different people and no single person is in "
                                            "the majority"})
     if unconf and status in ("consistent", "majority"):
-        notes.append("could not confirm that these inputs show the same person (similarity in the uncertain range): "
-                     + "; ".join(f"{p['a']}-{p['b']} ({p['appearance_similarity']})" for p in unconf[:6]))
+        notes.append("Could not confirm that these inputs show the same person (similarity in the uncertain range: "
+                     + "; ".join(f"{p['a']}-{p['b']} {p['appearance_similarity']}" for p in unconf[:6])
+                     + "). They were combined; only include photos of the same person - if one shows someone else, "
+                       "remove it and run the analysis again.")
     if unchecked:
         notes.append(f"{len(unchecked)} input pair(s) not compared (profile view or no embedding)")
     return {"method": "centred SigLIP appearance-embedding cosine among this analysis' own inputs (primary) + "
                       "frontalised face-shape difference (secondary); thresholds calibrated on the London face set",
             "status": status, "n_inputs": n, "groups": [ids(g) for g in groups], "main": main, "excluded": excluded,
-            "pairs": pairs, "thresholds": {"different_below": T_DIFF, "same_at_or_above": T_SAME},
+            "pairs": pairs, "thresholds": {"different_below": T_DIFF, "same_at_or_above": T_SAME,
+                                           "embedding_pipeline": (CALIBRATION.get("embedding_pipeline") or {}).get("id"),
+                                           "calibration_matches_pipeline": ok_cal},
             "embeddings_available": have_emb, "notes": notes}
+
+
+def _n_sources(items: list, idx) -> int:
+    return len({items[k].get("source") or items[k]["input_id"] for k in idx})
+
+
+def _has_unconfirmed(group: list, rel: dict) -> bool:
+    return any(rel.get((a, b)) == "unconfirmed" for i, a in enumerate(group) for b in group[i + 1:])
 
 
 def _sim(pairs, a, b):
@@ -209,10 +280,19 @@ def _sim(pairs, a, b):
     return None
 
 
+def embed_rgb(rgb, landmarks):
+    """Embedding with exactly the pipeline of ``aesthetics.input_features`` (model + pre-processing from the params)."""
+    from ..aesthetics import appearance as A
+    pipe = embedding_pipeline()
+    if not A.available(pipe["model_id"]):
+        return None
+    return A.embed_face(rgb, np.asarray(landmarks), model_id=pipe["model_id"], preproc=pipe["preproc"])
+
+
 def embed_input(img, face):
     """Appearance embedding of one input via the methodology module (None if the model is not installed)."""
     from ..aesthetics import appearance as A
     if not A.available():
         return None
-    rgb = getattr(img, "rgb", img)
-    return A.embed_face(rgb, np.asarray(face.landmarks))
+    return embed_rgb(getattr(img, "rgb", img), face.landmarks)
+

@@ -1,0 +1,1662 @@
+{
+ "date": "2026-12-02 08:37",
+ "fusion_singles": {
+  "n_singles": 120,
+  "n_fused": 20,
+  "single_coverage": {
+   "v3_fusion_pool/exif": {
+    "n": 818,
+    "ci95_coverage": 0.9596577017114915,
+    "abs_err_median": 1.821924196102696,
+    "abs_err_p90": 7.676053529019818
+   },
+   "v3_random_views/exif": {
+    "n": 318,
+    "ci95_coverage": 0.9842767295597484,
+    "abs_err_median": 1.7903997840648225,
+    "abs_err_p90": 7.486062714721923
+   },
+   "v3_shared_close/noexif": {
+    "n": 781,
+    "ci95_coverage": 0.8655569782330346,
+    "abs_err_median": 2.6831986284509446,
+    "abs_err_p90": 13.39715201087419
+   }
+  },
+  "fusion": {
+   "v3_fusion_pool": {
+    "n_pairs": 462,
+    "fused_ci95_coverage": 0.9437229437229437,
+    "fused_err_median": 1.5006286705754937,
+    "fused_err_p90": 6.9219044456501395,
+    "median_single_err_median": 1.7781764275143608,
+    "median_single_err_p90": 7.2465853199682755,
+    "best_single_err_median": 1.1303450613835577,
+    "fraction_fused_le_median_single": 0.8398268398268398,
+    "fused_over_median_single_width": 1.0,
+    "n_sets": 15,
+    "same_subject_status": {
+     "consistent": 14,
+     "majority": 1
+    }
+   },
+   "v3_shared_close": {
+    "n_pairs": 200,
+    "fused_ci95_coverage": 0.855,
+    "fused_err_median": 2.39945574673978,
+    "fused_err_p90": 13.421621923649562,
+    "median_single_err_median": 2.5674535374518124,
+    "median_single_err_p90": 13.698848301204743,
+    "best_single_err_median": 1.06592217331602,
+    "fraction_fused_le_median_single": 0.625,
+    "fused_over_median_single_width": 0.7786192104165949,
+    "n_sets": 5,
+    "same_subject_status": {
+     "consistent": 5
+    }
+   }
+  }
+ },
+ "score": {
+  "n_jobs": 230,
+  "n_subjects": 15,
+  "by_condition": {
+   "nf": {
+    "n": 14,
+    "withheld": 0.0,
+    "interval_width_median": 2.3000000000000007,
+    "withheld_reasons": []
+   },
+   "sf": {
+    "n": 15,
+    "withheld": 0.0,
+    "interval_width_median": 2.4000000000000004,
+    "withheld_reasons": []
+   },
+   "nl3": {
+    "n": 15,
+    "withheld": 1.0,
+    "interval_width_median": null,
+    "withheld_reasons": [
+     "no frontal-equivalent photo suitable for scoring (eyes region not usable in this photo (po",
+     "no frontal-equivalent photo suitable for scoring (head turned 27\u00b0 from the camera axis (li",
+     "no frontal-equivalent photo suitable for scoring (head turned 28\u00b0 from the camera axis (li",
+     "no frontal-equivalent photo suitable for scoring (head turned 31\u00b0 from the camera axis (li"
+    ]
+   },
+   "nr3": {
+    "n": 14,
+    "withheld": 1.0,
+    "interval_width_median": null,
+    "withheld_reasons": [
+     "no frontal-equivalent photo suitable for scoring (eyes region not usable in this photo (po",
+     "no frontal-equivalent photo suitable for scoring (head turned 29\u00b0 from the camera axis (li",
+     "no frontal-equivalent photo suitable for scoring (head turned 35\u00b0 from the camera axis (li",
+     "no frontal-equivalent photo suitable for scoring (head turned 37\u00b0 from the camera axis (li"
+    ]
+   },
+   "sl3": {
+    "n": 15,
+    "withheld": 1.0,
+    "interval_width_median": null,
+    "withheld_reasons": [
+     "no frontal-equivalent photo suitable for scoring (head turned 21\u00b0 from the camera axis (li",
+     "no frontal-equivalent photo suitable for scoring (head turned 28\u00b0 from the camera axis (li",
+     "no frontal-equivalent photo suitable for scoring (head turned 29\u00b0 from the camera axis (li",
+     "no frontal-equivalent photo suitable for scoring (head turned 30\u00b0 from the camera axis (li"
+    ]
+   },
+   "sr3": {
+    "n": 15,
+    "withheld": 1.0,
+    "interval_width_median": null,
+    "withheld_reasons": [
+     "no frontal-equivalent photo suitable for scoring (eyes region not usable in this photo (po",
+     "no frontal-equivalent photo suitable for scoring (head turned 28\u00b0 from the camera axis (li",
+     "no frontal-equivalent photo suitable for scoring (head turned 33\u00b0 from the camera axis (li",
+     "no frontal-equivalent photo suitable for scoring (head turned 34\u00b0 from the camera axis (li"
+    ]
+   },
+   "ev-1.5": {
+    "n": 15,
+    "withheld": 0.0,
+    "interval_width_median": 2.3,
+    "withheld_reasons": []
+   },
+   "ev-0.75": {
+    "n": 15,
+    "withheld": 0.0,
+    "interval_width_median": 2.3,
+    "withheld_reasons": []
+   },
+   "ev+0.75": {
+    "n": 15,
+    "withheld": 0.0,
+    "interval_width_median": 2.3000000000000003,
+    "withheld_reasons": []
+   },
+   "ev+1.5": {
+    "n": 14,
+    "withheld": 0.0,
+    "interval_width_median": 2.4000000000000004,
+    "withheld_reasons": []
+   },
+   "blur_s4": {
+    "n": 15,
+    "withheld": 0.0,
+    "interval_width_median": 2.5999999999999996,
+    "withheld_reasons": []
+   },
+   "jpeg_q20": {
+    "n": 15,
+    "withheld": 0.0,
+    "interval_width_median": 2.6,
+    "withheld_reasons": []
+   },
+   "res_x0.25": {
+    "n": 14,
+    "withheld": 0.0,
+    "interval_width_median": 2.4,
+    "withheld_reasons": []
+   },
+   "cast_3200K": {
+    "n": 15,
+    "withheld": 1.0,
+    "interval_width_median": null,
+    "withheld_reasons": [
+     "Photo quality too low for a numeric estimate: the measured degradation (cast_cool) could m",
+     "Photo quality too low for a numeric estimate: the measured degradation (cast_cool, blur) c",
+     "Photo quality too low for a numeric estimate: the measured degradation (cast_cool, cast_ti",
+     "Photo quality too low for a numeric estimate: the measured degradation (cast_cool, jpeg) c"
+    ]
+   },
+   "cast_9000K": {
+    "n": 15,
+    "withheld": 0.0,
+    "interval_width_median": 2.3000000000000003,
+    "withheld_reasons": []
+   }
+  },
+  "vs_neutral_front": {
+   "blur_s4": {
+    "n": 14,
+    "abs_diff_median": 0.09999999999999987,
+    "diff_median": 0.09999999999999964,
+    "abs_diff_max": 0.5,
+    "inside_nf_interval": 1.0,
+    "nf_inside_own_interval": 1.0,
+    "width_ratio_median": 1.0819397993311037,
+    "tier_same": 0.7857142857142857
+   },
+   "cast_9000K": {
+    "n": 14,
+    "abs_diff_median": 0.09999999999999964,
+    "diff_median": 0.0,
+    "abs_diff_max": 0.20000000000000018,
+    "inside_nf_interval": 1.0,
+    "nf_inside_own_interval": 1.0,
+    "width_ratio_median": 0.9999999999999998,
+    "tier_same": 1.0
+   },
+   "ev+0.75": {
+    "n": 14,
+    "abs_diff_median": 0.09999999999999964,
+    "diff_median": 0.09999999999999964,
+    "abs_diff_max": 0.2999999999999998,
+    "inside_nf_interval": 1.0,
+    "nf_inside_own_interval": 1.0,
+    "width_ratio_median": 1.0,
+    "tier_same": 0.7857142857142857
+   },
+   "ev+1.5": {
+    "n": 13,
+    "abs_diff_median": 0.2999999999999998,
+    "diff_median": 0.2999999999999998,
+    "abs_diff_max": 0.7000000000000002,
+    "inside_nf_interval": 1.0,
+    "nf_inside_own_interval": 1.0,
+    "width_ratio_median": 1.0384615384615385,
+    "tier_same": 0.6923076923076923
+   },
+   "ev-0.75": {
+    "n": 14,
+    "abs_diff_median": 0.04999999999999982,
+    "diff_median": 0.0,
+    "abs_diff_max": 0.10000000000000053,
+    "inside_nf_interval": 1.0,
+    "nf_inside_own_interval": 1.0,
+    "width_ratio_median": 1.0,
+    "tier_same": 1.0
+   },
+   "ev-1.5": {
+    "n": 14,
+    "abs_diff_median": 0.04999999999999982,
+    "diff_median": 0.0,
+    "abs_diff_max": 0.1999999999999993,
+    "inside_nf_interval": 1.0,
+    "nf_inside_own_interval": 1.0,
+    "width_ratio_median": 1.0,
+    "tier_same": 1.0
+   },
+   "jpeg_q20": {
+    "n": 14,
+    "abs_diff_median": 0.15000000000000036,
+    "diff_median": 0.04999999999999982,
+    "abs_diff_max": 0.5,
+    "inside_nf_interval": 1.0,
+    "nf_inside_own_interval": 1.0,
+    "width_ratio_median": 1.076923076923077,
+    "tier_same": 0.7857142857142857
+   },
+   "res_x0.25": {
+    "n": 13,
+    "abs_diff_median": 0.10000000000000053,
+    "diff_median": -0.09999999999999964,
+    "abs_diff_max": 0.39999999999999947,
+    "inside_nf_interval": 1.0,
+    "nf_inside_own_interval": 1.0,
+    "width_ratio_median": 1.0000000000000002,
+    "tier_same": 0.9230769230769231
+   },
+   "sf": {
+    "n": 14,
+    "abs_diff_median": 0.19999999999999973,
+    "diff_median": 0.10000000000000009,
+    "abs_diff_max": 0.9000000000000004,
+    "inside_nf_interval": 1.0,
+    "nf_inside_own_interval": 1.0,
+    "width_ratio_median": 1.043478260869565,
+    "tier_same": 0.7142857142857143
+   }
+  },
+  "degraded_shift_vs_width_spearman": 0.15820421543952068,
+  "brightness_median_shift": {
+   "ev-1.5": 0.0,
+   "ev-0.75": 0.0,
+   "ev+0.75": 0.09999999999999964,
+   "ev+1.5": 0.2999999999999998
+  },
+  "pose_expression_spread": {
+   "n_subjects": 14,
+   "score_sd_median": 0.14142135623730934,
+   "reported_half_width_median": 1.1875
+  }
+ },
+ "flags_all_london": {
+  "n_results_with_not_graded": 221,
+  "violations": {
+   "regions": 167
+  },
+  "not_graded_ids_seen": [
+   "bigonial_bizygomatic_ratio",
+   "bitemporal_bizygomatic_ratio",
+   "chin_height_proportion",
+   "forehead_width_ratio",
+   "jaw_contour_angle_frontal_deg",
+   "lower_face_proportion",
+   "nasal_height_proportion",
+   "nasal_index",
+   "nose_to_face_width_ratio",
+   "nose_to_mouth_width_ratio",
+   "nose_width_to_intercanthal_ratio"
+  ],
+  "widen_ids_seen": [
+   "chin_contour_angle_deg",
+   "chin_philtrum_ratio",
+   "chin_width_ratio",
+   "eye_aspect_ratio",
+   "eye_width_to_intercanthal_ratio",
+   "facial_index",
+   "fwhr",
+   "interbrow_distance_ratio",
+   "intercanthal_index",
+   "lip_fullness_ratio",
+   "lower_third_lip_chin_ratio",
+   "thirds_mid_to_lower_ratio"
+  ]
+ },
+ "same_subject": {
+  "london_same_nf_sl3": {
+   "n": 102,
+   "same": 47,
+   "unconfirmed": 55,
+   "different": 0,
+   "unchecked": 0,
+   "FRR_judged_different": 0.0,
+   "not_confirmed_same": 0.5392156862745098
+  },
+  "london_diff_nf_sl3": {
+   "n": 306,
+   "same": 0,
+   "unconfirmed": 66,
+   "different": 240,
+   "unchecked": 0,
+   "FAR_judged_same": 0.0,
+   "not_flagged_different": 0.21568627450980393
+  },
+  "london_same_nf_sr3": {
+   "n": 102,
+   "same": 45,
+   "unconfirmed": 56,
+   "different": 1,
+   "unchecked": 0,
+   "FRR_judged_different": 0.00980392156862745,
+   "not_confirmed_same": 0.5588235294117647
+  },
+  "london_diff_nf_sr3": {
+   "n": 306,
+   "same": 1,
+   "unconfirmed": 68,
+   "different": 237,
+   "unchecked": 0,
+   "FAR_judged_same": 0.0032679738562091504,
+   "not_flagged_different": 0.22549019607843138
+  },
+  "london_same_sl3_sr3": {
+   "n": 102,
+   "same": 96,
+   "unconfirmed": 4,
+   "different": 2,
+   "unchecked": 0,
+   "FRR_judged_different": 0.0196078431372549,
+   "not_confirmed_same": 0.058823529411764705
+  },
+  "london_diff_sl3_sr3": {
+   "n": 306,
+   "same": 5,
+   "unconfirmed": 15,
+   "different": 286,
+   "unchecked": 0,
+   "FAR_judged_same": 0.016339869281045753,
+   "not_flagged_different": 0.06535947712418301
+  },
+  "london_same_nl3_sl3": {
+   "n": 102,
+   "same": 89,
+   "unconfirmed": 10,
+   "different": 3,
+   "unchecked": 0,
+   "FRR_judged_different": 0.029411764705882353,
+   "not_confirmed_same": 0.12745098039215685
+  },
+  "london_diff_nl3_sl3": {
+   "n": 306,
+   "same": 2,
+   "unconfirmed": 10,
+   "different": 294,
+   "unchecked": 0,
+   "FAR_judged_same": 0.006535947712418301,
+   "not_flagged_different": 0.0392156862745098
+  },
+  "3dsk_diff_same_sex": {
+   "n": 2450,
+   "same": 1,
+   "unconfirmed": 12,
+   "different": 2437,
+   "unchecked": 0,
+   "FAR_judged_same": 0.00040816326530612246,
+   "not_flagged_different": 0.005306122448979592
+  },
+  "3dsk_vs_london_diff": {
+   "n": 300,
+   "same": 0,
+   "unconfirmed": 0,
+   "different": 300,
+   "unchecked": 0,
+   "FAR_judged_same": 0.0,
+   "not_flagged_different": 0.0
+  }
+ },
+ "regression": {
+  "component_heldout_v3": {
+   "n_localized": 199,
+   "pose_by_true_yaw_band": {
+    "noexif": {
+     "0-15": {
+      "yaw": {
+       "n": 81,
+       "mae": 0.9989761060795993,
+       "bias": -0.2501070728731989,
+       "coverage95": 0.9876543209876543
+      },
+      "pitch": {
+       "n": 81,
+       "mae": 2.4198152964351247,
+       "bias": -1.5480286387209823,
+       "coverage95": 0.8765432098765432
+      },
+      "roll": {
+       "n": 81,
+       "mae": 0.42386318690452673,
+       "bias": 0.14444414509735282,
+       "coverage95": 1.0
+      }
+     },
+     "15-30": {
+      "yaw": {
+       "n": 55,
+       "mae": 2.764895627633328,
+       "bias": 0.6588772443362245,
+       "coverage95": 0.9272727272727272
+      },
+      "pitch": {
+       "n": 55,
+       "mae": 2.982315488240765,
+       "bias": -2.5038767989235886,
+       "coverage95": 0.8727272727272727
+      },
+      "roll": {
+       "n": 55,
+       "mae": 1.1359990101655781,
+       "bias": -0.04165672057843928,
+       "coverage95": 0.9272727272727272
+      }
+     },
+     "30-35": {
+      "yaw": {
+       "n": 14,
+       "mae": 4.088758291305441,
+       "bias": 0.48658958320633516,
+       "coverage95": 0.7857142857142857
+      },
+      "pitch": {
+       "n": 14,
+       "mae": 3.6049882158785445,
+       "bias": -3.578536251807104,
+       "coverage95": 0.9285714285714286
+      },
+      "roll": {
+       "n": 14,
+       "mae": 1.7965378110120778,
+       "bias": -0.40172347738350855,
+       "coverage95": 0.9285714285714286
+      }
+     },
+     "35-53": {
+      "yaw": {
+       "n": 43,
+       "mae": 7.2145969608130285,
+       "bias": 1.701564906587727,
+       "coverage95": 0.9069767441860465
+      },
+      "pitch": {
+       "n": 43,
+       "mae": 2.9446127610145756,
+       "bias": -0.768755394835603,
+       "coverage95": 0.8372093023255814
+      },
+      "roll": {
+       "n": 43,
+       "mae": 4.04734351043915,
+       "bias": -0.07005487153203882,
+       "coverage95": 0.7209302325581395
+      }
+     },
+     ">53": {
+      "yaw": {
+       "n": 6,
+       "mae": 12.031803850291334,
+       "bias": 10.531878276224852,
+       "coverage95": 1.0
+      },
+      "pitch": {
+       "n": 6,
+       "mae": 2.679376125211751,
+       "bias": 0.23834790620387425,
+       "coverage95": 0.8333333333333334
+      },
+      "roll": {
+       "n": 6,
+       "mae": 5.386913087014395,
+       "bias": -0.9940642155398733,
+       "coverage95": 0.6666666666666666
+      }
+     }
+    },
+    "exif": {
+     "0-15": {
+      "yaw": {
+       "n": 81,
+       "mae": 0.7962820289515901,
+       "bias": -0.26030380979910195,
+       "coverage95": 1.0
+      },
+      "pitch": {
+       "n": 81,
+       "mae": 1.9076383013041516,
+       "bias": -1.2943391119669865,
+       "coverage95": 0.9506172839506173
+      },
+      "roll": {
+       "n": 81,
+       "mae": 0.41453664607076207,
+       "bias": 0.16781849160237794,
+       "coverage95": 1.0
+      }
+     },
+     "15-30": {
+      "yaw": {
+       "n": 55,
+       "mae": 1.718544886562011,
+       "bias": -0.0010768314702147563,
+       "coverage95": 0.9636363636363636
+      },
+      "pitch": {
+       "n": 55,
+       "mae": 2.541633494362566,
+       "bias": -2.6148557784187547,
+       "coverage95": 0.9454545454545454
+      },
+      "roll": {
+       "n": 55,
+       "mae": 1.082825903881004,
+       "bias": 0.03234727802604809,
+       "coverage95": 0.9454545454545454
+      }
+     },
+     "30-35": {
+      "yaw": {
+       "n": 14,
+       "mae": 2.3236708936665074,
+       "bias": 0.39718854372370593,
+       "coverage95": 0.8571428571428571
+      },
+      "pitch": {
+       "n": 14,
+       "mae": 2.9371127132501273,
+       "bias": -3.0889902793275463,
+       "coverage95": 0.9285714285714286
+      },
+      "roll": {
+       "n": 14,
+       "mae": 1.5831389553218422,
+       "bias": 0.05265663961651823,
+       "coverage95": 0.9285714285714286
+      }
+     },
+     "35-53": {
+      "yaw": {
+       "n": 43,
+       "mae": 4.583622500069169,
+       "bias": 1.3467750919476273,
+       "coverage95": 0.9302325581395349
+      },
+      "pitch": {
+       "n": 43,
+       "mae": 2.466274430829982,
+       "bias": -0.8560750956993168,
+       "coverage95": 0.8604651162790697
+      },
+      "roll": {
+       "n": 43,
+       "mae": 3.700231296639453,
+       "bias": 0.08191170801689562,
+       "coverage95": 0.7209302325581395
+      }
+     },
+     ">53": {
+      "yaw": {
+       "n": 6,
+       "mae": 9.266358708769129,
+       "bias": 8.120688000529267,
+       "coverage95": 1.0
+      },
+      "pitch": {
+       "n": 6,
+       "mae": 2.428882771217545,
+       "bias": -0.43025992462249807,
+       "coverage95": 0.8333333333333334
+      },
+      "roll": {
+       "n": 6,
+       "mae": 4.482675479435726,
+       "bias": -1.575643952233012,
+       "coverage95": 0.6666666666666666
+      }
+     }
+    }
+   },
+   "frontal_exclusion_by_true_yaw_band": {
+    "0-15": {
+     "n": 81,
+     "frontal_excluded": 0
+    },
+    "15-30": {
+     "n": 55,
+     "frontal_excluded": 1
+    },
+    "30-35": {
+     "n": 14,
+     "frontal_excluded": 0
+    },
+    "35-53": {
+     "n": 43,
+     "frontal_excluded": 37
+    },
+    ">53": {
+     "n": 6,
+     "frontal_excluded": 6
+    }
+   },
+   "distance": {
+    "noexif": {
+     "n": 199,
+     "numeric_fraction": 0.0,
+     "err_pct_median": null,
+     "abs_err_pct_p90": null,
+     "bounds_coverage": 0.949748743718593
+    },
+    "exif": {
+     "n": 199,
+     "numeric_fraction": 1.0,
+     "err_pct_median": 0.7059653087281959,
+     "abs_err_pct_p90": 5.912435414426032,
+     "bounds_coverage": 1.0
+    }
+   },
+   "iris_used_on_closed_eyes": {
+    "noexif": 0,
+    "exif": 0
+   },
+   "landmark_sd": {
+    "ALL_CORE": {
+     "n_axis_values": 123178,
+     "coverage_2sd_calibrated": 0.9747763399308318,
+     "coverage_1.96sd_calibrated": 0.9731607916998165,
+     "median_err_over_sd_calibrated": 0.36191313417157134,
+     "coverage_2sd_raw_tta": 0.589074347691958,
+     "extra_factor_for_95": 0.7996509961497796
+    },
+    "brows": {
+     "n_axis_values": 6808,
+     "coverage_2sd_calibrated": 0.9399236192714454,
+     "coverage_1.96sd_calibrated": 0.9353701527614571,
+     "median_err_over_sd_calibrated": 0.5445625535037135,
+     "coverage_2sd_raw_tta": 0.5912162162162162,
+     "extra_factor_for_95": 1.0907356581986345
+    },
+    "eyes_noncore": {
+     "n_axis_values": 9290,
+     "coverage_2sd_calibrated": 0.9711517761033369,
+     "coverage_1.96sd_calibrated": 0.9691065662002153,
+     "median_err_over_sd_calibrated": 0.4386597601378963,
+     "coverage_2sd_raw_tta": 0.552529601722282,
+     "extra_factor_for_95": 0.8323312834958949
+    },
+    "face_oval": {
+     "n_axis_values": 4378,
+     "coverage_2sd_calibrated": 0.9419826404751028,
+     "coverage_1.96sd_calibrated": 0.9380995888533576,
+     "median_err_over_sd_calibrated": 0.5603011865445102,
+     "coverage_2sd_raw_tta": 0.3924166285975331,
+     "extra_factor_for_95": 1.0844449324013898
+    },
+    "face_oval_noncore": {
+     "n_axis_values": 3590,
+     "coverage_2sd_calibrated": 0.9192200557103064,
+     "coverage_1.96sd_calibrated": 0.9155988857938718,
+     "median_err_over_sd_calibrated": 0.5186190282075669,
+     "coverage_2sd_raw_tta": 0.4228412256267409,
+     "extra_factor_for_95": 1.2299706551329281
+    },
+    "iris_noncore": {
+     "n_axis_values": 3832,
+     "coverage_2sd_calibrated": 0.9699895615866388,
+     "coverage_1.96sd_calibrated": 0.9681628392484343,
+     "median_err_over_sd_calibrated": 0.5086120841500565,
+     "coverage_2sd_raw_tta": 0.5446242171189979,
+     "extra_factor_for_95": 0.8939512140427819
+    },
+    "lips": {
+     "n_axis_values": 9820,
+     "coverage_2sd_calibrated": 0.9727087576374746,
+     "coverage_1.96sd_calibrated": 0.9707739307535641,
+     "median_err_over_sd_calibrated": 0.44333079971842093,
+     "coverage_2sd_raw_tta": 0.6630346232179226,
+     "extra_factor_for_95": 0.8556454408540304
+    },
+    "lips_noncore": {
+     "n_axis_values": 1586,
+     "coverage_2sd_calibrated": 0.967843631778058,
+     "coverage_1.96sd_calibrated": 0.9665825977301387,
+     "median_err_over_sd_calibrated": 0.46213337120977693,
+     "coverage_2sd_raw_tta": 0.6343001261034048,
+     "extra_factor_for_95": 0.8516164688985982
+    },
+    "nose": {
+     "n_axis_values": 7196,
+     "coverage_2sd_calibrated": 0.9683157309616454,
+     "coverage_1.96sd_calibrated": 0.966787103946637,
+     "median_err_over_sd_calibrated": 0.4161291359177811,
+     "coverage_2sd_raw_tta": 0.6548082267926626,
+     "extra_factor_for_95": 0.8767410948980546
+    },
+    "nose_noncore": {
+     "n_axis_values": 548,
+     "coverage_2sd_calibrated": 0.9817518248175182,
+     "coverage_1.96sd_calibrated": 0.9799270072992701,
+     "median_err_over_sd_calibrated": 0.36759532667759437,
+     "coverage_2sd_raw_tta": 0.7427007299270073,
+     "extra_factor_for_95": 0.7193433474411832
+    },
+    "other_mesh": {
+     "n_axis_values": 94976,
+     "coverage_2sd_calibrated": 0.9794895552560647,
+     "coverage_1.96sd_calibrated": 0.9782155491913747,
+     "median_err_over_sd_calibrated": 0.33460594988005143,
+     "coverage_2sd_raw_tta": 0.5853584063342318,
+     "extra_factor_for_95": 0.7444045011681338
+    },
+    "other_mesh_noncore": {
+     "n_axis_values": 5582,
+     "coverage_2sd_calibrated": 0.985668219276245,
+     "coverage_1.96sd_calibrated": 0.9849516302400573,
+     "median_err_over_sd_calibrated": 0.32496900406704066,
+     "coverage_2sd_raw_tta": 0.5997850232891436,
+     "extra_factor_for_95": 0.6943453753691728
+    }
+   }
+  },
+  "profile_routing": {
+   "n": 9,
+   "frontal_landmark_measurements": 0,
+   "profile_module_used": 9,
+   "profile_measurements_reported": 9,
+   "score_given": 0
+  },
+  "oblique_band_singles": {
+   "0-15": {
+    "items": 54,
+    "with_frontal": 50
+   },
+   "15-30": {
+    "items": 31,
+    "with_frontal": 23
+   },
+   "30-35": {
+    "items": 11,
+    "with_frontal": 6
+   },
+   "35-53": {
+    "items": 19,
+    "with_frontal": 2
+   },
+   ">53": {
+    "items": 5,
+    "with_frontal": 0
+   }
+  },
+  "guidance_v3": {
+   "n": 15,
+   "items": [
+    {
+     "identity": "id05",
+     "distortion": "too_close",
+     "top_literal": {
+      "id": "g:distance:img0",
+      "factor": "distance",
+      "kind": "measured_adjustment",
+      "title": "Move the camera further away and zoom instead",
+      "priority_class": "P1"
+     },
+     "chosen_factor": "distance",
+     "targets_dominant": true,
+     "dominant_rank": 1,
+     "err_before_median": 1.4016742611403856,
+     "err_after_median": 0.7006223922733312,
+     "n_common": 17,
+     "frac_measures_improved": 0.7058823529411765,
+     "n_high_mod_before": 4,
+     "n_high_mod_after": 0,
+     "width_before_median": 11.834584120701509,
+     "width_after_median": 12.01037035299125,
+     "remaining_adjustments_after": [
+      "resolution",
+      "eyes_closed",
+      "resolution_texture",
+      "hair"
+     ]
+    },
+    {
+     "identity": "id05",
+     "distortion": "yaw30",
+     "top_literal": {
+      "id": "g:yaw:img0",
+      "factor": "yaw",
+      "kind": "measured_adjustment",
+      "title": "Face the camera squarely",
+      "priority_class": "P1"
+     },
+     "chosen_factor": "yaw",
+     "targets_dominant": true,
+     "dominant_rank": 1,
+     "err_before_median": 3.432841013032895,
+     "err_after_median": 0.5870896509126632,
+     "n_common": 20,
+     "frac_measures_improved": 0.9,
+     "n_high_mod_before": 0,
+     "n_high_mod_after": 17,
+     "width_before_median": 23.241066785106256,
+     "width_after_median": 10.158823247455228,
+     "remaining_adjustments_after": [
+      "distance",
+      "eyes_closed"
+     ]
+    },
+    {
+     "identity": "id05",
+     "distortion": "pitch_down20",
+     "top_literal": {
+      "id": "g:pitch:img0",
+      "factor": "pitch",
+      "kind": "measured_adjustment",
+      "title": "Camera at eye level, chin level",
+      "priority_class": "P1"
+     },
+     "chosen_factor": "pitch",
+     "targets_dominant": true,
+     "dominant_rank": 1,
+     "err_before_median": 0.9019592346656446,
+     "err_after_median": 0.6212341102193535,
+     "n_common": 22,
+     "frac_measures_improved": 0.7727272727272727,
+     "n_high_mod_before": 0,
+     "n_high_mod_after": 17,
+     "width_before_median": 13.23284066661067,
+     "width_after_median": 12.71751591653468,
+     "remaining_adjustments_after": [
+      "distance",
+      "eyes_closed"
+     ]
+    },
+    {
+     "identity": "id05",
+     "distortion": "camera_low",
+     "top_literal": {
+      "id": "g:pitch:img0",
+      "factor": "pitch",
+      "kind": "measured_adjustment",
+      "title": "Camera at eye level, chin level",
+      "priority_class": "P1"
+     },
+     "chosen_factor": "pitch",
+     "targets_dominant": true,
+     "dominant_rank": 1,
+     "err_before_median": 0.4660187790784731,
+     "err_after_median": 0.651128139616662,
+     "n_common": 17,
+     "frac_measures_improved": 0.47058823529411764,
+     "n_high_mod_before": 0,
+     "n_high_mod_after": 17,
+     "width_before_median": 17.140846172672198,
+     "width_after_median": 15.448066714417903,
+     "remaining_adjustments_after": [
+      "distance",
+      "eyes_closed"
+     ]
+    },
+    {
+     "identity": "id05",
+     "distortion": "side_light",
+     "top_literal": {
+      "id": "g:object:img0",
+      "factor": "object",
+      "kind": "measured_adjustment",
+      "title": "Keep hands and objects away from your face",
+      "priority_class": "P2"
+     },
+     "chosen_factor": "light_harsh",
+     "targets_dominant": true,
+     "dominant_rank": 2,
+     "err_before_median": 1.0211245036099683,
+     "err_after_median": 0.5021627222087766,
+     "n_common": 23,
+     "frac_measures_improved": 0.6086956521739131,
+     "n_high_mod_before": 1,
+     "n_high_mod_after": 16,
+     "width_before_median": 22.126978375825207,
+     "width_after_median": 10.268539657955364,
+     "remaining_adjustments_after": [
+      "distance",
+      "eyes_closed"
+     ]
+    },
+    {
+     "identity": "id06",
+     "distortion": "too_close",
+     "top_literal": {
+      "id": "g:distance:img0",
+      "factor": "distance",
+      "kind": "measured_adjustment",
+      "title": "Move the camera further away and zoom instead",
+      "priority_class": "P1"
+     },
+     "chosen_factor": "distance",
+     "targets_dominant": true,
+     "dominant_rank": 1,
+     "err_before_median": 2.2438755199138627,
+     "err_after_median": 0.8823646679707338,
+     "n_common": 17,
+     "frac_measures_improved": 0.7647058823529411,
+     "n_high_mod_before": 4,
+     "n_high_mod_after": 0,
+     "width_before_median": 14.9837011612141,
+     "width_after_median": 11.492334662227941,
+     "remaining_adjustments_after": [
+      "resolution",
+      "eyes_closed",
+      "resolution_texture",
+      "hair"
+     ]
+    },
+    {
+     "identity": "id06",
+     "distortion": "yaw30",
+     "top_literal": {
+      "id": "g:yaw:img0",
+      "factor": "yaw",
+      "kind": "measured_adjustment",
+      "title": "Face the camera squarely",
+      "priority_class": "P1"
+     },
+     "chosen_factor": "yaw",
+     "targets_dominant": true,
+     "dominant_rank": 1,
+     "err_before_median": 1.2951669651138253,
+     "err_after_median": 0.8690571608730042,
+     "n_common": 15,
+     "frac_measures_improved": 0.6666666666666666,
+     "n_high_mod_before": 0,
+     "n_high_mod_after": 14,
+     "width_before_median": 21.476671087112432,
+     "width_after_median": 15.115788717243518,
+     "remaining_adjustments_after": [
+      "distance",
+      "eyes_closed",
+      "hair"
+     ]
+    },
+    {
+     "identity": "id06",
+     "distortion": "pitch_down20",
+     "top_literal": {
+      "id": "g:pitch:img0",
+      "factor": "pitch",
+      "kind": "measured_adjustment",
+      "title": "Camera at eye level, chin level",
+      "priority_class": "P1"
+     },
+     "chosen_factor": "pitch",
+     "targets_dominant": true,
+     "dominant_rank": 1,
+     "err_before_median": 1.7043815822568287,
+     "err_after_median": 0.9731011498576276,
+     "n_common": 24,
+     "frac_measures_improved": 0.6666666666666666,
+     "n_high_mod_before": 0,
+     "n_high_mod_after": 14,
+     "width_before_median": 16.456189816064168,
+     "width_after_median": 14.981320878345933,
+     "remaining_adjustments_after": [
+      "distance",
+      "eyes_closed",
+      "hair"
+     ]
+    },
+    {
+     "identity": "id06",
+     "distortion": "camera_low",
+     "top_literal": {
+      "id": "g:pitch:img0",
+      "factor": "pitch",
+      "kind": "measured_adjustment",
+      "title": "Camera at eye level, chin level",
+      "priority_class": "P1"
+     },
+     "chosen_factor": "pitch",
+     "targets_dominant": true,
+     "dominant_rank": 1,
+     "err_before_median": 1.3258296557416491,
+     "err_after_median": 1.105693487156395,
+     "n_common": 15,
+     "frac_measures_improved": 0.6,
+     "n_high_mod_before": 0,
+     "n_high_mod_after": 14,
+     "width_before_median": 14.732797955448973,
+     "width_after_median": 13.882493948418357,
+     "remaining_adjustments_after": [
+      "distance",
+      "eyes_closed",
+      "hair"
+     ]
+    },
+    {
+     "identity": "id06",
+     "distortion": "side_light",
+     "top_literal": {
+      "id": "g:object:img0",
+      "factor": "object",
+      "kind": "measured_adjustment",
+      "title": "Keep hands and objects away from your face",
+      "priority_class": "P2"
+     },
+     "chosen_factor": "light_harsh",
+     "targets_dominant": true,
+     "dominant_rank": 2,
+     "err_before_median": 1.1741627869586035,
+     "err_after_median": 1.2831765550864302,
+     "n_common": 23,
+     "frac_measures_improved": 0.5652173913043478,
+     "n_high_mod_before": 1,
+     "n_high_mod_after": 15,
+     "width_before_median": 17.319516578525693,
+     "width_after_median": 13.589255134675097,
+     "remaining_adjustments_after": [
+      "distance",
+      "eyes_closed",
+      "hair"
+     ]
+    },
+    {
+     "identity": "id08",
+     "distortion": "too_close",
+     "top_literal": {
+      "id": "g:distance:img0",
+      "factor": "distance",
+      "kind": "measured_adjustment",
+      "title": "Move the camera further away and zoom instead",
+      "priority_class": "P1"
+     },
+     "chosen_factor": "distance",
+     "targets_dominant": true,
+     "dominant_rank": 1,
+     "err_before_median": 1.8311655486905318,
+     "err_after_median": 0.8204885813318015,
+     "n_common": 17,
+     "frac_measures_improved": 0.6470588235294118,
+     "n_high_mod_before": 3,
+     "n_high_mod_after": 0,
+     "width_before_median": 13.129782077350626,
+     "width_after_median": 10.673863687774528,
+     "remaining_adjustments_after": [
+      "resolution",
+      "eyes_closed",
+      "resolution_texture",
+      "hair"
+     ]
+    },
+    {
+     "identity": "id08",
+     "distortion": "yaw30",
+     "top_literal": {
+      "id": "g:yaw:img0",
+      "factor": "yaw",
+      "kind": "measured_adjustment",
+      "title": "Face the camera squarely",
+      "priority_class": "P1"
+     },
+     "chosen_factor": "yaw",
+     "targets_dominant": true,
+     "dominant_rank": 1,
+     "err_before_median": 1.403981896894015,
+     "err_after_median": 1.020036212589976,
+     "n_common": 12,
+     "frac_measures_improved": 0.8333333333333334,
+     "n_high_mod_before": 0,
+     "n_high_mod_after": 17,
+     "width_before_median": 25.443065172618134,
+     "width_after_median": 16.259704750620898,
+     "remaining_adjustments_after": [
+      "distance",
+      "eyes_closed",
+      "hair"
+     ]
+    },
+    {
+     "identity": "id08",
+     "distortion": "pitch_down20",
+     "top_literal": {
+      "id": "g:pitch:img0",
+      "factor": "pitch",
+      "kind": "measured_adjustment",
+      "title": "Camera at eye level, chin level",
+      "priority_class": "P1"
+     },
+     "chosen_factor": "pitch",
+     "targets_dominant": true,
+     "dominant_rank": 1,
+     "err_before_median": 2.7477471476168445,
+     "err_after_median": 1.4646740214040999,
+     "n_common": 22,
+     "frac_measures_improved": 0.7272727272727273,
+     "n_high_mod_before": 0,
+     "n_high_mod_after": 17,
+     "width_before_median": 17.80827232911161,
+     "width_after_median": 13.853590922475671,
+     "remaining_adjustments_after": [
+      "distance",
+      "eyes_closed",
+      "hair"
+     ]
+    },
+    {
+     "identity": "id08",
+     "distortion": "camera_low",
+     "top_literal": {
+      "id": "g:pitch:img0",
+      "factor": "pitch",
+      "kind": "measured_adjustment",
+      "title": "Camera at eye level, chin level",
+      "priority_class": "P1"
+     },
+     "chosen_factor": "pitch",
+     "targets_dominant": true,
+     "dominant_rank": 1,
+     "err_before_median": 3.5464313416905027,
+     "err_after_median": 2.0131831836925826,
+     "n_common": 10,
+     "frac_measures_improved": 0.6,
+     "n_high_mod_before": 0,
+     "n_high_mod_after": 17,
+     "width_before_median": 19.637816567364553,
+     "width_after_median": 16.259704750620898,
+     "remaining_adjustments_after": [
+      "distance",
+      "eyes_closed",
+      "hair"
+     ]
+    },
+    {
+     "identity": "id08",
+     "distortion": "side_light",
+     "top_literal": {
+      "id": "g:object:img0",
+      "factor": "object",
+      "kind": "measured_adjustment",
+      "title": "Keep hands and objects away from your face",
+      "priority_class": "P2"
+     },
+     "chosen_factor": "light_harsh",
+     "targets_dominant": true,
+     "dominant_rank": 2,
+     "err_before_median": 3.1287156566113916,
+     "err_after_median": 0.44653541897272175,
+     "n_common": 18,
+     "frac_measures_improved": 0.7777777777777778,
+     "n_high_mod_before": 1,
+     "n_high_mod_after": 14,
+     "width_before_median": 18.05765349912214,
+     "width_after_median": 15.400051104265529,
+     "remaining_adjustments_after": [
+      "distance",
+      "eyes_closed",
+      "hair"
+     ]
+    }
+   ],
+   "by_distortion": {
+    "camera_low": {
+     "n": 3,
+     "targets_dominant": 1.0,
+     "chosen_factors": {
+      "pitch": 3
+     },
+     "top_literal_factors": {
+      "pitch": 3
+     },
+     "err_before_median": 1.3258296557416491,
+     "err_after_median": 1.105693487156395,
+     "frac_measures_improved_median": 0.6,
+     "n_high_mod_before_median": 0.0,
+     "n_high_mod_after_median": 17.0
+    },
+    "pitch_down20": {
+     "n": 3,
+     "targets_dominant": 1.0,
+     "chosen_factors": {
+      "pitch": 3
+     },
+     "top_literal_factors": {
+      "pitch": 3
+     },
+     "err_before_median": 1.7043815822568287,
+     "err_after_median": 0.9731011498576276,
+     "frac_measures_improved_median": 0.7272727272727273,
+     "n_high_mod_before_median": 0.0,
+     "n_high_mod_after_median": 17.0
+    },
+    "side_light": {
+     "n": 3,
+     "targets_dominant": 1.0,
+     "chosen_factors": {
+      "light_harsh": 3
+     },
+     "top_literal_factors": {
+      "object": 3
+     },
+     "err_before_median": 1.1741627869586035,
+     "err_after_median": 0.5021627222087766,
+     "frac_measures_improved_median": 0.6086956521739131,
+     "n_high_mod_before_median": 1.0,
+     "n_high_mod_after_median": 15.0
+    },
+    "too_close": {
+     "n": 3,
+     "targets_dominant": 1.0,
+     "chosen_factors": {
+      "distance": 3
+     },
+     "top_literal_factors": {
+      "distance": 3
+     },
+     "err_before_median": 1.8311655486905318,
+     "err_after_median": 0.8204885813318015,
+     "frac_measures_improved_median": 0.7058823529411765,
+     "n_high_mod_before_median": 4.0,
+     "n_high_mod_after_median": 0.0
+    },
+    "yaw30": {
+     "n": 3,
+     "targets_dominant": 1.0,
+     "chosen_factors": {
+      "yaw": 3
+     },
+     "top_literal_factors": {
+      "yaw": 3
+     },
+     "err_before_median": 1.403981896894015,
+     "err_after_median": 0.8690571608730042,
+     "frac_measures_improved_median": 0.8333333333333334,
+     "n_high_mod_before_median": 0.0,
+     "n_high_mod_after_median": 17.0
+    }
+   }
+  }
+ },
+ "stale_exif": {
+  "n": 5,
+  "flagged": 5,
+  "numeric_withheld": 5,
+  "bounds_cover": 5
+ },
+ "recompute_flags": {
+  "subjects": [
+   "001",
+   "006",
+   "012"
+  ],
+  "items": [
+   {
+    "subject": "001",
+    "n_measurements": 108,
+    "not_graded_flagged": [
+     "bigonial_bizygomatic_ratio",
+     "bitemporal_bizygomatic_ratio",
+     "chin_height_proportion",
+     "forehead_width_ratio",
+     "jaw_contour_angle_frontal_deg",
+     "lower_face_proportion",
+     "nasal_height_proportion",
+     "nasal_index",
+     "nose_to_face_width_ratio",
+     "nose_to_mouth_width_ratio",
+     "nose_width_to_intercanthal_ratio"
+    ],
+    "widen_flagged": [
+     "chin_contour_angle_deg",
+     "chin_philtrum_ratio",
+     "chin_width_ratio",
+     "eye_aspect_ratio",
+     "eye_width_to_intercanthal_ratio",
+     "facial_index",
+     "fwhr",
+     "interbrow_distance_ratio",
+     "intercanthal_index",
+     "lip_fullness_ratio",
+     "lower_third_lip_chin_ratio",
+     "thirds_mid_to_lower_ratio"
+    ],
+    "expected_not_graded_missing": [],
+    "expected_widen_missing": [],
+    "flagged_not_in_v2_lists": [],
+    "not_graded_used_in": {
+     "strengths": [],
+     "weaker_points": [],
+     "components": [],
+     "regions": [
+      "bigonial_bizygomatic_ratio",
+      "bitemporal_bizygomatic_ratio",
+      "chin_height_proportion",
+      "forehead_width_ratio",
+      "jaw_contour_angle_frontal_deg",
+      "lower_face_proportion",
+      "nasal_height_proportion",
+      "nasal_index",
+      "nose_to_face_width_ratio",
+      "nose_to_mouth_width_ratio",
+      "nose_width_to_intercanthal_ratio"
+     ],
+     "recommendations": []
+    },
+    "not_graded_with_interpretation": [],
+    "not_graded_roles": {
+     "lower_face_proportion": "descriptive",
+     "forehead_width_ratio": "descriptive",
+     "bitemporal_bizygomatic_ratio": "descriptive",
+     "nasal_index": "descriptive",
+     "nose_width_to_intercanthal_ratio": "descriptive",
+     "nose_to_mouth_width_ratio": "descriptive",
+     "nose_to_face_width_ratio": "descriptive",
+     "nasal_height_proportion": "descriptive",
+     "chin_height_proportion": "descriptive",
+     "bigonial_bizygomatic_ratio": "descriptive",
+     "jaw_contour_angle_frontal_deg": "descriptive"
+    },
+    "score": 5.4,
+    "recompute": {
+     "input_id": "img0",
+     "landmark": 129,
+     "shift_px": 11.841123755795115,
+     "n_changed": 12,
+     "n_dependent_by_engine": 12,
+     "changed_not_dependent": [],
+     "dependent_not_changed": [],
+     "non_changed_values_identical": true,
+     "result_json_unchanged": true,
+     "result_manual_written": true,
+     "revert_max_rel_diff": 0.0,
+     "revert_n_rel_diff_gt_1e-6": 0,
+     "score_before": 5.4,
+     "score_after_override": 5.4,
+     "score_after_revert": 5.4
+    }
+   },
+   {
+    "subject": "006",
+    "n_measurements": 108,
+    "not_graded_flagged": [
+     "bigonial_bizygomatic_ratio",
+     "bitemporal_bizygomatic_ratio",
+     "chin_height_proportion",
+     "forehead_width_ratio",
+     "jaw_contour_angle_frontal_deg",
+     "lower_face_proportion",
+     "nasal_height_proportion",
+     "nasal_index",
+     "nose_to_face_width_ratio",
+     "nose_to_mouth_width_ratio",
+     "nose_width_to_intercanthal_ratio"
+    ],
+    "widen_flagged": [
+     "chin_contour_angle_deg",
+     "chin_philtrum_ratio",
+     "chin_width_ratio",
+     "eye_aspect_ratio",
+     "eye_width_to_intercanthal_ratio",
+     "facial_index",
+     "fwhr",
+     "interbrow_distance_ratio",
+     "intercanthal_index",
+     "lip_fullness_ratio",
+     "lower_third_lip_chin_ratio",
+     "thirds_mid_to_lower_ratio"
+    ],
+    "expected_not_graded_missing": [],
+    "expected_widen_missing": [],
+    "flagged_not_in_v2_lists": [],
+    "not_graded_used_in": {
+     "strengths": [],
+     "weaker_points": [],
+     "components": [],
+     "regions": [
+      "bigonial_bizygomatic_ratio",
+      "chin_height_proportion",
+      "forehead_width_ratio",
+      "jaw_contour_angle_frontal_deg",
+      "lower_face_proportion",
+      "nasal_height_proportion",
+      "nasal_index",
+      "nose_to_face_width_ratio",
+      "nose_to_mouth_width_ratio",
+      "nose_width_to_intercanthal_ratio"
+     ],
+     "recommendations": []
+    },
+    "not_graded_with_interpretation": [],
+    "not_graded_roles": {
+     "lower_face_proportion": "descriptive",
+     "forehead_width_ratio": "descriptive",
+     "bitemporal_bizygomatic_ratio": "descriptive",
+     "nasal_index": "descriptive",
+     "nose_width_to_intercanthal_ratio": "descriptive",
+     "nose_to_mouth_width_ratio": "descriptive",
+     "nose_to_face_width_ratio": "descriptive",
+     "nasal_height_proportion": "descriptive",
+     "chin_height_proportion": "descriptive",
+     "bigonial_bizygomatic_ratio": "descriptive",
+     "jaw_contour_angle_frontal_deg": "descriptive"
+    },
+    "score": 4.2,
+    "recompute": {
+     "input_id": "img0",
+     "landmark": 129,
+     "shift_px": 11.320496582117643,
+     "n_changed": 12,
+     "n_dependent_by_engine": 12,
+     "changed_not_dependent": [],
+     "dependent_not_changed": [],
+     "non_changed_values_identical": true,
+     "result_json_unchanged": true,
+     "result_manual_written": true,
+     "revert_max_rel_diff": 0.0,
+     "revert_n_rel_diff_gt_1e-6": 0,
+     "score_before": 4.2,
+     "score_after_override": 4.2,
+     "score_after_revert": 4.2
+    }
+   },
+   {
+    "subject": "012",
+    "n_measurements": 108,
+    "not_graded_flagged": [
+     "bigonial_bizygomatic_ratio",
+     "bitemporal_bizygomatic_ratio",
+     "chin_height_proportion",
+     "forehead_width_ratio",
+     "jaw_contour_angle_frontal_deg",
+     "lower_face_proportion",
+     "nasal_height_proportion",
+     "nasal_index",
+     "nose_to_face_width_ratio",
+     "nose_to_mouth_width_ratio",
+     "nose_width_to_intercanthal_ratio"
+    ],
+    "widen_flagged": [
+     "chin_contour_angle_deg",
+     "chin_philtrum_ratio",
+     "chin_width_ratio",
+     "eye_aspect_ratio",
+     "eye_width_to_intercanthal_ratio",
+     "facial_index",
+     "fwhr",
+     "interbrow_distance_ratio",
+     "intercanthal_index",
+     "lip_fullness_ratio",
+     "lower_third_lip_chin_ratio",
+     "thirds_mid_to_lower_ratio"
+    ],
+    "expected_not_graded_missing": [],
+    "expected_widen_missing": [],
+    "flagged_not_in_v2_lists": [],
+    "not_graded_used_in": {
+     "strengths": [],
+     "weaker_points": [],
+     "components": [],
+     "regions": [
+      "bigonial_bizygomatic_ratio",
+      "chin_height_proportion",
+      "forehead_width_ratio",
+      "jaw_contour_angle_frontal_deg",
+      "lower_face_proportion",
+      "nasal_height_proportion",
+      "nasal_index",
+      "nose_to_face_width_ratio",
+      "nose_to_mouth_width_ratio",
+      "nose_width_to_intercanthal_ratio"
+     ],
+     "recommendations": []
+    },
+    "not_graded_with_interpretation": [],
+    "not_graded_roles": {
+     "lower_face_proportion": "descriptive",
+     "forehead_width_ratio": "descriptive",
+     "bitemporal_bizygomatic_ratio": "descriptive",
+     "nasal_index": "descriptive",
+     "nose_width_to_intercanthal_ratio": "descriptive",
+     "nose_to_mouth_width_ratio": "descriptive",
+     "nose_to_face_width_ratio": "descriptive",
+     "nasal_height_proportion": "descriptive",
+     "chin_height_proportion": "descriptive",
+     "bigonial_bizygomatic_ratio": "descriptive",
+     "jaw_contour_angle_frontal_deg": "descriptive"
+    },
+    "score": 5.7,
+    "recompute": {
+     "input_id": "img0",
+     "landmark": 129,
+     "shift_px": 11.017857036763832,
+     "n_changed": 12,
+     "n_dependent_by_engine": 12,
+     "changed_not_dependent": [],
+     "dependent_not_changed": [],
+     "non_changed_values_identical": true,
+     "result_json_unchanged": true,
+     "result_manual_written": true,
+     "revert_max_rel_diff": 0.0,
+     "revert_n_rel_diff_gt_1e-6": 0,
+     "score_before": 5.7,
+     "score_after_override": 5.7,
+     "score_after_revert": 5.7
+    }
+   }
+  ]
+ },
+ "final_table": [
+  {
+   "area": "Fusion v3_fusion_pool",
+   "verdict": "ENABLE",
+   "evidence": "fused ci95 coverage 0.944 (target 0.90), fused median err 1.50 vs median single 1.78"
+  },
+  {
+   "area": "Fusion v3_shared_close",
+   "verdict": "LIMIT",
+   "evidence": "fused ci95 coverage 0.855 (target 0.90), fused median err 2.40 vs median single 2.57"
+  },
+  {
+   "area": "Single-photo intervals under a shared close-range bias (26 mm, 0.28-0.34 m, no EXIF)",
+   "verdict": "LIMIT",
+   "evidence": "coverage 0.866, median err 2.68"
+  },
+  {
+   "area": "Score under degraded copies (blur, JPEG, resolution, exposure, colour cast)",
+   "verdict": "ENABLE",
+   "evidence": "scored copies inside the original interval 1.00-1.00; interval width ratio 1.00-1.08; withheld 0%-0% by condition"
+  },
+  {
+   "area": "Score neutral vs smiling front",
+   "verdict": "ENABLE",
+   "evidence": "median |diff| 0.20, inside interval 1.00, same tier 0.71"
+  },
+  {
+   "area": "Score with a strong blue colour cast (WB 3200 K under daylight)",
+   "verdict": "LIMIT",
+   "evidence": "withheld in 100% (quality term 'cast_cool'); warm cast (WB 9000 K) withheld 0% with median shift 0.10: asymmetric; acceptable as conservative, but verify the cool-cast threshold on real indoor photos"
+  },
+  {
+   "area": "Score withheld on 3/4 views",
+   "verdict": "ENABLE",
+   "evidence": "withheld 100%-100%"
+  },
+  {
+   "area": "not_graded measures excluded from strengths / weaker points / score components / recommendations",
+   "verdict": "ENABLE",
+   "evidence": "references found: none"
+  },
+  {
+   "area": "not_graded measures in region observations",
+   "verdict": "LIMIT",
+   "evidence": "167 results show region observations for not_graded measures as percentile positions vs reference faces (labelled 'descriptive', certainty up to 'high'); the policy says comparison with norms is suppressed - drop the percentile wording or mark it attenuated"
+  },
+  {
+   "area": "recompute (manual overrides)",
+   "verdict": "ENABLE",
+   "evidence": "3 analyses: only dependent measurements changed, result.json untouched, revert reproduces originals"
+  },
+  {
+   "area": "Same-subject check",
+   "verdict": "LIMIT",
+   "evidence": "worst FRR 0.029, worst FAR 0.016; but different people left 'unconfirmed' (kept together) in up to 0.225 of front-vs-3/4 pairs, and same-person front-vs-3/4 pairs are confirmed in only ~45 % - the check rarely decides across poses; frontal-frontal decisions are reliable (3DSK same-sex pairs: 1 false 'same' in 2450)"
+  },
+  {
+   "area": "Same-subject check inside fusion (synthetic same identity)",
+   "verdict": "LIMIT",
+   "evidence": "1/15 mixed-quality held-out sets of ONE identity had an input excluded as 'a different person' (an oblique-oblique pair just below its 0.80 threshold); the exclusion message quoted the highest similarity (0.92), which reads as contradictory"
+  },
+  {
+   "area": "Pose (EXIF) and pose SD",
+   "verdict": "LIMIT",
+   "evidence": "yaw MAE 0.80 deg (0-15), 1.72 (15-30); bands with cov95 < 0.90: ['yaw@30-35 0.86', 'pitch@35-53 0.86', 'roll@35-53 0.72']"
+  },
+  {
+   "area": "35-53 deg frontal exclusion",
+   "verdict": "LIMIT",
+   "evidence": "37/43 excluded at true 35-53 deg; 1/136 wrongly excluded below 30 deg"
+  },
+  {
+   "area": "Numeric distance only with trusted EXIF",
+   "verdict": "ENABLE",
+   "evidence": "EXIF median 0.7 %, p90 5.9 %, coverage 1.00; no-EXIF bounds coverage 0.95"
+  },
+  {
+   "area": "Calibrated landmark SD",
+   "verdict": "ENABLE",
+   "evidence": "all-core 2-SD coverage 0.975 (raw TTA 0.589)"
+  },
+  {
+   "area": "Profile routing",
+   "verdict": "ENABLE",
+   "evidence": "0/9 profiles with frontal-landmark measurements; profile module used 9/9"
+  },
+  {
+   "area": "Retake guidance: ranking of the first item",
+   "verdict": "LIMIT",
+   "evidence": "literal first item was not the introduced error in 3/15 loops: [('side_light', 'object')] (e.g. a hard side shadow reported first as an occluding 'object')"
+  },
+  {
+   "area": "Reliability labels after following guidance",
+   "verdict": "LIMIT",
+   "evidence": "high/moderate-reliability count fell in 3 loops (['too_close']) although the error fell (0.30 m -> 1.5 m with a 2x lens): labels do not track accuracy for that change"
+  },
+  {
+   "area": "Retake guidance",
+   "verdict": "ENABLE",
+   "evidence": "targeted the introduced error 100%-100% by distortion; error fell in every distortion: True; literal top item a generic setup request in 0/15 loops"
+  },
+  {
+   "area": "Stale-EXIF detection",
+   "verdict": "ENABLE",
+   "evidence": "flagged 5/5, bounds cover 5/5"
+  },
+  {
+   "area": "Absolute mm measurements (D-013)",
+   "verdict": "DISABLE",
+   "evidence": "unchanged since v2 (individual iris-scale error ~5.5 % SD; see engine_validation_v2.md section 2)"
+  },
+  {
+   "area": "Interpretation of strongly attenuated measures",
+   "verdict": "DISABLE (as not_graded)",
+   "evidence": "gain < 0.45 (v2 section 3); flags present (section 3)"
+  }
+ ],
+ "realistic_confidence": "**Realistic confidence (for the final audit).** What is validated: geometry and its uncertainty on synthetic renders with exact ground truth - landmark-SD coverage 0.975, single-photo measurement ci95 coverage 0.87-0.98 across fresh held-out view types, fused coverage v3_fusion_pool 0.94, v3_shared_close 0.85; camera distance only with trusted EXIF; correct refusal behaviour (profiles, 35-53 deg band, closed eyes, stale EXIF). What is only partly validated: real-face landmark accuracy (manual templates, v1: ~1-2 % of IPD for eye/mouth points, 2.8-3.8 % for subnasale/menton) and real-face consistency (London), with no metric ground truth on real faces. What is NOT validated and must be presented as such: (1) MediaPipe-semantic ground truth equals MediaPipe's own frontal placement, not anatomy; (2) landmark gain < 1 means many shape differences between people are under-reported (nose width ~0.2-0.3, jaw ~0.4 of the true change) - the engine now flags these; (3) the aesthetic score's accuracy rests on the methodology team's own held-out evaluation (r = 0.65 claimed) on the same two rater panels; this validation only checks its consistency: same-person neutral vs smiling median |diff| 0.20, inside the interval 1.00. Synthetic evidence comes from one scan family (closed eyes, neutral, one texture); real-face evidence from studio photos of young adults. Treat all outputs as estimates with the stated intervals; absolute mm values remain disabled."
+}

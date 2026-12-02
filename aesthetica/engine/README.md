@@ -136,10 +136,13 @@ python -m pytest engine/tests/test_{io,detect,geometry,pipeline,server}.py
   queued), `quick_check`, `photo_lab`, `shutdown`; `recompute`/`simulate`/`export` dispatch to
   `measure.recompute`/`simulate.simulate`/`report.export` when present. Errors: −32700/−32600/−32601/−32602/−32603,
   −32800 cancelled, −32001 input error (data.code), −32002 model error, −32004 not implemented. One heavy job at a time.
+  `serve` warms the engine up in the background as the worker's first job (silent analysis of the bundled synthetic face; `ping` → `warmup`; `AESTHETICA_WARMUP=0` disables) and the CLI sizes BLAS/ONNX thread pools via `aesthetica/perf.py` before numpy loads (docs/PERFORMANCE.md).
 * `selftest`: imports, model files + SHA-256 vs `registry/models.yaml` (all present models match), symmetry checks,
   detection/pose/pipeline on a bundled 320 px synthetic face (`detect/_selftest_image.py`, StyleGAN2, MIT-tagged).
 
 ## Measured performance (this dev container: 4 shared x86 cores, load average ≈ 3.7 during measurement)
+Current end-to-end numbers, thread settings, Apple Silicon (Core ML) status and the benchmark tool: [docs/PERFORMANCE.md](../docs/PERFORMANCE.md) (`engine/tools/benchmark.py`, `aesthetica/perf.py`). The table below is the core team's original per-step measurement.
+
 | step | time (median) |
 |---|---|
 | `load_image` 1024² JPEG | 24 ms |

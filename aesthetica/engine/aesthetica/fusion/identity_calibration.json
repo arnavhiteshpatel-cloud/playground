@@ -1,0 +1,103 @@
+{
+ "embedding_pipeline": {
+  "model_id": "siglip_b16_vision",
+  "model_sha256": "f89d41bac7f4d4b87e010a467d93f98689d708916ed22f5a07f96fdfa26f475f",
+  "crop": "loose",
+  "iod_frac": 0.22,
+  "size": 224,
+  "flip_mean": true,
+  "preproc": "expnorm_v1",
+  "target_skin_y": 0.4,
+  "gain_limits": [
+   0.2,
+   8.0
+  ],
+  "id": "5f26e76ff3dbd167"
+ },
+ "t_diff": {
+  "ff": 0.672,
+  "fo": 0.444,
+  "oo": 0.785
+ },
+ "t_same": {
+  "ff": 0.778,
+  "fo": 0.665,
+  "oo": 0.843
+ },
+ "rule": "t_diff = 2nd percentile of same-person pairs; t_same = 99th percentile of different-person pairs (in sample, per view-pair class); rates below at the rounded thresholds",
+ "data": "London face set (CC BY 4.0): 102 people, neutral/smiling front, neutral 3/4 left/right",
+ "cohort_mean": "mean of the 100 3DSK neutral portraits, same pipeline",
+ "in_sample": {
+  "ff": {
+   "n_same": 102,
+   "n_diff": 20604,
+   "auc": 0.9942582060974263,
+   "frr_at_tdiff": 0.0196078431372549,
+   "far_at_tdiff": 0.0539701028926422,
+   "frr_at_tsame": 0.11764705882352941,
+   "far_at_tsame": 0.009900990099009901,
+   "same_judged_different": 0.0196078431372549,
+   "same_unconfirmed": 0.09803921568627451,
+   "diff_judged_same": 0.009900990099009901,
+   "diff_unconfirmed": 0.044069112793632306
+  },
+  "fo": {
+   "n_same": 408,
+   "n_diff": 41208,
+   "auc": 0.9735500745143718,
+   "frr_at_tdiff": 0.022058823529411766,
+   "far_at_tdiff": 0.16411861774412737,
+   "frr_at_tsame": 0.4803921568627451,
+   "far_at_tsame": 0.010070860027179189,
+   "same_judged_different": 0.022058823529411766,
+   "same_unconfirmed": 0.4583333333333333,
+   "diff_judged_same": 0.010070860027179189,
+   "diff_unconfirmed": 0.15404775771694817
+  },
+  "oo": {
+   "n_same": 102,
+   "n_diff": 10302,
+   "auc": 0.9956185930011686,
+   "frr_at_tdiff": 0.029411764705882353,
+   "far_at_tdiff": 0.046398757522811106,
+   "frr_at_tsame": 0.058823529411764705,
+   "far_at_tsame": 0.009998058629392351,
+   "same_judged_different": 0.029411764705882353,
+   "same_unconfirmed": 0.029411764705882353,
+   "diff_judged_same": 0.009998058629392351,
+   "diff_unconfirmed": 0.03640069889341875
+  }
+ },
+ "split_half": {
+  "ff": {
+   "frr_at_tdiff": 0.058823529411764705,
+   "far_at_tdiff": 0.04078431372549019,
+   "frr_at_tsame": 0.14705882352941177,
+   "far_at_tsame": 0.011862745098039217
+  },
+  "fo": {
+   "frr_at_tdiff": 0.031862745098039214,
+   "far_at_tdiff": 0.15024509803921568,
+   "frr_at_tsame": 0.46568627450980393,
+   "far_at_tsame": 0.014411764705882353
+  },
+  "oo": {
+   "frr_at_tdiff": 0.029411764705882353,
+   "far_at_tdiff": 0.03823529411764706,
+   "frr_at_tsame": 0.058823529411764705,
+   "far_at_tsame": 0.01019607843137255
+  }
+ },
+ "provenance": {
+  "verified_images": [
+   "london_nf__001",
+   "london_sf__002",
+   "london_nl3__005",
+   "london_nr3__010",
+   "3dsk__alex"
+  ],
+  "max_abs_diff_vs_fresh": 0.0,
+  "cache": "embeddings_siglipb16n_loose.npz",
+  "n_3dsk_for_cohort_mean": 100
+ }
+}

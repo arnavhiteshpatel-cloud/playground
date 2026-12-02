@@ -16,3 +16,9 @@ London pairwise (in-sample): frontal–frontal FRR 2.9% / FAR 6.5%; frontal–¾
 
 ## 2026-12-02 ~07:40 UTC — macOS network-isolation verified (run 46831115085, engine job)
 On GitHub macOS (Apple Silicon): pytest 622 passed / 0 failed; engine launched under `sandbox-exec (deny network*)`: selftest PASS, real analyze PASS (complete, 108 measurements, 23 attenuated flags), manual-landmark recompute PASS (44 measurements changed); Swift `EngineIntegrationTests.testEngineRunsWithNetworkDenied` PASS. Swift app job not acquired by a runner (capacity) → re-run requested.
+
+## 2026-12-02 — Independent validation v3 (final; validation/results/engine_validation_v3.md)
+Fresh held-out set heldout_v3 (200 views) + London subjects outside calibration. ENABLE 11 / LIMIT 10 / DISABLE 2.
+Fusion coverage 0.944 (fused err 1.50 vs single 1.78); degraded copies stay inside original score interval (median shift ≤0.30; darkening ≈0); neutral vs smile median 0.20, within interval; all ¾ views withheld; attenuation flags complete and respected (fix applied for region-position leak, regression test added); recompute: only dependent measurements change, original untouched, revert reproduces; landmark SD coverage 0.975; distance w/ EXIF median +0.7% (coverage 1.00); stale EXIF 5/5; profile routing 0/9 frontal; retake loop 15/15 targeted, error fell every time.
+LIMIT: shared close-range bias coverage 0.866/0.855; same-subject front-vs-¾ often "unconfirmed" (22% different-person pairs kept); pose roll coverage 0.72 at 35–53°; 35–53° exclusion 37/43; strong blue cast always withheld, warm cast never; hard side shadow occasionally reported as an occluding object (3/15).
+DISABLE: absolute mm (D-013); grading of strongly attenuated measures.

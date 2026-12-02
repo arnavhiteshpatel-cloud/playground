@@ -4,6 +4,7 @@ identities:
   dev: [base, id01, id02, id03]
   heldout: [id04, id05, id06, id07, id08]
   heldout_v2: [id04, id05, id06, id07, id08]   # fresh views generated for validation v2 (engine calibrated on v1 held-out stats)
+  heldout_v3: [id04, id05, id06, id07, id08]   # fresh views for validation v3
 # default studio-like view used by the one-factor sweeps (frontal, 50 mm-equivalent at 0.8 m, soft key from
 # upper camera-left/right, moderate ambient)
 base_view: {W: 960, H: 1280, f35: 50, dist: 0.8, light: {az: 20, el: 25}, key_I: 2.0, amb_I: 0.6, shadow_radius: 2}
@@ -12,4 +13,4 @@ sources:
   frontal: {W: 960, H: 1280, f35: 50, dist: 0.8, light: {az: 20, el: 25}, key_I: 2.0, amb_I: 0.6, shadow_radius: 2}
   selfie: {W: 960, H: 1280, f35: 26, dist: 0.4, cam_pitch: -8, pitch: -3, light: {az: 15, el: 30}, key_I: 1.9, amb_I: 0.7, shadow_radius: 3}
   yaw25: {W: 960, H: 1280, f35: 50, dist: 0.8, yaw: 25, light: {az: 20, el: 25}, key_I: 2.0, amb_I: 0.6, shadow_radius: 2}
-seeds: {dev: 1000, heldout: 9000, heldout_v2: 31000}
+seeds: {dev: 1000, heldout: 9000, heldout_v2: 31000, heldout_v3: 47000}

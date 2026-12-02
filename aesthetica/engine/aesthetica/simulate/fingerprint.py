@@ -133,9 +133,11 @@ SIG_N = 8                 # edit-signature DCT size (63 bits): 16x16 was too ali
                           # on cropped originals), 8x8 separated simulations from originals best (BENCHMARK s.13)
 
 
-def edit_signature(rgb: np.ndarray, box) -> dict:
+def edit_signature(rgb: np.ndarray, box, gray: Optional[np.ndarray] = None) -> dict:
+    """``gray``: optional precomputed ``_gray(rgb)`` (identical result; the registry check evaluates ~34 boxes per
+    candidate on the same query image)."""
     reg = _crop(rgb, box)
-    bits = _dct_bits(_gray(reg), SIG_N)
+    bits = _dct_bits(_crop(gray, box) if gray is not None else _gray(reg), SIG_N)
     return {"h": int("".join("1" if b else "0" for b in bits), 2), "c": _chroma_code(reg)}
 
 
@@ -233,7 +235,7 @@ def _load_entries(files: Iterable[Path]) -> list[dict]:
     return out
 
 
-def _decide(rgb: np.ndarray, e: dict, w, qw) -> dict:
+def _decide(rgb: np.ndarray, e: dict, w, qw, gray: Optional[np.ndarray] = None) -> dict:
     """Stage 2 for one registry entry matched through stored window ``w`` <-> query window ``qw``: map the edited
     region into the query, refine the alignment (scale +-6 %, shift +-3 %, coarse-to-fine) and compare the query's
     edit signature with the simulation's and the original's."""
@@ -252,7 +254,7 @@ def _decide(rgb: np.ndarray, e: dict, w, qw) -> dict:
         b = np.clip(box, 0, 1)
         if (b[2] - b[0]) < 0.05 or (b[3] - b[1]) < 0.05:
             return None
-        q = edit_signature(rgb, tuple(b))
+        q = edit_signature(rgb, tuple(b), gray)
         return _sig_dist(q, sim_sig), _sig_dist(q, orig_sig)
 
     def variants(center_box, ds, dt):
@@ -303,8 +305,9 @@ def hash_match(rgb: np.ndarray, entries: list[dict], max_candidates: int = 12) -
         return None
     cands.sort(key=lambda c: c[0])
     first = None
+    gray = _gray(rgb)                        # once per query instead of once per evaluated box (identical values)
     for d, e, w, qw in cands[:max_candidates]:
-        r = _decide(rgb, e, w, qw)
+        r = _decide(rgb, e, w, qw, gray)
         r["hamming"] = d
         r["n_candidates"] = len(cands)
         if r.get("match"):

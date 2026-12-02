@@ -20,7 +20,7 @@ from aesthetica.io import load_image
 from aesthetica.detect import detect_faces
 from aesthetica.geometry import estimate_camera_pose, normalize_face
 
-V2 = OUT_DIR / "v2"
+V2 = OUT_DIR / ("v3" if os.environ.get("V3_OUT") else "v2")
 
 
 def pose_d(p):

@@ -705,6 +705,23 @@ def _annotate_selection(usable: list[dict], by_id: dict, report: Optional[dict],
         e["selection_reason"] = (prev + " " if prev else "") + txt[0].upper() + txt[1:] + "."
 
 
+AMBIGUOUS_VIDEO_SHARE = 0.6    # the video module's own "no person dominates the video clearly" threshold
+
+
+def _ambiguous_video_subject(ctx: "_Ctx", usable: list) -> Optional[str]:
+    """Reason to withhold the score when a video used for the analysis shows several people and none dominates."""
+    used = {r.get("video_id") for r in usable if r.get("video_id")}
+    for va in ctx.videos:
+        ident = getattr(va, "identity", None) or {}
+        share = ident.get("main_share_of_face_frames")
+        if (getattr(va, "video_id", None) in used and ident.get("status") == "several_people"
+                and share is not None and share < AMBIGUOUS_VIDEO_SHARE):
+            return (f"The video {va.video_id} shows more than one person and none clearly dominates ({100 * share:.0f} % "
+                    "of face frames for the most frequent one), so it is not clear who the subject is: measurements "
+                    "are from the person visible longest, but no overall score is given. Record a video of one person.")
+    return None
+
+
 def _check_output_dir(opts: dict, existed_at_start: bool) -> None:
     """A-13: abort (as cancelled, nothing written) if the output folder that existed at the start was deleted."""
     od = opts.get("output_dir")
@@ -761,6 +778,7 @@ def _run_same_subject(usable: list[dict], opts: dict, ctx: _Ctx) -> Optional[dic
         yaw = float(pose.yaw) if pose is not None else None
         iod = float((getattr(face, "meta", {}) or {}).get("iod_px") or 0.0) if face is not None else 0.0
         items.append({"input_id": r["input_id"], "label": _input_label(r), "yaw": yaw,
+                      "source": r.get("video_id") or r["input_id"],
                       "quality_key": (yaw is not None and abs(yaw) > 20, -iod, abs(yaw or 0.0)),
                       "embedding": (r.get("aesthetic_features") or {}).get("embedding"),
                       "shape": getattr(nf, "landmarks_frontal", None), "img": r.get("img"), "face": face})
@@ -820,6 +838,17 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
 
     # ---- same-subject consistency (before anything is combined): exclude other-person inputs / withhold
     same_subject = None if opts.get("skip_scoring") else _run_same_subject(usable, opts, ctx)
+    # Adversarial audit v2 (V2-09): side-profile photos are never compared by the same-subject check (no embedding
+    # comparison across >60 deg), yet their measurements are merged; a profile of ANOTHER person was merged silently
+    # (22 measurements, preferred over the frontal values). Until a profile-capable check exists: say so, loudly.
+    if profiled and (len(usable) + len(profiled)) > 1 and not opts.get("skip_scoring"):
+        for r in profiled:
+            msg = (f"Only include photos of the same person. {r['input_id']} ({os.path.basename(r['source_path'])}) is "
+                   "a side-profile photo merged WITHOUT a same-person check (profile views cannot be compared with "
+                   "the other photos); its profile measurements were merged into this analysis. If it shows someone "
+                   "else, remove it and run the analysis again.")
+            ctx.limit(msg)
+            by_id[r["input_id"]]["identity_check"] = "not_possible_profile_view"
     separate_analyses: list = []
     if same_subject:
         for note in same_subject.get("notes") or []:
@@ -972,6 +1001,13 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
             status = "partial"
         else:
             ov = assessment.setdefault("overall", {})
+            amb = _ambiguous_video_subject(ctx, usable)
+            if amb and not ov.get("withheld_reason"):
+                # adversarial audit v2 (V2-05): a clip split ~50/50 between two people was scored "complete" for
+                # whichever person had a few more frames, while the result itself said "no person dominates".
+                ov["withheld_reason"] = amb
+                assessment["frameworks"] = []
+                assessment.setdefault("limitations", []).append(amb)
             if ov.get("withheld_reason"):
                 ov["score"] = None
                 ov["interval"] = None

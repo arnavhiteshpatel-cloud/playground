@@ -40,7 +40,7 @@ from .landmark_sets import NAMED
 EXP_DIR = VALIDATION_ROOT / "experiments"
 RENDER_ROOT = VALIDATION_ROOT / "renders"
 DATA_ROOT = OUT_DIR / "datasets"
-SPLITS = ("dev", "heldout", "heldout_v2")
+SPLITS = ("dev", "heldout", "heldout_v2", "heldout_v3")
 
 
 # ------------------------------------------------------------------------------------------------ suite expansion
@@ -48,7 +48,7 @@ SPLITS = ("dev", "heldout", "heldout_v2")
 def load_suite():
     common = yaml.safe_load((EXP_DIR / "common.yaml").read_text())
     exps = []
-    for f in ("pose.yaml", "distance_focal.yaml", "lighting.yaml", "degradations.yaml", "scenarios.yaml", "fresh_v2.yaml"):
+    for f in ("pose.yaml", "distance_focal.yaml", "lighting.yaml", "degradations.yaml", "scenarios.yaml", "fresh_v2.yaml", "fresh_v3.yaml"):
         d = yaml.safe_load((EXP_DIR / f).read_text())
         for e in d["experiments"]:
             e["_file"] = f

@@ -10,9 +10,12 @@ single-photo analysis 8.2 s -> 3.0 s). On Apple Silicon the efficiency cores are
 cores, so a pool that spans both waits for its slowest (E-core) worker at every barrier.
 
 Plan (``thread_plan``; every value can be overridden by an environment variable):
-  * BLAS threads  (``AESTHETICA_BLAS_THREADS``)  = clamp(min(P-cores, ceil(logical / 2)), 1, 4)
-  * ONNX intra-op (``AESTHETICA_ONNX_THREADS``)  = same rule; spinning disabled (one inference per input, the pool
-    must not keep burning cores while MediaPipe / OpenCV run next)
+  * BLAS threads  (``AESTHETICA_BLAS_THREADS``)  = 1. The engine's dense algebra is small (largest: one 1434^2
+    inverse per reconstruction); a single thread costs ~0.04 s on an idle machine but is immune to spin-barrier
+    stalls when other work competes for the cores (A/B under load: reconstruction 0.29-0.55 s with 1 thread vs
+    0.7-8.0 s with 2, 4-36 s with the library default)
+  * ONNX intra-op (``AESTHETICA_ONNX_THREADS``)  = clamp(min(P-cores, ceil(available / 2)), 1, 4); spinning disabled
+    (one inference per input: the pool must not keep burning cores while MediaPipe / OpenCV run next)
   * OpenCV        (``AESTHETICA_CV_THREADS``)    = library default unless overridden (no measurable effect on the
     engine's image sizes in the dev container; re-check on Apple Silicon with ``tools/benchmark.py --sweep``)
   * MediaPipe: the Python Tasks API exposes no thread setting (XNNPACK sizes itself); GPU delegate see below.
@@ -69,6 +72,10 @@ def _sysctl_raw(name: str) -> Optional[bytes]:
     try:
         import ctypes
         libc = ctypes.CDLL(None)
+        fn = libc.sysctlbyname
+        fn.argtypes = [ctypes.c_char_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_size_t), ctypes.c_void_p,
+                       ctypes.c_size_t]
+        fn.restype = ctypes.c_int
         size = ctypes.c_size_t(0)
         if libc.sysctlbyname(name.encode(), None, ctypes.byref(size), None, 0) != 0 or size.value == 0:
             return None
@@ -150,11 +157,11 @@ def thread_plan(topology: Optional[dict] = None, env=None) -> dict:
     half = (avail + 1) // 2
     default = max(1, min(compute, half, MAX_POOL_THREADS))
     plan = {"enabled": enabled, "compute_cores": compute,
-            "blas": _env_int("AESTHETICA_BLAS_THREADS", env) or default,
+            "blas": _env_int("AESTHETICA_BLAS_THREADS", env) or 1,
             "onnx_intra": _env_int("AESTHETICA_ONNX_THREADS", env) or default,
             "onnx_allow_spinning": False,
             "opencv": _env_int("AESTHETICA_CV_THREADS", env),        # None = OpenCV default
-            "rule": "clamp(min(P-cores or available CPUs, ceil(available/2)), 1, 4)"}
+            "rule": "BLAS 1; ONNX clamp(min(P-cores or available CPUs, ceil(available/2)), 1, 4)"}
     if not enabled:
         plan.update({"blas": None, "onnx_intra": None, "opencv": None, "onnx_allow_spinning": True})
     return plan
@@ -231,11 +238,14 @@ def coreml_available() -> bool:
 
 
 def coreml_options(model_format: str = "MLProgram", compute_units: str = "ALL",
-                   model_sha256: Optional[str] = None) -> dict:
+                   model_sha256: Optional[str] = None, minimal: bool = False) -> dict:
     """CoreMLExecutionProvider options (onnxruntime >= 1.20 key names). The compiled-model cache is keyed by the
-    model's SHA-256 so a different model file can never reuse a stale compilation."""
-    opts = {"ModelFormat": model_format, "MLComputeUnits": compute_units, "RequireStaticInputShapes": "1",
-            "EnableOnSubgraphs": "0", "SpecializationStrategy": "FastPrediction"}
+    model's SHA-256 so a different model file can never reuse a stale compilation. ``minimal``: only the two keys
+    every Core ML-capable onnxruntime accepts (used when a build rejects the others)."""
+    opts = {"ModelFormat": model_format, "MLComputeUnits": compute_units}
+    if minimal:
+        return opts
+    opts.update({"RequireStaticInputShapes": "1", "EnableOnSubgraphs": "0", "SpecializationStrategy": "FastPrediction"})
     if model_sha256:
         d = cache_dir() / "coreml" / f"{model_sha256[:16]}-{model_format}-{compute_units}"
         try:
@@ -336,7 +346,8 @@ def providers_for(model_id: str, model_sha256: str) -> tuple[list, dict]:
         info["reason"] = ("no passing Core ML calibration for this machine/runtime/model "
                           "(run: python -m aesthetica.perf calibrate --write)")
         return ["CPUExecutionProvider"], info
-    opts = coreml_options(cfg.get("model_format", "MLProgram"), cfg.get("compute_units", "ALL"), model_sha256)
+    opts = coreml_options(cfg.get("model_format", "MLProgram"), cfg.get("compute_units", "ALL"), model_sha256,
+                          minimal=bool(cfg.get("minimal_options")))
     info.update({"provider": "CoreMLExecutionProvider", "config": cfg,
                  "reason": "forced" if mode == "coreml" else "calibration passed on this machine"})
     return [("CoreMLExecutionProvider", opts), "CPUExecutionProvider"], info
@@ -475,15 +486,23 @@ def verify_coreml(model_id: Optional[str] = None, configs=COREML_CONFIGS, n_timi
     S0 = scores(E0)
     if not rep["coreml_available"]:
         rep["reason"] = "Core ML execution provider not available (not macOS arm64 or onnxruntime build without it)"
-        return rep
+        return _write_record(rep, mid, sha) if write else rep
     for fmt, units in configs:
         c: dict[str, Any] = {"model_format": fmt, "compute_units": units}
         try:
             opts = coreml_options(fmt, units, sha)
             with _CaptureStderr() as cap:
                 t = time.perf_counter()
-                s = ort.InferenceSession(str(mp), session_options(static_shapes=static, log_severity=1),
-                                         providers=[("CoreMLExecutionProvider", opts), "CPUExecutionProvider"])
+                try:
+                    s = ort.InferenceSession(str(mp), session_options(static_shapes=static, log_severity=1),
+                                             providers=[("CoreMLExecutionProvider", opts), "CPUExecutionProvider"])
+                except Exception as e:  # noqa: BLE001 - e.g. an onnxruntime build that rejects newer option keys
+                    c["full_options_error"] = f"{type(e).__name__}: {str(e)[:200]}"
+                    c["minimal_options"] = True
+                    opts = coreml_options(fmt, units, sha, minimal=True)
+                    t = time.perf_counter()
+                    s = ort.InferenceSession(str(mp), session_options(static_shapes=static, log_severity=1),
+                                             providers=[("CoreMLExecutionProvider", opts), "CPUExecutionProvider"])
                 c["load_s"] = round(time.perf_counter() - t, 3)
             c["partitions"] = _partition_summary(cap.text)
             c["providers"] = s.get_providers()
@@ -504,13 +523,13 @@ def verify_coreml(model_id: Optional[str] = None, configs=COREML_CONFIGS, n_timi
             else:
                 c["score_max_abs_diff"] = None
                 c["score_round2_mismatches"] = None
-            del s
+            s = None   # release the session before measuring the cached reload
             # second creation: Core ML compiled-model cache hit (engine warm start)
             t = time.perf_counter()
             s2 = ort.InferenceSession(str(mp), session_options(static_shapes=static),
                                       providers=[("CoreMLExecutionProvider", opts), "CPUExecutionProvider"])
             c["reload_s"] = round(time.perf_counter() - t, 3)
-            del s2
+            s2 = None  # noqa: F841
             ok = c["cosine_min"] >= COREML_COS_MIN and (
                 c["score_max_abs_diff"] is None or (c["score_max_abs_diff"] < COREML_SCORE_TOL
                                                     and c["score_round2_mismatches"] == 0))
@@ -527,19 +546,23 @@ def verify_coreml(model_id: Optional[str] = None, configs=COREML_CONFIGS, n_timi
     if good:
         best = min(good, key=lambda c: c["ms_per_face"])
         rep["enable"] = True
-        rep["config"] = {"model_format": best["model_format"], "compute_units": best["compute_units"]}
+        rep["config"] = {"model_format": best["model_format"], "compute_units": best["compute_units"],
+                         "minimal_options": bool(best.get("minimal_options"))}
         rep["reason"] = (f"{best['model_format']}/{best['compute_units']}: cosine >= {best['cosine_min']}, score diff "
                          f"<= {best['score_max_abs_diff']}, {best['speedup']}x faster than CPU")
     else:
         rep["reason"] = "no Core ML configuration both reproduced the CPU embeddings and was faster: CPU stays in use"
-    if write:
-        try:
-            rec = {"enable": rep["enable"], "config": rep["config"], "key": _calib_key(sha),
-                   "measured_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "cpu_ms_per_face": rep["cpu_ms_per_face"],
-                   "configs": rep["configs"], "reason": rep["reason"]}
-            rep["written_to"] = str(save_calibration(mid, rec))
-        except Exception as e:  # noqa: BLE001
-            rep["write_error"] = f"{type(e).__name__}: {e}"
+    return _write_record(rep, mid, sha) if write else rep
+
+
+def _write_record(rep: dict, model_id: str, sha: str) -> dict:
+    try:
+        rec = {"enable": bool(rep.get("enable")), "config": rep.get("config"), "key": _calib_key(sha),
+               "measured_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "cpu_ms_per_face": rep.get("cpu_ms_per_face"),
+               "configs": rep.get("configs"), "reason": rep.get("reason")}
+        rep["written_to"] = str(save_calibration(model_id, rec))
+    except Exception as e:  # noqa: BLE001
+        rep["write_error"] = f"{type(e).__name__}: {e}"
     return rep
 
 

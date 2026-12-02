@@ -51,7 +51,11 @@ def _default_path(analysis_dir: Optional[Path], result: dict, ext: str) -> Path:
     return base / f"aesthetica_report_{short}.{ext}"
 
 
-def _atomic(out: Path, writer) -> str:
+def _atomic(out: Path, writer, analysis_dir: Optional[Path] = None) -> str:
+    # adversarial audit v2 (V2-07): an export into <analysis>/exports/ must not re-create an analysis folder that the
+    # user deleted while the export was rendering
+    if analysis_dir is not None and analysis_dir in out.parents and not analysis_dir.is_dir():
+        raise ExportError("the analysis was deleted while the export was being written; nothing was written")
     out.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=out.name + ".", suffix=".tmp", dir=str(out.parent))
     os.close(fd)
@@ -70,7 +74,7 @@ def export_pdf(result: dict, analysis_dir=None, privacy=None, output_path=None, 
     ad = Path(analysis_dir) if analysis_dir else None
     M = build_model(result, ad, Privacy.from_any(privacy), photos)
     out = Path(output_path) if output_path else _default_path(ad, result, "pdf")
-    return _atomic(out, lambda tmp: render_pdf(M, tmp, page_size))
+    return _atomic(out, lambda tmp: render_pdf(M, tmp, page_size), ad)
 
 
 def export_html(result: dict, analysis_dir=None, privacy=None, output_path=None, photos: Optional[dict] = None) -> str:
@@ -78,7 +82,7 @@ def export_html(result: dict, analysis_dir=None, privacy=None, output_path=None,
     ad = Path(analysis_dir) if analysis_dir else None
     M = build_model(result, ad, Privacy.from_any(privacy), photos)
     out = Path(output_path) if output_path else _default_path(ad, result, "html")
-    return _atomic(out, lambda tmp: render_html(M, tmp))
+    return _atomic(out, lambda tmp: render_html(M, tmp), ad)
 
 
 def export_json(result: dict, analysis_dir=None, privacy=None, output_path=None) -> str:
@@ -86,7 +90,7 @@ def export_json(result: dict, analysis_dir=None, privacy=None, output_path=None)
     ad = Path(analysis_dir) if analysis_dir else None
     pv = Privacy.from_any(privacy)
     out = Path(output_path) if output_path else _default_path(ad, result, "json")
-    return _atomic(out, lambda tmp: render_json(result, pv, tmp))
+    return _atomic(out, lambda tmp: render_json(result, pv, tmp), ad)
 
 
 def export(analysis_dir: Optional[str] = None, format: str = "pdf", privacy: Optional[dict] = None,  # noqa: A002

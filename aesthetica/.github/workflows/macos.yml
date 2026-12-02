@@ -174,6 +174,43 @@ jobs:
           PYEOF
           test -f "$WORK/out/result_manual.json"
 
+      - name: Performance benchmark (short mode; reports timings, never fails the build)
+        # Team 14: engine/tools/benchmark.py --mode short (< 3 min): cold start / ping / warm-up over JSON-RPC,
+        # per-stage times at 1024 px and 12 MP, 3 photos, 12 s 720p video, simulations, peak RSS, CPU use; the
+        # Core ML vs CPU equivalence + speed check for the SigLIP model (written as this runner's calibration and
+        # then used by one pipeline run) and a MediaPipe GPU-delegate probe. Inputs are generated from tracked
+        # synthetic / CC-BY assets only. Results: job summary + artifact "engine-benchmark".
+        if: always() && steps.install.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 12
+        env:
+          AESTHETICA_ROOT: ${{ github.workspace }}/.aesthetica-home/engine
+          AESTHETICA_MODELS: ${{ github.workspace }}/.aesthetica-home/engine/models
+          AESTHETICA_REGISTRY: ${{ github.workspace }}/.aesthetica-home/engine/registry
+          AESTHETICA_CACHE_DIR: ${{ runner.temp }}/aesthetica-cache
+        run: |
+          PY="$AESTHETICA_HOME/engine/venv/bin/python"
+          OUT="$RUNNER_TEMP/engine-benchmark"
+          rm -rf "$OUT" "$AESTHETICA_CACHE_DIR"
+          sysctl -n machdep.cpu.brand_string hw.perflevel0.physicalcpu hw.perflevel1.physicalcpu hw.ncpu hw.memsize 2>/dev/null || true
+          "$PY" -m aesthetica.perf info || true
+          if "$PY" engine/tools/benchmark.py --mode short --sweep --out "$OUT" --coreml-calibrate --mp-gpu; then
+            echo "benchmark finished"
+          else
+            echo "::warning title=benchmark::engine benchmark did not complete (see log); timings are informational only"
+          fi
+          if [ -f "$OUT/benchmark.md" ]; then cat "$OUT/benchmark.md" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.install.outcome == 'success'
+        continue-on-error: true
+        with:
+          name: engine-benchmark
+          path: |
+            ${{ runner.temp }}/engine-benchmark/benchmark.json
+            ${{ runner.temp }}/engine-benchmark/benchmark.md
+          if-no-files-found: ignore
+
       - name: Select latest stable Xcode
         # Runs even if other teams' unit tests fail; only needs a working engine install.
         if: always() && steps.install.outcome == 'success'

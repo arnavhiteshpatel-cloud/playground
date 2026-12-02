@@ -330,3 +330,198 @@ def test_A13_deleted_output_dir_is_not_resurrected(tmp_path):
         pipeline.analyze([str(face)], {"output_dir": str(out), "tta": 1, "reconstruct": False,
                                        "sex_presentation": "female"}, progress)
     assert not out.exists()
+
+
+# ================================================================================================ audit v2
+def _embeddings_with_gram(G):
+    """Embeddings whose centred cosines (vs the cohort mean) equal the given Gram matrix."""
+    from aesthetica.fusion import identity as I
+    m = I.cohort_mean()
+    C = np.linalg.cholesky(np.asarray(G, float))
+    out = []
+    for row in C:
+        v = np.zeros_like(m)
+        v[:len(row)] = row
+        out.append(m + v)
+    return out
+
+
+def test_V2_01_unconfirmed_pair_cannot_outvote_and_be_fused():
+    """Three different people: B-C at similarity 0.75 ('unconfirmed') formed a 2-of-3 'majority', excluded A (the best
+    photo) and B+C were fused and scored. Once a 'different' pair proves the set mixes people, an unconfirmed group
+    must not be treated as one person."""
+    from aesthetica.fusion.identity import same_subject_check
+    e = _embeddings_with_gram([[1, .42, .48], [.42, 1, .75], [.48, .75, 1]])
+    items = [{"input_id": f"img{k}", "yaw": 3.0, "quality_key": (False, -300 + k, 3.0), "embedding": e[k]}
+             for k in range(3)]
+    rep = same_subject_check(items)
+    assert [p["verdict"] for p in rep["pairs"]] == ["different", "different", "unconfirmed"]
+    assert rep["status"] == "no_majority" and rep["main"] == []
+    # a CONFIRMED pair of the same person still outvotes a different third person
+    e2 = _embeddings_with_gram([[1, .42, .48], [.42, 1, .95], [.48, .95, 1]])
+    rep2 = same_subject_check([dict(it, embedding=e2[k]) for k, it in enumerate(items)])
+    assert rep2["status"] == "majority" and sorted(rep2["main"]) == ["img1", "img2"]
+    assert not any("embedding" in json.dumps(p) for p in rep2["pairs"])
+
+
+def _recompute_result(n_inputs=1, excluded=()):
+    from aesthetica.measure.recompute import _canonical_face
+    L = _canonical_face().tolist()
+    inputs = [{"input_id": f"img{k}", "landmarks": L, "width": 1000, "height": 1200,
+               "used_for": [] if f"img{k}" in excluded else ["measurements"]} for k in range(n_inputs)]
+    return {"inputs": inputs, "same_subject_check": {"status": "majority" if excluded else "consistent",
+                                                     "excluded": [{"input_id": i, "reason": "appears to show a "
+                                                                   "different person"} for i in excluded]}}, L
+
+
+def test_V2_02_recompute_rejects_identity_excluded_input():
+    from aesthetica.measure.recompute import OverrideError, _validate
+    res, L = _recompute_result(3, excluded=("img2",))
+    with pytest.raises(OverrideError) as ei:
+        _validate(res, {"img2": {"33": [L[33][0] + 2, L[33][1]]}})
+    assert "not part of this analysis" in ei.value.message
+    assert _validate(res, {"img0": {"33": [L[33][0] + 2, L[33][1]]}})       # included inputs still work
+
+
+@pytest.mark.parametrize("make", [
+    lambda L: {str(i): [0.0, 0.0] for i in range(478)},                                       # collapsed
+    lambda L: {"33": L[263][:2], "263": L[33][:2], "133": L[362][:2], "362": L[133][:2]},     # eyes swapped
+    lambda L: {"152": [L[152][0], L[10][1] - 5]},                                             # chin above forehead
+    lambda L: {"1": [L[1][0] + 400, L[1][1]]},                                                # far from detection
+    lambda L: {"61": L[291][:2], "291": L[61][:2]},                    # mouth corners swapped (< 1 IOD each)
+    lambda L: {"13": [L[13][0], L[1][1] - 3]},                         # upper lip above the nose tip (small move)
+])
+def test_V2_03_recompute_rejects_absurd_anatomy(make):
+    from aesthetica.measure.recompute import OverrideError, _validate
+    res, L = _recompute_result()
+    with pytest.raises(OverrideError):
+        _validate(res, {"img0": make(L)})
+
+
+def test_V2_03_small_corrections_still_accepted():
+    from aesthetica.measure.recompute import _validate
+    res, L = _recompute_result()
+    ov = {str(i): [L[i][0] + 3.0, L[i][1] - 2.0] for i in (1, 33, 152, 61, 291)}
+    assert set(_validate(res, {"img0": ov})["img0"]) == {1, 33, 152, 61, 291}
+
+
+def test_V2_04_recompute_bounded_errors_and_bigint():
+    from aesthetica.measure.recompute import OverrideError, _validate
+    res, L = _recompute_result()
+    with pytest.raises(OverrideError) as ei:
+        _validate(res, {"img0": {str(i): [1, 1] for i in range(100_000)}})
+    assert len(ei.value.message) < 5_000
+    with pytest.raises(OverrideError) as ei:
+        _validate(res, {f"x{i}": {"1": [1, 1]} for i in range(100_000)})
+    assert len(ei.value.message) < 5_000 and ei.value.details["n_problems"] == 100_000
+    with pytest.raises(OverrideError) as ei:
+        _validate(res, json.loads('{"img0": {"1": [1%s, 5]}}' % ("0" * 400)))
+    assert "finite" in ei.value.message
+
+
+def test_V2_05_video_without_dominant_person_withholds_score():
+    from types import SimpleNamespace
+    from aesthetica.pipeline import _ambiguous_video_subject
+    va = SimpleNamespace(video_id="vid0", identity={"status": "several_people", "main_share_of_face_frames": 0.52})
+    ctx = SimpleNamespace(videos=[va])
+    assert "none clearly dominates" in _ambiguous_video_subject(ctx, [{"video_id": "vid0"}])
+    va.identity["main_share_of_face_frames"] = 0.9           # one clear subject: score allowed (frames excluded)
+    assert _ambiguous_video_subject(ctx, [{"video_id": "vid0"}]) is None
+    va.identity.update({"status": "one_person", "main_share_of_face_frames": 1.0})
+    assert _ambiguous_video_subject(ctx, [{"video_id": "vid0"}]) is None
+
+
+def test_V2_06_no_coordinates_survive_include_landmarks_false():
+    from aesthetica.report.privacy import Privacy, apply_privacy
+    pts = [[101.25, 202.5], [303.75, 404.125]]
+    res = {"inputs": [{"input_id": "img0", "bbox": [100.5, 200.25, 300.75, 400.125], "landmarks": pts,
+                       "manual_landmarks": {"33": [111.5, 222.5]},
+                       "detection": {"other_faces": [{"bbox": [1.5, 2.5, 30.5, 40.5], "relative_area": 0.2}]}}],
+           "videos": [{"selection": {"frames": [{"bbox": [118.1, 172.4, 462.5, 600.9], "frame_index": 2}]}}],
+           "measurements": [{"id": "m", "value": 0.5, "geometry": {"points": pts},
+                             "original": {"value": 0.4, "geometry": {"points": pts}}}],
+           "separate_analyses": [{"input_id": "img0", "measurements": [{"id": "m", "geometry": {"segments": pts}}]}],
+           "manual_overrides": {"overrides": {"img0": {"33": [111.5, 222.5]}}, "changed_measurements": ["m"]}}
+    out, removed = apply_privacy(res, Privacy(include_landmarks=False))
+    txt = json.dumps(out)
+    for needle in ("bbox", "landmarks", "geometry", "101.25", "100.5", "118.1", "111.5", "1.5, 2.5"):
+        assert needle not in txt, needle
+    assert out["measurements"][0]["value"] == 0.5 and out["videos"][0]["selection"]["frames"][0]["frame_index"] == 2
+
+
+def test_V2_07_export_does_not_resurrect_deleted_analysis(tmp_path, monkeypatch):
+    import shutil
+    from aesthetica import report
+    from aesthetica.report import ExportError, export
+    adir = tmp_path / "library" / "entry1"
+    adir.mkdir(parents=True)
+    (adir / "result.json").write_text(json.dumps({"analysis_id": "abc", "inputs": [], "measurements": []}))
+    import aesthetica.report.jsonexport as JE
+    real = JE.render_json
+
+    def slow_render(result, pv, tmp):        # the user deletes the analysis while the export is being prepared
+        shutil.rmtree(adir)
+        return real(result, pv, tmp)
+    monkeypatch.setattr(JE, "render_json", slow_render)
+    monkeypatch.setattr(report, "_load_result", lambda ad: (shutil.rmtree(ad), {"analysis_id": "abc"})[1])
+    with pytest.raises(ExportError):
+        export(str(adir), "json")
+    assert not adir.exists()
+
+
+def test_V2_07_simulation_does_not_resurrect_deleted_analysis(tmp_path):
+    import shutil
+    from PIL import Image
+    from aesthetica.detect._selftest_image import jpeg_bytes
+    from aesthetica.simulate import simulate
+    from aesthetica.simulate.errors import SimulationInputError
+    face = tmp_path / "face.jpg"
+    Image.open(pyio.BytesIO(jpeg_bytes())).convert("RGB").save(face, "JPEG", quality=92)
+    adir = tmp_path / "library" / "entry1"
+    adir.mkdir(parents=True)
+    (adir / "result.json").write_text('{"inputs": []}')
+
+    def progress(stage, fraction, message=""):
+        if fraction >= 0.8 and adir.exists():
+            shutil.rmtree(adir)              # user deletes the analysis while the simulation renders
+    with pytest.raises(SimulationInputError):
+        simulate(analysis_dir=str(adir), input_id="img0", kind="hair_colour", params={"preset": "auburn"},
+                 source_path=str(face), progress_cb=progress)
+    assert not adir.exists()
+
+
+def test_V2_08_video_frames_do_not_outvote_a_photo():
+    from aesthetica.fusion.identity import same_subject_check
+    e = _embeddings_with_gram([[1, .96, .95, .42], [.96, 1, .97, .42], [.95, .97, 1, .42], [.42, .42, .42, 1]])
+    items = [{"input_id": f"vid0_f{k:05d}", "source": "vid0", "yaw": 2.0, "quality_key": (False, -300, 2.0),
+              "embedding": e[k]} for k in range(3)]
+    items.append({"input_id": "img0", "source": "img0", "yaw": 2.0, "quality_key": (False, -400, 2.0), "embedding": e[3]})
+    rep = same_subject_check(items)
+    assert rep["status"] == "no_majority"          # one clip vs one photo of another person: 1 source each
+    items2 = items + [{"input_id": "img1", "source": "img1", "yaw": 2.0, "quality_key": (False, -350, 2.0),
+                       "embedding": e[0]}]           # a second photo of the clip's person: 2 of 3 sources
+    rep2 = same_subject_check(items2)
+    assert rep2["status"] == "majority" and "img0" in [x["input_id"] for x in rep2["excluded"]]
+
+
+def test_V2_09_unverifiable_profile_photo_is_never_merged_silently(tmp_path, monkeypatch):
+    from PIL import Image
+    from aesthetica import pipeline
+    from aesthetica.detect._selftest_image import jpeg_bytes
+    face = tmp_path / "face.jpg"
+    Image.open(pyio.BytesIO(jpeg_bytes())).convert("RGB").save(face, "JPEG", quality=92)
+    side = tmp_path / "someone_else_profile.jpg"
+    Image.open(pyio.BytesIO(jpeg_bytes())).convert("RGB").save(side, "JPEG", quality=91)
+    real = pipeline._analyze_input
+
+    def fake(i, rec, opts, ctx):
+        if rec["input_id"] == "img1":                 # the profile module analysed a side view of (maybe) someone else
+            rec.update({"faces": [], "face": None, "pose": None, "usable": False, "reasons": ["no face detected"],
+                        "profile_usable": True, "profile_measurements": [], "profile_note": "lateral view"})
+            return rec
+        return real(i, rec, opts, ctx)
+    monkeypatch.setattr(pipeline, "_analyze_input", fake)
+    res = pipeline.analyze([str(face), str(side)], {"tta": 1, "reconstruct": False, "sex_presentation": "female",
+                                                     "write_artifacts": False})
+    assert any("WITHOUT a same-person check" in x for x in res["limitations"])
+    assert [e for e in res["inputs"] if e["input_id"] == "img1"][0]["identity_check"] == "not_possible_profile_view"

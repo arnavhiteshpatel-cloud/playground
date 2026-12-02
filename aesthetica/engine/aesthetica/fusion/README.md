@@ -106,23 +106,34 @@ user's own inputs and the decision; the limitations always state this.
 * Secondary cue: frontalised rigid-shape difference (% eye spacing); weak (London AUC 0.72 different-vs-same frontal)
   and decisive only when no embedding is available (rarely flags anything).
 
-**Calibration on the London face set** (102 people, studio photos; `_dev_identity_calib.py`;
-results/identity_calibration.json). Pairwise rates, in-sample (split-half by identity in brackets):
-| view pair | AUC | T_diff | FRR at T_diff | FAR at T_diff | T_same | FRR at T_same | FAR at T_same |
+**Calibration on the London face set** (102 people, studio photos; `_dev_identity_calib.py`). Since audit v2
+(V2-10) the thresholds and the cohort mean are calibrated on **exactly the embedding the pipeline compares** — the
+exposure-normalised (`expnorm_v1`) SigLIP embedding of `aesthetics.input_features` (the research cache is verified
+equal to fresh embeddings, max |diff| 0) — and `fusion/identity_calibration.json` records that embedding pipeline
+(`identity.embedding_pipeline()`: model + file SHA-256, crop geometry, flip averaging, pre-processing and its
+constants → id `5f26e76ff3dbd167`). `_cohort_mean.py` carries the same id. A test fails, and every result carries a
+note, if the pipeline in use differs. Pairwise rates, in-sample (split-half by identity in brackets):
+| view pair | AUC | T_diff | same judged "different" (FRR) | different not separated (FAR) | T_same | same "unconfirmed" | different judged "same" |
 |---|---|---|---|---|---|---|---|
-| frontal–frontal (neutral vs smiling) | 0.994 | 0.73 | 2.9 % (6.9 %) | 6.5 % (4.5 %) | 0.83 | 17.6 % | 0.9 % |
-| frontal–3/4 | 0.966 | 0.50 | 1.5 % (1.7 %) | 24.6 % (23.7 %) | 0.71 | 47.8 % | 0.9 % |
-| 3/4 left–3/4 right | 0.994 | 0.80 | 2.9 % (3.9 %) | 6.5 % (3.8 %) | 0.87 | 3.9 % | 1.0 % |
-FAR = different people *not* separated; FRR = same person wrongly separated. Set-level outcomes with the shipped
-rule (102 identities each): two different people, frontal: separated 97/102 (FAR 4.9 %); two different people,
-frontal + 3/4: separated 78/102 (FAR 24 % — cross-pose is weak); intruder added to two photos of one person:
-intruder excluded 98/102; one person, 2 frontal photos: kept together 99/102 (FRR 2.9 %); one person, frontal + 3/4:
-102/102; one person, 3 photos: 97/102 kept, 5 had one genuine photo excluded. London is a hard case for FAR (same
-studio, framing and lighting for everyone) and an easy case for FRR (same session); real photos of one person taken
-on different days will be less similar (higher FRR, not measured).
-Engine dev faces (11 StyleGAN portraits, not London): different people separated in 53/55 pairs (the audit's
-tpdne_1 + tpdne_2: similarity 0.60 → separated, score withheld); the same image darkened / blurred (σ 3 px) /
-mirrored / JPEG-20 / downscaled / rotated-cropped kept together in 65/66 (one strong blur separated).
+| frontal–frontal (neutral vs smiling) | 0.994 | 0.672 | 2.0 % (5.9 %) | 5.4 % (4.1 %) | 0.778 | 9.8 % | 1.0 % |
+| frontal–3/4 | 0.974 | 0.444 | 2.2 % (3.2 %) | 16.4 % (15.0 %) | 0.665 | 45.8 % | 1.0 % |
+| 3/4 left–3/4 right | 0.996 | 0.785 | 2.9 % (2.9 %) | 4.6 % (3.8 %) | 0.843 | 2.9 % | 1.0 % |
+"Different not separated" = judged "same" or "unconfirmed" (unconfirmed pairs are combined with a plain-language
+limitation telling the user to include only photos of one person). Set-level outcomes with the shipped rules
+(102 identities each): one person, 2 frontal photos: kept together 100/102; one person, frontal + 3/4: 102/102; one
+person, 3 photos: 98/102 (3 had one genuine photo excluded, 1 withheld); two people, frontal: separated 97/102; two
+people, frontal + 3/4: separated 84/102; intruder added to two photos of one person: excluded 88/102, analysis
+withheld 11/102 (majority held together only by "unconfirmed" pairs is not accepted, V2-01), missed 3/102.
+London is a hard case for FAR (same studio, framing and lighting for everyone) and an easy case for FRR (same
+session); real photos of one person taken on different days will be less similar (higher FRR, not measured).
+Example: London subjects 001 vs 002 (frontal) score 0.70 → "unconfirmed" → combined with the warning (a FAR case).
+Engine dev faces (11 StyleGAN portraits, not London), re-checked with the current pipeline: different people
+separated in 50/55 pairs (audit cases: tpdne_1 + tpdne_2 similarity 0.58 → withheld; tpdne_1 + tpdne_5 → withheld;
+tpdne_1 + tpdne_5 + tpdne_13 → withheld; tpdne_1 + its JPEG-20 copy + tpdne_2 → tpdne_2 excluded); the same image
+darkened / blurred (σ 3 px) / mirrored / JPEG-20 / downscaled / rotated-cropped kept together in 66/66.
+**Profile views are not checked** (audit V2-09): a side-profile photo merged into a multi-photo analysis always
+gets the limitation "Only include photos of the same person … merged WITHOUT a same-person check … If it shows
+someone else, remove it and run the analysis again." and `inputs[].identity_check = "not_possible_profile_view"`.
 Video (dev clips): a cut from one person to another (two labelled 2D-warp clips of different StyleGAN faces, cut at
 5.0 s) detected at 5.2 s and the second person's frames excluded; no false split on the rendered head turns (base,
 id03, ±60° yaw), the 2-min clip or the 2D-warp clip. The identity step took 12–25 s per clip with the container

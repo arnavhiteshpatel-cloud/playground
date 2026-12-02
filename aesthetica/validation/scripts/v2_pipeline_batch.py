@@ -35,7 +35,9 @@ def compact(res: dict) -> dict:
     out["inputs"] = ins
     ms = []
     for m in res.get("measurements", []):
-        ms.append({k: m.get(k) for k in ("id", "value", "unit", "sd", "ci95", "status", "reliability", "role")} |
+        ms.append({k: m.get(k) for k in ("id", "value", "unit", "sd", "ci95", "status", "reliability", "role", "attenuated")} |
+                  {"attenuation_policy": (m.get("attenuation") or {}).get("policy") if isinstance(m.get("attenuation"), dict) else m.get("attenuation"),
+                   "interpretation_present": bool((m.get("interpretation") or {}).get("text")) if isinstance(m.get("interpretation"), dict) else bool(m.get("interpretation"))} |
                   {"methods": [(p.get("input_id"), p.get("method"), p.get("weight"), p.get("value"), p.get("excluded_reason"))
                                for p in (m.get("per_input") or [])],
                    "reasons": (m.get("reasons") or [])[:6]})
@@ -48,6 +50,22 @@ def compact(res: dict) -> dict:
                          "interval_components": o.get("interval_components") or o.get("uncertainty"),
                          "frameworks": [{k: f.get(k) for k in ("framework_id", "score", "interval", "tier", "tier_probabilities")}
                                         for f in (a.get("frameworks") or [])]}
+    out["assessment"]["overall_full"] = {k: v for k, v in o.items() if len(json.dumps(v, default=str)) < 4000}
+    out["assessment"]["strengths"] = [{"title": x.get("title"), "basis": x.get("basis")} for x in (a.get("strengths") or [])]
+    out["assessment"]["weaker_points"] = [{"title": x.get("title"), "basis": x.get("basis"), "category": x.get("category")}
+                                          for x in (a.get("weaker_points") or [])]
+    out["assessment"]["components"] = [{"id": c.get("id"), "contributing_measurements": c.get("contributing_measurements")}
+                                       for c in (a.get("components") or [])]
+    out["recommendations"] = [{"rule_id": r.get("rule_id"), "category": r.get("category"), "domain": r.get("domain"),
+                               "observation_basis": r.get("observation_basis")} for r in (res.get("recommendations") or [])]
+    out["regions_obs_basis"] = [b for rg in (res.get("regions") or []) for ob in (rg.get("observations") or [])
+                                for b in (ob.get("basis_measurements") or [])]
+    fu2 = res.get("fusion") or {}
+    if isinstance(fu2, dict):
+        out["fusion_identity"] = fu2.get("same_subject") or fu2.get("identity") or fu2.get("subject_check")
+    ssc = res.get("same_subject_check") or (res.get("diagnostics") or {}).get("same_subject_check") if isinstance(res.get("diagnostics"), dict) else res.get("same_subject_check")
+    if ssc:
+        out["same_subject_check"] = {k: ssc.get(k) for k in ("status", "groups", "main", "excluded", "pairs")}
     out["guidance"] = [{k: g.get(k) for k in ("priority", "id", "scope", "input_ids", "factor", "priority_class", "kind",
                                                "title", "target", "quantified", "confidence", "blocking", "informational",
                                                "affected_measurements")} | {"benefit_score": (g.get("benefit") or {}).get("score")}

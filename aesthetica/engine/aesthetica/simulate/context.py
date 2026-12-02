@@ -311,14 +311,23 @@ def _find_source(analysis_dir: Path, input_id: str, entry: dict, explicit: Optio
         {"input_id": input_id, "source_name": name})
 
 
+def _simulation_as_source(path: Path) -> SimulationInputError:
+    return SimulationInputError("the requested source is itself a simulated image; simulations are always "
+                                "generated from the untouched original photo", "simulation_as_source",
+                                {"path": path.name})
+
+
 def _decode(path: Path, entry: dict, input_id: str):
+    from ..errors import InputError
     from ..io import load_image
     from .label import is_simulation
-    if is_simulation(path):
-        raise SimulationInputError("the requested source is itself a simulated image; simulations are always "
-                                   "generated from the untouched original photo", "simulation_as_source",
-                                   {"path": path.name})
-    if entry.get("kind") == "video_frame" or path.suffix.lower() in VIDEO_SUFFIXES:
+    is_video = entry.get("kind") == "video_frame" or path.suffix.lower() in VIDEO_SUFFIXES
+    # Photos: io.load_image runs the same full check (metadata, badge, hash registry) and raises
+    # InputError("simulated_image"); checking here as well doubled the cost of every simulation (~1 s with a
+    # populated registry, docs/PERFORMANCE.md). Videos are not decoded by load_image, so they are checked here.
+    if is_video and is_simulation(path):
+        raise _simulation_as_source(path)
+    if is_video:
         idx = entry.get("frame_index")
         if idx is None:
             raise SimulationInputError(f"input '{input_id}' is a video frame without frame_index", "not_found")
@@ -332,7 +341,12 @@ def _decode(path: Path, entry: dict, input_id: str):
             return ImageInput(input_id=input_id, kind="video_frame", source_path=str(path), rgb=fr[0][1])
         except Exception as e:  # noqa: BLE001
             raise SimulationInputError(f"could not decode frame {idx} of {path.name}: {e}", "video_decode_failed")
-    return load_image(str(path), input_id)
+    try:
+        return load_image(str(path), input_id)
+    except InputError as e:
+        if e.code == "simulated_image":
+            raise _simulation_as_source(path) from None
+        raise
 
 
 def _geometry_npz(analysis_dir: Path, input_id: str) -> Optional[dict]:

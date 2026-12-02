@@ -1,5 +1,7 @@
 # Adversarial audit v1 (Team 17)
 
+> **Status update:** the second pass (`adversarial_audit_v2.md`) re-verified every item that was open here. B-01 (photos/video), B-02, B-03, B-04, B-05 and B-07 are fixed, B-08 is accepted by decision D-021, and A-11 was re-verified. New findings V2-01 to V2-15 are listed there. This file is kept as the record of the first pass.
+
 Date: 2026-12-02. Auditor: Team 17 (adversarial audit; did not build any of the audited code).
 Scope: engine (`engine/aesthetica`, CLI, JSON-RPC server, Python APIs) exercised end to end in this Linux container;
 Swift app (`app/Sources`) by code review only (no macOS here). Real-face images and every output of this audit are

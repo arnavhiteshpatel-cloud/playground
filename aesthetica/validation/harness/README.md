@@ -140,3 +140,8 @@ via lossless PNG eXIf / spliced JPEG APP1), `v2_pipeline_batch.py` (full `pipeli
 `v2_component_run.py`, `v2_iris_scale.py`, `v2_gain_london_warps.py` (known 2D warps of real faces),
 `v2_gain_synthetic.py`, `v2_guidance_fusion.py` (retake-guidance loop, multi-photo fusion), `v2_analyze.py`,
 `v2_report.py` -> `results/engine_validation_v2.{md,json}`. Real-face derived images: `out/v2/` only.
+
+## Validation v3 (2026-12-02, final round)
+Fresh split `heldout_v3` (`experiments/fresh_v3.yaml`: random views, mixed-quality fusion pool, shared close-range sets).
+Scripts `scripts/v3_*.py` (jobs, same-subject FAR/FRR on pairs outside the engine's calibration incl. 3DSK identities,
+recompute/attenuation-flag checks, guidance regression) -> `results/engine_validation_v3.{md,json}`.

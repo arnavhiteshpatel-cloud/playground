@@ -457,3 +457,20 @@ def test_exposure_normalisation_removes_global_gain():
     c2, g2 = A.exposure_normalise(A.aligned_crop(dark, L), L)
     assert g2 > 2.5 * g1                                                # darker input -> larger gain
     assert np.median(np.abs(c1.astype(int) - c2.astype(int))) <= 3       # same normalised crop up to quantisation
+
+
+def test_region_positions_respect_attenuation_flags():
+    """validation v3 LIMIT: not_graded measures must not get reference-percentile positions; 'widen' ones are low
+    certainty and say they are approximate."""
+    from aesthetica.aesthetics.assess import describe_regions
+    P = {"norms": {"female": {"a": {"q": [1, 2, 3, 4, 5], "n": 50}, "b": {"q": [1, 2, 3, 4, 5], "n": 50},
+                              "c": {"q": [1, 2, 3, 4, 5], "n": 50}}}}
+    base = {"status": "measured", "reliability": "high", "unit": "ratio", "region": "nose"}
+    meas = {"a": dict(base, id="a", name="A", value=3.0, attenuated=True, attenuation={"policy": "not_graded", "gain": 0.2}),
+            "b": dict(base, id="b", name="B", value=3.0, attenuated=True, attenuation={"policy": "widen", "gain": 0.6}),
+            "c": dict(base, id="c", name="C", value=3.0)}
+    regs = describe_regions(meas, "female", P)
+    obs = {o["basis_measurements"][0]: o for r in regs for o in r["observations"]}
+    assert "a" not in obs
+    assert obs["b"]["certainty"] == "low" and "Approximate" in obs["b"]["text"]
+    assert obs["c"]["certainty"] == "high"

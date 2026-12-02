@@ -839,6 +839,12 @@ def describe_regions(meas: dict, sex: str, P: dict) -> list[dict]:
         nm = norms.get(mid)
         if v is None or nm is None or "mm" in str(m.get("unit") or ""):
             continue
+        att = m.get("attenuation") if isinstance(m.get("attenuation"), dict) else {}
+        policy = att.get("policy") if m.get("attenuated") else None
+        if policy == "not_graded":
+            # validation v2/v3: MediaPipe captures only a small fraction of real individual differences for this
+            # measurement, so a reference-percentile position would be misleading (validation v3 LIMIT finding).
+            continue
         q = nm["q"]
         if v < q[0]:
             where = "below the 5th percentile"
@@ -854,8 +860,13 @@ def describe_regions(meas: dict, sex: str, P: dict) -> list[dict]:
         r = regs.setdefault(rid, {"id": rid, "name": REGION_NAMES.get(rid, rid.replace("_", " ").title()),
                                   "reliability": None, "observations": [], "summary": None})
         rel = m.get("reliability") or "low"
+        note = ""
+        if policy == "widen":
+            rel = "low" if rel != "unavailable" else rel    # attenuated: position is approximate at best
+            note = (" Approximate: the landmark model under-represents individual differences for this feature "
+                    f"(measured gain {att.get('gain', float('nan')):.2f}).")
         r["observations"].append({"text": f"{m.get('name') or mid}: {v:.3g} — {where} of the {nm['n']} {sex} reference faces "
-                                          "(descriptive position, not a judgement).",
+                                          "(descriptive position, not a judgement)." + note,
                                   "basis_measurements": [mid], "evidence_class": 1,
                                   "certainty": {"high": "high", "moderate": "moderate"}.get(rel, "low")})
         order = ["unavailable", "low", "moderate", "high"]

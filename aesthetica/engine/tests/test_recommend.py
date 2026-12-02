@@ -173,9 +173,12 @@ def test_close_camera_bias_interval_blocks_borderline_but_not_extreme():
 def test_fusion_tightens():
     """Two photos (fused, smaller SD) clear a cutpoint that one photo does not."""
     prefs = {"wears_glasses": "yes", "goal": "everyday"}
-    one = meas("facial_index", 92.0, 2.0)
-    two = meas("facial_index", 92.0, 1.2)
-    two["per_input"] = [{"input_id": "img0", "value": 92.0, "weight": 0.5}, {"input_id": "img1", "value": 92.0, "weight": 0.5}]
+    # place the value relative to the ACTIVE upper cutpoint (dev or real-face calibration) - same margin as originally
+    from aesthetica.recommend import load_registries
+    v = float(load_registries()["mapping"]["keys"]["face.length_to_width"]["cutpoints"][-1]) + 3.33
+    one = meas("facial_index", v, 2.0)
+    two = meas("facial_index", v, 1.2)
+    two["per_input"] = [{"input_id": "img0", "value": v, "weight": 0.5}, {"input_id": "img1", "value": v, "weight": 0.5}]
     o1 = explain([one], [inp("img0", dist=2.0)], prefs=prefs)["observations"]["face.length_to_width"]
     o2 = explain([two], [inp("img0", dist=2.0), inp("img1", dist=2.2)], prefs=prefs)["observations"]["face.length_to_width"]
     assert o2["certainty"] > o1["certainty"] and o2["state"] == "confident"

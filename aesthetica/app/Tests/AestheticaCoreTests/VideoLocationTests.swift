@@ -48,11 +48,12 @@ final class VideoLocationTests: XCTestCase {
     }
 
     #if canImport(AVFoundation)
-    /// 10 frames of 64×64 H.264 with a QuickTime ISO 6709 location and a camera make.
+    /// 10 frames of 64×64 Photo-JPEG with a QuickTime ISO 6709 location and a camera make. JPEG is encoded in
+    /// software everywhere, so the test does not depend on a hardware H.264 encoder (absent on virtualised CI Macs).
     static func writeTestMovie(to url: URL) throws {
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
-            AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 64, AVVideoHeightKey: 64,
+            AVVideoCodecKey: AVVideoCodecType.jpeg, AVVideoWidthKey: 64, AVVideoHeightKey: 64,
         ])
         input.expectsMediaDataInRealTime = false
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [

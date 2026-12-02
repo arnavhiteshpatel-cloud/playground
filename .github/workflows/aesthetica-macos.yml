@@ -72,6 +72,28 @@ jobs:
             aesthetica/swift-test.log
           if-no-files-found: ignore
 
+  app-intel:
+    # Compile + core-test coverage on GitHub's Intel macOS image. Apple Silicon (above) is the product target;
+    # this job exists because the hosted arm64 queue is often saturated and its jobs get cancelled unstarted.
+    name: Swift compile + core tests (Intel macOS)
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select latest stable Xcode
+        run: |
+          set -euo pipefail
+          XCODE="$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -viE 'beta|release_candidate|_rc' | sort -V | tail -n1 || true)"
+          if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE/Contents/Developer"; fi
+          xcodebuild -version
+
+      - name: Build (release) + core tests
+        working-directory: aesthetica/app
+        run: |
+          swift build -c release
+          swift test
+
   engine:
     name: Python engine (install + pytest + selftest + Swift↔engine integration)
     runs-on: macos-latest

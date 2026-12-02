@@ -114,6 +114,7 @@ class FaceContext:
     metric_scale: Optional[float] = None            # true mm per head-frame mm (iris scale), else None
     pose_source: str = "analysis"
     notes: list = field(default_factory=list)
+    other_faces: list = field(default_factory=list)  # bboxes (x0,y0,x1,y1) work px of other people in the photo
     _masks: Any = None
     _head: Optional[np.ndarray] = None
     _lock: threading.Lock = field(default_factory=threading.Lock)
@@ -184,6 +185,23 @@ class FaceContext:
         h = factor * S / 2
         return (int(max(0, np.floor(cx - h))), int(max(0, np.floor(cy - h))),
                 int(min(self.W, np.ceil(cx + h))), int(min(self.H, np.ceil(cy + h))))
+
+    def own_person_weight(self, box) -> np.ndarray:
+        """Soft weight (box coords) that is ~0 where a pixel is closer to another detected face than to the subject
+        (keeps edits on the subject's own hair/skin in group photos)."""
+        x0, y0, x1, y1 = box
+        if not self.other_faces:
+            return np.ones((y1 - y0, x1 - x0), np.float32)
+        yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32) + 0.5
+        fx0, fy0, fx1, fy1, S = self.face_box()
+        d0 = np.hypot(xx - (fx0 + fx1) / 2, yy - (fy0 + fy1) / 2) / S
+        w = np.ones_like(d0)
+        for b in self.other_faces:
+            So = max(b[2] - b[0], b[3] - b[1], 1.0)
+            di = np.hypot(xx - (b[0] + b[2]) / 2, yy - (b[1] + b[3]) / 2) / So
+            t = np.clip((di - d0 + 0.08) / 0.16, 0, 1)
+            w = np.minimum(w, t * t * (3 - 2 * t))
+        return w.astype(np.float32)
 
     def rng(self, salt: str, seed: int = 0) -> np.random.Generator:
         h = hashlib.sha256(f"{self.source_sha256}|{self.input_id}|{salt}|{seed}".encode()).digest()
@@ -319,19 +337,20 @@ def _geometry_npz(analysis_dir: Path, input_id: str) -> Optional[dict]:
         return None
 
 
-def _detect(img) -> tuple[np.ndarray, Optional[Camera], str]:
+def _detect(img) -> tuple[np.ndarray, Optional[Camera], str, list]:
     from ..detect import detect_faces
     faces = detect_faces(img, tta=1)
     if not faces:
         raise SimulationInputError("no face found in the source photo", "no_face")
     face = faces[0]
+    others = [list(map(float, f.bbox)) for f in faces[1:]]
     try:
         from ..geometry import estimate_camera_pose
         pose = estimate_camera_pose(img, face)
-        return face.landmarks, Camera(pose.R, pose.t, pose.f_px, pose.cx, pose.cy), "re-estimated"
+        return face.landmarks, Camera(pose.R, pose.t, pose.f_px, pose.cx, pose.cy), "re-estimated", others
     except Exception as e:  # noqa: BLE001
         log.warning("pose estimation failed (%s); using weak-perspective fallback", e)
-        return face.landmarks, None, "weak_perspective_fallback"
+        return face.landmarks, None, "weak_perspective_fallback", others
 
 
 def load_context(analysis_dir, input_id: Optional[str], source_path: Optional[str] = None,
@@ -385,8 +404,15 @@ def load_context(analysis_dir, input_id: Optional[str], source_path: Optional[st
                 cam = cam.scaled(k) if cam is not None else None
             else:
                 L, cam = None, None
+    others = []
+    try:
+        for o in ((entry.get("detection") or {}).get("other_faces") or []):
+            if o.get("bbox") and len(o["bbox"]) == 4:
+                others.append([float(v) for v in o["bbox"]])
+    except Exception:  # noqa: BLE001
+        others = []
     if L is None:
-        L, cam, pose_src = _detect(img)
+        L, cam, pose_src, others = _detect(img)
         notes.append("Landmarks were re-detected for this simulation (stored analysis geometry unavailable).")
     if cam is None:
         cam = weak_camera_from_landmarks(L)
@@ -412,12 +438,14 @@ def load_context(analysis_dir, input_id: Optional[str], source_path: Optional[st
         rgb = cv2.resize(rgb, (max(1, round(W0 * k)), max(1, round(H0 * k))), interpolation=cv2.INTER_AREA)
         L = L * k
         cam = cam.scaled(k)
+        others = [[v * k for v in b] for b in others]
         notes.append(f"Preview rendered at {rgb.shape[1]}x{rgb.shape[0]} (original {W0}x{H0} untouched).")
     rgb = np.ascontiguousarray(rgb, dtype=np.uint8)
     rgb.setflags(write=False)
     return FaceContext(rgb=rgb, landmarks=np.asarray(L, np.float64), camera=cam, input_id=input_id,
                        source_path=str(src), source_sha256=sha, work_scale=k, original_size=(W0, H0),
-                       entry=entry, analysis_dir=adir, metric_scale=metric, pose_source=pose_src, notes=notes)
+                       entry=entry, analysis_dir=adir, metric_scale=metric, pose_source=pose_src, notes=notes,
+                       other_faces=others)
 
 
 def context_from_image(rgb: np.ndarray, input_id: str = "img0", max_side: int = 2560) -> FaceContext:
@@ -425,7 +453,7 @@ def context_from_image(rgb: np.ndarray, input_id: str = "img0", max_side: int = 
     import cv2
     from ..types import ImageInput
     img = ImageInput(input_id=input_id, kind="image", source_path="", rgb=np.ascontiguousarray(rgb, np.uint8))
-    L, cam, src = _detect(img)
+    L, cam, src, others = _detect(img)
     if cam is None:
         cam = weak_camera_from_landmarks(L)
     H0, W0 = rgb.shape[:2]
@@ -434,9 +462,10 @@ def context_from_image(rgb: np.ndarray, input_id: str = "img0", max_side: int = 
         rgb = cv2.resize(rgb, (round(W0 * k), round(H0 * k)), interpolation=cv2.INTER_AREA)
         L = L * k
         cam = cam.scaled(k)
+        others = [[v * k for v in b] for b in others]
     rgb = np.ascontiguousarray(rgb, np.uint8)
     rgb.setflags(write=False)
     sha = hashlib.sha256(rgb.tobytes()).hexdigest()
     return FaceContext(rgb=rgb, landmarks=np.asarray(L, np.float64), camera=cam, input_id=input_id,
                        source_path="<memory>", source_sha256=sha, work_scale=k, original_size=(W0, H0),
-                       pose_source=src)
+                       pose_source=src, other_faces=others)

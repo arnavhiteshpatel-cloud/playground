@@ -61,6 +61,7 @@ def main():
         sd_b = e.get("between_face_sd")
         closed = e.get("closed_eye_render_invalid")
         bias = e.get("frontal_render_minus_truth") or []
+        prev = m.get("expected_measurement_error") if isinstance(m.get("expected_measurement_error"), dict) else {}
         m["expected_measurement_error"] = OrderedDict([
             ("tta_sd_median_synthetic", r3(e.get("tta_sd_median"))),
             ("tta_sd_p90_synthetic", r3(e.get("tta_sd_p90"))),
@@ -73,6 +74,9 @@ def main():
             ("status", "empirical_dev_only (not a validation result)" if not closed else "TTA only; render checks impossible (scan has closed eyes)"),
             ("source", SRC),
         ])
+        for k_, v_ in prev.items():          # keep fields written by other tools (e.g. validation_v1)
+            if k_ not in m["expected_measurement_error"]:
+                m["expected_measurement_error"][k_] = v_
         sens = m["sensitivity"]
         obs_rows = {}
         if not closed:

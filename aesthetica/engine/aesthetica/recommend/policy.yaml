@@ -1,0 +1,116 @@
+# Recommendation engine policy (Guidance & Recommendation Engine team) — enforces research/improvement/REPORT.md §5
+# design rules ON TOP of the per-rule triggers in registry/recommendations.yaml (defence in depth: a rule that
+# forgot its opt-in trigger is still gated here). All weights are engineering choices [heuristic], documented so the
+# audit can check them.
+version: 0.1.0
+
+# §5.5 user control: opt-ins. A rule matching `domains` or `rules` fires only if the user's answer is in `allowed`.
+opt_in:
+  makeup:
+    key: pref.makeup_interest
+    allowed: [curious, regular]
+    domains: [makeup]
+    rules: [brows.fill_sparse_areas, brows.extend_short_tail]
+  facial_hair:
+    key: pref.facial_hair_openness
+    allowed: ["yes", undecided]
+    domains: [facial_hair]
+    exempt_rules: [facial_hair.razor_irritation_technique]   # triggered by a concern the user reported themselves
+  procedures:
+    key: pref.interest_in_procedures
+    allowed: [educational]
+    rules: [edu.hair_restoration_surgery, edu.neuromodulators, edu.dermal_fillers, edu.rhinoplasty, edu.eyelid_surgery,
+            edu.chin_jaw_procedures, edu.facelift, edu.skin_resurfacing, edu.microblading]
+  weight:
+    key: user.weight_goal_opt_in
+    allowed: ["yes"]
+    rules: [health.weight_management_general]
+
+# Rules that may only be triggered by keys the USER answered (never by a photo observation): weight/diet topics
+# (§4.13 "never estimates weight from the face"), harm-reduction cards, dental/medical education.
+user_input_only_rules: [health.weight_management_general, warn.extreme_dieting, warn.dnp, warn.sarms_and_steroids,
+                        edu.orthodontics, edu.teeth_whitening, edu.hair_loss_overview, skin.breakouts_education]
+
+# §5.4 well-being override
+wellbeing:
+  key: user.appearance_distress
+  values: [high]
+  pin_first: health.appearance_distress_support
+  hide_rules_from_opt_in: [procedures]       # procedure cards hidden even if opted in
+  suggested_only: {category: [photo_presentation], effort: [low]}
+  max_visible: 3
+
+# §5.5 cultural / religious constraints: rules listing the key in when_not_to_apply are suppressed (machine check);
+# additionally these domains are suppressed unless the rule is triggered by a concern the user reported.
+cultural:
+  key: user.cultural_grooming_constraints
+  values: [present]
+  suppress_domains: [facial_hair, brows, makeup]
+
+# sex presentation: rules scoped to male/female are shown only on a match, or when the user opted in to see all
+# styling options (key options.user_prefs.show_all_styling_options). Never inferred.
+sex_scope:
+  show_all_pref: show_all_styling_options
+
+# §5.2 ranking weights [heuristic]
+scoring:
+  priority_hint: 1.0                 # x hint (1..5)
+  evidence_bonus: {1: 1.0, 2: 1.2, 3: 0.0, 4: 0.3, 5: 1.5}
+  observation_strength: 1.0          # x mean certainty of the photo/measurement triggers (user answers count 1)
+  cost_penalty: {free: 0.0, "<=25": 0.2, "<=100": 0.5, "<=500": 1.0, ">500": 1.6}
+  budget_multiplier: {low: 2.0, medium: 1.0, high: 0.5}
+  effort_penalty: {low: 0.0, med: 0.4, high: 0.8}
+  maintenance_penalty: {low: 0.0, med: 0.3, high: 0.6}
+  maintenance_multiplier: {low: 2.0, medium: 1.0, high: 0.5}
+  reversibility_bonus: {fully: 0.3, partially: 0.0, irreversible: -0.8}
+  risk_penalty: {low: 0.0, med: 0.3, high: 0.8}
+  photo_purpose_bonus: 0.5           # photo_presentation rule and the user asked for photo help (pref.goal / purpose)
+
+tiers:
+  high_min_score: 5.5
+  high_min_confidence: 0.55
+  low_confidence_below: 0.35
+  confidence_label: {low: 0.4, med: 0.65, high: 0.85}       # rule.confidence -> number
+  evidence_factor: {1: 1.0, 2: 1.0, 3: 0.75, 4: 0.85, 5: 1.0}
+  budget_cap_usd: {low: 25, medium: 100, high: null}       # min cost above this -> not 'high', note added
+  uncertain_fire:                                          # rules may fire on an 'uncertain' observation only if ...
+    categories: [photo_presentation, everyday_appearance]
+    reversibility: [fully]
+    effort: [low]
+    max_cost_usd: 25
+    never_for_sources: [measurement]                       # anatomy from low-reliability measurements never fires
+
+display:
+  visible_default: 6
+  visible_min: 5
+  visible_max: 7
+
+# keyword heuristics for the free-text `risks` field -> risk level [heuristic]
+risk_keywords:
+  high: [death, lethal, blindness, necrosis, occlusion, fracture, nerve, scarring, infection, burn, carcinogen, cancer, permanent]
+  med: [irritation, sensitivity, allergy, allergic, rash, breakout, damage, pain, bleeding, swelling, dryness]
+
+# contradiction detection: rules adjusting the same attribute in opposite directions cannot both be shown
+effects:
+  hair.long_face_balance: {hair.top_volume: -1, hair.side_volume: +1}
+  hair.round_face_vertical_line: {hair.top_volume: +1, hair.side_volume: -1}
+  hair.narrow_upper_wide_lower_balance: {hair.temple_volume: +1, hair.jaw_level_volume: -1}
+  hair.wide_upper_narrow_lower_balance: {hair.temple_volume: -1, hair.jaw_level_volume: +1}
+  hair.cheekbone_widest_balance: {hair.temple_volume: +1, hair.jaw_level_volume: +1, hair.side_volume: -1}
+  hair.soften_angular_outline: {hair.jaw_level_volume: +1, jaw.emphasis: -1}
+  hair.accentuate_jaw_with_tidy_sides: {hair.jaw_level_volume: -1, jaw.emphasis: +1}
+  hair.high_forehead_fringe_option: {hair.forehead_cover: +1}
+  hair.recession_shorter_textured: {hair.length: -1}
+  hair.recession_close_crop_option: {hair.length: -1}
+  facial_hair.heavy_stubble_trial: {facial_hair.amount: +1}
+  grooming.fresh_shave_before_photos: {facial_hair.amount: -1}
+  facial_hair.longer_face_beard_shape: {facial_hair.chin_length: -1, facial_hair.side_fullness: +1}
+  facial_hair.rounder_face_beard_shape: {facial_hair.chin_length: +1, facial_hair.side_fullness: -1}
+  facial_hair.chin_length_for_profile_balance: {facial_hair.chin_length: +1}
+  glasses.round_face_angular_frames: {glasses.frame_angularity: +1}
+  glasses.angular_jaw_rounded_frames: {glasses.frame_angularity: -1}
+  glasses.long_face_deeper_frames: {glasses.frame_depth: +1}
+  expression.genuine_smile: {expression.smile_in_photo: +1}
+  expression.neutral_for_analysis: {expression.smile_in_photo: -1}
+  posture.chin_forward_and_down: {pose.head_pitch_down: +1}
+  posture.level_head_for_analysis: {pose.head_pitch_down: -1}

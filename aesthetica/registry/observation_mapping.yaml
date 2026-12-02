@@ -1,0 +1,589 @@
+# Aesthetica — observation mapping: how every key of registry/observation_vocabulary.yaml is computed
+# Owner: Guidance & Recommendation Engine team. Created 2026-12-02. Consumed by engine/aesthetica/recommend/observe.py.
+#
+# PRINCIPLES
+#   * Observations are computed ONLY from quality-gated, reliable-enough inputs: measurement keys require the
+#     measurement's own reliability >= `min_reliability` (default moderate) and status measured|corrected|estimated;
+#     a lower reliability gives state `uncertain` (never fires a rule). Missing/not-measurable -> `unknown`.
+#   * Uncertainty is propagated, not thresholded away: every level gets a probability (normal model around the value
+#     with the measurement's SD, inflated by unremoved perspective bias at the estimated camera distance
+#     [spec c.2 'unremoved bias added in quadrature']; detector outputs use the detection class / miss-rate caps
+#     below). certainty = P(most likely level) x caps. confident >= 0.75, uncertain >= 0.5, else unknown.
+#     Rules fire normally only on confident observations; on `uncertain` they may fire only in the low_confidence
+#     tier when the rule is low-risk (see engine/aesthetica/recommend/policy.yaml). Rules NEVER fire on unknown.
+#   * Photo-dependent keys are computed per photo and aggregated by averaging the level probabilities over the
+#     analysable photos; `n_photos` = photos whose own most likely level equals the aggregate level.
+#   * Sex presentation is user-selected (options.sex_presentation) and is NEVER inferred; no key estimates
+#     weight/adiposity, age, ethnicity or health.
+#   * Cutpoints are NOT norms or ideals and must never be shown as such. Provenance tags:
+#       [dev-calibration]  median +/- 0.6745 SD (= 25th/75th percentile under normality) of the between-face
+#                          distribution of 34 synthetic StyleGAN2 / text-to-image faces measured with MediaPipe
+#                          (research/anatomy/empirical/sensitivity_results.json, fields between_face_median /
+#                          between_face_sd). Placeholder for the validation team's calibration set; synthetic faces,
+#                          sex-pooled, population unknown.
+#       [vocabulary]       heuristic cutpoint written in registry/observation_vocabulary.yaml (T10).
+#       [quality]          threshold from engine/aesthetica/quality/thresholds.yaml (its own tag in brackets).
+#       [spec]             research/photography/ROBUSTNESS_SPEC_DRAFT.md (TBC there).
+#       [heuristic]        engineering judgement of this team, NOT validated.
+#   * status: implemented | implemented_proxy (a documented proxy measurement) | pending_upstream (mapping defined,
+#     upstream metric not produced yet -> always unknown today) | user_input | unmappable (no signal available to
+#     the recommendation stage; `needs` says what would make it computable) | display_only.
+
+schema_version: 1
+version: 0.1.0
+updated: "2026-12-02"
+
+certainty_model:
+  confident_min: 0.75
+  uncertain_min: 0.50
+  detection_cap: {measured: 0.97, reliable_detection: 0.88, suspected: 0.60}      # [heuristic]
+  measurability_cap: {reliable: 1.0, approximate: 0.90, requires_user_input: 1.0}  # [heuristic]
+  min_reliability_default: moderate
+  reliability_order: [unavailable, low, moderate, high]
+  perspective_bias_source: guidance/sensitivity_table.json distance drift vs 3 m at the estimated distance (dev renders)
+
+dev_calibration:
+  source: research/anatomy/empirical/sensitivity_results.json
+  n_faces: 34
+  quantiles: [0.25, 0.75]
+  z: 0.6745
+
+keys:
+  # =============================================================== user-selected / questionnaire (options.user_prefs)
+  sex_presentation: {status: user_input, method: option, option: sex_presentation, note: "options.sex_presentation; never inferred"}
+  user.age_band: {status: user_input, method: user_pref, aliases: [age_band]}
+  pref.goal: {status: user_input, method: user_pref, aliases: [goal]}
+  pref.budget: {status: user_input, method: user_pref, aliases: [budget]}
+  pref.maintenance: {status: user_input, method: user_pref, aliases: [maintenance]}
+  pref.makeup_interest: {status: user_input, method: user_pref, aliases: [makeup_interest], default: none, note: "default none = makeup rules never fire without opt-in"}
+  pref.facial_hair_openness: {status: user_input, method: user_pref, aliases: [facial_hair_openness]}
+  user.facial_hair_growth: {status: user_input, method: user_pref, aliases: [facial_hair_growth], note: "not pre-filled from the photo"}
+  pref.hair_length_openness: {status: user_input, method: user_pref, aliases: [hair_length_openness]}
+  pref.jawline_emphasis: {status: user_input, method: user_pref, aliases: [jawline_emphasis]}
+  pref.interest_in_procedures: {status: user_input, method: user_pref, aliases: [interest_in_procedures], default: none}
+  user.procedure_topic_requested: {status: user_input, method: user_pref, aliases: [procedure_topic_requested]}
+  user.reported_practices: {status: user_input, method: user_pref, aliases: [reported_practices], multi: true}
+  user.appearance_distress: {status: user_input, method: user_pref, aliases: [appearance_distress]}
+  user.wears_glasses: {status: user_input, method: user_pref, aliases: [wears_glasses], note: "not pre-filled; glasses.present is the photo observation"}
+  user.rx_strength: {status: user_input, method: user_pref, aliases: [rx_strength]}
+  user.sunscreen_use: {status: user_input, method: user_pref, aliases: [sunscreen_use]}
+  user.sun_exposure: {status: user_input, method: user_pref, aliases: [sun_exposure]}
+  user.sleep_hours: {status: user_input, method: user_pref, aliases: [sleep_hours]}
+  user.smoking: {status: user_input, method: user_pref, aliases: [smoking]}
+  user.fruit_veg_intake: {status: user_input, method: user_pref, aliases: [fruit_veg_intake]}
+  user.skin_concern_reported: {status: user_input, method: user_pref, aliases: [skin_concern_reported, skin_concerns], multi: true}
+  user.hair_loss_concern: {status: user_input, method: user_pref, aliases: [hair_loss_concern]}
+  user.tight_hairstyles: {status: user_input, method: user_pref, aliases: [tight_hairstyles]}
+  user.weeks_since_haircut: {status: user_input, method: user_pref, aliases: [weeks_since_haircut]}
+  user.dental_concern_reported: {status: user_input, method: user_pref, aliases: [dental_concern_reported]}
+  user.weight_goal_opt_in: {status: user_input, method: user_pref, aliases: [weight_goal_opt_in], default: "no", note: "explicit opt-in only; facial adiposity is never estimated"}
+  user.cultural_grooming_constraints: {status: user_input, method: user_pref, aliases: [cultural_grooming_constraints]}
+  user.photo_purpose: {status: user_input, method: user_pref, aliases: [photo_purpose]}
+  pref.wants_tan_look: {status: user_input, method: user_pref, aliases: [wants_tan_look]}
+  pref.colour_analysis_interest: {status: user_input, method: user_pref, aliases: [colour_analysis_interest]}
+  pref.hair_colour_change_interest: {status: user_input, method: user_pref, aliases: [hair_colour_change_interest]}
+  hair.texture: {status: user_input, method: user_pref, aliases: [hair_texture], note: "vocabulary: requires_user_input"}
+  teeth.alignment_irregularity_visible: {status: display_only, method: none, note: "the engine asks (user.dental_concern_reported); teeth are never assessed"}
+
+  # =============================================================== photo / capture (per photo, aggregated)
+  photo.lighting.overhead_shadows:
+    status: implemented
+    method: issue_presence
+    issues: [light.overhead]
+    present: present
+    absent: absent
+    requires_metric: [lighting, elevation_deg]
+    margin_metric: {detector: lighting, key: elevation_deg, threshold: 38, sd: 12, direction: above}
+    provenance: "[quality] overhead_elevation_deg 38 [calibrated on estimated elevation]; direction error median 12 deg (quality README) used as sd"
+    phrase: "light from above shadowing the eyes"
+  photo.lighting.vertical_gradient:
+    status: implemented
+    method: metric_levels
+    detector: lighting
+    key: tb_asymmetry_stops
+    abs: false
+    cutpoints: [1.0]
+    levels: [low, high]
+    sd: 0.15
+    provenance: "[heuristic] 1.0 stop top-vs-bottom luminance (vocabulary asks for the calibration-set 75th pct, which does not exist yet); sd [heuristic]"
+    phrase: "top-to-bottom light fall-off"
+  photo.lighting.hard_shadows:
+    status: implemented
+    method: issue_presence
+    issues: [light.harsh, light.harsh_side]
+    present: present
+    absent: absent
+    requires_metric: [lighting, shading_contrast_stops]
+    margin_metric: {detector: lighting, key: shading_contrast_stops, threshold: 2.5, sd: 0.3, direction: above}
+    provenance: "[quality] harsh_contrast_stops 2.5 [heuristic] + directional_fraction 0.6; side_asym_stops 0.6 [spec]"
+    phrase: "hard, directional light"
+  photo.lighting.side_imbalance:
+    status: implemented
+    method: metric_levels
+    detector: lighting
+    key: lr_asymmetry_stops
+    abs: true
+    cutpoints: [0.6, 1.2]
+    levels: [low, moderate, high]
+    sd: 0.1
+    provenance: "0.6 stops = [spec] I23 L/R cheek ratio 0.67-1.5 (linear luminance); 1.2 stops [heuristic]. NOTE the vocabulary's 1.2/1.6 refer to an L* ratio (~0.8/2.0 stops linear) - harmonise with T10"
+    phrase: "left/right brightness difference"
+  photo.exposure:
+    status: implemented
+    method: custom
+    function: exposure
+    issues_under: [exposure.underexposed, exposure.shadow_clipping, light.backlit]
+    issues_over: [exposure.overexposed, exposure.highlight_clipping]
+    provenance: "[quality] exposure thresholds (clip_high_minor 0.02 [spec/heuristic], under_L_max 28 [heuristic], backlight 1.5 stops [heuristic])"
+    phrase: "exposure of the face"
+  photo.highlight_clipping:
+    status: implemented
+    method: metric_levels
+    detector: exposure
+    key: skin_clip_high_frac
+    abs: false
+    cutpoints: [0.02]
+    levels: [low, high]
+    sd: 0.005
+    provenance: "[quality] clip_high_minor 0.02 ([spec] I22 warns at 1%; 2% so a single specular dot is not flagged)"
+    phrase: "clipped highlights on the skin"
+  photo.white_balance_cast:
+    status: implemented
+    method: custom
+    function: white_balance
+    provenance: "[quality] light.colour_cast (sclera a*b* distance >= 8 minor / 25 major [heuristic]; skin-hue fallback suspected only)"
+    direction_map: {warm: [warm, yellow, orange, red], cool: [cool, blue, cyan], green_magenta: [green, magenta]}
+    phrase: "colour cast of the light"
+  photo.mixed_lighting:
+    status: unmappable
+    needs: "quality metric: spatial variation of skin chroma (b*) between left/right or top/bottom ROIs"
+  photo.flash_direct:
+    status: implemented
+    method: exif_flag
+    exif_key: flash_fired
+    values: {true: "yes", false: "no"}
+    provenance: "EXIF Flash tag (io); absent tag -> unknown"
+    phrase: "on-camera flash"
+  photo.camera_distance:
+    status: implemented
+    method: distance_levels
+    cutpoints_m: [0.6, 1.2]
+    levels: [near, medium, far]
+    provenance: "[vocabulary] near < 0.6 m, medium 0.6-1.2 m, far > 1.2 m; lognormal(est, log_sd) from geometry (iris + EXIF focal, else wide prior)"
+    phrase: "camera-to-face distance"
+  photo.lens_focal_equiv:
+    status: implemented
+    method: exif_f35_levels
+    cutpoints: [35, 70]
+    levels: [wide, normal, tele]
+    provenance: "[vocabulary] EXIF FocalLengthIn35mmFilm; only when geometry.f35_source == exif (3% rounding sd)"
+    phrase: "lens (35 mm-equivalent focal length)"
+  photo.camera_height:
+    status: implemented
+    method: pose_levels
+    field: pitch
+    cutpoints: [-8.0, 8.0]
+    levels: [below_eyes, eye_level, above_eyes]
+    extra_sd: 3.0
+    measurability: approximate
+    provenance: "[vocabulary] chin-up > ~8 deg -> below_eyes; symmetric 8 deg for above [heuristic]; view pitch (pitch + = chin down = camera above); +3 deg reference sd [spec c.2]. Head tilt and camera height are indistinguishable in one photo"
+    phrase: "camera height relative to your eyes"
+  photo.head_pose.yaw:
+    status: implemented
+    method: pose_levels
+    field: yaw
+    abs: true
+    cutpoints: [5.0, 20.0]
+    levels: [frontal, slight, strong]
+    provenance: "[vocabulary] |yaw| <= 5 frontal, 5-20 slight, > 20 strong; pose SD from geometry"
+    phrase: "head turn"
+  photo.head_pose.pitch:
+    status: implemented
+    method: pose_levels
+    field: pitch
+    cutpoints: [-5.0, 5.0]
+    levels: [chin_up, neutral, chin_down]
+    extra_sd: 3.0
+    provenance: "[vocabulary] neutral within +/-5 deg; +3 deg reference sd [spec c.2]"
+    phrase: "head nod (chin up/down)"
+  photo.head_pose.roll:
+    status: implemented
+    method: pose_levels
+    field: roll
+    abs: true
+    cutpoints: [3.0]
+    levels: [level, tilted]
+    provenance: "[vocabulary] tilted if > 3 deg"
+    phrase: "sideways head tilt"
+  photo.sharpness:
+    status: implemented
+    method: metric_levels
+    detector: sharpness
+    key: sigma_excess_canon_px
+    abs: false
+    cutpoints: [0.5, 1.5]
+    levels: [sharp, soft, blurred]
+    sd: 0.15
+    provenance: "[quality] texture_soft_excess 0.5 / texture_full_excess 1.5 [heuristic] (extra blur SD in canonical px, ~0.3 / ~0.95 mm); estimator MAE <= 0.28 px [calibrated] -> sd 0.15"
+    phrase: "sharpness"
+  photo.face_resolution:
+    status: implemented
+    method: metric_levels
+    detector: resolution
+    key: iod_px
+    abs: false
+    cutpoints: [70, 150]
+    levels: [low, adequate, high]
+    sd: 2.0
+    provenance: "[vocabulary] inter-pupillary px: low < 70, adequate 70-150, high > 150 (cf. spec I17 90/180)"
+    phrase: "pixels across your face"
+  photo.noise_or_compression:
+    status: implemented
+    method: issue_presence
+    issues: [integrity.noise, integrity.jpeg_compression, integrity.recompression, integrity.screenshot, integrity.upscaled]
+    min_severity: minor
+    present: high
+    absent: low
+    miss_rate: 0.15
+    provenance: "[quality] noise heavy/texture SD [heuristic], JPEG quality < 80 [spec], blockiness 1.15 [calibrated], upscale (TPR 0.52, FPR 0/45 in-sample)"
+    phrase: "noise or compression"
+  photo.background_clutter:
+    status: unmappable
+    needs: "quality/segment metric: edge density and colour entropy of the background mask"
+  photo.hair_background_separation:
+    status: unmappable
+    needs: "segment metric: CIEDE2000 between hair-mask border and adjacent background"
+  photo.filter_suspected:
+    status: implemented
+    method: issue_presence
+    issues: [integrity.beauty_app_metadata, integrity.skin_smoothing, integrity.warp, integrity.edited_metadata]
+    present: suspected
+    absent: not_detected
+    miss_rate: 0.3
+    provenance: "[quality] metadata (reliable_detection) or texture/warp indicators (suspected only); compression erases traces [spec I25]"
+    phrase: "beauty filter or retouching"
+  photo.framing:
+    status: implemented
+    method: custom
+    function: framing
+    too_loose_face_height_frac: 0.20
+    tight_regions: [chin, forehead, jaw, face_oval, cheek_r, cheek_l, temple_r, temple_l, eye_r, eye_l]
+    provenance: "[vocabulary] too_loose if face height < ~20% of frame height; too_tight from the quality team's cropping issues on facial regions (neck/ears ignored) or framing.tight"
+    phrase: "framing of head and shoulders"
+  photo.eyes_closed:
+    status: implemented
+    method: issue_presence
+    issues: [expression.eyes_closed]
+    present: "yes"
+    absent: "no"
+    miss_rate: 0.05
+    provenance: "[quality] eye_closed_blink 0.50 [heuristic] / eye aspect 0.12"
+    phrase: "eyes closed"
+  photo.sunglasses_present:
+    status: implemented
+    method: issue_presence
+    issues: [occlusion.sunglasses]
+    present: "yes"
+    absent: "no"
+    miss_rate: 0.05
+    provenance: "[quality] sunglasses_other_in_eyes 0.5 [calibrated, in-sample]"
+    phrase: "sunglasses"
+
+  # =============================================================== expression / gaze (per photo)
+  expression.smile:
+    status: implemented
+    method: metric_levels
+    detector: expression
+    key: scores.smile
+    abs: false
+    cutpoints: [0.15, 0.5]
+    levels: [none, slight, broad]
+    sd: 0.1
+    provenance: "[vocabulary] mean mouthSmileLeft/Right none < 0.15, slight 0.15-0.5, broad > 0.5; sd 0.1 [heuristic] (blendshape MAD ~0.2 on high activations [S:mediapipe_blendshape_v2_card])"
+    phrase: "smile"
+  expression.duchenne_markers:
+    status: implemented_proxy
+    method: custom
+    function: duchenne
+    threshold: 0.4
+    sd: 0.1
+    provenance: "[heuristic] eyeSquint mean >= 0.4 while smiling as AU6 proxy (cheekSquint is not exported in the quality scores)"
+    phrase: "smile reaching the eyes"
+  expression.brow_tension:
+    status: implemented
+    method: issue_presence
+    issues: [expression.frown]
+    present: present
+    absent: absent
+    miss_rate: 0.15
+    provenance: "[quality] frown threshold 0.65 (3DSK neutral p99 0.623) [calibrated]"
+    phrase: "furrowed brow"
+  expression.eye_openness:
+    status: implemented
+    method: custom
+    function: eye_openness
+    wide_threshold: 0.5
+    single_photo_cap: 0.7
+    provenance: "[quality] squint / eyes_closed states -> narrowed; eyeWide blendshape >= 0.5 -> wide [heuristic]. Vocabulary: person-relative only -> with one photo the certainty is capped (uncertain)"
+    phrase: "eye opening"
+  expression.lip_press:
+    status: implemented
+    method: blendshape_top
+    names: [mouthPressLeft, mouthPressRight, mouthRollLower]
+    threshold: 0.4
+    provenance: "[heuristic] 0.4; uses the top-8 blendshapes in the input summary (absent from the top 8 => below the 8th value)"
+    phrase: "pressed lips"
+  expression.gaze:
+    status: implemented
+    method: issue_presence
+    issues: [expression.gaze_off]
+    present: averted
+    absent: camera
+    miss_rate: 0.2
+    requires_eyes_open: true
+    provenance: "[quality] gaze_off 0.40 [spec I12]"
+    phrase: "gaze into the lens"
+
+  # =============================================================== posture
+  posture.shoulder_orientation: {status: unmappable, needs: "body pose landmarks (shoulders 11/12) - no pose model in the engine"}
+  posture.shoulder_tilt: {status: unmappable, needs: "body pose landmarks"}
+  posture.head_forward: {status: unmappable, needs: "body pose landmarks + side/three-quarter view"}
+  posture.jaw_neck_separation: {status: unmappable, needs: "quality metric: luminance/gradient contrast along the lower face-oval between face and neck"}
+
+  # =============================================================== face geometry (quality-gated measurements)
+  face.length_to_width:
+    status: implemented_proxy
+    method: measurement_levels
+    measurement: facial_index
+    cutpoints: [77.9671, 88.6748]
+    levels: [low, medium, high]
+    min_reliability: moderate
+    provenance: "[dev-calibration] facial index (nasion-menton / bizygomatic x100) median 83.32, SD 4.18, n=34. Proxy: the vocabulary uses hairline-menton, but no hairline estimate exists yet"
+    phrase: "face length relative to width"
+  face.shape_category: {status: display_only, method: none, note: "convention label; rules use the continuous keys; no validated classifier"}
+  face.forehead_to_cheek_width:
+    status: implemented
+    method: measurement_levels
+    measurement: bitemporal_bizygomatic_ratio
+    cutpoints: [0.9052, 0.9538]
+    levels: [low, medium, high]
+    min_reliability: moderate
+    provenance: "[dev-calibration] bitemporal/bizygomatic median 0.9295, SD 0.0190, n=34 (temple points hidden by hair -> not measurable upstream)"
+    phrase: "upper-face width relative to cheekbone width"
+  face.jaw_to_cheek_width:
+    status: implemented
+    method: measurement_levels
+    measurement: bigonial_bizygomatic_ratio
+    cutpoints: [0.7882, 0.8368]
+    levels: [low, medium, high]
+    min_reliability: moderate
+    suppress_if: {facial_hair.coverage: [short_beard, full_beard]}
+    provenance: "[dev-calibration] bigonial/bizygomatic median 0.8125, SD 0.0190, n=34; beard -> uncertain (vocabulary note)"
+    phrase: "jaw width relative to cheekbone width"
+  face.lower_third_proportion:
+    status: implemented_proxy
+    method: measurement_levels
+    measurement: lower_face_proportion
+    cutpoints: [0.5567, 0.6173]
+    levels: [short, balanced, long]
+    min_reliability: moderate
+    provenance: "[dev-calibration] (subnasale-menton)/(nasion-menton) median 0.5870, SD 0.0236, n=34. Proxy for the vocabulary's hairline-based ratio"
+    phrase: "lower-face height share"
+  forehead.visible_height:
+    status: implemented
+    method: measurement_levels
+    measurement: upper_third_proportion
+    cutpoints: null
+    levels: [low, medium, high]
+    min_reliability: moderate
+    provenance: "needs the hairline (trichion) estimate; not measurable in this engine build and no dev distribution -> unknown"
+    phrase: "visible forehead height"
+  jaw.definition_visibility: {status: unmappable, needs: "quality metric: jaw-neck edge contrast along the lower face oval, aggregated over photos"}
+  jaw.angle_prominence:
+    status: implemented
+    method: measurement_levels
+    measurement: jaw_contour_angle_frontal_deg
+    cutpoints: [152.9581, 161.3621]
+    levels: [angular, moderate, soft]
+    min_reliability: moderate
+    suppress_if: {facial_hair.coverage: [short_beard, full_beard]}
+    provenance: "[dev-calibration] frontal jaw-contour angle median 157.16 deg, SD 3.28, n=34; smaller angle = more angular outline"
+    phrase: "angularity of the lower-face outline"
+  chin.profile_projection:
+    status: implemented_proxy
+    method: measurement_levels
+    measurement: facial_convexity_angle_deg
+    cutpoints: [160.7854, 168.0754]
+    levels: [less_projected, neutral, more_projected]
+    min_reliability: moderate
+    provenance: "[dev-calibration] glabella-subnasale-pogonion angle median 164.43, SD 2.84, n=34 (3D estimate); smaller = more convex = chin less projected. Requires a profile photo"
+    phrase: "chin position in profile"
+
+  # =============================================================== hair
+  hair.scalp_coverage:
+    status: implemented
+    method: custom
+    function: scalp_coverage
+    full_min: 0.35
+    none_max: 0.05
+    cap: 0.8
+    provenance: "[quality] hairline_cov_minor 0.35 [heuristic]: hair coverage of the band above the mesh (both segmenters agree); < 0.05 in band and temples -> shaved_or_none [heuristic]; capped because a high hairline or slicked-back hair is ambiguous"
+    phrase: "scalp hair coverage"
+  hair.length: {status: unmappable, needs: "segment metric: lowest point of the hair mask relative to ear lobe/jaw/shoulders"}
+  hair.volume_top: {status: unmappable, needs: "segment metric: top of hair mask above landmark 10 / face height"}
+  hair.volume_sides: {status: unmappable, needs: "segment metric: hair-mask width at temple height minus bitemporal width"}
+  hair.fringe_coverage:
+    status: implemented
+    method: custom
+    function: hair_region_coverage
+    regions: [forehead]
+    cutpoints: [0.15, 0.6]
+    levels: [none, partial, full]
+    sd: 0.05
+    provenance: "[quality] hair_cov_minor 0.15 / hair_cov_full 0.6 [heuristic]; coverage = mean of the two hair models; sd ~ occluder-sweep coverage error median 0.04 [calibrated]"
+    phrase: "fringe covering the forehead"
+  hair.covers_eyes:
+    status: implemented
+    method: custom
+    function: hair_region_coverage
+    regions: [brow_r, brow_l, eye_r, eye_l]
+    reduce: max
+    cutpoints: [0.15]
+    levels: [absent, present]
+    sd: 0.05
+    provenance: "[quality] hair_cov_minor 0.15 [heuristic]"
+    phrase: "hair over the eyes or brows"
+  hair.flyaways: {status: unmappable, needs: "segment metric: fine structure just outside the hair-mask boundary"}
+  hair.scalp_visibility_top: {status: unmappable, needs: "segment metric: skin-coloured fraction inside the crown hair region (top-down photo)"}
+  hairline.recession: {status: unmappable, needs: "hairline contour from hair segmentation (midline vs above lateral canthi)"}
+  hair.grey_proportion: {status: unmappable, needs: "segment/colour metric: low-chroma high-L* fraction of the hair mask"}
+
+  # =============================================================== brows
+  brows.density_appearance: {status: unmappable, needs: "quality metric: dark-pixel fraction / contrast inside the brow polygons"}
+  brows.contrast_with_skin: {status: unmappable, needs: "quality metric: Weber contrast brow vs forehead skin L*"}
+  brows.glabella_hair: {status: unmappable, needs: "quality metric: dark-pixel fraction in the glabella ROI"}
+  brows.edge_definition: {status: unmappable, needs: "quality metric: isolated hair components around the brow polygon"}
+  brows.apparent_asymmetry:
+    status: implemented
+    method: measurement_levels
+    measurement: brow_height_difference
+    abs: true
+    cutpoints: [1.4155]
+    levels: [low, high]
+    min_reliability: moderate
+    single_photo_cap: 0.7
+    provenance: "[dev-calibration] |brow height difference| 90th percentile = 1.645 x SD 0.861 (% of biocular width), n=34; vocabulary: only meaningful over several neutral photos -> one photo is capped (uncertain)"
+    phrase: "difference in brow height"
+  brows.tail_extent:
+    status: implemented
+    method: custom
+    function: brow_tail
+    margin_rel_iod: 0.02
+    max_abs_yaw: 10
+    landmarks: {brow_tail: [46, 276], alar: [98, 327], lateral_canthus: [33, 263]}
+    provenance: "[vocabulary] lateral brow end vs the line alar -> lateral canthus (makeup convention); computed on the photo's landmarks with TTA SD; +/-2% IOD uncertain band [heuristic]; frontal photos only"
+    phrase: "length of the brow tail"
+
+  # =============================================================== facial hair
+  facial_hair.coverage:
+    status: implemented
+    method: custom
+    function: facial_hair
+    beard_min: 0.30
+    moustache_min: 0.35
+    none_max: 0.10
+    absent_cap: 0.75
+    provenance: "[quality] beard_cov 0.30 / moustache_cov 0.35 [heuristic]; hair segmenter labels beards as hair, misses short dark beards on dark skin -> 'none'/'light_stubble' capped (uncertain); length (stubble vs beard) is not measured, so beard levels share probability"
+    phrase: "facial hair"
+  facial_hair.density_uniformity: {status: unmappable, needs: "segment metric: CV of facial-hair coverage over lower-face cells"}
+  facial_hair.neckline: {status: unmappable, needs: "neck-visible photo + beard boundary detection"}
+  facial_hair.cheek_line: {status: unmappable, needs: "upper beard boundary regularity metric"}
+  facial_hair.grooming_state: {status: unmappable, needs: "beard silhouette thickness variance metric"}
+
+  # =============================================================== skin (appearance only; never a diagnosis)
+  skin.tone_evenness:
+    status: pending_upstream
+    method: measurement_levels
+    measurement: skin_tone_evenness
+    cutpoints: null
+    levels: [even, moderately_uneven, uneven]
+    min_reliability: moderate
+    suppress_if: {photo.white_balance_cast: [warm, cool, green_magenta], photo.filter_suspected: [suspected]}
+    provenance: "upstream metric skin.tone_evenness not produced yet -> unknown"
+    phrase: "evenness of skin tone"
+  skin.visible_spots: {status: unmappable, needs: "blob detection on a*/L* in the face-skin mask (never labelled as a condition)"}
+  skin.visible_redness: {status: unmappable, needs: "a* elevation metric in cheek/nose ROIs on neutral-cast photos"}
+  skin.shine:
+    status: implemented
+    method: metric_levels
+    detector: lighting
+    key: specular_fraction
+    abs: false
+    cutpoints: [0.03, 0.08]
+    levels: [low, moderate, high]
+    sd: 0.01
+    measurability: approximate
+    provenance: "[quality] specular_fraction 0.03 [heuristic]; 0.08 [heuristic]; confounded by light type (vocabulary note)"
+    phrase: "shine on the skin"
+  skin.fine_lines_visibility: {status: unmappable, needs: "oriented high-frequency energy in forehead/lateral-canthal ROIs on neutral photos"}
+  skin.texture_visibility:
+    status: pending_upstream
+    method: measurement_levels
+    measurement: skin_texture_index
+    cutpoints: null
+    levels: [low, high]
+    min_reliability: moderate
+    provenance: "upstream metric skin.texture_index not produced yet -> unknown"
+    phrase: "visible skin texture"
+  eyes.under_eye_darkness:
+    status: pending_upstream
+    method: measurement_levels
+    measurement: periorbital_darkness
+    cutpoints: null
+    levels: [low, moderate, high]
+    min_reliability: moderate
+    suppress_if: {photo.lighting.overhead_shadows: [present]}
+    provenance: "upstream metric skin.infraorbital_darkness not produced yet -> unknown; overhead light suppresses (confound)"
+    phrase: "under-eye darkness"
+  eyes.upper_lid_show:
+    status: implemented_proxy
+    method: measurement_levels
+    measurement: brow_to_lid_distance_ratio
+    cutpoints: [0.1199, 0.1549]
+    levels: [low, medium, high]
+    min_reliability: moderate
+    provenance: "[dev-calibration] upper-lid margin to lower brow margin / biocular width, median 0.1374, SD 0.0260, n=34 - proxy (the lid crease is not in the mesh)"
+    phrase: "visible upper-lid area"
+  lips.dryness_appearance: {status: unmappable, needs: "high-frequency texture / bright fleck count inside the lip mask"}
+  face.eye_region_contrast: {status: unmappable, needs: "Weber contrast eye ROI vs surrounding skin ring (L*)"}
+  lips.colour_contrast: {status: unmappable, needs: "delta L*/a* lip mask vs perioral skin ring"}
+
+  # =============================================================== grooming / teeth
+  grooming.nose_hair_visible: {status: unmappable, needs: "dark thin structures at the nostril rim at high resolution"}
+  teeth.visible:
+    status: implemented
+    method: custom
+    function: teeth_visible
+    provenance: "[quality] open_mouth (jawOpen 0.15) or broad_smile (0.65) state -> teeth likely visible [heuristic]; gating only"
+    phrase: "teeth visible"
+  teeth.shade_appearance: {status: display_only, method: none, note: "educational display only; never triggers advice"}
+
+  # =============================================================== glasses
+  glasses.present:
+    status: implemented
+    method: issue_presence
+    issues: [occlusion.glasses, occlusion.sunglasses]
+    present: "yes"
+    absent: "no"
+    miss_rate: 0.15
+    provenance: "[quality] glasses 6/6 TP, 0/28 FP on dev faces (in-sample); thin rimless frames expected to be missed -> absent capped"
+    phrase: "glasses"
+  glasses.lens_glare: {status: unmappable, needs: "specular blobs inside a detected lens region"}
+  glasses.frame_width_fit: {status: unmappable, needs: "frame outline detection (outer width vs bitemporal width)"}
+  glasses.frame_top_vs_brow: {status: unmappable, needs: "frame top-edge detection vs brow landmarks"}
+  glasses.pupil_position_in_lens: {status: unmappable, needs: "lens box detection"}
+
+  # =============================================================== clothing
+  clothing.colour_similarity_to_skin: {status: unmappable, needs: "segment metric: CIEDE2000 clothes (neckline) vs face skin"}
+  clothing.colour_similarity_to_background: {status: unmappable, needs: "segment metric: CIEDE2000 clothes vs adjacent background"}
+  clothing.busy_pattern: {status: unmappable, needs: "FFT peak energy inside the clothes mask near the neckline"}

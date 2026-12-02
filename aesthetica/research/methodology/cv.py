@@ -69,33 +69,37 @@ class ShapeModel:
     def fit(self, df: pd.DataFrame):
         self.ref3d = None
         if self.mode == "3d":
-            self.ref3d = S.gpa([S.config(l, "3d") for l in df["_lm"]])
-        xy = [self._xy(l) for l in df["_lm"]]
-        self.mean_all = S.gpa(xy)
+            self.ref3d = S.gpa_batch(np.stack([S.config(l, "3d") for l in df["_lm"]]))
+        xy = np.stack([self._xy(l) for l in df["_lm"]])
+        self.mean_all = S.gpa_batch(xy)
         self.means = {}
-        for sex in ("female", "male"):
-            idx = np.where(df["sex"].to_numpy() == sex)[0]
-            self.means[sex] = S.gpa([xy[i] for i in idx]) if len(idx) else self.mean_all
-        V = np.stack([S.shape_vector(x, self.mean_all) for x in xy])
         sex = df["sex"].to_numpy()
+        for s in ("female", "male"):
+            idx = np.where(sex == s)[0]
+            self.means[s] = S.gpa_batch(xy[idx]) if len(idx) else self.mean_all
+        al, _ = S.align_batch(xy, self.mean_all)
+        V = (al - S._center_scale(self.mean_all)).reshape(len(xy), -1)
         axis = V[sex == "male"].mean(0) - V[sex == "female"].mean(0)
         self.axis = axis / np.linalg.norm(axis)
         self.pca = PCA(n_components=min(self.n_pc, len(df) - 1), random_state=0).fit(V)
         return self
 
     def transform(self, df: pd.DataFrame) -> pd.DataFrame:
-        rows = []
-        for lm, sex in zip(df["_lm"], df["sex"]):
-            xy = self._xy(lm)
-            v = S.shape_vector(xy, self.mean_all)
-            r = {"typ": S.typicality(xy, self.means[sex]), "dimorph": float(v @ self.axis)}
-            pcs = self.pca.transform(v[None])[0]
-            for k, p in enumerate(pcs):
-                r[f"pc{k+1}"] = p
-            # Mahalanobis distinctiveness in face space (variance-weighted)
-            r["typ_maha"] = float(np.sqrt(np.sum(pcs ** 2 / self.pca.explained_variance_)))
-            rows.append(r)
-        return pd.DataFrame(rows, index=df.index)
+        xy = np.stack([self._xy(l) for l in df["_lm"]])
+        sex = df["sex"].to_numpy()
+        typ = np.zeros(len(df))
+        for s in ("female", "male"):
+            m = sex == s
+            if m.any():
+                typ[m] = 100.0 * S.align_batch(xy[m], self.means[s])[1]
+        al, _ = S.align_batch(xy, self.mean_all)
+        V = (al - S._center_scale(self.mean_all)).reshape(len(xy), -1)
+        pcs = self.pca.transform(V)
+        out = pd.DataFrame({"typ": typ, "dimorph": V @ self.axis}, index=df.index)
+        for k in range(pcs.shape[1]):
+            out[f"pc{k+1}"] = pcs[:, k]
+        out["typ_maha"] = np.sqrt(np.sum(pcs ** 2 / self.pca.explained_variance_, axis=1))
+        return out
 
 
 # ------------------------------------------------------------------ helpers
@@ -129,6 +133,10 @@ def impute_zero(X: pd.DataFrame) -> pd.DataFrame:
 
 
 def ridge_cv_alpha(X, y, groups, alphas=(0.1, 1, 3, 10, 30, 100, 300, 1000), k=5, seed=0):
+    if len(np.unique(groups)) == len(groups):
+        # one row per subject: exact leave-one-out (= leave-one-subject-out) via efficient GCV/SVD
+        from sklearn.linear_model import RidgeCV
+        return float(RidgeCV(alphas=alphas, gcv_mode="svd").fit(X, y).alpha_)
     rng = np.random.default_rng(seed)
     ug = np.unique(groups)
     perm = rng.permutation(ug)

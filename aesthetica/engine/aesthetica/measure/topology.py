@@ -75,3 +75,33 @@ def mirror_pairs(right_indices):
     """Return (right, left) index arrays for a list of right-side (or any) indices."""
     r = np.asarray(right_indices, dtype=np.int64)
     return r, SYMMETRY_PERM[r]
+
+
+# Landmark regions used by the validation team's landmark-SD calibration (validation/harness/landmark_sets.py:
+# MediaPipe FaceLandmarksConnections lips / eyes / brows / face_oval / nose; iris = 468-477; everything else
+# "other_mesh"). Copied as constants so the measure module does not import mediapipe at runtime.
+SD_REGIONS = {
+    'lips': [
+        0, 13, 14, 17, 37, 39, 40, 61, 78, 80, 81, 82, 84, 87, 88, 91, 95, 146, 178, 181, 185, 191,
+        267, 269, 270, 291, 308, 310, 311, 312, 314, 317, 318, 321, 324, 375, 402, 405, 409, 415],
+    'eyes': [
+        7, 33, 133, 144, 145, 153, 154, 155, 157, 158, 159, 160, 161, 163, 173, 246, 249, 263, 362,
+        373, 374, 380, 381, 382, 384, 385, 386, 387, 388, 390, 398, 466],
+    'brows': [
+        46, 52, 53, 55, 63, 65, 66, 70, 105, 107, 276, 282, 283, 285, 293, 295, 296, 300, 334, 336],
+    'face_oval': [
+        10, 21, 54, 58, 67, 93, 103, 109, 127, 132, 136, 148, 149, 150, 152, 162, 172, 176, 234,
+        251, 284, 288, 297, 323, 332, 338, 356, 361, 365, 377, 378, 379, 389, 397, 400, 454],
+    'nose': [
+        1, 2, 4, 5, 6, 19, 45, 48, 64, 94, 97, 98, 115, 168, 195, 197, 220, 275, 278, 294, 326, 327,
+        344, 440],
+}
+SD_REGIONS["iris"] = list(range(468, 478))
+
+
+def region_of_landmark() -> np.ndarray:
+    """(478,) array of region names (validation calibration regions); first match in a fixed priority order."""
+    out = np.array(["other_mesh"] * N_LANDMARKS, dtype=object)
+    for name in ("face_oval", "nose", "brows", "lips", "eyes", "iris"):
+        out[SD_REGIONS[name]] = name
+    return out

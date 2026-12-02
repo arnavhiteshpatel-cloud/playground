@@ -53,7 +53,7 @@ def unit_suffix(unit: str) -> str:
     if ul == "mm":
         return " mm"
     if ul.startswith("%"):
-        return " " + u
+        return "%"
     return ""
 
 
@@ -82,6 +82,56 @@ def fmt_plain(v, maxdec: int = 3) -> str:
     if abs(f) >= 100 or f == int(f):
         return f"{f:.0f}" if abs(f - round(f)) < 1e-9 or abs(f) >= 100 else f"{f:.1f}"
     return f"{f:.{maxdec}g}"
+
+
+def _fmt_evidence_value(v) -> Optional[str]:
+    if isinstance(v, dict):
+        if _num(v.get("est")) is not None:
+            lo, hi = _num(v.get("lo")), _num(v.get("hi"))
+            return fmt_plain(v["est"]) + (f" ({fmt_plain(lo)} to {fmt_plain(hi)})" if lo is not None and hi is not None else "")
+        parts = [f"{k.replace('_', ' ')} {fmt_plain(x)}" for k, x in v.items()
+                 if isinstance(x, (int, float, bool)) or (isinstance(x, str) and len(x) < 24)]
+        return ", ".join(parts[:4]) if parts else None
+    if isinstance(v, list):
+        if all(isinstance(x, (int, float, str, bool)) or x is None for x in v):
+            return fmt_plain(v)
+        return None
+    return fmt_plain(v)
+
+
+def format_evidence(ev, max_chars: int = 240) -> list[str]:
+    """Compact 'key: value' strings for quality-issue evidence (nested structures summarised, never dumped)."""
+    if not isinstance(ev, dict):
+        return []
+    out, total = [], 0
+    for k, v in ev.items():
+        t = _fmt_evidence_value(v)
+        if t is None or t == "":
+            continue
+        item = f"{str(k).replace('_', ' ')}: {t}"
+        if total + len(item) > max_chars:
+            out.append("…")
+            break
+        out.append(item)
+        total += len(item)
+    return out
+
+
+def first_sentence(text: str, max_chars: int = 170) -> str:
+    t = (text or "").strip()
+    for sep in (". ", "; "):
+        i = t.find(sep)
+        if 0 < i < max_chars:
+            return t[:i + 1].rstrip(";") if sep == ". " else t[:i]
+    return t if len(t) <= max_chars else t[:max_chars].rsplit(" ", 1)[0] + "…"
+
+
+def short_reason(text: str, max_chars: int = 150) -> str:
+    t = (text or "").strip()
+    cut = t.find("; ")
+    if 0 < cut < max_chars:
+        t = t[:cut]
+    return t if len(t) <= max_chars else t[:max_chars].rsplit(" ", 1)[0] + "…"
 
 
 def _iso_now() -> str:
@@ -133,7 +183,11 @@ def _reference(m: dict, spec: Optional[dict], sex: str) -> Optional[dict]:
                 sids.append(n[k])
     label = (f"Published means of {len(norms)} group(s)" + (f", {sex} reference" if sex in ("male", "female")
                                                              else ", both sexes"))
-    return {"kind": "registry_norms", "bands": bands, "ticks": sorted(set(means)), "label": label,
+    ticks = sorted(set(means))
+    if len(ticks) > 8:  # keep the chart readable: extremes + evenly spaced subset (the band shows the full range)
+        step = (len(ticks) - 1) / 7.0
+        ticks = sorted({ticks[round(i * step)] for i in range(8)})
+    return {"kind": "registry_norms", "bands": bands, "ticks": ticks, "label": label,
             "populations": pops, "source_ids": sids}
 
 
@@ -185,7 +239,9 @@ def measurement_row(m: dict, sex: str) -> dict:
         "value_text": (fmt(value, dec) + suf) if value is not None else "not measurable",
         "sd_text": (f"± {fmt(sd, dec)}{suf}" if sd is not None else "") if value is not None else "",
         "ci_text": (f"{fmt(ci[0], dec)} to {fmt(ci[1], dec)}{suf}" if ci else "–") if value is not None else "–",
-        "reasons": reasons, "reason_short": (reasons[0] if reasons else ""),
+        "vsd_text": ((fmt(value, dec) + (f" ± {fmt(sd, dec)}" if sd is not None else "") + suf)
+                     if value is not None else "not measurable"),
+        "reasons": reasons, "reason_short": short_reason(reasons[0]) if reasons else "",
         "role": m.get("role") or (spec or {}).get("role"),
         "evidence": _evidence(m, spec),
         "interpretation": ((m.get("interpretation") or {}).get("text") or None),
@@ -242,8 +298,7 @@ def _issue_rows(inp: dict, guidance: list[dict], rows: list[dict]) -> list[dict]
         iid = str(iss.get("id") or "")
         g = [x for x in guidance if iid and iid in (x.get("issue_ids") or [])]
         corr, rem = _correction_text(iss.get("correction"))
-        ev = iss.get("evidence") or {}
-        ev_items = [f"{k.replace('_', ' ')}: {fmt_plain(v)}" for k, v in ev.items()] if isinstance(ev, dict) else []
+        ev_items = format_evidence(iss.get("evidence"))
         if g:
             instr, instr_src = " ".join(str(x.get("instruction") or x.get("title") or "") for x in g), "personalised"
         else:
@@ -257,6 +312,7 @@ def _issue_rows(inp: dict, guidance: list[dict], rows: list[dict]) -> list[dict]
             "measurements": [str(x) for x in iss.get("affected_measurements") or []],
             "n_affected": _affected_count(iss, rows),
             "correction": corr, "remaining": rem, "impact": iss.get("impact") or "",
+            "impact_short": first_sentence(iss.get("impact") or ""),
             "instruction": instr or "", "instruction_source": instr_src if instr else None,
         })
     out.sort(key=lambda r: (texts.SEVERITY_ORDER.get(r["severity"], 9), r["id"]))
@@ -425,6 +481,19 @@ def _guidance(result: dict) -> list[dict]:
     return out
 
 
+def _reason_titles(reasons: list, sel: Optional[dict]) -> list[str]:
+    """'occlusion.hair.forehead (reliable_detection, -0.80): Hair covers ...' -> 'Hair covering the face (forehead)'."""
+    issues = {str(i.get("id")): i for i in (((sel or {}).get("quality") or {}).get("issues") or []) if isinstance(i, dict)}
+    out = []
+    for r in reasons or []:
+        key = str(r).split(" (")[0].split(":")[0].strip()
+        t = texts.issue_title(issues[key]) if key in issues else (texts.issue_title({"id": key, "type": key})
+                                                                  if "." in key else first_sentence(str(r), 80))
+        if t not in out:
+            out.append(t)
+    return out
+
+
 def _regions(result: dict, rows: list[dict], sel: Optional[dict]) -> list[dict]:
     obs = {r.get("id"): r for r in (result.get("regions") or []) if isinstance(r, dict)}
     rr = (sel or {}).get("region_reliability") or {}
@@ -439,7 +508,8 @@ def _regions(result: dict, rows: list[dict], sel: Optional[dict]) -> list[dict]:
         out.append({
             "id": rid, "name": o.get("name") or _region_name(rid),
             "reliability": {"label": (rel or {}).get("label") or o.get("reliability"),
-                            "score": _num((rel or {}).get("score")), "reasons": (rel or {}).get("reasons") or []},
+                            "score": _num((rel or {}).get("score")), "reasons": (rel or {}).get("reasons") or [],
+                            "limited_by": _reason_titles((rel or {}).get("reasons") or [], sel)},
             "observations": [{"text": x.get("text"), "evidence_class": x.get("evidence_class"),
                               "certainty": x.get("certainty"), "basis": x.get("basis_measurements") or []}
                              for x in (o.get("observations") or []) if isinstance(x, dict)],

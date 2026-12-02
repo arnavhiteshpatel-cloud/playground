@@ -170,3 +170,10 @@ aesthetica.report.export_pdf(result: dict, analysis_dir, privacy) -> path
 aesthetica.pipeline.analyze(paths, options, progress_cb, cancel_token) -> dict   # the §4 JSON
 ```
 Missing downstream modules must not break the pipeline: the orchestrator catches `NotImplementedError`/exceptions per stage, records a limitation, and continues (graceful degradation).
+
+## 9. Contract additions accepted (2026-12-02)
+- `QualityReport` (engine/aesthetica/quality): `issues: list[QualityIssue]`, `metrics: dict` (detector values may be the string `"not_assessable"`), `region_reliability: {region: {score, label, reasons}}`, `expression: {state, scores}`, `overall_label` (category derived from core regions; there is no global quality score).
+- `QualityIssue.region_penalties: {region: 0..1}` — region score = Π(1 − penalty) → high/moderate/low/unusable.
+- `MaskSet` (engine/aesthetica/segment): lazily computed masks; keys include hair, face_skin, body_skin, clothes, background, other + mesh-defined regions (see segment/regions.py).
+- Issue-type vocabulary is defined in quality/README.md and mapped to the photography spec's I01–I33 catalogue.
+- `FaceObservation.meta`, `CameraPose.meta`, `NormalizedFace.meta` optional dicts (core team) — NormalizedFace.meta carries the validated operating envelope.

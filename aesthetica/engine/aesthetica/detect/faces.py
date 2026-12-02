@@ -347,8 +347,48 @@ def _aggregate_bs(bss: list[dict]) -> tuple[dict, dict]:
     return mean, sd
 
 
+_REGION_K: Optional[np.ndarray] = None
+_REGION_NAMES: Optional[list] = None
+
+
+def landmark_regions() -> list:
+    """Region label per landmark (precedence iris > eyes > brows > lips > nose > face_oval > other_mesh), matching
+    the region sets of the validation report (MediaPipe FaceLandmarksConnections)."""
+    global _REGION_NAMES
+    if _REGION_NAMES is None:
+        from mediapipe.tasks.python.vision import FaceLandmarksConnections as C
+
+        def ids(*names):
+            out = set()
+            for n in names:
+                for c in getattr(C, n):
+                    out.add(c.start)
+                    out.add(c.end)
+            return out
+        sets = [("iris", set(range(468, 478))),
+                ("eyes", ids("FACE_LANDMARKS_LEFT_EYE", "FACE_LANDMARKS_RIGHT_EYE")),
+                ("brows", ids("FACE_LANDMARKS_LEFT_EYEBROW", "FACE_LANDMARKS_RIGHT_EYEBROW")),
+                ("lips", ids("FACE_LANDMARKS_LIPS")), ("nose", ids("FACE_LANDMARKS_NOSE")),
+                ("face_oval", ids("FACE_LANDMARKS_FACE_OVAL"))]
+        lab = []
+        for i in range(N_LANDMARKS):
+            lab.append(next((n for n, st in sets if i in st), "other_mesh"))
+        _REGION_NAMES = lab
+    return _REGION_NAMES
+
+
+def landmark_sd_factors() -> tuple[np.ndarray, dict]:
+    """Per-landmark SD inflation factor (calibrated, see geometry/calibration.py) and the per-region table."""
+    global _REGION_K
+    from ..geometry.calibration import LANDMARK_SD_K95_RENDER, LANDMARK_SD_REAL_FACTOR
+    table = {k: float(v * LANDMARK_SD_REAL_FACTOR) for k, v in LANDMARK_SD_K95_RENDER.items()}
+    if _REGION_K is None:
+        _REGION_K = np.array([table[r] for r in landmark_regions()])
+    return _REGION_K, table
+
+
 def detect_faces(img: ImageInput, tta: int = DEFAULT_TTA, max_faces: int = 5, tta_all_faces: bool = False,
-                 seed: Optional[int] = None) -> list[FaceObservation]:
+                 seed: Optional[int] = None, inflate_sd: bool = True) -> list[FaceObservation]:
     """Detect faces and landmarks with refinement + TTA. Returns faces sorted by size (largest first).
 
     ``tta`` = total passes K for the primary face (1 = refinement only, no TTA scatter). Secondary faces get
@@ -375,12 +415,22 @@ def detect_faces(img: ImageInput, tta: int = DEFAULT_TTA, max_faces: int = 5, tt
         K = max(1, K)
         s = _seed_for(rgb, i) if seed is None else int(seed) + i
         r = _tta_face(rgb, f.landmarks, f.blendshapes, K, s)
-        S = r["samples"]
-        L = S.mean(axis=0)
-        if len(S) > 1:
-            sd = S[:, :, :2].std(axis=0, ddof=1)
+        S_tta = r["samples"]
+        L = S_tta.mean(axis=0)
+        if len(S_tta) > 1:
+            sd_tta = S_tta[:, :, :2].std(axis=0, ddof=1)
         else:
-            sd = np.full((N_LANDMARKS, 2), np.nan)
+            sd_tta = np.full((N_LANDMARKS, 2), np.nan)
+        # calibrated uncertainty: per-region inflation of the TTA SD and of the sample spread (VAL-v1 section 6)
+        if inflate_sd:
+            kf, table = landmark_sd_factors()
+            sd = sd_tta * kf[:, None]
+            S = L[None] + (S_tta - L[None]) * kf[None, :, None]
+            infl = {"applied_to_samples": True, "applied_to_sd": True, "factors": table,
+                    "source": "VAL-v1 section 6 k95 by region x 4.50/3.61 real-face factor (geometry/calibration.py)"}
+        else:
+            sd, S = sd_tta, S_tta
+            infl = {"applied_to_samples": False, "applied_to_sd": False, "factors": {}}
         bs, bs_sd = _aggregate_bs(r["bs"])
         bb = landmark_bbox(L)
         vis = estimate_visibility(L)
@@ -389,8 +439,15 @@ def detect_faces(img: ImageInput, tta: int = DEFAULT_TTA, max_faces: int = 5, tt
                 "bbox_area_fraction": float(areas[i] / (W * H)),
                 "truncated": bool(bb[0] < 0 or bb[1] < 0 or bb[2] > W or bb[3] > H),
                 "iod_px": _iod(L), "face_width_px": float(bb[2] - bb[0]),
-                "full_pass_landmarks": f.landmarks}
-        out.append(FaceObservation(input_id=img.input_id, face_index=i, n_faces_in_image=n, bbox=bb, landmarks=L,
-                                   landmark_sd=sd, landmark_samples=S, visibility=vis, blendshapes=bs,
-                                   mp_transform=f.transform, meta=meta))
+                "full_pass_landmarks": f.landmarks, "landmark_sd_inflation": infl,
+                "landmark_sd_tta": sd_tta, "landmark_samples_tta": S_tta}
+        fo = FaceObservation(input_id=img.input_id, face_index=i, n_faces_in_image=n, bbox=bb, landmarks=L,
+                             landmark_sd=sd, landmark_samples=S, visibility=vis, blendshapes=bs,
+                             mp_transform=f.transform, meta=meta)
+        try:
+            from .lateral import features as _lat_features
+            fo.meta["lateral_features"] = _lat_features(rgb, fo)
+        except Exception as e:  # pragma: no cover - diagnostics only
+            fo.meta["lateral_features"] = {"error": f"{type(e).__name__}: {e}"}
+        out.append(fo)
     return out

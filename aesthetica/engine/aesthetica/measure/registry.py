@@ -91,6 +91,12 @@ def validate_registry(doc: dict, lmap: Optional[dict] = None) -> list[str]:
         for n in m.get("reference_norms", []) or []:
             if not n.get("source_id") or not n.get("population") or "sex" not in n:
                 errs.append(f"{mid}: every reference norm needs population, sex and source_id")
+        pol = m.get("normalization_policy")
+        if pol is not None:
+            if pol.get("mode") not in ("enable", "limit", "disable"):
+                errs.append(f"{mid}: normalization_policy.mode must be enable|limit|disable")
+            if pol.get("mode") in ("enable", "limit") and not (pol.get("conditions") or {}).get("requires_trusted_exif"):
+                errs.append(f"{mid}: enabled normalisation must require trusted EXIF (validation v1)")
         q = m.get("required_image_quality") or {}
         if not isinstance(q.get("min_iod_px"), (int, float)):
             errs.append(f"{mid}: required_image_quality.min_iod_px missing")

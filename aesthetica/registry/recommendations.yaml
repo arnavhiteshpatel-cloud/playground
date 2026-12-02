@@ -373,7 +373,7 @@ rules:
   risks: Scalp sunburn; shaving irritation (see facial_hair.razor_irritation_technique for technique).
   confidence: med
   implementation_steps:
-    - Try a longer clipper guard first (e.g., #3-#4) and go shorter if you like it.
+    - "Try a longer clipper guard first (e.g., #3-#4) and go shorter if you like it."
     - Keep it uniform; refresh weekly or every two weeks.
     - Use sunscreen or a hat on the scalp outdoors.
   what_to_tell_barber_or_stylist: "A uniform clipper cut all over - start with a #3/#4 guard and blend the neckline; I may go shorter next time."
@@ -2032,7 +2032,8 @@ rules:
   rationale_template: >-
     Your photo appears to be taken from {key:photo.camera_distance} distance. At about 30 cm, perspective makes
     the nose and central face look larger relative to the face width - a model estimate is about 30% wider nasal
-    base vs a 1.5 m portrait - and close-range photos are judged less trustworthy and attractive than the same faces
+    base than in a very distant (orthographic) view, or roughly 20% wider than in a 1.5 m portrait - and close-range
+    photos are judged less trustworthy and attractive than the same faces
     photographed from further away. This is optics, not your face.
   evidence:
     class: 1
@@ -3333,7 +3334,7 @@ rules:
   category: educational_only
   title: Rhinoplasty - check your photos first, then the facts
   triggers: ["sex_presentation: any", "pref.interest_in_procedures: educational", "user.procedure_topic_requested: rhinoplasty"]
-  proposed_change: Educational only - before forming an opinion about your nose from selfies, compare with photos taken from 1.5 m or more; close selfies can make the nasal base look about 30% wider relative to the face. Surgery decisions belong with a board-certified surgeon.
+  proposed_change: Educational only - before forming an opinion about your nose from selfies, compare with photos taken from 1.5 m or more; close selfies can make the nasal base look about 30% wider relative to the face than a very distant view would (roughly 20% wider than a 1.5 m photo). Surgery decisions belong with a board-certified surgeon.
   rationale_template: >-
     You asked about nose surgery. Close-range phone photos enlarge the nose relative to the face; many people's
     concern changes once they see accurate photos.

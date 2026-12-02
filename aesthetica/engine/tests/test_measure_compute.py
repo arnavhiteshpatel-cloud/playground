@@ -70,13 +70,22 @@ def test_uncertainty_from_samples():
     assert a.ci95[0] >= 0.0
 
 
-def test_absolute_measures_use_iris_scale_and_are_estimated():
+def test_absolute_measures_withheld_until_iris_scale_validated():
+    # validation v1: iris metric scale DISABLED -> mm values are not_measurable, estimate kept in per_input only
     res = by_id(compute_all(IMG, make_face(K=8, blend=NEUTRAL), None, None, None))
     r = res["mouth_width_mm"]
-    assert r.status == "estimated"
-    assert any("iris" in x for x in r.reasons)
-    # closed eyes -> no iris scale -> not measurable
-    res2 = by_id(compute_all(IMG, make_face(K=8, blend={**NEUTRAL, "eyeBlinkLeft": 0.9, "eyeBlinkRight": 0.9}), None, None, None))
+    assert r.status == "not_measurable" and r.value is None
+    withheld = [p for p in r.per_input if p["value"] is not None]
+    assert withheld and withheld[0]["weight"] == 0.0 and "withheld" in withheld[0]["excluded_reason"]
+    # a scale flagged validated by the core re-enables absolute values (status estimated)
+    pose = {"yaw": 0.0, "pitch": 0.0, "roll": 0.0, "view_class": "frontal", "f35_source": "prior",
+            "meta": {"iris_scale": {"validated": True}}}
+    res_v = by_id(compute_all(IMG, make_face(K=8, blend=NEUTRAL), pose, None, None))
+    assert res_v["mouth_width_mm"].status == "estimated"
+    assert any("1.062" in x for x in res_v["mouth_width_mm"].reasons)   # MediaPipe iris bias corrected
+    assert res_v["mouth_width_mm"].value == pytest.approx(withheld[0]["value"], rel=1e-9)
+    # closed eyes -> no iris scale at all
+    res2 = by_id(compute_all(IMG, make_face(K=8, blend={**NEUTRAL, "eyeBlinkLeft": 0.9, "eyeBlinkRight": 0.9}), pose, None, None))
     assert res2["mouth_width_mm"].status == "not_measurable"
     assert res2["nose_to_mouth_width_ratio"].status != "not_measurable"   # ratio needs no scale
     assert res2["intercanthal_index"].status == "not_measurable"         # canthi invalid with closed eyes
@@ -127,31 +136,89 @@ def test_low_resolution_gating():
     assert any("resolution" in x for x in res["intercanthal_index"].reasons)
 
 
-def test_view_gating_and_normalized_frames():
+def _yawed_face():
     L = canonical_face()
-    # simulate a strongly yawed raw view by compressing the subject's left half and giving depth asymmetry
     Y = L.copy()
     Y[:, 0] = 500 + (Y[:, 0] - 500) * np.where(Y[:, 0] > 500, 0.55, 0.95)
     Y[:, 2] += (Y[:, 0] - 500) * 0.8
-    face = make_face(K=6, landmarks=Y, blend=NEUTRAL)
-    pose = {"yaw": 35.0, "pitch": 0.0, "roll": 0.0, "view_class": "oblique"}
-    raw = by_id(compute_all(IMG, face, pose, None, None))
-    assert raw["intercanthal_index"].status == "not_measurable"   # frontal measurement, oblique view, no correction
-    # unvalidated frontalisation -> estimated + low
-    nf = NormalizedFace(landmarks_frontal=L, samples=np.stack([L] * 4), scale_known=False, units="ipd", method="test", validated=False)
-    est = by_id(compute_all(IMG, face, pose, nf, None))
-    assert est["intercanthal_index"].status == "estimated" and est["intercanthal_index"].reliability == "low"
-    # validated frontalisation -> corrected
-    nf2 = copy.copy(nf)
-    nf2.validated = True
-    cor = by_id(compute_all(IMG, face, pose, nf2, None))
-    assert cor["intercanthal_index"].status == "corrected"
-    assert cor["facial_asymmetry_index"].value == pytest.approx(0.0, abs=1e-6)   # mirrored canonical in normalised frame
-    assert any(p["method"] == "normalized" and p["weight"] == 1.0 for p in cor["intercanthal_index"].per_input)
+    return L, make_face(K=6, landmarks=Y, blend=NEUTRAL)
+
+
+def _nf(L, inside=None, validated=False, **env):
+    meta = {} if inside is None else {"validated_envelope": {"inside": inside, "reasons": [] if inside else ["test: outside"], **env}}
+    return NormalizedFace(landmarks_frontal=L, samples=np.stack([L] * 4), scale_known=False, units="ipd", method="test",
+                          validated=validated, meta=meta)
+
+
+EXIF_POSE = {"yaw": 35.0, "pitch": 0.0, "roll": 0.0, "view_class": "oblique", "f35_source": "exif",
+             "distance_m": {"est": 1.0, "method": "iris+exif"}, "meta": {}}
+
+
+def test_view_gating_and_normalization_policy():
+    L, face = _yawed_face()
+    noexif = {**EXIF_POSE, "f35_source": "prior", "distance_m": {"est": 0.5}}
+    raw = by_id(compute_all(IMG, face, noexif, None, None))
+    assert raw["chin_height_proportion"].status == "not_measurable"   # frontal measurement, oblique view, no correction
+    # enabled measurement, inside the core envelope, trusted EXIF -> corrected
+    cor = by_id(compute_all(IMG, face, EXIF_POSE, _nf(L, inside=True), None))
+    assert cor["chin_height_proportion"].status == "corrected"
+    assert any(p["method"] == "normalized" and p["weight"] == 1.0 for p in cor["chin_height_proportion"].per_input)
+    assert cor["facial_asymmetry_index"].value == pytest.approx(0.0, abs=1e-6)   # mirrored canonical in the normalised frame
+    # same but without trusted EXIF -> labelled fallback (estimated, low)
+    fb = by_id(compute_all(IMG, face, noexif, _nf(L, inside=True), None))
+    assert fb["chin_height_proportion"].status == "estimated" and fb["chin_height_proportion"].reliability == "low"
+    # outside the envelope -> not corrected
+    out = by_id(compute_all(IMG, face, EXIF_POSE, _nf(L, inside=False), None))
+    assert out["chin_height_proportion"].status != "corrected"
+    # no envelope from the core and not validated -> not corrected
+    leg = by_id(compute_all(IMG, face, EXIF_POSE, _nf(L), None))
+    assert leg["chin_height_proportion"].status != "corrected"
+    # disabled measurement (normalisation makes it worse) -> never from normalised landmarks, no fallback
+    assert cor["intercanthal_index"].status == "not_measurable"
+    assert any("disabled" in x for x in cor["intercanthal_index"].reasons)
+    # envelope saying EXIF is not trusted overrides the pose
+    env_untrusted = by_id(compute_all(IMG, face, EXIF_POSE, _nf(L, inside=True, exif_trusted=False), None))
+    assert env_untrusted["chin_height_proportion"].status != "corrected"
+
+
+def test_outline_width_policy_needs_trusted_exif_and_short_distance():
+    L = canonical_face()
+    face = make_face(K=6, landmarks=L, blend=NEUTRAL)
+    frontal = {"yaw": 0.0, "pitch": 0.0, "roll": 0.0, "view_class": "frontal", "f35_source": "exif", "meta": {}}
+    near = by_id(compute_all(IMG, face, {**frontal, "distance_m": {"est": 0.55}}, _nf(L, inside=True), None))
+    assert near["facial_index"].status == "corrected"
+    far = by_id(compute_all(IMG, face, {**frontal, "distance_m": {"est": 1.2}}, _nf(L, inside=True), None))
+    assert far["facial_index"].status == "measured"                      # raw 2D kept at >= 0.7 m
+    assert any(p["method"] == "normalized" and p["weight"] == 0.0 for p in far["facial_index"].per_input)
+    stale = by_id(compute_all(IMG, face, {**frontal, "distance_m": {"est": 0.55}, "meta": {"exif_stale": True}}, _nf(L, inside=True), None))
+    assert stale["facial_index"].status == "measured"                    # stale EXIF -> no width normalisation
+    # interior measurement at selfie distance: corrected but widened interval and reliability <= moderate
+    selfie = by_id(compute_all(IMG, face, {**frontal, "distance_m": {"est": 0.3}}, _nf(L, inside=True), None))
+    r = selfie["chin_height_proportion"]
+    assert r.status == "corrected" and r.reliability in ("moderate", "low")
+    assert any("selfie-distance" in x for x in r.reasons) and r.sd > 0
+
+
+def test_sd_inflation_applied_once():
+    face = make_face(K=12, noise=0.8, blend=NEUTRAL)
+    base = by_id(compute_all(IMG, face, None, None, None))["intercanthal_index"].sd
+    face2 = make_face(K=12, noise=0.8, blend=NEUTRAL)
+    face2.meta = {"landmark_sd_inflation": {"applied_to_samples": True}}
+    core = by_id(compute_all(IMG, face2, None, None, None))["intercanthal_index"]
+    assert core.sd < base                                  # core-inflated samples are not re-inflated
+    assert any("not re-inflated" in x for x in core.reasons)
+    assert base / core.sd > 2.0                            # eyes region factor ~3.2
+
+
+def test_smile_gating_from_london_drift():
+    smile = by_id(compute_all(IMG, make_face(K=4, blend={**NEUTRAL, "mouthSmileLeft": 0.6, "mouthSmileRight": 0.6}), None, None, None))
+    for mid in ("nasal_index", "nose_to_face_width_ratio", "gonion_vertical_position", "nose_to_mouth_width_ratio"):
+        assert smile[mid].status == "not_measurable", mid
 
 
 def test_profile_measures_are_estimated_low():
     res = by_id(compute_all(IMG, make_face(K=6, blend=NEUTRAL), None, None, None))
+    assert res["nasolabial_angle_deg"].per_input
     r = res["nasolabial_angle_deg"]
     assert r.status == "estimated" and r.reliability == "low"
 

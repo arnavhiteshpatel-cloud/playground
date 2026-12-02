@@ -23,9 +23,12 @@ def london_info() -> pd.DataFrame:
     return i
 
 
-def london_ratings(strict: bool = True):
-    """Returns (matrix raters x faces as float array, face_ids, rater_meta DataFrame)."""
+def london_ratings(strict: bool = True, adult_raters: bool = True):
+    """Returns (matrix raters x faces as float array, face_ids, rater_meta DataFrame).  Raters aged < 18 (189
+    raters aged 17) are excluded by default (review_wave1 F-02)."""
     r = pd.read_csv(DATA / "face_research_lab_london" / "london_faces_ratings.csv")
+    if adult_raters:
+        r = r[r["rater_age"] >= 18].reset_index(drop=True)
     cols = [c for c in r.columns if c.startswith("X")]
     ids = [c[1:].zfill(3) for c in cols]
     keep = [k for k, f in enumerate(ids) if not (strict and f in STRICT_EXCLUDE_LONDON)]

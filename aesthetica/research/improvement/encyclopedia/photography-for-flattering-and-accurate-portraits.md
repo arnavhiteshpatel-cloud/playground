@@ -12,7 +12,7 @@ The single biggest, cheapest and safest improvement most people can make is to *
 
 ## 1. Distance: step back and zoom
 Perspective depends on **distance**, not on the lens itself. Up close, features nearest the camera (nose, central face) are enlarged relative to those further away (ears, face width).
-- A geometric model estimated that a selfie at about 30 cm (12 in) makes the nasal base look roughly **30% wider** relative to the cheekbones than a portrait at about 1.5 m (5 ft) [ward_2018, rutgers_2018_selfie].
+- A geometric model estimated that a selfie at about 30 cm (12 in) makes the nasal base look roughly **30% wider** relative to the cheekbones than an idealised, very distant (orthographic) view, and roughly **20% wider** than a portrait at about 1.5 m (5 ft) [ward_2018, rutgers_2018_selfie].
 - Faces photographed from within personal space were judged **less trustworthy, competent and attractive**, and received lower investments in a trust game, than the same faces photographed from further away, with image size, expression and lighting controlled [bryan_2012].
 - Graphics research shows that changing camera distance alone visibly reshapes portraits [fried_2016].
 

@@ -2,8 +2,11 @@
 
     analyze(paths, options, progress_cb, cancel_token) -> dict   # the §4 result JSON (also written to output_dir)
 
-Order: per input  io -> detect -> geometry -> segment -> quality -> measure ;  then  fusion -> aesthetics ->
-guidance -> recommend -> report artefacts. Every input is analysed independently first.
+Order: per input  io -> detect -> geometry -> segment -> quality -> measure ;  then  reconstruct (multi-view 3D) ->
+fusion -> aesthetics -> guidance -> recommend -> report artefacts. Every input is analysed independently first.
+Videos are screened at reduced resolution and only the informative frames chosen by ``aesthetica.video`` become
+inputs (each with its selection reason); fusion works at the measurement level (``aesthetica.fusion``) and the
+aesthetics stage runs once on the fused measurements (overall ratings are never averaged across inputs).
 
 Graceful degradation: each stage call is wrapped; a module that is missing / raises NotImplementedError is
 recorded once as "<stage> unavailable" in ``limitations``; any other exception is recorded with its type and
@@ -45,13 +48,15 @@ AMBIGUOUS_REL_AREA = 0.70    # ... and above this the subject is ambiguous
 DEFAULT_OPTIONS = {
     "sex_presentation": "unspecified", "frameworks": [], "user_prefs": {}, "output_dir": None, "tta": 8,
     "max_video_frames": 8, "write_artifacts": True, "shape_model": "canonical", "max_faces": 5,
-    "skip_scoring": False,
+    "skip_scoring": False, "reconstruct": True,
 }
 
 PER_INPUT_STAGES = (("load", 0.05), ("detect", 0.35), ("geometry", 0.15), ("segment", 0.15), ("quality", 0.15),
                     ("measure", 0.15))
-GLOBAL_STAGES = (("fusion", 0.3), ("aesthetics", 0.3), ("guidance", 0.1), ("recommend", 0.15), ("report", 0.15))
+GLOBAL_STAGES = (("reconstruct", 0.1), ("fusion", 0.2), ("aesthetics", 0.3), ("guidance", 0.1), ("recommend", 0.15),
+                 ("report", 0.15))
 PER_INPUT_SHARE = 0.8
+VIDEO_SHARE = 0.15       # progress share of video screening (only when a video is among the inputs)
 
 
 class StageUnavailable(Exception):
@@ -100,6 +105,8 @@ class _Ctx:
         self.stage_log: list[dict] = []
         self.n_inputs = max(1, n_inputs)
         self._frac = 0.0
+        self.pre_share = 0.0     # progress used by video screening before the per-input stages
+        self.videos: list = []   # aesthetica.video.VideoAnalysis per screened video
 
     def check_cancel(self):
         if _is_cancelled(self.cancel_token):
@@ -123,7 +130,7 @@ class _Ctx:
             acc += w
             if name == stage:
                 break
-        self.progress(stage, PER_INPUT_SHARE * (i + acc) / self.n_inputs, message)
+        self.progress(stage, self.pre_share + (PER_INPUT_SHARE - self.pre_share) * (i + acc) / self.n_inputs, message)
 
     def global_progress(self, stage: str, message: str = ""):
         acc = 0.0  # fraction at the *start* of the stage
@@ -165,21 +172,70 @@ class _Ctx:
 
 
 # ------------------------------------------------------------------------------------------------ inputs
+def _video_inputs(p: str, vid: str, k_video: int, n_videos: int, opts: dict, ctx: _Ctx) -> list[dict]:
+    """Screen a video and return input records for the selected frames (aesthetica.video); falls back to uniform
+    sampling (io.load_video_frames) when the video module is unavailable or fails."""
+    from .io import load_video_frames
+    lo = ctx.pre_share * k_video / max(1, n_videos)
+    hi = ctx.pre_share * (k_video + 1) / max(1, n_videos)
+    try:
+        vmod = importlib.import_module("aesthetica.video")
+        analyze_video = getattr(vmod, "analyze_video")
+    except (ImportError, AttributeError) as e:
+        analyze_video = None
+        ctx.limit(f"video: frame-selection module unavailable ({type(e).__name__}); uniformly sampled frames used")
+    if analyze_video is not None:
+        try:
+            va = analyze_video(p, max_frames=int(opts["max_video_frames"]), video_id=vid,
+                               progress=lambda f, m: ctx.progress("video", lo + (hi - lo) * f, f"{vid}: {m}"),
+                               cancel=lambda: _is_cancelled(ctx.cancel_token))
+            ctx.check_cancel()
+            ctx.videos.append(va)
+            meta = dict(va.meta)
+            meta["decoder"] = "opencv (screening + windowed full-resolution decode)"
+            by_final = {getattr(r, "index_final", r.index): r for r in va.selection.selected}
+            out = []
+            for fr in va.frames:
+                r = by_final.get(fr.frame_index)
+                out.append({"input_id": fr.input_id, "source_path": p, "img": fr, "error": None, "kind": "video_frame",
+                            "video_meta": meta, "video_id": vid,
+                            "video_selection": {"reason": r.reason if r else None, "bin": r.bin if r else None,
+                                                "quality": r.quality if r else None,
+                                                "screened_index": r.index if r else None}})
+            if not out:
+                ctx.limit(f"{vid} ({os.path.basename(p)}): no usable face found in the screened frames")
+                out.append({"input_id": vid, "source_path": p, "img": None, "kind": "video",
+                            "error": InputError("no usable face in the video", "no_face", {"path": p})})
+            for note in va.selection.notes:
+                ctx.limit(f"{vid}: {note}")
+            return out
+        except InputError:
+            raise
+        except CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001 - degrade to uniform sampling
+            ctx.limit(f"video frame selection failed for {vid} ({type(e).__name__}: {str(e)[:120]}); uniformly "
+                      "sampled frames used")
+            log.error("video selection failed: %s\n%s", e, traceback.format_exc())
+    frames, meta = load_video_frames(p, max_frames=int(opts["max_video_frames"]), video_id=vid)
+    return [{"input_id": fr.input_id, "source_path": p, "img": fr, "error": None, "kind": "video_frame",
+             "video_meta": meta, "video_id": vid} for fr in frames]
+
+
 def _expand_inputs(paths: list[str], opts: dict, ctx: _Ctx) -> list[dict]:
     """Decode all inputs. Returns records {input_id, source_path, img|None, error|None, kind}."""
-    from .io import is_video_path, load_image, load_video_frames
+    from .io import is_video_path, load_image
     recs = []
     ni = nv = 0
+    n_videos = sum(1 for p in paths if is_video_path(p))
+    ctx.pre_share = VIDEO_SHARE if n_videos else 0.0
     for p in paths:
         ctx.check_cancel()
         if is_video_path(p):
             vid = f"vid{nv}"
             nv += 1
             try:
-                frames, meta = load_video_frames(p, max_frames=int(opts["max_video_frames"]), video_id=vid)
-                for fr in frames:
-                    recs.append({"input_id": fr.input_id, "source_path": p, "img": fr, "error": None,
-                                 "kind": "video_frame", "video_meta": meta})
+                recs += _video_inputs(p, vid, nv - 1, n_videos, opts, ctx)
             except InputError as e:
                 recs.append({"input_id": vid, "source_path": p, "img": None, "error": e, "kind": "video"})
         else:
@@ -330,6 +386,10 @@ def _input_json(rec: dict, include_landmarks: bool = True) -> dict:
     if rec.get("video_meta"):
         vm = rec["video_meta"]
         entry["video"] = {k: vm.get(k) for k in ("fps", "duration_s", "n_frames", "codec", "rotation_deg", "decoder")}
+        entry["video"]["video_id"] = rec.get("video_id")
+        if rec.get("video_selection"):
+            entry["video"]["selection"] = rec["video_selection"]
+            entry["selection_reason"] = rec["video_selection"].get("reason")
     return entry
 
 
@@ -442,6 +502,42 @@ def _select_primary(usable: list[dict]) -> Optional[dict]:
     return sorted(usable, key=key)[0]
 
 
+def _run_reconstruction(usable: list[dict], opts: dict, ctx: _Ctx) -> tuple[Optional[dict], Optional[dict]]:
+    """Multi-view (or single-view) 3D mesh; graceful degradation like every other stage."""
+    if not opts.get("reconstruct", True):
+        return None, None
+    out_dir = Path(opts["output_dir"]) if (opts.get("output_dir") and opts.get("write_artifacts", True)) else None
+    recs3d = [{"input_id": r["input_id"], "img": r.get("img"), "face": r.get("face"), "pose": r.get("pose"),
+               "kind": r.get("kind"), "video_id": r.get("video_id")} for r in usable]
+    res = ctx.run("reconstruct", None, "reconstruct", "build_reconstruction", recs3d, out_dir,
+                  {"skip_scoring": opts.get("skip_scoring")}, lambda: _is_cancelled(ctx.cancel_token))
+    if res is None:
+        return None, None
+    return res
+
+
+def _annotate_selection(usable: list[dict], by_id: dict, report: Optional[dict]):
+    """inputs[].selected / used_for / selection_reason after fusion (video frames keep their selection reason)."""
+    per = {p["input_id"]: p for p in ((report or {}).get("inputs") or [])}
+    for r in usable:
+        e = by_id[r["input_id"]]
+        p = per.get(r["input_id"])
+        used = (p or {}).get("n_used", 1)
+        e["selected"] = bool(used)
+        e["used_for"] = ["measurements"] if used else []
+        if p is not None:
+            txt = (f"used in fusion for {p['n_used']} measurement(s); most informative input for "
+                   f"{p['n_most_informative']}")
+            if p.get("n_excluded_view"):
+                txt += f"; {p['n_excluded_view']} excluded by view complementarity"
+            if p.get("n_outlier"):
+                txt += f"; {p['n_outlier']} flagged as outlier(s)"
+        else:
+            txt = "fused"
+        prev = e.get("selection_reason")
+        e["selection_reason"] = (prev + " " if prev else "") + txt[0].upper() + txt[1:] + "."
+
+
 def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callable] = None,
             cancel_token: Any = None) -> dict:
     """Run the full analysis on image/video paths. Returns the §4 result dict (JSON-serialisable)."""
@@ -478,6 +574,8 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
             ctx.limit(f"{r['input_id']} ({os.path.basename(r['source_path'])}) not analysed: " + "; ".join(r["reasons"]))
 
     measurements: list = []
+    fusion_report: Optional[dict] = None
+    recon: Optional[dict] = None
     assessment: Optional[dict] = None
     guidance: list = []
     recommendations: list = []
@@ -485,18 +583,30 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
     if usable and opts.get("skip_scoring"):
         assessment = _empty_assessment("scoring not requested (photo lab / quality-only run)")
     elif usable:
+        # ---- multi-view 3D (before fusion: may contribute profile/3D measurements)
+        ctx.global_progress("reconstruct", "3D reconstruction")
+        recon, recon_pseudo = _run_reconstruction(usable, opts, ctx)
         # ---- fusion (or best-single-input fallback)
         ctx.global_progress("fusion", "combining inputs")
         per_input = [{"input_id": r["input_id"], "measurements": r.get("measurements") or [], "face": r["face"],
                       "pose": r.get("pose"), "normalized": r.get("normalized"), "quality": r.get("quality"),
-                      "kind": r.get("kind"), "summary": by_id[r["input_id"]]} for r in usable]
-        fused = ctx.run("fusion", None, "fusion", "fuse", per_input) if any(p["measurements"] for p in per_input) else None
+                      "kind": r.get("kind"), "summary": by_id[r["input_id"]], "video_id": r.get("video_id"),
+                      "timestamp_s": getattr(r.get("img"), "timestamp_s", None)} for r in usable]
+        if recon_pseudo is not None:
+            per_input.append(recon_pseudo)
+        fused = None
+        if any(p["measurements"] for p in per_input):
+            fr = ctx.run("fusion", None, "fusion", "fuse_with_report", per_input)
+            if fr is None and "fusion" in ctx.unavailable:
+                ctx.unavailable.discard("fusion")
+                ctx.limitations = [x for x in ctx.limitations if not x.startswith("fusion: module unavailable")]
+                fr = ctx.run("fusion", None, "fusion", "fuse", per_input)
+                fr = (fr, None) if fr is not None else None
+            if fr is not None:
+                fused, fusion_report = fr
         if fused is not None:
             measurements = _measurement_list(fused)
-            for r in usable:
-                by_id[r["input_id"]]["used_for"] = ["measurements"]
-                by_id[r["input_id"]]["selected"] = True
-                by_id[r["input_id"]]["selection_reason"] = "fused"
+            _annotate_selection(usable, by_id, fusion_report)
         else:
             prim = _select_primary([r for r in usable if r.get("measurements")]) or _select_primary(usable)
             if prim is not None:
@@ -566,8 +676,10 @@ def analyze(paths, options: Optional[dict] = None, progress_cb: Optional[Callabl
                     "user_prefs": dict(opts.get("user_prefs") or {}), "tta": int(opts["tta"])},
         "status": status, "inputs": inputs_json, "measurements": measurements, "regions": regions,
         "assessment": assessment, "guidance": guidance, "recommendations": recommendations,
-        "reconstruction": {"available": False, "mesh_path": None, "observed_vertex_mask": None, "method": None,
-                           "caveats": ["3D reconstruction module not run by the core pipeline"]},
+        "reconstruction": recon or {"available": False, "mesh_path": None, "observed_vertex_mask": None, "method": None,
+                                    "caveats": ["3D reconstruction not run (no analysable face, scoring skipped or "
+                                                "module unavailable)"]},
+        "fusion": fusion_report or {}, "videos": [v.to_json() for v in ctx.videos],
         "artifacts": artifacts, "limitations": list(ctx.limitations), "provenance": provenance(),
         "diagnostics": {"stages": ctx.stage_log, "seconds_total": round(time.perf_counter() - t_start, 3),
                         "unavailable_stages": sorted(ctx.unavailable)},

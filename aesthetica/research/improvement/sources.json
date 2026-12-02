@@ -777,7 +777,7 @@
   "url": "https://doi.org/10.1001/jamafacial.2018.0009",
   "type": "journal_article",
   "accessed": "2026-12-02",
-  "notes": "Mathematical model: at ~12 inches (30 cm) the nasal base appears ~30% wider (men) / 29% (women) relative to cheekbone width than at ~5 ft (1.5 m). Model-based, not patient measurement. Figures via Rutgers release and T6 team verification (PMC5876805)."
+  "notes": "Mathematical model: at ~12 inches (30 cm) the nasal base appears ~30% wider (men) / 29% (women) relative to cheekbone width compared with an orthographic projection (paper: 'compared with an orthographic projection'; 5 ft gives 'essentially no difference'). The Rutgers release paraphrases this as 'than at 5 feet', which misstates the baseline; T6 derives ~22% for 12 in vs 5 ft (formulas.md 2.3). Model-based, not patient measurement. Figures checked against PMC5876805 (review wave 1 correction, 2026-12-02)."
  },
  {
   "id": "rutgers_2018_selfie",

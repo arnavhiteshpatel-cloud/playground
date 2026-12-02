@@ -151,8 +151,8 @@ def _emb_X(df, name):
     return np.stack([E[k] for k in df["key"]])
 
 
-def cand_embed(train, test, name="dinov2s_loose", pooled=False, n_pca=None, extra=None):
-    Xtr, Xte = _emb_X(train, name), _emb_X(test, name)
+def cand_embed(train, test, emb="dinov2s_loose", pooled=False, n_pca=None, extra=None):
+    Xtr, Xte = _emb_X(train, emb), _emb_X(test, emb)
     mu, sd = Xtr.mean(0), Xtr.std(0) + 1e-6
     Xtr, Xte = (Xtr - mu) / sd, (Xte - mu) / sd
     if n_pca:
@@ -177,14 +177,14 @@ def cand_embed(train, test, name="dinov2s_loose", pooled=False, n_pca=None, extr
 
 def cand_hybrid(train, test, emb="dinov2s_loose", pooled=True):
     """Stack: embedding ridge prediction + interpretable ridge prediction, weights from inner CV."""
-    p_e_te, _ = cand_embed(train, test, emb, pooled=pooled)
+    p_e_te, _ = cand_embed(train, test, emb=emb, pooled=pooled)
     p_i_te, _ = cand_interp(train, test)
     # inner OOF on the training set for stacking weights
     f = C.grouped_folds(train.uid.to_numpy(), 5, 11, (train.dataset + train.sex).to_numpy())
     oe, oi = np.zeros(len(train)), np.zeros(len(train))
     for k in range(5):
         a, b = f != k, f == k
-        oe[b] = cand_embed(train[a], train[b], emb, pooled=pooled)[0]
+        oe[b] = cand_embed(train[a], train[b], emb=emb, pooled=pooled)[0]
         oi[b] = cand_interp(train[a], train[b])[0]
     X = np.c_[oe, oi]
     w = np.linalg.lstsq(np.c_[X, np.ones(len(X))], train.z.to_numpy(), rcond=None)[0]
@@ -251,11 +251,11 @@ CANDIDATES = {
     "c_interp_no_skin": (cand_interp, {"drop": ("skin:",)}),
     "c_interp_plus_facespace": (cand_interp, {"pcs": 12}),
     "c_facespace_pcs": (cand_facespace, {}),
-    "d_dinov2_loose_within_sex": (cand_embed, {"name": "dinov2s_loose"}),
-    "d_dinov2_loose_pooled": (cand_embed, {"name": "dinov2s_loose", "pooled": True}),
-    "d_dinov2_tight_pooled": (cand_embed, {"name": "dinov2s_tight", "pooled": True}),
-    "d_siglip_loose_pooled": (cand_embed, {"name": "siglipb16_loose", "pooled": True}),
-    "d_siglip_tight_pooled": (cand_embed, {"name": "siglipb16_tight", "pooled": True}),
+    "d_dinov2_loose_within_sex": (cand_embed, {"emb": "dinov2s_loose"}),
+    "d_dinov2_loose_pooled": (cand_embed, {"emb": "dinov2s_loose", "pooled": True}),
+    "d_dinov2_tight_pooled": (cand_embed, {"emb": "dinov2s_tight", "pooled": True}),
+    "d_siglip_loose_pooled": (cand_embed, {"emb": "siglipb16_loose", "pooled": True}),
+    "d_siglip_tight_pooled": (cand_embed, {"emb": "siglipb16_tight", "pooled": True}),
     "e_hybrid_dinov2_interp": (cand_hybrid, {"emb": "dinov2s_loose"}),
     "e_hybrid_siglip_interp": (cand_hybrid, {"emb": "siglipb16_loose"}),
 }
@@ -274,7 +274,7 @@ def main(only=None, repeats=5):
             continue
         if any(k.startswith("d_") or k.startswith("e_") for k in [name]):
             try:
-                load_emb(kw.get("name", kw.get("emb", "dinov2s_loose")))
+                load_emb(kw.get("emb", "dinov2s_loose"))
             except FileNotFoundError:
                 print("skip (no embeddings)", name)
                 continue

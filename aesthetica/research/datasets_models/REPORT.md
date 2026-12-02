@@ -45,7 +45,7 @@ Any score is a population average that individuals often disagree with; the UI m
 - Uses: calibration, rater-variability modelling, pose robustness (5 poses), independent manual landmarks.
 
 **3DSK** (OSF a3947, CC BY 4.0)
-- All 10 files match SHA-256/MD5; 100 JPEGs at 1800×1350 with 189-point templates; ages 18–33.
+- All 10 files match SHA-256/MD5; 100 JPEGs at 1350×1800 (W×H, portrait) with 189-point templates; ages 18–33.
 - Ratings: 200 raters × 50 faces per sex, 1–7, complete; split-half reliability 0.988.
 - Provenance caveat: photos appear to come from 3d.sk; consent isn't documented. Keep local; do not redistribute.
 

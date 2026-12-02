@@ -73,13 +73,14 @@ def _with_exif(src: Path, dst: Path, f35: float) -> Path:
     dst.parent.mkdir(parents=True, exist_ok=True)
     eb = _exif_bytes(f35)
     data = src.read_bytes()
+    # NOTE: item ids contain dots (e.g. 'dist=0.25'): append the extension, never use with_suffix()
     if data[:2] == b"\xff\xd8":
         seg = b"\xff\xe1" + struct.pack(">H", len(eb) + 2) + eb
-        dst = dst.with_suffix(".jpg")
+        dst = dst.parent / (dst.name + ".jpg")
         dst.write_bytes(data[:2] + seg + data[2:])
     else:
         from PIL import Image
-        dst = dst.with_suffix(".png")
+        dst = dst.parent / (dst.name + ".png")
         Image.open(src).save(dst, exif=eb)
     return dst
 

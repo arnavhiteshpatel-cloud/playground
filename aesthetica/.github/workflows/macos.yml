@@ -18,7 +18,7 @@ defaults:
 jobs:
   app:
     name: Swift app (build + core tests + .app bundle)
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -71,7 +71,7 @@ jobs:
 
   engine:
     name: Python engine (install + pytest + selftest + Swift↔engine integration)
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 60
     env:
       AESTHETICA_HOME: ${{ github.workspace }}/.aesthetica-home

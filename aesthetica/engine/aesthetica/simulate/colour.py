@@ -17,9 +17,18 @@ _M1i = np.linalg.inv(_M1.astype(np.float64)).astype(np.float32)
 _M2i = np.linalg.inv(_M2.astype(np.float64)).astype(np.float32)
 
 
+_LUT = None
+
+
 def srgb_to_linear(u8_or_float: np.ndarray) -> np.ndarray:
+    global _LUT
     a = np.asarray(u8_or_float)
-    x = a.astype(np.float32) / 255.0 if a.dtype == np.uint8 else a.astype(np.float32)
+    if a.dtype == np.uint8:
+        if _LUT is None:
+            x = np.arange(256, dtype=np.float64) / 255.0
+            _LUT = np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4).astype(np.float32)
+        return _LUT[a]
+    x = a.astype(np.float32)
     return np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4).astype(np.float32)
 
 
@@ -32,14 +41,22 @@ def to_u8(srgb01: np.ndarray) -> np.ndarray:
     return np.clip(np.rint(srgb01 * 255.0), 0, 255).astype(np.uint8)
 
 
+def _mat3(a: np.ndarray, M: np.ndarray) -> np.ndarray:
+    """Per-pixel 3x3 colour transform (cv2.transform is ~100x faster than numpy matmul with K=3)."""
+    import cv2
+    a = np.ascontiguousarray(a, np.float32)
+    shp = a.shape
+    return cv2.transform(a.reshape(-1, 1, 3), M).reshape(shp)
+
+
 def linear_to_oklab(lin: np.ndarray) -> np.ndarray:
-    lms = np.tensordot(np.maximum(lin, 0.0), _M1.T, axes=1)
-    return np.tensordot(np.cbrt(lms), _M2.T, axes=1).astype(np.float32)
+    lms = _mat3(np.maximum(lin, 0.0), _M1)
+    return _mat3(np.cbrt(lms), _M2)
 
 
 def oklab_to_linear(lab: np.ndarray) -> np.ndarray:
-    lms_ = np.tensordot(lab, _M2i.T, axes=1)
-    return np.tensordot(lms_ ** 3, _M1i.T, axes=1).astype(np.float32)
+    lms_ = _mat3(lab, _M2i)
+    return _mat3(lms_ * lms_ * lms_, _M1i)
 
 
 def rgb_u8_to_oklab(rgb: np.ndarray) -> np.ndarray:
@@ -78,15 +95,29 @@ def guided_filter(guide: np.ndarray, src: np.ndarray, r: int, eps: float) -> np.
     return (box(a, r) * I + box(b, r)).astype(np.float32)
 
 
-def guided_filter_color(guide_rgb: np.ndarray, src: np.ndarray, r: int, eps: float) -> np.ndarray:
-    """Colour-guide guided filter (3x3 covariance per pixel). guide_rgb HxWx3 float32 in [0,1]."""
-    I = guide_rgb.astype(np.float32)
-    p = src.astype(np.float32)
-    H, W = p.shape
+def guided_filter_color(guide_rgb: np.ndarray, src: np.ndarray, r: int, eps: float,
+                        subsample: int = 0) -> np.ndarray:
+    """Colour-guide guided filter (3x3 covariance per pixel). guide_rgb HxWx3 float32 in [0,1].
+
+    Fast variant (He & Sun 2015): coefficients are computed on a ``subsample``-times smaller grid (auto: 2 for
+    images > 0.4 MP) and upsampled; the output keeps full-resolution guide edges."""
+    import cv2
+    I_full = guide_rgb.astype(np.float32)
+    p_full = src.astype(np.float32)
+    H, W = p_full.shape
+    s = subsample or (2 if H * W > 400_000 else 1)
+    if s > 1:
+        sz = (max(1, W // s), max(1, H // s))
+        I = cv2.resize(I_full, sz, interpolation=cv2.INTER_AREA)
+        p = cv2.resize(p_full, sz, interpolation=cv2.INTER_AREA)
+        r = max(1, int(round(r / s)))
+    else:
+        I, p = I_full, p_full
+    h, w = p.shape
     mI = np.stack([box(I[..., c], r) for c in range(3)], -1)
     mp = box(p, r)
     cov_Ip = np.stack([box(I[..., c] * p, r) for c in range(3)], -1) - mI * mp[..., None]
-    S = np.empty((H, W, 3, 3), np.float32)
+    S = np.empty((h, w, 3, 3), np.float32)
     for i in range(3):
         for j in range(i, 3):
             v = box(I[..., i] * I[..., j], r) - mI[..., i] * mI[..., j]
@@ -96,7 +127,11 @@ def guided_filter_color(guide_rgb: np.ndarray, src: np.ndarray, r: int, eps: flo
     a = np.linalg.solve(S, cov_Ip[..., None])[..., 0]
     b = mp - np.sum(a * mI, axis=-1)
     ma = np.stack([box(a[..., c], r) for c in range(3)], -1)
-    return (np.sum(ma * I, axis=-1) + box(b, r)).astype(np.float32)
+    mb = box(b, r)
+    if s > 1:
+        ma = cv2.resize(ma, (W, H), interpolation=cv2.INTER_LINEAR)
+        mb = cv2.resize(mb, (W, H), interpolation=cv2.INTER_LINEAR)
+    return (np.sum(ma * I_full, axis=-1) + mb).astype(np.float32)
 
 
 def smoothstep(e0: float, e1: float, x: np.ndarray) -> np.ndarray:

@@ -215,15 +215,19 @@ def evaluate(ids=DEV_IDS, include_video: bool = True) -> dict:
                 continue
             # the yaw sweep is one camera: share the focal (one group) - realistic for a burst/video,
             # separate groups for independent photos (reported both)
-            for shared in (False, True):
-                if len(vs) == 1 and shared:
+            for mode in ("separate", "shared", "exif"):
+                if len(vs) == 1 and mode == "shared":
                     continue
-                vv = [mv.ViewObs(**{**v.__dict__, "group": "cam" if shared else v.group}) for v in vs]
+                if mode == "exif":   # oracle: true focal given as EXIF would (3 % prior SD), shared camera
+                    vv = [mv.ViewObs(**{**v.__dict__, "group": "cam", "f_px": true_f, "f_log_sd": 0.03}) for v in vs]
+                else:
+                    vv = [mv.ViewObs(**{**v.__dict__, "group": "cam" if mode == "shared" else v.group}) for v in vs]
                 t0 = time.perf_counter()
                 res = mv.refine(vv)
                 dt = time.perf_counter() - t0
                 fo = res["focal"][0]
-                record(f"BA {name}" + (" shared focal" if shared else ""), res["X"],
+                label = {"separate": "", "shared": " shared focal", "exif": " true focal (EXIF-like)"}[mode]
+                record(f"BA {name}" + label, res["X"],
                        {"seconds": dt, "f_px_est": fo["f_px"], "f_px_true": true_f,
                         "n_observed_3d": int((res["flags"] == 2).sum()), "n_inferred": int((res["flags"] == 0).sum()),
                         "median_vertex_sd_mm": float(np.median(res["vertex_sd_mm"][core]))})

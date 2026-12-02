@@ -137,3 +137,34 @@ def adiposity_proxies(landmarks: np.ndarray) -> dict:
     wm = abs(xat(right) - xat(left))
     return {"whr": bizyg / h if h > 0 else np.nan, "cjwr": bizyg / bigon if bigon > 0 else np.nan,
             "par": per * biocular / area if area > 0 else np.nan, "lfw": wm / bizyg if bizyg > 0 else np.nan}
+
+
+def align_batch(Xs: np.ndarray, ref: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Vectorised procrustes_align for a stack (N, n, d). Returns (aligned (N,n,d), distances (N,))."""
+    X = np.asarray(Xs, dtype=np.float64)
+    X = X - X.mean(1, keepdims=True)
+    X = X / np.linalg.norm(X, axis=(1, 2), keepdims=True)
+    R0 = _center_scale(np.asarray(ref, dtype=np.float64))
+    H = np.einsum("nij,ik->njk", X, R0)
+    U, s, Vt = np.linalg.svd(H)
+    det = np.sign(np.linalg.det(U @ Vt))
+    det[det == 0] = 1.0
+    d = X.shape[2]
+    D = np.tile(np.eye(d), (len(X), 1, 1))
+    D[:, -1, -1] = det
+    Rm = U @ D @ Vt
+    cos_rho = np.einsum("ni,nii->n", s, D)
+    aligned = cos_rho[:, None, None] * np.einsum("nij,njk->nik", X, Rm)
+    return aligned, np.sqrt(np.clip(1.0 - cos_rho ** 2, 0, None))
+
+
+def gpa_batch(Xs: np.ndarray, iters: int = 20) -> np.ndarray:
+    X = np.asarray(Xs, dtype=np.float64)
+    ref = _center_scale(X[0])
+    for _ in range(iters):
+        al, _ = align_batch(X, ref)
+        new = _center_scale(al.mean(0))
+        if np.linalg.norm(new - ref) < 1e-12:
+            return new
+        ref = new
+    return ref

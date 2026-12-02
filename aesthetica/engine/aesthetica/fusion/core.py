@@ -1,0 +1,151 @@
+"""Statistical core of measurement-level fusion (no I/O, no engine types): robust, correlation-aware
+inverse-variance weighting.
+
+Model for one measurement observed by n inputs:  x_i = mu + b_i + e_i,
+  e_i ~ N(0, v_i)   per-input uncertainty (the input's reported SD^2, inflated by its reliability class),
+  b_i ~ N(0, tau^2) between-input heterogeneity not explained by v_i (random effects; estimated from the data),
+  corr(e_i, e_j) = rho_ij  (frames of one video, or photos at the same pose/expression, share systematic error).
+
+Estimator (``robust_fuse``):
+  * weights  w_i = h_i / ((v_i + tau^2) * c_i), c_i = sum_j rho_ij (redundancy: k near-identical inputs share one
+    input's weight), h_i = Huber weight of the standardised residual r_i = (x_i - mu) / sqrt(v_i + tau^2), k = 1.5;
+  * mu = sum w_i x_i / sum w_i, iterated with tau^2 (method of moments, DerSimonian-Laird form with the
+    effective degrees of freedom n_eff - 1) and h_i until convergence (deterministic: start at the weighted median);
+  * Var(mu) = w^T S w / (sum w)^2, S_ij = rho_ij s_i s_j, s_i = sqrt(v_i + tau^2): the exact variance of a fixed-
+    weight linear combination under the correlation model - two copies of the same input therefore never halve the
+    interval (with rho = 1 the variance is unchanged);
+  * n_eff = (sum w)^2 / (w^T rho w): the number of independent inputs worth of information.
+Outliers (``leave_one_out``): z_i = (x_i - mu_-i) / sqrt(v_i + Var(mu_-i) + tau_-i^2) with the estimate refitted
+without input i; |z| > 3 with >= 3 inputs => outlier (excluded one at a time, worst first, at most a third of inputs).
+"""
+from __future__ import annotations
+
+import math
+from typing import Optional
+
+import numpy as np
+
+HUBER_K = 1.5
+OUTLIER_Z = 3.0
+
+
+def weighted_median(x: np.ndarray, w: np.ndarray) -> float:
+    o = np.argsort(x, kind="stable")
+    cw = np.cumsum(w[o])
+    return float(x[o][np.searchsorted(cw, 0.5 * cw[-1])])
+
+
+def effective_n(rho: np.ndarray, w: Optional[np.ndarray] = None) -> float:
+    rho = np.asarray(rho, float)
+    w = np.ones(len(rho)) if w is None else np.asarray(w, float)
+    den = float(w @ rho @ w)
+    return float(w.sum() ** 2 / den) if den > 0 else 0.0
+
+
+def correlated_mean(x, v, rho, w=None) -> tuple[float, float]:
+    """Fixed-weight mean and its variance under correlation (weights default to 1/v)."""
+    x, v, rho = np.asarray(x, float), np.asarray(v, float), np.asarray(rho, float)
+    w = 1.0 / v if w is None else np.asarray(w, float)
+    s = np.sqrt(v)
+    mu = float(w @ x / w.sum())
+    var = float(w @ (rho * np.outer(s, s)) @ w / w.sum() ** 2)
+    return mu, var
+
+
+def robust_fuse(x, v, rho=None, huber_k: float = HUBER_K, random_effects: bool = True, max_iter: int = 50) -> dict:
+    x = np.asarray(x, float)
+    v = np.maximum(np.asarray(v, float), 1e-18)
+    n = len(x)
+    rho = np.eye(n) if rho is None else np.asarray(rho, float)
+    c = rho.sum(1)
+    if n == 1:
+        return {"mu": float(x[0]), "var": float(v[0]), "sd": float(math.sqrt(v[0])), "weights": np.ones(1),
+                "tau2": 0.0, "n_eff": 1.0, "Q": 0.0, "df": 0.0, "I2": 0.0, "huber": np.ones(1), "redundancy": c,
+                "iterations": 0, "residual_z": np.zeros(1)}
+    b0 = 1.0 / (v * c)
+    mu = weighted_median(x, b0)
+    tau2 = 0.0
+    h = np.ones(n)
+    it = 0
+    Q = df = 0.0
+    for it in range(1, max_iter + 1):
+        # random-effects tau^2 (moments, fixed-effect weights corrected for redundancy)
+        mu_fe = float(np.sum(b0 * h * x) / np.sum(b0 * h))
+        Q = float(np.sum(b0 * h * (x - mu_fe) ** 2))
+        ne = effective_n(rho, b0 * h)
+        df = max(ne - 1.0, 0.0)
+        if random_effects and df > 0:
+            sw = np.sum(b0 * h)
+            denom = sw - np.sum((b0 * h) ** 2) / sw
+            tau2_new = max(0.0, (Q - df) / denom) if denom > 0 else 0.0
+        else:
+            tau2_new = 0.0
+        s2 = v + tau2_new
+        r = (x - mu) / np.sqrt(s2)
+        h_new = np.where(np.abs(r) <= huber_k, 1.0, huber_k / np.maximum(np.abs(r), 1e-12))
+        w = h_new / (s2 * c)
+        mu_new = float(np.sum(w * x) / np.sum(w))
+        done = abs(mu_new - mu) <= 1e-10 * (1 + abs(mu)) and abs(tau2_new - tau2) <= 1e-12 * (1 + tau2)
+        mu, tau2, h = mu_new, tau2_new, h_new
+        if done:
+            break
+    s = np.sqrt(v + tau2)
+    w = h / ((v + tau2) * c)
+    var = float(w @ (rho * np.outer(s, s)) @ w / w.sum() ** 2)
+    I2 = max(0.0, (Q - df) / Q) if Q > 0 and df > 0 else 0.0
+    return {"mu": mu, "var": var, "sd": math.sqrt(max(var, 0.0)), "weights": w / w.sum(), "tau2": tau2,
+            "n_eff": effective_n(rho, w), "Q": Q, "df": df, "I2": I2, "huber": h, "redundancy": c, "iterations": it,
+            "residual_z": (x - mu) / s}
+
+
+def q_test_p(Q: float, df: float) -> Optional[float]:
+    """Upper-tail chi-square p-value for the heterogeneity statistic (None when df <= 0)."""
+    if df <= 0:
+        return None
+    from scipy.stats import chi2
+    return float(chi2.sf(Q, df))
+
+
+def leave_one_out(x, v, rho=None, **kw) -> np.ndarray:
+    x = np.asarray(x, float)
+    v = np.asarray(v, float)
+    n = len(x)
+    rho = np.eye(n) if rho is None else np.asarray(rho, float)
+    z = np.zeros(n)
+    if n < 2:
+        return z
+    for i in range(n):
+        k = np.arange(n) != i
+        r = robust_fuse(x[k], v[k], rho[np.ix_(k, k)], **kw)
+        z[i] = (x[i] - r["mu"]) / math.sqrt(v[i] + r["var"] + r["tau2"])
+    return z
+
+
+def fuse_with_outliers(x, v, rho=None, z_thr: float = OUTLIER_Z, max_frac: float = 1.0 / 3.0, **kw) -> dict:
+    """Iterative leave-one-out outlier rejection (worst first) followed by robust fusion of the kept inputs."""
+    x = np.asarray(x, float)
+    v = np.asarray(v, float)
+    n = len(x)
+    rho = np.eye(n) if rho is None else np.asarray(rho, float)
+    keep = np.ones(n, bool)
+    z_all = np.zeros(n)
+    outliers: list[int] = []
+    max_out = int(math.floor(max_frac * n)) if n >= 3 else 0
+    while keep.sum() >= 3 and len(outliers) < max_out:
+        idx = np.where(keep)[0]
+        z = leave_one_out(x[idx], v[idx], rho[np.ix_(idx, idx)], **kw)
+        z_all[idx] = z
+        j = int(np.argmax(np.abs(z)))
+        if abs(z[j]) <= z_thr:
+            break
+        keep[idx[j]] = False
+        outliers.append(int(idx[j]))
+    idx = np.where(keep)[0]
+    if len(idx) >= 2:
+        z_all[idx] = leave_one_out(x[idx], v[idx], rho[np.ix_(idx, idx)], **kw)
+    res = robust_fuse(x[idx], v[idx], rho[np.ix_(idx, idx)], **kw)
+    w = np.zeros(n)
+    w[idx] = res["weights"]
+    res = dict(res)
+    res.update({"weights_all": w, "keep": keep, "outliers": outliers, "z_loo": z_all})
+    return res

@@ -28,6 +28,10 @@
 #    (CC BY 3.0; eyes closed, bald) at yaw 0/±30/±45/60 and (b) 34 synthetic StyleGAN2 faces
 #    (data/dev_faces/, data/dev_faces/team3_anatomy/; see data/dev_faces/SOURCES.md). PNGs:
 #    validation/out/anatomy_dev/ (git-ignored); representative figures: research/anatomy/figures/.
+#  * validation_v1_real_face: independent real-face accuracy of the engine (TTA) landmark vs manual 189-point templates
+#    (validation/results/engine_validation_v1.md section 7a). Eye/mouth points 0.9-1.8 % of IPD (median); subnasale 2.8 %
+#    (systematic +2.3 % downward offset vs the template's columella end point); menton 3.8 % (template = lowest chin-outline
+#    point; MediaPipe 152 sits higher). Unmapped landmarks (brows, alae, jaw/cheek outline) have no real-face accuracy yet.
 #  * Depth (z) of MediaPipe landmarks is a learned estimate from a single image, not an observation; any
 #    landmark whose definition is a depth extremum (pronasale, pogonion, nasion depth) is only "approximate"
 #    in frontal photos and its depth must be treated as estimated.
@@ -84,14 +88,16 @@ landmarks:
     fidelity: approximate
     notes: 19 lies on the columella between the infratip (1) and the columella base (94). Columella shape is barely constrained in a frontal image; nasolabial-angle work needs lateral views.
   sn:
+    validation_v1_real_face: {median_err_pct_ipd: 2.77, p90_err_pct_ipd: 4.54, bias_x_pct_ipd: -0.14, bias_y_pct_ipd: +2.32, n: 102, source: 'validation/results/engine_validation_v1.md 7a (engine TTA vs manual templates, London neutral front; 1 % IPD ~ 0.63 mm; +y = down)'}
     name: Subnasale
     side: midline
     definition: Point where the nasal septum (columella) merges with the upper cutaneous lip in the midsagittal plane.
     mediapipe_construction: {type: index, index: 2}
     alternatives: [{type: index, index: 94}]
     fidelity: good
-    notes: Visually verified on renders and synthetic faces (2 = columella-lip junction; 94 = columella base slightly higher).
+    notes: Visually verified on renders and synthetic faces (2 = columella-lip junction; 94 = columella base slightly higher). Real faces (validation v1) - 2.8 % IPD median error with a +2.3 % IPD downward offset vs manual subnasale; fidelity kept "good" for 2D position but vertical philtrum/nasal heights inherit this offset.
   ls:
+    validation_v1_real_face: {median_err_pct_ipd: 1.30, p90_err_pct_ipd: 2.39, bias_x_pct_ipd: -0.03, bias_y_pct_ipd: +0.15, n: 102, source: 'validation/results/engine_validation_v1.md 7a (engine TTA vs manual templates, London neutral front; 1 % IPD ~ 0.63 mm; +y = down)'}
     name: Labrale superius
     side: midline
     definition: Midpoint of the upper vermilion line (upper lip border in the midline).
@@ -99,6 +105,7 @@ landmarks:
     fidelity: good
     notes: Verified; 0 sits on the vermilion border at the trough of Cupid's bow.
   sto:
+    validation_v1_real_face: {median_err_pct_ipd: 0.94, p90_err_pct_ipd: 2.01, bias_x_pct_ipd: -0.18, bias_y_pct_ipd: +0.18, n: 102, source: 'validation/results/engine_validation_v1.md 7a (engine TTA vs manual templates, London neutral front; 1 % IPD ~ 0.63 mm; +y = down)'}
     name: Stomion
     side: midline
     definition: Imaginary point at the crossing of the vertical facial midline and the horizontal labial fissure between gently closed lips.
@@ -106,6 +113,7 @@ landmarks:
     fidelity: good
     notes: 13/14 are the inner upper/lower lip midline points; with lips closed they coincide. With parted lips the midpoint is used and lip measurements are gated by jawOpen/mouth blendshapes.
   li:
+    validation_v1_real_face: {median_err_pct_ipd: 1.64, p90_err_pct_ipd: 3.04, bias_x_pct_ipd: -0.65, bias_y_pct_ipd: -0.55, n: 102, source: 'validation/results/engine_validation_v1.md 7a (engine TTA vs manual templates, London neutral front; 1 % IPD ~ 0.63 mm; +y = down)'}
     name: Labrale inferius
     side: midline
     definition: Midpoint of the lower vermilion line (lower lip border in the midline).
@@ -134,6 +142,7 @@ landmarks:
     fidelity: approximate
     notes: In frontal photographs gn and me project close together; Farkas face height n-gn is approximated with n-me (152) in this registry (see face measurements).
   me:
+    validation_v1_real_face: {median_err_pct_ipd: 3.77, p90_err_pct_ipd: 7.79, bias_x_pct_ipd: -1.56, bias_y_pct_ipd: -2.74, n: 102, source: 'validation/results/engine_validation_v1.md 7a (engine TTA vs manual templates, London neutral front; 1 % IPD ~ 0.63 mm; +y = down)'}
     name: Menton (soft tissue)
     side: midline
     definition: Lowest point on the soft-tissue chin outline (frontal view).
@@ -143,6 +152,7 @@ landmarks:
 
   # ------------------------------------------------------------------ eyes / orbit
   en_r: &en
+    validation_v1_real_face: {median_err_pct_ipd: 1.56, p90_err_pct_ipd: 2.88, bias_x_pct_ipd: +1.10, bias_y_pct_ipd: +0.44, n: 102, source: 'validation/results/engine_validation_v1.md 7a (engine TTA vs manual templates, London neutral front; 1 % IPD ~ 0.63 mm; +y = down)'}
     name: Endocanthion (right)
     side: right
     definition: Point at the inner commissure of the eye fissure (Farkas en).
@@ -150,11 +160,13 @@ landmarks:
     fidelity: good
     notes: Verified; robust to eye closure. Caruncle/epicanthal fold can make the visible commissure ambiguous.
   en_l:
+    validation_v1_real_face: {median_err_pct_ipd: 1.24, p90_err_pct_ipd: 2.76, bias_x_pct_ipd: -0.97, bias_y_pct_ipd: +0.24, n: 102, source: 'validation/results/engine_validation_v1.md 7a (engine TTA vs manual templates, London neutral front; 1 % IPD ~ 0.63 mm; +y = down)'}
     <<: *en
     name: Endocanthion (left)
     side: left
     mediapipe_construction: {type: index, index: 362}
   ex_r: &ex
+    validation_v1_real_face: {median_err_pct_ipd: 1.52, p90_err_pct_ipd: 3.03, bias_x_pct_ipd: +0.09, bias_y_pct_ipd: +0.58, n: 102, source: 'validation/results/engine_validation_v1.md 7a (engine TTA vs manual templates, London neutral front; 1 % IPD ~ 0.63 mm; +y = down)'}
     name: Exocanthion (right)
     side: right
     definition: Point at the outer commissure of the eye fissure (Farkas ex).
@@ -162,6 +174,7 @@ landmarks:
     fidelity: good
     notes: Verified. With lateral hooding or crow's-feet (smile/squint) the visible outer commissure moves; gated by eyeSquint/smile blendshapes.
   ex_l:
+    validation_v1_real_face: {median_err_pct_ipd: 1.43, p90_err_pct_ipd: 3.15, bias_x_pct_ipd: +0.10, bias_y_pct_ipd: +0.22, n: 102, source: 'validation/results/engine_validation_v1.md 7a (engine TTA vs manual templates, London neutral front; 1 % IPD ~ 0.63 mm; +y = down)'}
     <<: *ex
     name: Exocanthion (left)
     side: left
@@ -193,6 +206,7 @@ landmarks:
     side: left
     mediapipe_construction: {type: index, index: 374}
   p_r: &p
+    validation_v1_real_face: {median_err_pct_ipd: 1.33, p90_err_pct_ipd: 1.99, bias_x_pct_ipd: +0.01, bias_y_pct_ipd: +1.22, n: 102, source: 'validation/results/engine_validation_v1.md 7a (engine TTA vs manual templates, London neutral front; 1 % IPD ~ 0.63 mm; +y = down)'}
     name: Pupil centre / iris centre (right)
     side: right
     definition: Centre of the pupil (Farkas p); approximated by the centre of the fitted iris circle.
@@ -200,6 +214,7 @@ landmarks:
     fidelity: good
     notes: Iris model output (468-472 = subject's right iris). Undefined with closed eyes (MediaPipe still returns hallucinated points - gate by eyeBlink). Gaze direction moves the iris relative to the canthi; pupil-based measurements are gaze sensitive.
   p_l:
+    validation_v1_real_face: {median_err_pct_ipd: 1.31, p90_err_pct_ipd: 1.94, bias_x_pct_ipd: +0.38, bias_y_pct_ipd: +1.15, n: 102, source: 'validation/results/engine_validation_v1.md 7a (engine TTA vs manual templates, London neutral front; 1 % IPD ~ 0.63 mm; +y = down)'}
     <<: *p
     name: Pupil centre / iris centre (left)
     side: left
@@ -470,6 +485,7 @@ landmarks:
 
   # ------------------------------------------------------------------ lips / mouth
   ch_r: &ch
+    validation_v1_real_face: {median_err_pct_ipd: 1.62, p90_err_pct_ipd: 3.06, bias_x_pct_ipd: +0.58, bias_y_pct_ipd: -0.20, n: 102, source: 'validation/results/engine_validation_v1.md 7a (engine TTA vs manual templates, London neutral front; 1 % IPD ~ 0.63 mm; +y = down)'}
     name: Cheilion (right)
     side: right
     definition: Point located at each labial commissure (Farkas ch).
@@ -477,6 +493,7 @@ landmarks:
     fidelity: good
     notes: Verified. Smiling, lip pursing or mouth opening move the commissures (gated by blendshapes).
   ch_l:
+    validation_v1_real_face: {median_err_pct_ipd: 1.31, p90_err_pct_ipd: 2.40, bias_x_pct_ipd: -0.16, bias_y_pct_ipd: -0.00, n: 102, source: 'validation/results/engine_validation_v1.md 7a (engine TTA vs manual templates, London neutral front; 1 % IPD ~ 0.63 mm; +y = down)'}
     <<: *ch
     name: Cheilion (left)
     side: left

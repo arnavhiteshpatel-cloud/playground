@@ -2,145 +2,145 @@
  "description": "Rater modelling per rating panel (dataset x face sex). London strict (ids 031/135 excluded). Aggregate statistics only.",
  "panels": {
   "london_female": {
-   "n_raters": 2513,
+   "n_raters": 2324,
    "n_faces": 48,
-   "var_face": 0.6244158877585932,
-   "var_rater": 0.8036298556086746,
-   "var_resid": 1.1682960527041917,
-   "share_face": 0.24049833835568213,
-   "share_rater": 0.30952390660761686,
-   "share_resid": 0.4499777550367011,
-   "icc31": 0.34830798728177237,
-   "icc21": 0.24049833835568207,
-   "icc2k": 0.9987448988318328,
-   "c_shared": 0.3483079872817724,
-   "sd_face_means": 0.7904940155970863,
+   "var_face": 0.6254048736912696,
+   "var_rater": 0.8112461003398993,
+   "var_resid": 1.1624871961076828,
+   "share_face": 0.2406200951055477,
+   "share_rater": 0.3121211906547319,
+   "share_resid": 0.4472587142397206,
+   "icc31": 0.34980012734303145,
+   "icc21": 0.24062009510554766,
+   "icc2k": 0.9986438687536788,
+   "c_shared": 0.34980012734303145,
+   "sd_face_means": 0.7911416329129375,
    "ci95": {
     "share_face": [
-     0.16248468490197582,
-     0.3186659480204735
+     0.16018444967082027,
+     0.31611678591139997
     ],
     "share_rater": [
-     0.2748276367411984,
-     0.3730674873303422
+     0.27323793576528366,
+     0.3724354312767206
     ],
     "share_resid": [
-     0.40333376800361326,
-     0.4811152510925166
+     0.40462926577118996,
+     0.47485235796273323
     ],
     "icc31": [
-     0.25567065851256,
-     0.4420093134511405
+     0.2522628303115841,
+     0.4385149194415456
     ]
    },
    "leave_one_rater_out": {
-    "r_mean": 0.6042978704550963,
-    "r_median": 0.6348071824999428,
-    "r_q25": 0.5386017574525677,
-    "r_q75": 0.707519179703606,
-    "r2_mean": 0.3901056422534462,
+    "r_mean": 0.6068154671250863,
+    "r_median": 0.6359404522502662,
+    "r_q25": 0.5412147588891412,
+    "r_q75": 0.709042136154898,
+    "r2_mean": 0.39222349454722794,
     "n_constant_raters": 24,
-    "mae_single_rating_from_panel_mean": 1.1384414962048728,
-    "rmse_single_rating_from_panel_mean": 1.3422885972422762,
-    "mae_single_rating_with_known_leniency": 0.836546895281127
+    "mae_single_rating_from_panel_mean": 1.1385624751018093,
+    "rmse_single_rating_from_panel_mean": 1.3414441999984672,
+    "mae_single_rating_with_known_leniency": 0.8338182762773209
    },
-   "theory_r_new_rater_vs_panel": 0.5899565652127126,
-   "theory_r_new_rater_vs_true_consensus": 0.5901762340875583,
-   "split_half_reliability_panel_mean": 0.9992967054888494,
-   "max_r_model_vs_panel_mean": 0.9996482908947774,
-   "r_male_vs_female_rater_panels": 0.970045638747528,
-   "n_male_raters": 955,
-   "n_female_raters": 1552,
+   "theory_r_new_rater_vs_panel": 0.5912025494667649,
+   "theory_r_new_rater_vs_true_consensus": 0.5914390309601079,
+   "split_half_reliability_panel_mean": 0.9992496071918421,
+   "max_r_model_vs_panel_mean": 0.9996247331833292,
+   "r_male_vs_female_rater_panels": 0.9683835087408275,
+   "n_male_raters": 927,
+   "n_female_raters": 1392,
    "rater_position_model": {
-    "slope_on_consensus_z": 0.5475693891112038,
-    "intercept": 5.012086137009403,
-    "resid_sd": 0.7042147469557016,
+    "slope_on_consensus_z": 0.5498270752590484,
+    "intercept": 5.012039789552869,
+    "resid_sd": 0.7024474487001062,
     "note": "score10-equivalent of each rater's own ranking of the faces regressed on the consensus z"
    },
    "face_rating_sd_1to7": {
-    "median": 1.436179462780232,
-    "min": 0.9232146194823282,
-    "max": 1.6434301084192369,
-    "corr_with_mean": 0.831682668068269
+    "median": 1.435876879674903,
+    "min": 0.9301447764872744,
+    "max": 1.6457126050083815,
+    "corr_with_mean": 0.8257141538113618
    },
    "face_mean_1to7": {
-    "mean": 3.394531768139011,
-    "sd": 0.7904940155970863,
-    "min": 1.5777954635893354,
-    "max": 5.676880222841226,
-    "skew": 0.18287982202597877,
-    "shapiro_p": 0.8564286581779894
+    "mean": 3.400136259323007,
+    "sd": 0.7911416329129375,
+    "min": 1.5860585197934596,
+    "max": 5.685886402753873,
+    "skew": 0.18142288187369618,
+    "shapiro_p": 0.8260487312139884
    }
   },
   "london_male": {
-   "n_raters": 2513,
+   "n_raters": 2324,
    "n_faces": 52,
-   "var_face": 0.3440980821345664,
-   "var_rater": 0.792913909711368,
-   "var_resid": 1.0352999380548678,
-   "share_face": 0.15840178263454066,
-   "share_rater": 0.36500923223653986,
-   "share_resid": 0.47658898512891945,
-   "icc31": 0.24945525301487026,
-   "icc21": 0.15840178263454066,
-   "icc2k": 0.9978902304285581,
-   "c_shared": 0.24945525301487023,
-   "sd_face_means": 0.5869497932751949,
+   "var_face": 0.34046069392581924,
+   "var_rater": 0.8069109125603087,
+   "var_resid": 1.024435380351899,
+   "share_face": 0.15676378977926675,
+   "share_rater": 0.37153896154239047,
+   "share_resid": 0.47169724867834273,
+   "icc31": 0.24944074522742382,
+   "icc21": 0.15676378977926678,
+   "icc2k": 0.9976907905116176,
+   "c_shared": 0.2494407452274238,
+   "sd_face_means": 0.5838677083793082,
    "ci95": {
     "share_face": [
-     0.1150529094402422,
-     0.19656903370383821
+     0.1049767570418438,
+     0.19339391142523374
     ],
     "share_rater": [
-     0.3423300431552305,
-     0.40526763001483385
+     0.35158767600999646,
+     0.41962092427035586
     ],
     "share_resid": [
-     0.4507345081470081,
-     0.48945892617987374
+     0.4461779566227484,
+     0.48553892049879915
     ],
     "icc31": [
-     0.19158115495927952,
-     0.3007576641709896
+     0.18226031055341516,
+     0.29908170407142315
     ]
    },
    "leave_one_rater_out": {
-    "r_mean": 0.5149128799941453,
-    "r_median": 0.5458182448482934,
-    "r_q25": 0.42578380077811284,
-    "r_q75": 0.6392801501253098,
-    "r2_mean": 0.29556663662663335,
-    "n_constant_raters": 84,
-    "mae_single_rating_from_panel_mean": 1.0965181448432872,
-    "rmse_single_rating_from_panel_mean": 1.2957479545657413,
-    "mae_single_rating_with_known_leniency": 0.7727165998941335
+    "r_mean": 0.5156956219030727,
+    "r_median": 0.5467284691843701,
+    "r_q25": 0.42670742115472465,
+    "r_q75": 0.6389688888511273,
+    "r2_mean": 0.2960338244636057,
+    "n_constant_raters": 82,
+    "mae_single_rating_from_panel_mean": 1.09823528454596,
+    "rmse_single_rating_from_panel_mean": 1.2960319301995318,
+    "mae_single_rating_with_known_leniency": 0.7683562648229254
    },
-   "theory_r_new_rater_vs_panel": 0.4991561145739534,
-   "theory_r_new_rater_vs_true_consensus": 0.4994549559418449,
-   "split_half_reliability_panel_mean": 0.9989043627663386,
-   "max_r_model_vs_panel_mean": 0.9994520312482928,
-   "r_male_vs_female_rater_panels": 0.984271165992826,
-   "n_male_raters": 955,
-   "n_female_raters": 1552,
+   "theory_r_new_rater_vs_panel": 0.49911728488886675,
+   "theory_r_new_rater_vs_true_consensus": 0.4994404321112016,
+   "split_half_reliability_panel_mean": 0.9988241320322244,
+   "max_r_model_vs_panel_mean": 0.9994118930812382,
+   "r_male_vs_female_rater_panels": 0.9845717446984966,
+   "n_male_raters": 927,
+   "n_female_raters": 1392,
    "rater_position_model": {
-    "slope_on_consensus_z": 0.44832498001338383,
-    "intercept": 5.022625725147295,
-    "resid_sd": 0.7251988449676335,
+    "slope_on_consensus_z": 0.4493864031849041,
+    "intercept": 5.022173846934663,
+    "resid_sd": 0.7245679137755836,
     "note": "score10-equivalent of each rater's own ranking of the faces regressed on the consensus z"
    },
    "face_rating_sd_1to7": {
-    "median": 1.3260956403348452,
-    "min": 0.8910119423358989,
-    "max": 1.7294083656986028,
-    "corr_with_mean": 0.971611962263246
+    "median": 1.3271027256514507,
+    "min": 0.8697601562456381,
+    "max": 1.730415030775855,
+    "corr_with_mean": 0.97183594173116
    },
    "face_mean_1to7": {
-    "mean": 2.6982690011937915,
-    "sd": 0.5869497932751949,
-    "min": 1.5563072025467568,
-    "max": 3.9228014325507363,
-    "skew": 0.33376448409375836,
-    "shapiro_p": 0.3092759595341207
+    "mean": 2.7031560307162716,
+    "sd": 0.5838677083793082,
+    "min": 1.5494836488812394,
+    "max": 3.9199655765920824,
+    "skew": 0.3255125487453132,
+    "shapiro_p": 0.34493329555764507
    }
   },
   "3dsk_female": {
@@ -159,20 +159,20 @@
    "sd_face_means": 0.6850470637787135,
    "ci95": {
     "share_face": [
-     0.14696270079041862,
-     0.2679010617049246
+     0.1401019382825855,
+     0.27337388827324144
     ],
     "share_rater": [
-     0.2344431176535109,
-     0.33412399893190076
+     0.23085182392435957,
+     0.3293385756878421
     ],
     "share_resid": [
-     0.4742335032761829,
-     0.549239741441944
+     0.4639651013388071,
+     0.5564217046084573
     ],
     "icc31": [
-     0.2085696729435464,
-     0.3547862788707575
+     0.2011558550604394,
+     0.3623961956828214
     ]
    },
    "leave_one_rater_out": {
@@ -188,8 +188,8 @@
    },
    "theory_r_new_rater_vs_panel": 0.5336855226029856,
    "theory_r_new_rater_vs_true_consensus": 0.5369846809225942,
-   "split_half_reliability_panel_mean": 0.988665253108843,
-   "max_r_model_vs_panel_mean": 0.9943164753280733,
+   "split_half_reliability_panel_mean": 0.9884848326711725,
+   "max_r_model_vs_panel_mean": 0.9942257453270723,
    "r_male_vs_female_rater_panels": 0.9616549363885211,
    "n_male_raters": 100,
    "n_female_raters": 100,
@@ -230,20 +230,20 @@
    "sd_face_means": 0.6245328784992272,
    "ci95": {
     "share_face": [
-     0.12286649538825532,
-     0.23767971757902662
+     0.12277187966351717,
+     0.23479609822147285
     ],
     "share_rater": [
-     0.28274470730861856,
-     0.40002554239082744
+     0.27512067454382144,
+     0.3976357930466965
     ],
     "share_resid": [
-     0.43664902285129625,
-     0.531875192876529
+     0.44068571846363375,
+     0.5231071192866698
     ],
     "icc31": [
-     0.20095266594132255,
-     0.34239016368803904
+     0.19753043012180235,
+     0.3390621754066259
     ]
    },
    "leave_one_rater_out": {
@@ -259,8 +259,8 @@
    },
    "theory_r_new_rater_vs_panel": 0.5140259640523603,
    "theory_r_new_rater_vs_true_consensus": 0.5175441785261345,
-   "split_half_reliability_panel_mean": 0.9880353349633427,
-   "max_r_model_vs_panel_mean": 0.9939996654744622,
+   "split_half_reliability_panel_mean": 0.9878941870743135,
+   "max_r_model_vs_panel_mean": 0.9939286629704939,
    "r_male_vs_female_rater_panels": 0.9692030294366911,
    "n_male_raters": 100,
    "n_female_raters": 100,
@@ -288,68 +288,68 @@
  },
  "individual_rater_band_pooled": {
   "q10": {
-   "intercept": 4.125691955880348,
-   "slope": 0.3980614137933678
+   "intercept": 4.126984241929586,
+   "slope": 0.39855404163350794
   },
   "q25": {
-   "intercept": 4.5246356412547994,
-   "slope": 0.42664959414053
+   "intercept": 4.525879603246187,
+   "slope": 0.4273287522371229
   },
   "q50": {
-   "intercept": 5.006040925361373,
-   "slope": 0.5022983822935896
+   "intercept": 5.005831059841831,
+   "slope": 0.5024649872640934
   },
   "q75": {
-   "intercept": 5.501643388887347,
-   "slope": 0.5555738784116243
+   "intercept": 5.500639968348826,
+   "slope": 0.5548073145028288
   },
   "q90": {
-   "intercept": 5.941809228156118,
-   "slope": 0.5708023084914237
+   "intercept": 5.939715483116699,
+   "slope": 0.5697546026807897
   }
  },
  "individual_rater_band_by_sex": {
   "female": {
    "q10": {
-    "slope": 0.42677654112760777,
-    "intercept": 4.121160890905553
+    "slope": 0.42651377757000447,
+    "intercept": 4.123408653718701
    },
    "q50": {
-    "slope": 0.5401692864604158,
-    "intercept": 5.010264093983713
+    "slope": 0.5401681711243621,
+    "intercept": 5.009701581816346
    },
    "q90": {
-    "slope": 0.5756688691563375,
-    "intercept": 5.934304274914467
+    "slope": 0.5750999874250455,
+    "intercept": 5.931721654323419
    }
   },
   "male": {
    "q10": {
-    "slope": 0.3980614137933678,
-    "intercept": 4.125691955880348
+    "slope": 0.39855404163350794,
+    "intercept": 4.126984241929586
    },
    "q50": {
-    "slope": 0.5022983822935896,
-    "intercept": 5.006040925361373
+    "slope": 0.5024649872640934,
+    "intercept": 5.005831059841831
    },
    "q90": {
-    "slope": 0.5708023084914237,
-    "intercept": 5.941809228156118
+    "slope": 0.5697546026807897,
+    "intercept": 5.939715483116699
    }
   }
  },
  "reference_z": {
   "female": {
    "n": 98,
-   "skew": 0.2263343601972617,
-   "kurtosis_excess": 0.02377637502174812,
-   "shapiro_p": 0.9066794663250839
+   "skew": 0.22562122139246202,
+   "kurtosis_excess": 0.026229886023663163,
+   "shapiro_p": 0.8974091776393383
   },
   "male": {
    "n": 102,
-   "skew": 0.17855515858654405,
-   "kurtosis_excess": -0.6007173440282738,
-   "shapiro_p": 0.37998100250758865
+   "skew": 0.17434586231221502,
+   "kurtosis_excess": -0.5909284044662333,
+   "shapiro_p": 0.4172133918668044
   }
  }
 }

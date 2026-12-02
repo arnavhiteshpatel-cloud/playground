@@ -65,3 +65,18 @@ def test_landmark_map_fidelity_documented():
     assert lm["zy_r"]["fidelity"] in ("approximate", "poor")
     for k, v in lm.items():
         assert v.get("notes") is not None and v.get("definition"), k
+
+
+def test_normalization_policy_matches_validation_v1():
+    ms = {m["id"]: m for m in load_registry()["measurements"]}
+    assert all("normalization_policy" in m for m in ms.values())
+    for mid in ("canthal_tilt_deg", "chin_height_proportion", "facial_asymmetry_index", "thirds_mid_to_lower_ratio"):
+        assert ms[mid]["normalization_policy"]["mode"] in ("enable", "limit")
+    for mid in ("intercanthal_index", "nasal_index", "lower_face_proportion", "brow_slope_deg", "smile_width_ratio"):
+        assert ms[mid]["normalization_policy"]["mode"] == "disable"
+        assert ms[mid]["normalization_policy"]["fallback_when_raw_unusable"] is False
+    fi = ms["facial_index"]["normalization_policy"]
+    assert fi["mode"] == "limit" and fi["conditions"]["max_distance_m"] == 0.7
+    conv = load_registry()["conventions"]
+    assert conv["absolute_scale_policy"]["status"] == "disabled_pending_revalidation"
+    assert set(conv["landmark_sd_inflation"]["k95_by_region"]) >= {"eyes", "lips", "nose", "face_oval", "other_mesh"}

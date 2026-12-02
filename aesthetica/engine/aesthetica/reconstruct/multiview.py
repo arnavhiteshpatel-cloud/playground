@@ -37,9 +37,10 @@ import cv2
 import numpy as np
 import scipy.linalg
 import scipy.sparse as sp
+import scipy.sparse.linalg as spla
 
 from ..geometry.pose import euler_from_R
-from ..geometry.shape import RIGID_IDS, canonical_shape, ipd_proxy, umeyama
+from ..geometry.shape import _EYES, _LIPS, RIGID_IDS, canonical_shape, ipd_proxy, umeyama
 from .mesh import FACE_OVAL, edges_468, vertex_flags
 
 N = 478
@@ -52,6 +53,9 @@ CONTOUR_WEIGHT = 0.25
 HUBER_K = 3.0                # in units of s_vi
 CANONICAL_IPD_MM = 63.0
 EPS_SCALE_MM = 0.05
+OBLIQUE_DEG = 15.0
+SLIDING_WEIGHT = 1.0         # weight of lip / eyelid landmarks in oblique views (their semantics slide with view)
+SLIDING_IDS = tuple(sorted(set(_LIPS) | set(_EYES)))
 
 
 @dataclass
@@ -120,10 +124,13 @@ def _lap3() -> sp.csr_matrix:
     return _LAP
 
 
-def _obs_weights(v: ViewObs, contour_weight: float) -> tuple[np.ndarray, np.ndarray]:
+def _obs_weights(v: ViewObs, contour_weight: float, sliding_weight: float = 1.0) -> tuple[np.ndarray, np.ndarray]:
     """(sqrt-weight / sigma) per landmark and the visibility weight a_vi."""
     a = np.clip((np.nan_to_num(v.vis, nan=0.0) - 0.3) / 0.4, 0.0, 1.0)
     a[list(FACE_OVAL)] *= contour_weight
+    yaw = v.meta.get("yaw")
+    if sliding_weight != 1.0 and yaw is not None and abs(yaw) > OBLIQUE_DEG:
+        a[list(SLIDING_IDS)] *= sliding_weight
     iod = max(v.iod_px, 1e-6)
     var = np.full(N, (SIGMA_MODEL * iod) ** 2)
     if v.sd is not None:
@@ -137,6 +144,7 @@ def _obs_weights(v: ViewObs, contour_weight: float) -> tuple[np.ndarray, np.ndar
 
 def refine(views: list[ViewObs], *, ipd_target_mm: Optional[float] = None, refine_focal: bool = True,
            sigma_shape: float = SIGMA_SHAPE, sigma_lap: float = SIGMA_LAP, contour_weight: float = CONTOUR_WEIGHT,
+           sliding_weight: float = SLIDING_WEIGHT,
            max_iter: int = 60, huber_k: float = HUBER_K, cancel=None) -> dict:
     """Joint refinement of shape, poses and focal lengths from >= 1 views. See module docstring."""
     t_start = time.perf_counter()
@@ -183,7 +191,7 @@ def refine(views: list[ViewObs], *, ipd_target_mm: Optional[float] = None, refin
     # ---- observation tables
     sw0, avis = [], []
     for v in views:
-        s, a = _obs_weights(v, contour_weight)
+        s, a = _obs_weights(v, contour_weight, sliding_weight)
         sw0.append(s)
         avis.append(a)
     sw0 = np.stack(sw0)                     # (V,478)
@@ -308,6 +316,29 @@ def refine(views: list[ViewObs], *, ipd_target_mm: Optional[float] = None, refin
     fixed = np.zeros(n, bool)
     if not refine_focal:
         fixed[nX + 6 * V:] = True
+    keep = np.where(~fixed)[0]
+    S_idx = keep[keep < nX]
+    P_idx = keep[keep >= nX]
+
+    def blocks(J, r):
+        """Normal equations split into the sparse shape block and the small dense pose/focal block."""
+        Js, Jp = J[:, S_idx], J[:, P_idx]
+        Ass = (Js.T @ Js).tocsc()
+        Asp = (Js.T @ Jp).toarray()
+        App = (Jp.T @ Jp).toarray()
+        return Ass, Asp, App, Js.T @ r, Jp.T @ r
+
+    def schur_step(Ass, Asp, App, gs, gp, lam):
+        dS = Ass.diagonal()
+        lu = spla.splu((Ass + sp.diags(lam * (dS + 1e-9))).tocsc(), permc_spec="MMD_AT_PLUS_A")
+        Appd = App + np.diag(lam * (np.diag(App) + 1e-9))
+        Y = lu.solve(Asp) if Asp.shape[1] else np.zeros((len(gs), 0))
+        Sm = Appd - Asp.T @ Y
+        rhs = -gp + Asp.T @ lu.solve(gs)
+        dp = np.linalg.solve(Sm, rhs) if len(gp) else np.zeros(0)
+        ds = lu.solve(-gs - Asp @ dp)
+        return ds, dp, lu, Y, Sm
+
     x = x0.copy()
     update_huber(x)
     r, J = residuals(x, True)
@@ -315,25 +346,22 @@ def refine(views: list[ViewObs], *, ipd_target_mm: Optional[float] = None, refin
     lam = 1e-3
     it_done = 0
     status = "max_iter"
+    rel = 1.0
     for it in range(max_iter):
         if cancel is not None and cancel():
             status = "cancelled"
             break
-        A = (J.T @ J).toarray()
-        gvec = J.T @ r
-        A[fixed, :] = 0
-        A[:, fixed] = 0
-        A[fixed, fixed] = 1.0
-        gvec[fixed] = 0
-        dA = np.diag(A).copy()
+        Ass, Asp, App, gs, gp = blocks(J, r)
         accepted = False
         while lam < 1e10:
             try:
-                cf = scipy.linalg.cho_factor(A + lam * np.diag(dA + 1e-9), check_finite=False)
-                dx = -scipy.linalg.cho_solve(cf, gvec, check_finite=False)
-            except (np.linalg.LinAlgError, ValueError):
+                ds, dp, *_ = schur_step(Ass, Asp, App, gs, gp, lam)
+            except (RuntimeError, ValueError, np.linalg.LinAlgError):
                 lam *= 10
                 continue
+            dx = np.zeros(n)
+            dx[S_idx] = ds
+            dx[P_idx] = dp
             xn = x + dx
             rn, _ = residuals(xn, False)
             cn = float(rn @ rn)
@@ -354,22 +382,29 @@ def refine(views: list[ViewObs], *, ipd_target_mm: Optional[float] = None, refin
         if rel < 1e-7 or np.max(np.abs(dx)) < 1e-6:
             status = "converged"
             break
-    # ---- posterior covariance
-    A = (J.T @ J).toarray()
-    A[fixed, :] = 0
-    A[:, fixed] = 0
-    A[fixed, fixed] = 1.0
+    # ---- posterior covariance (Gauss-Newton). Shape marginal = (Ass - Asp App^-1 Aps)^-1; only its 3x3 diagonal
+    # blocks are needed: diag-blocks of Ass^-1 (sparse solves) + Woodbury correction  Y Sm^-1 Y^T.
     dof = max(m - n, 1)
     s2 = max(1.0, cost / dof)
+    covX = np.full((nX, nX), np.nan)
+    f_var = np.full(G, np.nan)
     try:
-        cov = scipy.linalg.inv(A + 1e-9 * np.eye(n), check_finite=False) * s2
-    except np.linalg.LinAlgError:
-        cov = np.full((n, n), np.nan)
+        Ass, Asp, App, gs, gp = blocks(J, r)
+        _, _, lu, Y, Sm = schur_step(Ass, Asp, App, gs, gp, 1e-9)
+        Ainv = lu.solve(np.eye(len(S_idx)))
+        Sinv = np.linalg.inv(Sm) if Sm.size else np.zeros((0, 0))
+        full = Ainv + Y @ Sinv @ Y.T
+        covX[np.ix_(S_idx, S_idx)] = 0.5 * (full + full.T) * s2
+        if refine_focal and Sm.size:
+            fpos = [list(P_idx).index(nX + 6 * V + k) for k in range(G)]
+            f_var = np.array([Sinv[q, q] for q in fpos]) * s2
+    except (RuntimeError, ValueError, np.linalg.LinAlgError):
+        pass
+    cov = None
     X, P, lf = unpack(x)
     # ---- re-express in a frontal frame: rigid alignment of X to C0 on the rigid set
     _, Ra, ta = umeyama(X[RIGID_IDS], C0[RIGID_IDS], with_scale=False)
     Xf = X @ Ra.T + ta
-    covX = cov[:nX, :nX]
     cov_v = np.stack([Ra @ covX[3 * i:3 * i + 3, 3 * i:3 * i + 3] @ Ra.T for i in range(N)])
     # ---- per-view diagnostics, observation counts and angular baselines
     per_view = []
@@ -410,7 +445,7 @@ def refine(views: list[ViewObs], *, ipd_target_mm: Optional[float] = None, refin
         vv = [v for v in views if v.group == g][0]
         diag = float(np.hypot(vv.width, vv.height)) if vv.width else None
         fpx = float(np.exp(lf[k]))
-        sdl = float(np.sqrt(max(cov[nX + 6 * V + k, nX + 6 * V + k], 0.0))) if refine_focal else 0.0
+        sdl = float(np.sqrt(max(f_var[k], 0.0))) if (refine_focal and np.isfinite(f_var[k])) else 0.0
         focal.append({"group": g, "f_px": fpx, "f_px_init": float(f0[k]), "log_sd_prior": float(fsd[k]),
                       "log_sd_post": sdl, "f35": (fpx * 43.2666 / diag) if diag else None})
     return {

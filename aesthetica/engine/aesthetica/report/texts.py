@@ -53,6 +53,9 @@ REFERENCE_NORMS_NOTE = (
     "Grey bands show the range of published population means (with one SD where published) from direct "
     "anthropometry or photogrammetry of named populations. They are descriptive context, not targets; "
     "photo-based landmark proxies can differ systematically from caliper or 3D measurements.")
+PRECISION_CHART_NOTE = (
+    "Where no published reference exists, the chart instead spans ±2.5 typical between-face standard deviations "
+    "(development estimate), showing how precise the value is relative to how much faces differ.")
 PRIVACY_STATEMENT = (
     "This report was generated entirely on this device by the Aesthetica engine. No photo, landmark or result "
     "was sent over a network.")

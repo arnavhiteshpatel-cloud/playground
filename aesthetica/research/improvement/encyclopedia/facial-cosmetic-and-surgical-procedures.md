@@ -12,7 +12,7 @@ last_reviewed: 2026-12-02
 
 ## Step 1: make sure the photo isn't the problem
 Many concerns start with photos, especially close selfies:
-- At about 30 cm, perspective makes the nose look roughly **30% wider** relative to the face than at about 1.5 m (model estimate) [ward_2018]. Close-range photos are also judged less attractive and trustworthy [bryan_2012].
+- At about 30 cm, perspective makes the nose look roughly **30% wider** relative to the face than in a very distant (orthographic) view, or roughly **20% wider** than at about 1.5 m (model estimate) [ward_2018]. Close-range photos are also judged less attractive and trustworthy [bryan_2012].
 - Filters and editing apps reshape faces and can raise expectations no procedure can meet. Clinicians have described patients seeking surgery to resemble filtered selfies [rajanala_2018].
 - Head angle, light and facial hair change how the jawline, chin and nose look (see the photography and posture articles).
 

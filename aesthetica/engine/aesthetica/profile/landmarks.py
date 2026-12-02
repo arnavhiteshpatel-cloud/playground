@@ -177,6 +177,20 @@ def locate(P: np.ndarray, unit: float, smooth_mm: float = 0.35, step_mm: float =
                 hit("c", kc, "tangent_from_sn")
             else:
                 R.missing["c"] = "columella too short to define a tangent"
+            # Steiner S-line nasal point: inflection of the lower nasal outline between sn (concave) and prn
+            # (convex); fallback: arc midpoint
+            if j - ip >= 6:
+                Qs = C.smooth(Q, 1.0 * mm / step)
+                kap = C.curvature(Qs)[ip:j + 1]
+                sgn = np.sign(kap)
+                flips = [ip + q for q in range(1, len(sgn)) if sgn[q - 1] > 0 >= sgn[q]]
+                if flips:
+                    smid = 0.5 * (s[ip] + s[j])
+                    ks = min(flips, key=lambda q: abs(s[q] - smid))
+                    hit("s_pt", ks, "inflection_prn_sn")
+                else:
+                    ks = int(np.searchsorted(s, 0.5 * (s[ip] + s[j])))
+                    hit("s_pt", ks, "arc_midpoint_prn_sn")
 
     # ---------------------------------------------------------------- chin / submental / neck
     if "pg" in R.hits:
@@ -192,14 +206,23 @@ def locate(P: np.ndarray, unit: float, smooth_mm: float = 0.35, step_mm: float =
             ic0 = int(seg[np.argmax(d)])        # innermost concavity behind chord pg -> neck end
             ic = ic0
             neck_ok = True
-            ime, ink = ipg, None
+            # menton: strongest convex turn of the chin contour into the submental outline (curvature at a 2 mm
+            # scale) between 3 mm below pogonion and 40 mm (or 5 mm before the cervical concavity)
+            k0 = int(np.searchsorted(s, s[ipg] + 3.0 * mm))
+            k1 = int(np.searchsorted(s, min(s[ic0] - 5.0 * mm, s[ipg] + 40.0 * mm)))
+            if k1 - k0 >= 3:
+                Qs = C.smooth(Q, 2.0 * mm / step)
+                kap = C.curvature(Qs) * mm               # 1/mm
+                kk = k0 + int(np.argmax(kap[k0:k1]))
+                ime = kk
+                half = _flat(kap, kk, 0.25 * kap[kk] if kap[kk] > 0 else 0.0, k0, k1, s)
+                R.extras["menton_curvature_per_mm"] = float(kap[kk])
+            else:
+                ime, half = ipg, 0.0
+            ink = None
             for _ in range(4):
-                # submental tangent: from cer to the chin (chin lies above the line); chin window <= 40 mm below pg
-                k1 = int(np.searchsorted(s, min(s[ic] - 5.0 * mm, s[ipg] + 40.0 * mm)))
-                idx = np.arange(ipg, max(ipg + 1, k1))
-                ime = C.tangent_point(Q, Q[ic], idx, "max") if len(idx) >= 2 else ipg
                 # neck tangent: from cer down the neck (neck lies behind the line)
-                n0, n1 = _win(s, s[ic], 8.0 * mm, 70.0 * mm)
+                n0, n1 = _win(s, s[ic], 8.0 * mm, 60.0 * mm)
                 n1 = min(n1, len(Q))
                 if n1 - n0 < 5 or s[n1 - 1] - s[ic] < 20 * mm:
                     neck_ok = False
@@ -214,7 +237,8 @@ def locate(P: np.ndarray, unit: float, smooth_mm: float = 0.35, step_mm: float =
                 if ic_new == ic:
                     break
                 ic = ic_new
-            hit("me", ime, "submental_tangent_from_cer")
+            hit("me", ime, "max_convex_curvature_chin_to_submental", half,
+                note="" if R.extras.get("menton_curvature_per_mm", 0) > 0.04 else "weak chin-submental transition")
             if neck_ok and ink is not None:
                 hit("cer", ic, "innermost_between_tangent_points")
                 hit("nk", ink, "neck_tangent_from_cer")
@@ -259,15 +283,29 @@ def locate(P: np.ndarray, unit: float, smooth_mm: float = 0.35, step_mm: float =
             # nasal dorsum relative to the n - prn chord (+ = convex hump, - = concave/scooped)
             seg = np.arange(inn, ip + 1)
             d = -C.point_line_signed(Q[seg], Q[inn], Q[ip])
-            k = int(np.argmax(np.abs(d)))
+            # ignore the 15 % of the dorsum next to each end (radix and supratip curvature)
+            m0 = int(0.15 * len(seg)); m1 = max(m0 + 1, int(0.85 * len(seg)))
+            k = m0 + int(np.argmax(np.abs(d[m0:m1])))
             R.extras["dorsum_max_dev"] = float(d[k])
             R.extras["dorsum_max_dev_index"] = int(seg[k])
+            hit("dorsum_pt", int(seg[k]), "max_abs_dev_from_chord(n,prn)")
+            # mean signed deviation over the central 20-80 % of the chord (+ = hump), robust summary
+            u = Q[ip] - Q[inn]
+            tpar = ((Q[seg] - Q[inn]) @ u) / (u @ u + 1e-12)
+            cen = (tpar >= 0.2) & (tpar <= 0.8)
+            if cen.sum() >= 3:
+                R.extras["dorsum_mean_dev"] = float(np.mean(d[cen]))
     if "g" in R.hits:
         ig = R.hits["g"].index
-        f0, _ = _win(s, s[ig], -40.0 * mm, 0)
+        f0, _ = _win(s, s[ig], -35.0 * mm, 0)
         R.extras["forehead_top_index"] = int(f0)
         R.extras["forehead_arc_mm"] = float((s[ig] - s[0]) / mm)
+        if s[ig] - s[0] >= 20.0 * mm:
+            hit("fh_pt", f0, "contour_35mm_above_g")
     return R
+
+
+PSEUDO = ("s_pt", "dorsum_pt", "fh_pt")
 
 
 def _intersect(a1, b1, a2, b2):

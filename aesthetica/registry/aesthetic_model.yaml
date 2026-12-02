@@ -1,0 +1,153 @@
+schema_version: 1
+registry_id: aesthetic_model
+version: 0.1.0
+updated: '2026-12-02'
+owner: Team 9 (Aesthetic Methodology)
+description: >-
+  Configuration of aesthetica.aesthetics.assess (docs/METHODOLOGY.md is the full specification). Numbers that are
+  FITTED (reference shapes, standardisation statistics, regression coefficients, held-out residual SDs, reference
+  distributions, rater-spread coefficients) live in registry/aesthetic_model_params.json, produced by
+  research/methodology/fit_final.py; everything here is methodology policy that can be changed without code changes.
+params_file: aesthetic_model_params.json
+
+score:
+  scale_id: score10_within_sex_reference_v1
+  meaning: >-
+    Estimated position of the AVERAGE rating that the reference rater panels would give this face, among the
+    reference faces of the user-selected sex presentation, displayed on the community 1-10 convention
+    score10 = 5 + Phi^-1(p) (5 = median reference face; 1 point = 1 SD of panel-average ratings among the
+    reference faces). It is not a property of the person, not a prediction of any individual's opinion, and not
+    a population percentile.
+  reference_population:
+    faces: Face Research Lab London Set (100 adults 18-54, strict mode excludes 2 faces without recorded age) +
+      3DSK face set (100 adults 18-33); neutral expression, frontal, studio photographs; within sex (98 female /
+      102 male faces). Mostly young; majority white in London (69 %), 3DSK faces from a Central European source.
+    raters: London 2,513 web raters (1,552 F / 955 M, ages 17-88) rating all faces 1-7; 3DSK 200 raters per
+      face sex (100 F / 100 M) rating 1-7.
+    target: per rating panel (dataset x face sex) the panel-mean rating, standardised to z within the panel;
+      reference faces from the two datasets are pooled within sex on this z scale (assumes the two face samples
+      have comparable attractiveness distributions - untestable, stated as a limitation).
+  display_mapping: score10 = clip(5 + z, 1.0, 9.2)
+  display_mapping_justification: >-
+    z of the reference panel means is consistent with a normal distribution (Shapiro-Wilk p = .91 female,
+    .38 male; skew .23 / .18), so Phi^-1(empirical position) ~ z. The 1-10 scale, the 1 point = 1 SD anchor and
+    the tier names are a community convention (registry/tier_frameworks.yaml recommended_app_framework), shown
+    as such.
+  precision: one decimal place for the score; interval bounds to one decimal; percentiles to whole numbers.
+  percentile_wording: >-
+    "About {p}% of the {n} reference faces ({sex}) received a lower panel-average rating than this estimate."
+    (empirical position of the point estimate among the reference panel means; never called a population
+    percentile)
+  reference_range_note_beyond_abs_z: 2.3
+
+sex_presentation:
+  female: female reference faces and the female-face model
+  male: male reference faces and the male-face model
+  unspecified: >-
+    No numeric score (withheld): the score is only defined within a same-sex-presentation reference and sex is
+    never inferred from the photo. Qualitative observations, photography points and measurement descriptions are
+    still returned; the user can choose either reference (or run both) in settings.
+
+uncertainty:
+  interval_level: 0.80
+  components:
+    model: held-out (cross-validated) residual SD of the calibrated model, per sex and model mode
+    measurement: Monte-Carlo propagation of landmark SDs through the geometry components + empirical
+      photo-processing jitter of the appearance embedding (research/methodology/photo_jitter.py)
+    photo_conditions: added variance for conditions outside the training distribution (expression, pose,
+      camera distance, filters, occlusion) - see inflation table below
+    missing_components: a missing component contributes its reference mean (z = 0; never unfavourable) and its
+      full prior variance (coef^2) to the interval
+  rater_subjectivity: >-
+    Reported separately (never added to the panel-average interval): the 10th-90th percentile band of how
+    individual raters from the reference panels would rank the face, from the empirical regression of each
+    rater's own ranking on the consensus position (research/methodology/results/rater_model.json).
+  inflation:
+    smiling: 0.0            # filled from the London smiling-vs-neutral stability analysis (params file)
+    near_frontal_15_20deg: 0.15
+    camera_close_major: 0.10
+    integrity_suspected_editing: 0.30
+    occlusion_moderate: 0.15
+    low_resolution: 0.15
+
+withholding:
+  max_off_axis_deg: 20            # frontal-equivalent input required (view_class frontal or near_frontal)
+  max_abs_pitch_deg: 20
+  max_interval80_width: 3.2       # score10 points; wider -> numeric score withheld
+  min_heldout_r_lower95: 0.20     # model mode must have demonstrated held-out validity for this sex
+  min_key_components: 2           # in geometry-only mode: of typicality, sex-typicality, adiposity (2+ measurable)
+  expressions_scored: [neutral, smile_closed, smile]   # others (e.g. eyes closed, mouth open, frown) -> withheld
+  quality_labels_withheld: [insufficient]
+  integrity_withhold_severity: [critical]
+
+tiers:
+  framework_id: community_score10_v1
+  name: Community 1-10 tiers (neutral labels; recommended_app_framework, convention)
+  rules:
+    modal_min: 0.60
+    boundary_min: 0.80
+    indeterminate_if_interval_spans: 3
+  bands:
+  - {id: bottom, neutral_label: Bottom band, community_label: null, score10_range: [null, 3.875], never_displayed: true}
+  - {id: below_average, neutral_label: Below average, community_label: LTN / LTB, score10_range: [3.875, 4.625]}
+  - {id: average, neutral_label: Average, community_label: MTN / MTB, score10_range: [4.625, 5.375]}
+  - {id: above_average, neutral_label: Above average, community_label: HTN / HTB, score10_range: [5.375, 6.25]}
+  - {id: very_attractive, neutral_label: Very attractive, community_label: Chadlite / Stacylite, score10_range: [6.25, 7.25]}
+  - {id: exceptionally_attractive, neutral_label: Exceptionally attractive, community_label: Chad / Stacy, score10_range: [7.25, 8.25]}
+  - {id: near_top, neutral_label: Near top of scale, community_label: null, score10_range: [8.25, 9.25]}
+  - {id: theoretical_max, neutral_label: Theoretical maximum (not assigned), community_label: null, score10_range: [9.25, null], never_assigned: true}
+  community_labels_policy: >-
+    Neutral labels by default. Community labels only in the explicitly labelled `community_label` field (never
+    the offensive bottom-band terms, never "Gigachad/Gigastacy" or "PSL god" style labels).
+  convention_statement: >-
+    The 1-10 scale, its normal-curve anchors, the tier names and every tier boundary are community conventions
+    chosen for interpretability, not scientific facts. Tiers above the 99th percentile cannot be resolved by a
+    reference set of ~100 faces per sex.
+
+components:
+  # family -> how it is computed and how it may be phrased. evidence_class per docs/ARCHITECTURE.md taxonomy.
+  holistic_appearance:
+    name: Holistic appearance (image model)
+    evidence_class: 2
+    inputs: [aesthetic_features.embedding]
+    phrasing: overall appearance model; not decomposable into named features
+  typicality:
+    name: Shape typicality (closeness to the reference average shape)
+    evidence_class: 2
+    direction: more typical -> higher (Rhodes 2006 meta r ~ .37-.40; replicated here)
+    inputs: [landmarks]
+  sex_typicality:
+    name: Shape sex-typicality (position on the reference male-female shape axis)
+    evidence_class: 2
+    direction: female faces - more feminine -> higher (saturating); male faces - no consistent direction (describe only)
+    inputs: [landmarks]
+  adiposity_cues:
+    name: Facial width / fullness cues (adiposity proxies)
+    evidence_class: 2
+    direction: lower apparent facial adiposity -> higher over the observed range (de Jager 2018); camera-distance sensitive
+    inputs: [landmarks, fwhr, bigonial_bizygomatic_ratio]
+  skin_evenness:
+    name: Skin evenness (colour and texture homogeneity)
+    evidence_class: 2
+    direction: more even -> higher (Matts 2007; Fink 2001); requires unfiltered, evenly lit photos; skin TONE never used
+    inputs: [aesthetic_features.skin]
+  symmetry:
+    name: Bilateral symmetry
+    evidence_class: 2
+    direction: weak; not independent of typicality (Kleisner 2023); descriptive, flagged only when large
+    inputs: [facial_asymmetry_index]
+  feature_proportions:
+    name: Feature size and spacing proportions
+    evidence_class: 2
+    direction: data-driven within-sex coefficients; community ideals NOT used as targets
+    inputs: [eye_to_face_width_ratio, eye_aspect_ratio, lip_fullness_ratio, nose_to_face_width_ratio,
+             bigonial_bizygomatic_ratio, eye_separation_ratio, lower_face_proportion]
+
+interactions:
+  policy: >-
+    Interaction terms are retained only if they improve held-out (subject-grouped CV) error; the literature
+    interactions are reported only as context. See params file `interactions_tested`.
+
+fairness:
+  never_inputs: [ethnicity, race, skin tone / mean lightness / hue, inferred sex, inferred age]
+  audited_residual_groups: [dataset, London ethnicity label (audit only), age band, rater-sex panel]

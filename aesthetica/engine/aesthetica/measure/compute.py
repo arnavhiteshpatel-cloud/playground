@@ -33,6 +33,8 @@ from .registry import default_thresholds, get_spec, load_registry, measurement_s
 
 IRIS_HVID_MM = 11.7
 IRIS_HVID_REL_SD = math.hypot(0.45, 0.2) / 11.7          # population prior + boundary-definition systematic
+MP_IRIS_BIAS = 1.062            # MediaPipe iris diameter / manual iris diameter (validation v1, London, 204 eyes)
+IRIS_MAX_BLINK, IRIS_MIN_APERTURE, IRIS_MIN_PX, IRIS_MAX_YAW = 0.4, 0.18, 12.0, 45.0   # same gate as geometry/iris.py
 RELIABILITY_ORDER = ("unavailable", "low", "moderate", "high")
 VIEW_CLASSES = ((10.0, "frontal"), (20.0, "near_frontal"), (60.0, "oblique"), (180.0, "profile"))
 
@@ -352,25 +354,62 @@ def _build_context(img, face, pose, normalized, quality_report, options) -> _Ctx
     c.metrics = dict(_get(quality_report, "metrics", {}) or {})
     # ---- resolution
     c.iod_px = _iod_px(lm)
-    # ---- iris scale (raw image)
-    blink = max(c.bs.get("eyeBlinkLeft", 0.0), c.bs.get("eyeBlinkRight", 0.0)) if c.bs else 0.0
-    hv = _hvid_px(lm[None])[0]
+    # ---- landmark-SD inflation (validation v1 section 6) - coordinated with the core engine (no double inflation)
+    c.sd_inflation_note = ""
+    infl_cfg = (c.doc.get("conventions") or {}).get("landmark_sd_inflation") or {}
+    fmeta = _get(face, "meta", {}) or {}
+    core_infl = fmeta.get("landmark_sd_inflation") if isinstance(fmeta, dict) else None
+    core_applied = bool(isinstance(fmeta, dict) and (fmeta.get("samples_inflated") or
+                        (isinstance(core_infl, dict) and core_infl.get("applied_to_samples"))))
+    c.k_landmark = None
+    if c.samples is not None:
+        if core_applied:
+            c.sd_inflation_note = "landmark samples already inflated by the core engine (FaceObservation.meta) - not re-inflated"
+        elif infl_cfg.get("k95_by_region"):
+            reg = topo.region_of_landmark()
+            kr = infl_cfg["k95_by_region"]
+            c.k_landmark = np.array([float(kr.get(r_, kr.get("other_mesh", 1.0))) for r_ in reg])
+            c.samples = _inflate(c.samples, lm, c.k_landmark)
+            c.sd_inflation_note = ("landmark sample spread inflated per region (validation v1 k95: "
+                                   + ", ".join(f"{k} {v:.2g}" for k, v in kr.items()) + ")")
+    # ---- absolute scale (iris); validation v1: iris metric scale DISABLED pending re-validation
+    c.abs_policy = (c.doc.get("conventions") or {}).get("absolute_scale_policy") or {}
+    pmeta = (_get(pose, "meta", {}) or {}) if pose is not None else {}
+    core_iris = pmeta.get("iris_scale") if isinstance(pmeta, dict) else None
+    c.core_scale_validated = bool(isinstance(core_iris, dict) and core_iris.get("validated"))
     c.scale_raw = None
     c.scale_note = ""
-    if blink > 0.5:
-        c.scale_note = f"iris scale unavailable: eyes closed (eyeBlink {blink:.2f})"
-    elif not np.isfinite(hv) or hv < 6.0:
+    blink = max(c.bs.get("eyeBlinkLeft", 0.0), c.bs.get("eyeBlinkRight", 0.0)) if c.bs else 0.0
+    hv = _hvid_px(lm[None])[0]
+    aperture = _aperture(lm)
+    eye_vis = float(np.nanmin(c.visibility[[33, 133, 263, 362]])) if c.visibility is not None and c.visibility.size >= 478 else 1.0
+    if blink >= IRIS_MAX_BLINK:
+        c.scale_note = f"iris scale unavailable: eyes (partly) closed (eyeBlink {blink:.2f})"
+    elif aperture <= IRIS_MIN_APERTURE:
+        c.scale_note = f"iris scale unavailable: palpebral aperture {aperture:.2f} <= {IRIS_MIN_APERTURE}"
+    elif not np.isfinite(hv) or hv < IRIS_MIN_PX:
         c.scale_note = f"iris scale unavailable: iris too small ({hv:.1f} px)"
+    elif eye_vis < 0.5:
+        c.scale_note = f"iris scale unavailable: eye region not visible ({eye_vis:.2f})"
+    elif abs(c.yaw) > IRIS_MAX_YAW:
+        c.scale_note = f"iris scale unavailable: |yaw| {abs(c.yaw):.0f} > {IRIS_MAX_YAW:.0f} deg"
     else:
         hv_s = _hvid_px(c.samples) if c.samples is not None else np.array([hv])
-        c.scale_raw = {"main": IRIS_HVID_MM / hv, "samples": IRIS_HVID_MM / hv_s,
-                       "rel_sd": IRIS_HVID_REL_SD, "note": f"iris-diameter scale (HVID {hv:.1f} px; prior 11.7 +/- 0.45 mm)"}
+        c.scale_raw = {"main": IRIS_HVID_MM * MP_IRIS_BIAS / hv, "samples": IRIS_HVID_MM * MP_IRIS_BIAS / hv_s,
+                       "rel_sd": IRIS_HVID_REL_SD,
+                       "note": f"iris-diameter scale (MediaPipe HVID {hv:.1f} px / {MP_IRIS_BIAS} bias; prior 11.7 +/- 0.45 mm)"}
+    c.abs_allowed = (c.abs_policy.get("status", "enabled") == "enabled") or c.core_scale_validated
+    # ---- camera: trusted EXIF and distance (validation v1: distance only with trusted EXIF)
+    c.exif_trusted, c.exif_note = _exif_trusted(pose)
+    dist = (_get(pose, "distance_m", {}) or {}) if pose is not None else {}
+    est = dist.get("est") if isinstance(dist, dict) else None
+    c.distance_m = float(est) if (c.exif_trusted and isinstance(est, (int, float)) and np.isfinite(est)) else None
     # ---- hairline (optional upstream)
     tr = c.metrics.get("hairline.trichion_px")
     if isinstance(tr, dict):
         tr = tr.get("value")
     c.extra_raw = {"tr": tr} if tr is not None else None
-    # ---- normalised face
+    # ---- normalised face (+ core 'validated operating envelope')
     c.norm = None
     if normalized is not None:
         lf = _get(normalized, "landmarks_frontal")
@@ -379,11 +418,111 @@ def _build_context(img, face, pose, normalized, quality_report, options) -> _Ctx
             ns = np.asarray(ns, dtype=np.float64) if ns is not None else None
             if ns is not None and (ns.ndim != 3 or ns.shape[0] < 2):
                 ns = None
+            lf = np.asarray(lf, dtype=np.float64)
+            nmeta = _get(normalized, "meta", {}) or {}
+            n_core_inflated = core_applied or bool(isinstance(nmeta, dict) and nmeta.get("samples_inflated"))
+            if ns is not None and c.k_landmark is not None and not n_core_inflated:
+                ns = _inflate(ns, lf, c.k_landmark)
             units = _get(normalized, "units", "mm" if _get(normalized, "scale_known", False) else "ipd")
-            c.norm = {"lm": np.asarray(lf, dtype=np.float64), "samples": ns, "validated": bool(_get(normalized, "validated", False)),
+            inside, env_reasons, env = _envelope(normalized)
+            if isinstance(env, dict) and env.get("exif_trusted") is False:
+                c.exif_trusted, c.exif_note, c.distance_m = False, "EXIF focal not trusted (NormalizedFace envelope)", None
+            c.norm = {"lm": lf, "samples": ns, "validated": bool(_get(normalized, "validated", False)),
                       "scale_known": bool(_get(normalized, "scale_known", False)), "units": units,
-                      "method": _get(normalized, "method", "unknown")}
+                      "method": _get(normalized, "method", "unknown"), "inside": inside, "env_reasons": env_reasons,
+                      "scale_validated": bool(isinstance(nmeta, dict) and nmeta.get("scale_validated"))}
     return c
+
+
+def _inflate(samples: np.ndarray, centre: np.ndarray, k: np.ndarray) -> np.ndarray:
+    """Scale each sample's deviation from the point estimate by the per-landmark factor k (478,)."""
+    out = samples.copy()
+    n = min(samples.shape[1], k.shape[0], centre.shape[0])
+    out[:, :n, :] = centre[None, :n, :] + (samples[:, :n, :] - centre[None, :n, :]) * k[None, :n, None]
+    return out
+
+
+def _aperture(lm: np.ndarray) -> float:
+    """Mean palpebral aperture (lid gap / eye width) of both eyes - same definition as geometry/iris.py."""
+    def one(a, b, u, d):
+        w = np.linalg.norm(lm[a, :2] - lm[b, :2])
+        return float(np.linalg.norm(lm[u, :2] - lm[d, :2]) / w) if w > 0 else 0.0
+    return 0.5 * (one(33, 133, 159, 145) + one(263, 362, 386, 374))
+
+
+def _exif_trusted(pose) -> tuple[bool, str]:
+    """Trusted focal length (validation v1: normalisation and distance only with trustworthy EXIF; stale crops are not)."""
+    if pose is None:
+        return False, "no camera model"
+    src = str(_get(pose, "f35_source", "") or "")
+    meta = _get(pose, "meta", {}) or {}
+    if not src.startswith("exif"):
+        return False, f"focal length from '{src or 'unknown'}', not EXIF"
+    if isinstance(meta, dict):
+        for k in ("exif_trusted", "exif_verified", "focal_trusted"):
+            if k in meta and not meta[k]:
+                return False, f"EXIF focal flagged untrusted (pose.meta['{k}'])"
+        for k in ("exif_stale", "exif_suspect", "stale_exif"):
+            if meta.get(k):
+                return False, f"EXIF focal flagged (pose.meta['{k}'])"
+    return True, "EXIF focal length"
+
+
+def _envelope(normalized) -> tuple[Optional[bool], list, Optional[dict]]:
+    """(inside, reasons, envelope) from NormalizedFace.meta['validated_envelope'] (aliases accepted); falls back to the
+    legacy NormalizedFace.validated flag when the core provides no envelope."""
+    meta = _get(normalized, "meta", {}) or {}
+    env = None
+    if isinstance(meta, dict):
+        for k in ("validated_envelope", "operating_envelope", "envelope"):
+            if k in meta:
+                env = meta[k]
+                break
+    if isinstance(env, bool):
+        return env, [], None
+    if isinstance(env, dict):
+        inside = env.get("inside", env.get("within", env.get("in_envelope")))
+        reasons = list(env.get("reasons") or env.get("violations") or [])
+        if inside is not None:
+            return bool(inside), reasons, env
+    return (True if bool(_get(normalized, "validated", False)) else None), [], env if isinstance(env, dict) else None
+
+
+def _policy_check(c, spec: dict) -> tuple[bool, list[str], list[tuple[str, str]], float]:
+    """May the normalised value be primary (status 'corrected') for this measurement and photo?
+    Returns (allowed, reasons, caps, extra_sd) - extra_sd in measurement units (selfie-distance tail caveat)."""
+    pol = spec.get("normalization_policy") or {"mode": "disable"}
+    mode = pol.get("mode", "disable")
+    if c.norm is None:
+        return False, ["no normalised landmarks"], [], 0.0
+    if mode not in ("enable", "limit"):
+        return False, [f"normalisation {mode}d for this measurement (validation v1)"], [], 0.0
+    cond = pol.get("conditions") or {}
+    why = []
+    if cond.get("requires_inside_core_envelope", True):
+        if c.norm["inside"] is None:
+            why.append("no validated operating envelope from the core (NormalizedFace.meta)")
+        elif not c.norm["inside"]:
+            why.append("outside the core's validated normalisation envelope" + (f" ({'; '.join(map(str, c.norm['env_reasons']))})" if c.norm["env_reasons"] else ""))
+    if cond.get("requires_trusted_exif") and not c.exif_trusted:
+        why.append(f"needs trusted EXIF focal length ({c.exif_note})")
+    if cond.get("requires_trusted_distance") or cond.get("max_distance_m") is not None:
+        if c.distance_m is None:
+            why.append("needs a trusted camera distance")
+        elif cond.get("max_distance_m") is not None and c.distance_m >= float(cond["max_distance_m"]):
+            why.append(f"camera distance {c.distance_m:.2f} m >= {cond['max_distance_m']} m (outline widths: keep raw)")
+    if cond.get("max_abs_yaw_deg") is not None and abs(c.yaw) > float(cond["max_abs_yaw_deg"]):
+        why.append(f"|yaw| {abs(c.yaw):.0f} > {cond['max_abs_yaw_deg']:.0f} deg (real-face 3/4 consistency worse when normalised)")
+    if why:
+        return False, why, [], 0.0
+    caps, extra = [], 0.0
+    sc = pol.get("selfie_distance_caveat") or {}
+    if sc and c.distance_m is not None and c.distance_m < float(sc.get("below_m", 0.4)):
+        caps.append((sc.get("reliability_cap", "moderate"), f"camera {c.distance_m:.2f} m < {sc.get('below_m', 0.4)} m: normalisation tail caveat (interval widened)"))
+        extra = float(sc.get("extra_sd") or 0.0)
+        if sc.get("extra_sd_kind") == "relative_pct":
+            extra = -extra            # negative = relative (percent of value); resolved by the caller
+    return True, [f"normalised (validation v1 '{mode}', inside the core envelope, trusted EXIF)"], caps, extra
 
 
 def _make_frames(c: _Ctx, spec: dict, method: str):
@@ -398,14 +537,16 @@ def _make_frames(c: _Ctx, spec: dict, method: str):
         if abs_req:
             if n["scale_known"] and n["units"] == "mm":
                 mm_main = mm_s = 1.0
-                scale = {"rel_sd": 0.0, "note": f"metric normalisation ({n['method']})"}
+                ok = n["scale_validated"] or c.abs_allowed
+                scale = {"rel_sd": 0.0, "note": f"metric normalisation ({n['method']})", "withheld": not ok}
             elif c.scale_raw is not None:
-                # normalised units -> mm via the raw-image iris scale applied to the IPD-equivalent ratio
-                ipd_n = np.linalg.norm(n["lm"][473] - n["lm"][468])
-                ipd_px = np.linalg.norm(c.lm[473, :2] - c.lm[468, :2])
-                mm_main = ipd_px * c.scale_raw["main"] / max(ipd_n, 1e-9)
+                # normalised IPD-proxy units -> mm via the raw-image iris scale applied to the fissure-centre spacing
+                def fc(L):
+                    return np.linalg.norm(0.5 * (L[263, :2] + L[362, :2]) - 0.5 * (L[33, :2] + L[133, :2]))
+                mm_main = fc(c.lm) * c.scale_raw["main"] / max(fc(n["lm"]), 1e-9)
                 mm_s = mm_main
-                scale = {"rel_sd": c.scale_raw["rel_sd"], "note": c.scale_raw["note"] + " transferred to normalised frame"}
+                scale = {"rel_sd": c.scale_raw["rel_sd"], "note": c.scale_raw["note"] + " transferred to normalised frame",
+                         "withheld": not c.abs_allowed}
         Fm = FaceFrame(n["lm"], kind=kind, mm_per_unit=mm_main, lmap=c.lmap, external=ext)
         Fs = FaceFrame(n["samples"], kind=kind, mm_per_unit=mm_s, lmap=c.lmap, external=ext) if n["samples"] is not None else None
         return Fm, Fs, scale
@@ -414,7 +555,7 @@ def _make_frames(c: _Ctx, spec: dict, method: str):
     scale = None
     if abs_req and c.scale_raw is not None:
         mm_main, mm_s = c.scale_raw["main"], c.scale_raw["samples"]
-        scale = {"rel_sd": c.scale_raw["rel_sd"], "note": c.scale_raw["note"]}
+        scale = {"rel_sd": c.scale_raw["rel_sd"], "note": c.scale_raw["note"], "withheld": not c.abs_allowed}
     extra = c.extra_raw
     Fm = FaceFrame(c.lm, kind=kind, mm_per_unit=mm_main, lmap=c.lmap, external=ext, extra_points=extra)
     Fs = FaceFrame(c.samples, kind=kind, mm_per_unit=mm_s, lmap=c.lmap, external=ext, extra_points=extra) if c.samples is not None else None
@@ -500,26 +641,33 @@ def _one(c: _Ctx, spec: dict) -> MeasurementResult:
         return nm([f"resolution too low: inter-ocular distance {c.iod_px:.0f} px < {min_iod:.0f} px required"])
     if c.iod_px < 1.5 * min_iod:
         caps.append(("low", f"resolution marginal: inter-ocular distance {c.iod_px:.0f} px < {1.5 * min_iod:.0f} px"))
-    # ---------------- choose method
-    candidates: list[tuple[str, str, Optional[str], str]] = []   # (method, status, cap, reason)
-    if c.norm is not None and c.norm["validated"]:
+    # ---------------- choose method (normalization_policy from validation v1)
+    # candidates: (method, status, cap, reason, may_be_primary, extra_caps, extra_sd)
+    candidates: list[tuple] = []
+    pol = spec.get("normalization_policy") or {"mode": "disable", "fallback_when_raw_unusable": True}
+    n_ok, n_why, n_caps, n_extra = _policy_check(c, spec) if c.norm is not None else (False, [], [], 0.0)
+    if n_ok:
         candidates.append(("normalized", "estimated" if dims == "3d" else "corrected", "moderate" if dims == "3d" else None,
-                           "3D quantity from frontalised landmarks (depth inferred)" if dims == "3d" else ""))
+                           "; ".join(n_why), True, n_caps, n_extra))
     raw_method = "raw3d" if dims == "3d" else "raw2d"
     vc, vreason = _raw_view_check(c, spec)
     if vc != "exclude":
         if dims == "3d":
-            candidates.append((raw_method, "estimated", "low", "3D quantity from MediaPipe's single-image depth estimate (not observed)"))
+            candidates.append((raw_method, "estimated", "low", "3D quantity from MediaPipe's single-image depth estimate (not observed)", True, [], 0.0))
         else:
-            candidates.append((raw_method, "measured", vc, vreason))
-    if c.norm is not None and not c.norm["validated"]:
-        candidates.append(("normalized", "estimated", "low", f"frontalisation '{c.norm['method']}' not validated (NormalizedFace.validated=False)"))
-    if not candidates:
+            candidates.append((raw_method, "measured", vc, vreason, True, [], 0.0))
+    if c.norm is not None and not n_ok:
+        fb = bool(pol.get("fallback_when_raw_unusable", False)) and vc == "exclude"
+        candidates.append(("normalized", "estimated", "low",
+                           f"fallback: frontalised landmarks used outside validated conditions ({'; '.join(n_why)})", fb, [], 0.0))
+    if not any(cand[4] for cand in candidates):
+        if c.norm is not None and vc == "exclude":
+            return nm([vreason, "normalised value not usable for this measurement: " + "; ".join(n_why)])
         return nm([vreason] if vreason else ["no suitable landmark frame for this view"])
 
     chosen = None
     errors: list[str] = []
-    for method, status, cap, why in candidates:
+    for method, status, cap, why, primary_ok, xcaps, xsd in candidates:
         try:
             Fm, Fs, scale = _make_frames(c, spec, method)
             if abs_req and scale is None:
@@ -527,26 +675,35 @@ def _one(c: _Ctx, spec: dict) -> MeasurementResult:
             val, sd, s = _evaluate(spec, Fm, Fs)
         except (defs.ScaleUnavailable, defs.NotAvailable, LandmarkUnavailable, KeyError, ValueError, FloatingPointError) as e:
             errors.append(f"{method}: {e}")
-            per_input.append({"input_id": c.input_id, "value": None, "sd": None, "method": "3d" if method == "raw3d" else method.replace("raw2d", "raw2d"),
+            per_input.append({"input_id": c.input_id, "value": None, "sd": None, "method": {"raw2d": "raw2d", "raw3d": "3d", "normalized": "normalized"}[method],
                               "weight": 0.0, "excluded_reason": str(e)})
             continue
         entry = {"input_id": c.input_id, "value": val, "sd": sd, "method": {"raw2d": "raw2d", "raw3d": "3d", "normalized": "normalized"}[method],
                  "weight": 0.0, "excluded_reason": None}
         per_input.append(entry)
-        if chosen is None:
-            chosen = (method, status, cap, why, val, sd, s, scale, Fm, entry)
+        if abs_req and scale is not None and scale.get("withheld"):
+            entry["excluded_reason"] = ("absolute scale withheld: iris metric scale disabled by engine validation v1 "
+                                        "(gate false positives, MediaPipe iris +6 % bias) - value shown for transparency only")
+            errors.append(entry["excluded_reason"])
+            continue
+        if chosen is None and primary_ok:
+            chosen = (method, status, cap, why, val, sd, s, scale, Fm, entry, xcaps, xsd)
+        elif chosen is None and not primary_ok:
+            entry["excluded_reason"] = why
         else:
-            entry["excluded_reason"] = "secondary method (not used for the reported value)"
+            entry["excluded_reason"] = "secondary method (not used for the reported value)" + (
+                f": {why}" if method == "normalized" and not primary_ok else "")
     if chosen is None:
         if vc == "exclude" and vreason:
             errors.insert(0, vreason)
         return nm(errors or ["not computable"])
-    method, status, cap, why, val, sd, s, scale, Fm, entry = chosen
+    method, status, cap, why, val, sd, s, scale, Fm, entry, xcaps, xsd = chosen
     entry["weight"] = 1.0
     if cap:
         caps.append((cap, why))
     elif why:
         reasons.append(why)
+    caps.extend(xcaps)
     if spec.get("compute_frame") == "head3d" and method == "raw2d":
         reasons.append("pose-normalised: computed in a 3D head frame built from MediaPipe landmark depth")
     # ---------------- quality issues (now that the method is known)
@@ -583,6 +740,12 @@ def _one(c: _Ctx, spec: dict) -> MeasurementResult:
         ssd = abs(val) * scale["rel_sd"]
         sd_total = math.hypot(sd_total or 0.0, ssd)
         comps.append(f"absolute scale: {scale['note']} (+/-{100 * scale['rel_sd']:.1f}%)")
+    if xsd:
+        esd = abs(val) * (-xsd) / 100.0 if xsd < 0 else xsd
+        sd_total = math.hypot(sd_total or 0.0, esd)
+        comps.append(f"selfie-distance normalisation tail: +{esd:.3g} {spec['unit']} (held-out p90 / 1.645)")
+    if c.sd_inflation_note and sd is not None:
+        comps.append(c.sd_inflation_note)
     if method in ("raw2d", "raw3d"):
         psd = _systematic_pose_sd(spec, c.yaw, c.pitch)
         if psd > 0:

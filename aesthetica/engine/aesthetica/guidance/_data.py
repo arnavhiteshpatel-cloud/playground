@@ -87,6 +87,7 @@ def measurement_specs() -> dict:
         sens = m.get("sensitivity") or {}
         levels = {k: (v.get("level") if isinstance(v, dict) else v) for k, v in sens.items()}
         err = m.get("expected_measurement_error") or {}
+        err = err if isinstance(err, dict) else {}
         out[m["id"]] = {"name": m.get("name", m["id"]), "region": m.get("region"), "role": m.get("role", "descriptive"),
                         "tags": list(m.get("tags") or []), "view": m.get("view", "frontal"), "unit": m.get("unit"),
                         "levels": levels, "between_sd": err.get("between_face_sd_synthetic"),

@@ -1,4 +1,4 @@
-"""Camera intrinsics: EXIF-derived focal length or an explicit prior distribution over focal length.
+"""Camera intrinsics: EXIF-derived focal length (with a trust check) or an explicit prior over focal length.
 
 Model: pinhole, square pixels, principal point at the image centre (cx, cy) = (W/2, H/2) in continuous pixel
 coordinates, no lens distortion (phone pipelines correct distortion; residual distortion is not modelled).
@@ -7,24 +7,24 @@ coordinates, no lens distortion (phone pipelines correct distortion; residual di
     f_px = f35 * sqrt(W^2 + H^2) / 43.2666        (43.2666 mm = diagonal of the 36x24 mm frame)
 for the full captured frame W x H.
 
-Everything is represented as a discrete distribution over f35 on a log-spaced grid (``FocalPrior``). EXIF
-gives a narrow component (or a small mixture when the EXIF is ambiguous); without EXIF a broad, explicitly
-subjective device mixture is used. ``geometry.pose`` multiplies this prior by the profile likelihood of the
-face fit to obtain a posterior.
+Everything is a discrete distribution over f35 on a log-spaced grid (``FocalPrior``); ``geometry.pose`` multiplies it
+by the profile likelihood of the face fit.
 
-Assumptions / ambiguities handled (all recorded in ``notes``):
-  * f35 rounding (integer mm) and diagonal-vs-width definitions differ by up to ~4 % for 4:3 frames
-    -> 3 % log-SD on the EXIF component.
-  * Resize: if EXIF PixelX/YDimension differ from the decoded size with the same aspect ratio, the image was
-    resized; the diagonal formula on the *current* size remains valid (f_px scales with the image).
-  * Crop: if the aspect ratio differs from the EXIF pixel dimensions, the picture was cropped without resizing
-    (assumed); f_px is computed from the EXIF (original) diagonal, and the principal point is unknown
-    (``pp_uncertain``). If EXIF dimensions are missing but a phone photo has a non-native aspect ratio
-    (e.g. 1:1), a mixture of "uncropped" and "cropped from 4:3 keeping the short side" is used.
-  * Digital zoom (DigitalZoomRatio > 1): it is not standardised whether FocalLengthIn35mmFilm already includes
-    it -> equal-weight mixture {f35, f35 * zoom}.
-  * Only FocalLength (mm) present: the sensor width is derived from FocalPlaneXResolution when available;
-    otherwise the EXIF focal length cannot be converted and the device prior is used.
+EXIF trust (VAL-v1: a crop with the stale pre-crop focal gave -47..-50 % distance error, 0/5 intervals covering;
+nothing flagged it). The EXIF focal is **trusted** only if nothing suggests the pixels no longer correspond to the
+frame the focal length describes. It is **untrusted** (``trusted=False`` + a QualityIssue-style flag
+``camera.exif_focal_untrusted``) when:
+  * the decoded image is smaller/larger than EXIF PixelX/YDimension (resize or crop cannot be told apart);
+  * the aspect ratio differs from EXIF PixelX/YDimension (crop);
+  * no EXIF dimensions and the aspect ratio is not a camera-native/in-camera mode (4:3, 3:2, 16:9, 1:1);
+  * the dimensions are those of a phone/desktop screen (screenshot);
+  * editing / retouching software is recorded (EXIF Software/HostComputer, XMP CreatorTool or edit history);
+  * DigitalZoomRatio > 1 (not standardised whether f35 includes it).
+Cropping can only *lengthen* the effective focal length (narrower field of view), resizing leaves it unchanged, so an
+untrusted EXIF focal still bounds f35 from below: the prior becomes log-uniform on [f35 x r_min, f35 x r_max] when
+r_max is known from the EXIF dimensions, otherwise the device prior truncated below f35 x r_min.
+Without EXIF: subjective device mixture (front 25 mm / main 26 / tele 70 / ultrawide 14 / dedicated 70; weights not
+fitted to data), narrowed by lens-model strings.
 """
 from __future__ import annotations
 
@@ -33,15 +33,12 @@ from typing import Optional
 
 import numpy as np
 
-from ..io.exif import is_phone, phone_camera_hint
+from ..io.exif import BEAUTY_APPS, EDITING_APPS, is_phone, match_software, phone_camera_hint
 
 FILM_DIAG_MM = 43.2666
 GRID_MIN_F35, GRID_MAX_F35, GRID_N = 10.0, 400.0, 321   # 1.16 % log steps
 EXIF_LOG_SD = 0.03
 
-# Device mixture prior (f35 median mm, log-SD, weight). SUBJECTIVE: chosen to cover typical selfie/portrait
-# capture; not fitted to data. Phone front cameras ~23-30 mm-eq, main ~24-28 mm, tele 48-120 mm,
-# dedicated cameras with portrait lenses 35-135 mm.
 DEVICE_COMPONENTS = {
     "phone_front": (25.0, 0.12, 0.35),
     "phone_main": (26.0, 0.08, 0.25),
@@ -49,13 +46,20 @@ DEVICE_COMPONENTS = {
     "phone_ultrawide": (14.0, 0.10, 0.03),
     "dedicated": (70.0, 0.50, 0.22),
 }
+NATIVE_ASPECTS = (4 / 3, 3 / 2, 16 / 9, 1.0)
+ASPECT_TOL = 0.015
+# Common screen resolutions (portrait w x h; either orientation matches)
+SCREEN_DIMS = {(750, 1334), (828, 1792), (1080, 1920), (1125, 2436), (1170, 2532), (1179, 2556), (1242, 2208),
+               (1242, 2688), (1284, 2778), (1290, 2796), (1080, 2340), (1080, 2400), (1440, 3200), (1440, 3040),
+               (1440, 2960), (1080, 2280), (1440, 900), (2560, 1600), (2880, 1800), (3024, 1964), (3456, 2234),
+               (1366, 768), (1536, 864), (1680, 1050)}
 
 
 @dataclass
 class FocalPrior:
     grid_f35: np.ndarray                 # (N,) mm, log-spaced
     pmf: np.ndarray                      # (N,) probability mass on grid points (sums to 1)
-    source: str                          # "exif" | "exif_mixture" | "prior"
+    source: str                          # "exif" | "exif_untrusted" | "prior"
     W: int
     H: int
     diag_px: float                       # pixel diagonal used for the f35 <-> f_px conversion
@@ -63,6 +67,8 @@ class FocalPrior:
     components: list = field(default_factory=list)   # [(name, median_f35, log_sd, weight)]
     pp_uncertain: bool = False
     exif_f35: Optional[float] = None
+    trusted: bool = False                # True only for an EXIF focal length that passed every consistency check
+    flags: list = field(default_factory=list)        # QualityIssue-style dicts
 
     @property
     def grid_fpx(self) -> np.ndarray:
@@ -103,7 +109,54 @@ def summarize(grid: np.ndarray, pmf: np.ndarray) -> dict:
             "log_sd": sd, "geo_mean": float(np.exp(m))}
 
 
-_NATIVE_ASPECTS = (4 / 3, 16 / 9, 3 / 2)
+def _is_native(ar: float) -> bool:
+    return min(abs(ar - a) / a for a in NATIVE_ASPECTS) <= ASPECT_TOL
+
+
+def _enclosing_ratio(W: int, H: int) -> float:
+    """Smallest diagonal ratio (native frame / image) of a camera-native frame that contains the image as a crop."""
+    best = np.inf
+    for a in (4 / 3, 3 / 2, 16 / 9):
+        for long_, short_ in ((max(W, H), min(W, H)),):
+            ar = long_ / short_
+            if ar <= a:   # image is "taller": native frame extends the long side
+                fl, fs = short_ * a, short_
+            else:          # image is wider: native frame extends the short side
+                fl, fs = long_, long_ / a
+            best = min(best, float(np.hypot(fl, fs) / np.hypot(W, H)))
+    return float(best)
+
+
+def _device_comps(exif: dict) -> list:
+    hint = phone_camera_hint(exif)
+    if hint == "front":
+        return [("phone_front",) + DEVICE_COMPONENTS["phone_front"]]
+    if hint == "rear_main":
+        return [("phone_main",) + DEVICE_COMPONENTS["phone_main"]]
+    if hint == "rear_tele":
+        return [("phone_tele",) + DEVICE_COMPONENTS["phone_tele"]]
+    if hint == "rear_ultrawide":
+        return [("phone_ultrawide",) + DEVICE_COMPONENTS["phone_ultrawide"]]
+    if hint == "dedicated":
+        return [("dedicated",) + DEVICE_COMPONENTS["dedicated"]]
+    if is_phone(exif):
+        return [(k,) + v for k, v in DEVICE_COMPONENTS.items() if k.startswith("phone")]
+    return [(k,) + v for k, v in DEVICE_COMPONENTS.items()]
+
+
+def untrusted_flag(evidence: list, f35: Optional[float], bounds: Optional[tuple]) -> dict:
+    return {"id": "camera.exif_focal_untrusted", "type": "camera.exif_focal_untrusted", "severity": "moderate",
+            "detection": "suspected",
+            "evidence": {"reasons": list(evidence), "exif_f35": f35,
+                         "effective_f35_bounds": list(bounds) if bounds else None},
+            "affected_regions": [], "affected_measurements": ["camera.distance", "camera.perspective_strength",
+                                                              "normalized_landmarks", "absolute_scale"],
+            "correction": {"performed": True, "method": "EXIF focal treated as a lower bound / range instead of a value",
+                           "validated": False,
+                           "residual_note": "numeric camera distance withheld; perspective correction not for widths"},
+            "impact": "EXIF focal length untrusted: " + "; ".join(evidence)
+                      + ". Camera distance is reported only qualitatively.",
+            "source": "geometry.intrinsics"}
 
 
 def focal_prior(img_or_exif, W: Optional[int] = None, H: Optional[int] = None) -> FocalPrior:
@@ -118,81 +171,99 @@ def focal_prior(img_or_exif, W: Optional[int] = None, H: Optional[int] = None) -
     pp_uncertain = False
     f35 = exif.get("focal_35mm")
     fmm = exif.get("focal_mm")
-    comps: list = []
-    source = "prior"
-    # --- orientation-aware EXIF pixel dimensions (EXIF dims refer to the stored, un-rotated image)
     ew, eh = exif.get("exif_pixel_width"), exif.get("exif_pixel_height")
     if ew and eh and exif.get("orientation", 1) in (5, 6, 7, 8):
         ew, eh = eh, ew
-    dz = exif.get("digital_zoom")
     if not f35 and fmm and exif.get("focal_plane_x_res") and ew:
         unit = exif.get("focal_plane_res_unit") or 2
         per_mm = {2: 1 / 25.4, 3: 1 / 10.0, 4: 1.0, 5: 1000.0}.get(int(unit))
         if per_mm:
-            res_per_mm = exif["focal_plane_x_res"] * per_mm  # pixels per mm on the sensor
+            res_per_mm = exif["focal_plane_x_res"] * per_mm
             sensor_w = (exif.get("exif_pixel_width") or ew) / res_per_mm
             sensor_h = (exif.get("exif_pixel_height") or eh) / res_per_mm if eh else None
             if sensor_w > 1 and sensor_h:
                 f35 = fmm * FILM_DIAG_MM / float(np.hypot(sensor_w, sensor_h))
                 notes.append(f"f35 derived from focal_mm={fmm:.2f} and FocalPlaneXResolution (sensor "
                              f"{sensor_w:.1f}x{sensor_h:.1f} mm)")
-    if f35:
-        source = "exif"
-        base_diag = diag
-        if ew and eh:
-            rw, rh = W / ew, H / eh
-            if abs(rw - rh) / max(rw, rh) > 0.01:
-                base_diag = float(np.hypot(ew, eh))
-                pp_uncertain = True
-                notes.append(f"aspect ratio differs from EXIF pixel dimensions {ew}x{eh}: assumed crop without "
-                              "resize; f_px from original diagonal; principal point uncertain")
-            elif abs(rw - 1) > 0.01:
-                notes.append(f"image resized from EXIF {ew}x{eh} (scale {rw:.3f}); diagonal formula on current size")
-        elif is_phone(exif):
-            ar = max(W, H) / min(W, H)
-            if min(abs(ar - a) / a for a in _NATIVE_ASPECTS) > 0.02:
-                source = "exif_mixture"
-                short = min(W, H)
-                crop_diag = float(np.hypot(short, short * 4 / 3))
-                notes.append(f"phone photo with non-native aspect {ar:.3f} and no EXIF dimensions: mixture of "
-                             "uncropped and 'cropped from 4:3 keeping the short side'")
-                comps.append(("exif_uncropped", f35, EXIF_LOG_SD, 0.5))
-                comps.append(("exif_crop_from_4x3", f35 * crop_diag / diag, EXIF_LOG_SD, 0.5))
-                pp_uncertain = True
-        scale = base_diag / diag
-        if not comps:
-            comps.append(("exif", f35 * scale, EXIF_LOG_SD, 1.0))
-        if dz and dz > 1.01:
-            source = "exif_mixture"
-            comps = [(n, m, s, w * 0.5) for n, m, s, w in comps] + \
-                    [(n + "_x_digital_zoom", m * dz, s, w * 0.5) for n, m, s, w in comps]
-            notes.append(f"digital zoom {dz:.2f}: ambiguous whether f35 includes it -> mixture")
-    else:
-        hint = phone_camera_hint(exif)
-        phone = is_phone(exif)
-        if hint == "front":
-            comps = [("phone_front",) + DEVICE_COMPONENTS["phone_front"]]
-        elif hint == "rear_main":
-            comps = [("phone_main",) + DEVICE_COMPONENTS["phone_main"]]
-        elif hint == "rear_tele":
-            comps = [("phone_tele",) + DEVICE_COMPONENTS["phone_tele"]]
-        elif hint == "rear_ultrawide":
-            comps = [("phone_ultrawide",) + DEVICE_COMPONENTS["phone_ultrawide"]]
-        elif hint == "dedicated":
-            comps = [("dedicated",) + DEVICE_COMPONENTS["dedicated"]]
-        elif phone:
-            comps = [(k,) + v for k, v in DEVICE_COMPONENTS.items() if k.startswith("phone")]
-        else:
-            comps = [(k,) + v for k, v in DEVICE_COMPONENTS.items()]
+    if not f35:
+        comps = _device_comps(exif)
         notes.append("no usable EXIF focal length: subjective device-mixture prior "
                      f"({', '.join(c[0] for c in comps)})")
-    pmf = _mixture_pmf(grid, comps)
-    return FocalPrior(grid_f35=grid, pmf=pmf, source=source, W=int(W), H=int(H), diag_px=diag, notes=notes,
-                      components=[(c[0], float(c[1]), float(c[2]), float(c[3])) for c in comps],
-                      pp_uncertain=pp_uncertain, exif_f35=float(exif.get("focal_35mm")) if exif.get("focal_35mm") else None)
+        return FocalPrior(grid_f35=grid, pmf=_mixture_pmf(grid, comps), source="prior", W=int(W), H=int(H),
+                          diag_px=diag, notes=notes, components=[(c[0], float(c[1]), float(c[2]), float(c[3]))
+                                                                  for c in comps], trusted=False)
+
+    # ---------------------------------------------------------------- consistency evidence
+    evidence: list = []
+    r_min, r_max = 1.0, None          # effective-f35 / EXIF-f35 bounds
+    ar = max(W, H) / min(W, H)
+    if ew and eh:
+        rw, rh = W / ew, H / eh
+        if abs(rw - rh) / max(rw, rh) > 0.01:
+            s_max = min(ew / W, eh / H)
+            r_max = float(np.hypot(ew, eh) / diag)
+            r_min = float(np.hypot(ew, eh) / (diag * s_max))
+            pp_uncertain = True
+            evidence.append(f"aspect ratio {W}x{H} differs from EXIF PixelX/YDimension {ew}x{eh} (cropped)")
+        elif rw < 0.99:
+            r_min, r_max = 1.0, float(1.0 / rw)
+            evidence.append(f"image {W}x{H} smaller than EXIF PixelX/YDimension {ew}x{eh} (cropped or resized)")
+        elif rw > 1.01:
+            evidence.append(f"image {W}x{H} larger than EXIF PixelX/YDimension {ew}x{eh} (re-encoded/upscaled)")
+    elif not _is_native(ar):
+        r_min = _enclosing_ratio(W, H)
+        pp_uncertain = True
+        evidence.append(f"aspect ratio {ar:.3f} is not a camera-native format and no EXIF dimensions (cropped)")
+    if (int(W), int(H)) in SCREEN_DIMS or (int(H), int(W)) in SCREEN_DIMS:
+        evidence.append(f"dimensions {W}x{H} match a screen resolution (screenshot?)")
+    sw = " ".join(x for x in (exif.get("software"), exif.get("host_computer"), exif.get("xmp_creator_tool")) if x)
+    edit = exif.get("editing_software") or exif.get("beauty_app") or match_software(sw, EDITING_APPS) \
+        or match_software(sw, BEAUTY_APPS)
+    if edit:
+        evidence.append(f"edited with {edit}")
+    elif exif.get("xmp_has_edit_history"):
+        evidence.append("XMP edit history present")
+    if "screenshot" in sw.lower():
+        evidence.append("software tag indicates a screenshot")
+    dz = exif.get("digital_zoom")
+    comps: list = []
+    if evidence:
+        # untrusted: EXIF focal is a lower bound (crop) - range when the upper bound is known, else truncated prior
+        if r_max is not None and r_max > r_min * 1.001:
+            k = 9
+            for x in np.linspace(np.log(f35 * r_min), np.log(f35 * r_max), k):
+                comps.append(("exif_bounded", float(np.exp(x)), EXIF_LOG_SD, 1.0 / k))
+            pmf = _mixture_pmf(grid, comps)
+            bounds = (float(f35 * r_min), float(f35 * r_max))
+        elif r_max is not None:
+            comps = [("exif_bounded", float(f35 * r_min), EXIF_LOG_SD, 1.0)]
+            pmf = _mixture_pmf(grid, comps)
+            bounds = (float(f35 * r_min), float(f35 * r_min))
+        else:
+            comps = _device_comps(exif)
+            pmf = _mixture_pmf(grid, comps)
+            lo = f35 * r_min
+            pmf = pmf / (1.0 + np.exp(-(np.log(grid) - np.log(lo * 0.97)) / 0.02))   # soft truncation below lo
+            pmf = pmf / pmf.sum()
+            bounds = (float(lo), None)
+        notes.append("EXIF focal untrusted: " + "; ".join(evidence))
+        flags = [untrusted_flag(evidence, float(f35), bounds)]
+        return FocalPrior(grid_f35=grid, pmf=pmf, source="exif_untrusted", W=int(W), H=int(H), diag_px=diag,
+                          notes=notes, components=[(c[0], float(c[1]), float(c[2]), float(c[3])) for c in comps],
+                          pp_uncertain=pp_uncertain, exif_f35=float(f35), trusted=False, flags=flags)
+    if dz and dz > 1.01:
+        comps = [("exif", float(f35), EXIF_LOG_SD, 0.5), ("exif_x_digital_zoom", float(f35 * dz), EXIF_LOG_SD, 0.5)]
+        notes.append(f"digital zoom {dz:.2f}: ambiguous whether f35 includes it -> mixture (untrusted)")
+        flags = [untrusted_flag([f"digital zoom {dz:.2f}: f35 ambiguous"], float(f35), (float(f35), float(f35 * dz)))]
+        return FocalPrior(grid_f35=grid, pmf=_mixture_pmf(grid, comps), source="exif_untrusted", W=int(W), H=int(H),
+                          diag_px=diag, notes=notes, components=comps, exif_f35=float(f35), trusted=False, flags=flags)
+    if ew and eh and abs(W / ew - 1) > 0.01:
+        notes.append("image resized from EXIF dimensions")
+    comps = [("exif", float(f35), EXIF_LOG_SD, 1.0)]
+    return FocalPrior(grid_f35=grid, pmf=_mixture_pmf(grid, comps), source="exif", W=int(W), H=int(H), diag_px=diag,
+                      notes=notes, components=comps, pp_uncertain=pp_uncertain, exif_f35=float(f35), trusted=True)
 
 
 def camera_matrix(f_px: float, W: float, H: float) -> np.ndarray:
-    """OpenCV camera matrix for *index* pixel coordinates (pixel centres at integers) given continuous
-    principal point W/2, H/2. Callers pass landmarks in continuous coords; we shift by -0.5 consistently."""
+    """OpenCV camera matrix for continuous pixel coordinates (principal point W/2, H/2)."""
     return np.array([[f_px, 0.0, W / 2.0], [0.0, f_px, H / 2.0], [0.0, 0.0, 1.0]])

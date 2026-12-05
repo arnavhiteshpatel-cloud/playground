@@ -1,0 +1,23 @@
+# LIVE trading template — DISABLED. Do not enable without completing docs/TESTING_PLAN.md
+# and explicit approval. Live orders require ALL of:
+#   1) live.enabled = true below
+#   2) environment variable PMBOT_LIVE_CONFIRM equal to live.confirm_phrase
+#   3) running with --mode live
+#   4) no kill-switch file and no loss-limit halt
+# Start with environment = "demo" (Kalshi demo exchange, fake money) before "prod".
+mode = "paper"
+strategy = "noop"
+starting_paper_balance = 0
+db_path = "~/.pmbot/pmbot.sqlite"
+kill_switch_file = "~/.pmbot/KILL"
+[live]
+enabled = false
+confirm_phrase = "I-ACCEPT-REAL-MONEY-RISK"
+environment = "demo"
+[risk]
+max_order_usd = 5
+max_market_exposure_usd = 10
+max_event_exposure_usd = 20
+max_total_exposure_usd = 50
+max_daily_loss_usd = 10
+max_weekly_loss_usd = 25

@@ -1,0 +1,28 @@
+# Paper-trading configuration. Copy to ~/.pmbot/paper.toml and edit.
+mode = "paper"
+strategy = "noop"              # replaced by the chosen strategy after research/audit
+starting_paper_balance = 500.0
+loop_seconds = 5.0
+data_dir = "~/.pmbot/data"
+db_path = "~/.pmbot/pmbot.sqlite"
+kill_switch_file = "~/.pmbot/KILL"
+
+[strategy_params]
+paper_latency_s = 0.5          # simulated order round-trip before the book is re-read
+paper_depth_fraction = 0.5     # only half of each displayed level is assumed fillable
+
+[risk]
+max_order_usd = 10
+max_market_exposure_usd = 25
+max_event_exposure_usd = 50
+max_total_exposure_usd = 150
+max_daily_loss_usd = 20
+max_weekly_loss_usd = 50
+max_open_orders = 20
+max_orders_per_minute = 30
+stale_data_seconds = 10
+min_edge_usd_per_contract = 0.01
+
+[notify]
+macos = true
+# ntfy_topic = "pick-a-long-random-string"   # optional free phone push via ntfy.sh app

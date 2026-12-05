@@ -1,0 +1,6 @@
+data/cache/
+data/raw/**/*.parquet.tmp*
+__pycache__/
+*.pyc
+*.sqlite
+*.sqlite-*

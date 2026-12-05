@@ -1,0 +1,9 @@
+# Prospective data collector: snapshots order books for these series every minute.
+mode = "collect"
+data_dir = "~/.pmbot/data"
+db_path = "~/.pmbot/pmbot.sqlite"
+kill_switch_file = "~/.pmbot/KILL"
+[strategy_params]
+collect_series = ["KXHIGHNY", "KXHIGHCHI"]
+collect_depth = 5
+collect_every_s = 60

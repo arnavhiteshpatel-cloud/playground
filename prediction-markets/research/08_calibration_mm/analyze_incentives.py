@@ -179,3 +179,30 @@ print(best.round(2).to_string())
 print("\nBy category: share valid, median depth at best, pool/day")
 print(R.groupby("category").agg(n=("ticker", "nunique"), valid=("valid_now", "mean"), pool_day=("pool_day", "sum"),
       med_depth_best_yes=("yes_depth_best", "median"), med_vol24=("vol24", "median")).round(2).to_string())
+
+# ---------------- conservative portfolio: quiet markets only, reference-level placement --------------
+# Only markets with 24h volume < 100 contracts (fills rare), quotes not at the 1-3c extremes,
+# S=100 per side at the reference price, per-market reward averaged over snapshots, then
+# haircuts: 50% for competition/book changes, AS cost 5c per filled contract (jump risk), and a
+# per-market $1/period minimum (period ~7d). Capital-constrained greedy on net reward per $.
+q = R[(~R.groupby("ticker").extreme.transform("max")) & (R.vol24 < 100)]
+a = q.groupby("ticker").agg(rew=("rew_ref_100", "mean"), cap=("cap_ref_100", "mean"), fills=("fills_ref_100", "mean"),
+                            cat=("category", "first"), pool_day=("pool_day", "first"))
+a["net"] = 0.5 * a.rew - a.fills * 0.05
+a = a[(a.net * 7 >= 1.0)]
+a["roc"] = a.net / a.cap
+a = a.sort_values("roc", ascending=False)
+cons = []
+for C in (100, 250, 500, 1000, 2000, 5000):
+    pick = a[a.cap.cumsum() <= C]
+    cons.append({"capital": C, "n_markets": len(pick), "net_month": round(30 * pick.net.sum(), 2),
+                 "gross_month_before_haircut": round(30 * pick.rew.sum(), 2), "capital_used": round(pick.cap.sum(), 1),
+                 "median_roc_month_pct": round(30 * 100 * pick.roc.median(), 1) if len(pick) else None})
+cons = pd.DataFrame(cons)
+cons.to_csv(OUT / "incentive_conservative_portfolio.csv", index=False)
+print("\nCONSERVATIVE portfolio (quiet markets, ref-level quotes, 50% competition haircut, 5c AS per fill):")
+print(cons.to_string())
+print("eligible quiet markets:", len(a), " their categories:", a.cat.value_counts().head(8).to_dict())
+allq = R[(~R.extreme)].groupby("ticker").agg(rew=("rew_ref_100", "mean"), cap=("cap_ref_100", "mean"))
+roc = 30 * 100 * allq.rew / allq.cap
+print("ALL non-extreme markets, S=100 ref, gross reward per month as % of capital: q25 %.1f  median %.1f  q75 %.1f  q90 %.1f" % tuple(float(v) for v in np.nanquantile(roc, [.25, .5, .75, .9])))

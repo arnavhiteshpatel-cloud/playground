@@ -1,0 +1,314 @@
+{
+ "KXBTC15M|yes|pretest": {
+  "n": 1286,
+  "days": 49,
+  "mean": 0.00164,
+  "ci95": [
+   -0.00786,
+   0.01092
+  ],
+  "win": 0.9689,
+  "avg_px": 0.9648,
+  "avg_loss": -0.9644,
+  "per_day_per_contract": 0.043
+ },
+ "KXBTC15M|yes|test": {
+  "n": 369,
+  "days": 16,
+  "mean": 0.00465,
+  "ci95": [
+   -0.01321,
+   0.01926
+  ],
+  "win": 0.9729,
+  "avg_px": 0.9659,
+  "avg_loss": -0.965,
+  "per_day_per_contract": 0.107
+ },
+ "KXBTC15M|yes|all": {
+  "n": 1655,
+  "days": 64,
+  "mean": 0.00231,
+  "ci95": [
+   -0.00575,
+   0.0097
+  ],
+  "win": 0.9698,
+  "avg_px": 0.9651,
+  "avg_loss": -0.9645,
+  "per_day_per_contract": 0.06
+ },
+ "KXBTC15M|no|pretest": {
+  "n": 1369,
+  "days": 49,
+  "mean": -0.00072,
+  "ci95": [
+   -0.00947,
+   0.008
+  ],
+  "win": 0.9671,
+  "avg_px": 0.9655,
+  "avg_loss": -0.9657,
+  "per_day_per_contract": -0.02
+ },
+ "KXBTC15M|no|test": {
+  "n": 412,
+  "days": 15,
+  "mean": -0.01136,
+  "ci95": [
+   -0.02799,
+   0.00394
+  ],
+  "win": 0.9563,
+  "avg_px": 0.9653,
+  "avg_loss": -0.9655,
+  "per_day_per_contract": -0.312
+ },
+ "KXBTC15M|no|all": {
+  "n": 1781,
+  "days": 64,
+  "mean": -0.00318,
+  "ci95": [
+   -0.01155,
+   0.00457
+  ],
+  "win": 0.9646,
+  "avg_px": 0.9654,
+  "avg_loss": -0.9657,
+  "per_day_per_contract": -0.089
+ },
+ "KXETH15M|yes|pretest": {
+  "n": 1282,
+  "days": 49,
+  "mean": 0.00529,
+  "ci95": [
+   -0.00207,
+   0.01251
+  ],
+  "win": 0.9735,
+  "avg_px": 0.9658,
+  "avg_loss": -0.9687,
+  "per_day_per_contract": 0.138
+ },
+ "KXETH15M|yes|test": {
+  "n": 365,
+  "days": 15,
+  "mean": 0.01973,
+  "ci95": [
+   0.0095,
+   0.02834
+  ],
+  "win": 0.989,
+  "avg_px": 0.967,
+  "avg_loss": -0.9726,
+  "per_day_per_contract": 0.48
+ },
+ "KXETH15M|yes|all": {
+  "n": 1647,
+  "days": 64,
+  "mean": 0.00849,
+  "ci95": [
+   0.00202,
+   0.01474
+  ],
+  "win": 0.9769,
+  "avg_px": 0.9661,
+  "avg_loss": -0.9691,
+  "per_day_per_contract": 0.218
+ },
+ "KXETH15M|no|pretest": {
+  "n": 1418,
+  "days": 50,
+  "mean": -0.00295,
+  "ci95": [
+   -0.01342,
+   0.00683
+  ],
+  "win": 0.9654,
+  "avg_px": 0.9661,
+  "avg_loss": -0.9659,
+  "per_day_per_contract": -0.084
+ },
+ "KXETH15M|no|test": {
+  "n": 417,
+  "days": 15,
+  "mean": -0.01408,
+  "ci95": [
+   -0.02925,
+   0.00173
+  ],
+  "win": 0.9544,
+  "avg_px": 0.9662,
+  "avg_loss": -0.9664,
+  "per_day_per_contract": -0.391
+ },
+ "KXETH15M|no|all": {
+  "n": 1835,
+  "days": 65,
+  "mean": -0.00548,
+  "ci95": [
+   -0.01396,
+   0.00306
+  ],
+  "win": 0.9629,
+  "avg_px": 0.9661,
+  "avg_loss": -0.9661,
+  "per_day_per_contract": -0.155
+ },
+ "KXSOL15M|yes|pretest": {
+  "n": 487,
+  "days": 19,
+  "mean": 0.00223,
+  "ci95": [
+   -0.01114,
+   0.0148
+  ],
+  "win": 0.9713,
+  "avg_px": 0.9667,
+  "avg_loss": -0.9672,
+  "per_day_per_contract": 0.057
+ },
+ "KXSOL15M|yes|test": {
+  "n": 388,
+  "days": 15,
+  "mean": 0.0036,
+  "ci95": [
+   -0.00989,
+   0.0162
+  ],
+  "win": 0.9716,
+  "avg_px": 0.9657,
+  "avg_loss": -0.9668,
+  "per_day_per_contract": 0.093
+ },
+ "KXSOL15M|yes|all": {
+  "n": 875,
+  "days": 34,
+  "mean": 0.00284,
+  "ci95": [
+   -0.0065,
+   0.0119
+  ],
+  "win": 0.9714,
+  "avg_px": 0.9663,
+  "avg_loss": -0.967,
+  "per_day_per_contract": 0.073
+ },
+ "KXSOL15M|no|pretest": {
+  "n": 532,
+  "days": 18,
+  "mean": 0.01462,
+  "ci95": [
+   0.004,
+   0.02435
+  ],
+  "win": 0.9831,
+  "avg_px": 0.9661,
+  "avg_loss": -0.9633,
+  "per_day_per_contract": 0.432
+ },
+ "KXSOL15M|no|test": {
+  "n": 388,
+  "days": 15,
+  "mean": 0.00312,
+  "ci95": [
+   -0.01231,
+   0.0168
+  ],
+  "win": 0.9716,
+  "avg_px": 0.9662,
+  "avg_loss": -0.9672,
+  "per_day_per_contract": 0.081
+ },
+ "KXSOL15M|no|all": {
+  "n": 920,
+  "days": 33,
+  "mean": 0.00977,
+  "ci95": [
+   0.00052,
+   0.01833
+  ],
+  "win": 0.9783,
+  "avg_px": 0.9662,
+  "avg_loss": -0.9655,
+  "per_day_per_contract": 0.272
+ },
+ "KXXRP15M|yes|pretest": {
+  "n": 481,
+  "days": 18,
+  "mean": -0.00079,
+  "ci95": [
+   -0.01267,
+   0.00913
+  ],
+  "win": 0.9688,
+  "avg_px": 0.9673,
+  "avg_loss": -0.9669,
+  "per_day_per_contract": -0.021
+ },
+ "KXXRP15M|yes|test": {
+  "n": 406,
+  "days": 15,
+  "mean": 0.00459,
+  "ci95": [
+   -0.00961,
+   0.01889
+  ],
+  "win": 0.9729,
+  "avg_px": 0.966,
+  "avg_loss": -0.9698,
+  "per_day_per_contract": 0.124
+ },
+ "KXXRP15M|yes|all": {
+  "n": 887,
+  "days": 33,
+  "mean": 0.00167,
+  "ci95": [
+   -0.00742,
+   0.01026
+  ],
+  "win": 0.9707,
+  "avg_px": 0.9667,
+  "avg_loss": -0.9681,
+  "per_day_per_contract": 0.045
+ },
+ "KXXRP15M|no|pretest": {
+  "n": 524,
+  "days": 18,
+  "mean": 0.0027,
+  "ci95": [
+   -0.00993,
+   0.01443
+  ],
+  "win": 0.9714,
+  "avg_px": 0.9664,
+  "avg_loss": -0.9632,
+  "per_day_per_contract": 0.079
+ },
+ "KXXRP15M|no|test": {
+  "n": 424,
+  "days": 16,
+  "mean": -0.01592,
+  "ci95": [
+   -0.0313,
+   0.00085
+  ],
+  "win": 0.9528,
+  "avg_px": 0.9664,
+  "avg_loss": -0.9695,
+  "per_day_per_contract": -0.422
+ },
+ "KXXRP15M|no|all": {
+  "n": 948,
+  "days": 33,
+  "mean": -0.00562,
+  "ci95": [
+   -0.01603,
+   0.0046
+  ],
+  "win": 0.9631,
+  "avg_px": 0.9664,
+  "avg_loss": -0.9668,
+  "per_day_per_contract": -0.162
+ }
+}

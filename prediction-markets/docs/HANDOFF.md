@@ -48,7 +48,7 @@ macOS Keychain, never from files in the repo (see `SECURE_CONFIGURATION.md`). Us
 | Job | Command | Why |
 |---|---|---|
 | Paper bot (crypto15_fav + rt_tail) | `python -m pmbot run --config ~/.pmbot/paper.toml` (launchd: `com.pmbot.paper`) | Measures real executable fills for the two audited tail rules. Review after ≥1,000 crypto entries and ≥25 RT events. |
-| Polymarket US LIP shadow collector | `cd research/09_pmus_lip && python collect_targeted.py 168 25` | One week of book data for the reward evaluation (`evaluate_shadow.py`). Public data only. |
+| Polymarket US LIP shadow collector | `cd research/09_pmus_lip && python collect_targeted.py 168 25` | One week of book data for the reward evaluation (`research/audit_C_pmus_lip/c6_rescore.py`; `evaluate_shadow.py` is superseded). Public data only. |
 | Kalshi LIP monitor | `cd research/08_calibration_mm && python lip_monitor.py 150 300 168` | Only useful if Kalshi extends its program past 2027-01-01. |
 
 ## 4. Decisions only you can make
@@ -64,7 +64,7 @@ macOS Keychain, never from files in the repo (see `SECURE_CONFIGURATION.md`). Us
 - `pm/fees.py` (old) rounds Kalshi fees to the cent (FCM rule). Direct members pay at $0.0001: use
   `pm/fees_verified.py` or `system/pmbot/fees.py`.
 - Polymarket US public REST books are CDN-cached for up to 30 s; price-history points are labelled with the
-  bucket *start*. Pools on polymarket.us/rewards are shared across a program's markets.
+  bucket *start*. Whether a polymarket.us/rewards pool is split across the whole program or per event is ambiguous (audit C); only account earnings data settles it.
 - pandas ≥ 3: timestamps are `datetime64[us]`; convert with `.dt.total_seconds()` rather than `astype('int64')/1e9`.
 - Kalshi Developer Agreement forbids redistributing API data; Rotten Tomatoes forbids automated monitoring of its site.
 

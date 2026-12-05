@@ -1,7 +1,0 @@
- All Collections API & Developers Kalshi API Kalshi API
- March 10, 2026 
- Copy for LLM 
- To get started with the API, please check the API documentation and follow the tutorials and instructions there.
- Through Kalshi's API, you’ll gain access to information about your own orders, trades, portfolio, and portfolio history, as well as all markets’ order books and a limited number of stats about each of them. The API will also give you access to public information on the exchange, like market data. Currently, the API is implemented as a REST API.
- P.S. We highly recommend joining our Discord for developer support, assistance, and to connect with our community in the #dev channel. Click here to join our Discord , we would love to have you join us!
- Did this answer your question? Disappointed Reaction Neutral Reaction Smiley Reaction 

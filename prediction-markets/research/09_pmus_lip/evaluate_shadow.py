@@ -17,13 +17,13 @@ Model (conservative by design):
     + inventory cost).
 Usage: python evaluate_shadow.py [q=200] [inv_cap_multiple=2]
 """
-import glob, json, math, sys
+import glob, json, math, os, sys
 from pathlib import Path
 import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
-RAW = ROOT / "data/raw/09_pmus_lip"
+RAW = Path(os.environ["PMUS_RAW"]) if os.environ.get("PMUS_RAW") else ROOT / "data/raw/09_pmus_lip"
 EST_HOURS = {"daily": 24, "daily_event": 24, "day_of": 6, "live": 4, "early": 168}
 
 

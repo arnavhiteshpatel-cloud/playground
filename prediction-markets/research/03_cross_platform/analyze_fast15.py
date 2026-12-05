@@ -16,7 +16,7 @@ def main():
     fs = sorted(glob.glob(str(RAW / "fast15" / "fast15_*.parquet")))
     d = pd.concat([pd.read_parquet(f) for f in fs], ignore_index=True)
     hours = (d.ts.max() - d.ts.min()) / 3600
-    f = d[d.fresh].copy()
+    f = d[d.fresh & (d.pm_age_at_k1 <= 3.0)].copy()   # PM book <= 3 s old at the first Kalshi read
     f["kmid_proxy"] = np.where(f.direction == "K_YES+PM_NO", f.k_ask, 1 - f.k_ask)
     f["band"] = pd.cut(f.kmid_proxy, [-0.01, 0.1, 0.9, 1.01], labels=["<0.10", "0.10-0.90", ">0.90"])
     out = {"hours": round(hours, 2), "rows_total": int(len(d)), "rows_fresh": int(len(f)),

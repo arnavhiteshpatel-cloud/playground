@@ -205,4 +205,4 @@ print(cons.to_string())
 print("eligible quiet markets:", len(a), " their categories:", a.cat.value_counts().head(8).to_dict())
 allq = R[(~R.extreme)].groupby("ticker").agg(rew=("rew_ref_100", "mean"), cap=("cap_ref_100", "mean"))
 roc = 30 * 100 * allq.rew / allq.cap
-print("ALL non-extreme markets, S=100 ref, gross reward per month as % of capital: q25 %.1f  median %.1f  q75 %.1f  q90 %.1f" % tuple(float(v) for v in np.nanquantile(roc, [.25, .5, .75, .9])))
+print("ALL non-extreme markets, S=100 ref, gross reward per month as pct of capital: q25 %.1f  median %.1f  q75 %.1f  q90 %.1f" % tuple(float(v) for v in np.nanquantile(roc, [.25, .5, .75, .9])))

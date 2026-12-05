@@ -1,7 +1,8 @@
               n  mkt_MAE  model_MAE  mkt_p_true  model_p_true  mkt_logscore  model_logscore
 kind dec                                                                                   
-high eve    974    1.149      1.864       0.418         0.249        -1.045          -1.527
-     morn  1028    0.987      1.678       0.484         0.273        -0.901          -1.448
+high eve   1019    1.148      1.858       0.419         0.250        -1.044          -1.525
+     morn  1087    0.978      1.675       0.485         0.274        -0.896          -1.442
+low  eve     39    1.296      2.419       0.381         0.210        -1.057          -1.876
             n  mkt_MAE  model_MAE
 city dec                         
 AUS  eve   53     1.23       2.32
@@ -14,6 +15,8 @@ DCA  eve   59     1.10       1.91
      morn  58     1.02       1.62
 DEN  eve   57     1.17       1.71
      morn  61     1.22       1.96
+DFW  eve   45     1.11       1.73
+     morn  59     0.82       1.61
 HOU  eve   46     1.02       1.70
      morn  57     1.10       1.86
 LAX  eve   55     1.24       1.90
@@ -24,7 +27,7 @@ MSP  eve   46     1.45       2.48
      morn  52     1.03       1.92
 MSY  eve   36     1.20       1.51
      morn  49     0.93       1.48
-NYC  eve   59     1.10       1.65
+NYC  eve   98     1.18       1.95
      morn  59     0.89       1.53
 PHL  eve   59     0.97       1.78
      morn  58     0.82       1.57

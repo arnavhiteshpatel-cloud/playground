@@ -1,1 +1,46 @@
 active incentivised markets 8587 pool/day total $ 161212
+market-snapshots 25337 snapshots 3
+share of incentivised markets currently VALID (both sides >= target): 0.808
+pool $/day in valid markets: 131275  of total 158172
+median AS cost used ($/contract): 0.01
+markets where quoting would be at <=3c (flagged 'extreme', excluded below): 2418
+rank corr of per-market reward (S=100,best) across snapshots:
+ snap           ob_1796431479  ob_1796431851  ob_1796433743
+snap                                                      
+ob_1796431479           1.00           1.00           0.98
+ob_1796431851           1.00           1.00           0.98
+ob_1796433743           0.98           0.98           1.00
+
+Best (S, placement) per capital level (static books; net of modelled adverse selection; 'extreme' quoting excluded):
+      S  mode  capital  n_markets  gross_reward_month  fills_per_day  as_cost_month  net_month_static  net_month_half_share  capital_used
+36  100  best      100          1              705.50         200.00          60.00            645.50                292.75         95.67
+49  250  best      250          1             2348.19          14.99           4.50           2343.70               1169.60        209.17
+50  250  best      500          2             4768.67         514.99         251.94           4516.73               2132.39        420.83
+51  250  best     1000          4             9469.37        1514.99         551.94           8917.42               4182.74        899.17
+52  250  best     2000          8            16000.37        3014.99        1099.39          14900.99               6900.80       1795.83
+53  250  best     5000         22            34140.88        7027.00        2880.98          31259.91              14189.47       4806.67
+
+By category: share valid, median depth at best, pool/day
+                           n  valid   pool_day  med_depth_best_yes  med_vol24
+category                                                                     
+Climate and Weather      266   1.00   16911.14            11364.49        0.0
+Commodities               69   1.00    5600.21              591.40        0.0
+Crypto                   417   1.00   25811.91            14340.00        0.0
+Economics                844   0.91   51123.00             4873.01        0.0
+Elections               1349   0.98   44293.72            77724.24        0.0
+Entertainment           2045   0.74  122030.49             1980.00        0.0
+Financials              1918   0.64   94788.21             2031.00        0.0
+Politics                 533   0.94   60504.31             1166.56        0.0
+Science and Technology   546   0.71   30576.88              349.39       10.7
+Sports                   470   0.77   22874.73             1305.20        0.0
+
+CONSERVATIVE portfolio (quiet markets, ref-level quotes, 50% competition haircut, 5c AS per fill):
+   capital  n_markets  net_month  gross_month_before_haircut  capital_used  median_roc_month_pct
+0      100          2     242.07                      484.13          98.0                 290.6
+1      250          4     532.53                     1078.21         242.7                 236.1
+2      500          8     837.87                     1688.90         448.0                 165.9
+3     1000         20    1397.69                     2832.70         997.3                 122.0
+4     2000         35    2108.40                     4277.17        1936.0                  84.3
+5     5000         73    4076.23                     8235.31        4937.0                  70.4
+eligible quiet markets: 1730  their categories: {'Entertainment': 449, 'Economics': 284, 'Financials': 260, 'Politics': 219, 'Science and Technology': 166, 'Elections': 125, 'Sports': 105, 'Climate and Weather': 70}
+ALL non-extreme markets, S=100 ref, gross reward per month as pct of capital: q25 0.0  median 5.5  q75 32.6  q90 70.6

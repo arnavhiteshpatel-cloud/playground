@@ -1,2 +1,4 @@
-signals 3980
-high m=0 no minedge=0.0: signals=2243 tradable=4 n=4 mean_pnl=0.0116 CI=(0.0093,0.0163) total=0.05 losses=0 worst=0.009 med_px=0.990 med_vol_next_h=1444 days=3
+signals 4363
+high m=0 no minedge=0.0: signals=2356 tradable=4 n=4 mean_pnl=0.0116 CI=(0.0093,0.0163) total=0.05 losses=0 worst=0.009 med_px=0.990 med_vol_next_h=1444 days=3
+low m=0 no minedge=0.0: signals=108 tradable=2 n=2 mean_pnl=0.0140 CI=(0.0093,0.0186) total=0.03 losses=0 worst=0.009 med_px=0.985 med_vol_next_h=624 days=2
+low m=1 no minedge=0.0: signals=73 tradable=1 n=1 mean_pnl=0.0186 CI=(0.0186,0.0186) total=0.02 losses=0 worst=0.019 med_px=0.980 med_vol_next_h=1247 days=1

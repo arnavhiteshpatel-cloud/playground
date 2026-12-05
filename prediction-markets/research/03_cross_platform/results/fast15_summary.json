@@ -1,94 +1,94 @@
 {
- "hours": 0.16,
- "rows_total": 88,
- "rows_fresh": 38,
+ "hours": 0.3,
+ "rows_total": 126,
+ "rows_fresh": 70,
  "fresh_snapshots_per_asset": {
-  "btc": 6,
-  "eth": 7,
-  "sol": 3,
-  "xrp": 3
+  "btc": 11,
+  "eth": 10,
+  "sol": 4,
+  "xrp": 10
  },
- "median_pm_age_fresh_s": 1.73,
+ "median_pm_age_fresh_s": 1.76,
  "median_pm_age_stale_s": 3.54,
  "pm_api_promo": {
-  "frac_fresh_rows_confirmed": 0.1053,
-  "frac_stale_rows_confirmed": 0.06,
+  "frac_fresh_rows_confirmed": 0.0857,
+  "frac_stale_rows_confirmed": 0.0536,
   "by_band": {
    "<0.10": {
-    "size": 2,
-    "mean": 0.0
+    "size": 17,
+    "mean": 0.0588
    },
    "0.10-0.90": {
-    "size": 36,
-    "mean": 0.1111
+    "size": 50,
+    "mean": 0.1
    }
   },
-  "opportunities": 2,
-  "opportunities_per_day": 303.9,
-  "windows_with_opp": 1,
-  "median_net_usd": 4.747,
-  "mean_net_usd": 4.747,
-  "median_contracts": 772.0,
+  "opportunities": 4,
+  "opportunities_per_day": 320.0,
+  "windows_with_opp": 3,
+  "median_net_usd": 0.934,
+  "mean_net_usd": 2.841,
+  "median_contracts": 65.5,
   "median_ret_on_cost": 0.00495,
-  "median_secs_to_close": 429.8,
-  "usd_per_day_cap100": 48.34,
-  "usd_per_day_cap500": 239.57,
-  "usd_per_day_cap1000": 478.61,
-  "usd_per_day_cap5000": 1442.72,
-  "p_still_confirmed_next_fresh_snapshot": 0.333
+  "median_secs_to_close": 414.7,
+  "usd_per_day_cap100": 87.69,
+  "usd_per_day_cap500": 275.5,
+  "usd_per_day_cap1000": 401.35,
+  "usd_per_day_cap5000": 908.93,
+  "p_still_confirmed_next_fresh_snapshot": 0.2
  },
  "pm_api_list": {
-  "frac_fresh_rows_confirmed": 0.0526,
-  "frac_stale_rows_confirmed": 0.04,
+  "frac_fresh_rows_confirmed": 0.0571,
+  "frac_stale_rows_confirmed": 0.0357,
   "by_band": {
    "<0.10": {
-    "size": 2,
-    "mean": 0.0
+    "size": 17,
+    "mean": 0.0588
    },
    "0.10-0.90": {
-    "size": 36,
-    "mean": 0.0556
+    "size": 50,
+    "mean": 0.06
    }
   },
-  "opportunities": 2,
-  "opportunities_per_day": 303.9,
-  "windows_with_opp": 1,
-  "median_net_usd": 2.045,
-  "mean_net_usd": 2.045,
-  "median_contracts": 231.5,
-  "median_ret_on_cost": 0.00928,
+  "opportunities": 4,
+  "opportunities_per_day": 320.0,
+  "windows_with_opp": 3,
+  "median_net_usd": 1.423,
+  "mean_net_usd": 1.372,
+  "median_contracts": 170.5,
+  "median_ret_on_cost": 0.01127,
   "median_secs_to_close": 294.85,
-  "usd_per_day_cap100": 140.99,
-  "usd_per_day_cap500": 621.48,
-  "usd_per_day_cap1000": 621.48,
-  "usd_per_day_cap5000": 621.48,
+  "usd_per_day_cap100": 127.19,
+  "usd_per_day_cap500": 438.97,
+  "usd_per_day_cap1000": 438.97,
+  "usd_per_day_cap5000": 438.97,
   "p_still_confirmed_next_fresh_snapshot": 0.0
  },
  "pm_app_tier1": {
-  "frac_fresh_rows_confirmed": 0.0263,
-  "frac_stale_rows_confirmed": 0.02,
+  "frac_fresh_rows_confirmed": 0.0429,
+  "frac_stale_rows_confirmed": 0.0179,
   "by_band": {
    "<0.10": {
-    "size": 2,
-    "mean": 0.0
+    "size": 17,
+    "mean": 0.0588
    },
    "0.10-0.90": {
-    "size": 36,
-    "mean": 0.0278
+    "size": 50,
+    "mean": 0.04
    }
   },
-  "opportunities": 1,
-  "opportunities_per_day": 151.9,
-  "windows_with_opp": 1,
+  "opportunities": 3,
+  "opportunities_per_day": 240.0,
+  "windows_with_opp": 3,
   "median_net_usd": 0.969,
-  "mean_net_usd": 0.969,
-  "median_contracts": 163.0,
+  "mean_net_usd": 0.662,
+  "median_contracts": 121.0,
   "median_ret_on_cost": 0.00619,
   "median_secs_to_close": 265.1,
-  "usd_per_day_cap100": 47.06,
-  "usd_per_day_cap500": 147.27,
-  "usd_per_day_cap1000": 147.27,
-  "usd_per_day_cap5000": 147.27,
-  "p_still_confirmed_next_fresh_snapshot": null
+  "usd_per_day_cap100": 60.78,
+  "usd_per_day_cap500": 158.91,
+  "usd_per_day_cap1000": 158.91,
+  "usd_per_day_cap5000": 158.91,
+  "p_still_confirmed_next_fresh_snapshot": 0.0
  }
 }

@@ -1,0 +1,198 @@
+[
+ {
+  "id": "W1a",
+  "name": "Model-vs-market on daily-high brackets, free multi-model forecasts (Open-Meteo Previous Runs: GFS+ECMWF+NBM, walk-forward bias/spread)",
+  "platform": "Kalshi",
+  "market_category": "Weather: daily max temperature (20 US cities, KXHIGH*)",
+  "edge_source": "Calibrated station forecast distribution vs. market quotes at fixed decision times (D-1 20:00 LST, D 09:00 LST)",
+  "evidence_summary": "Live tier Oct 5 - Dec 4 2026, 20 series, 14.2k market snapshots. Market-mid Brier 0.111 (eve) / 0.123 (morn) vs model 0.151 / 0.171. Every threshold variant loses money after fees in both validation and test (e.g. theta=0.05 approx -2 to -6 c/contract).",
+  "evidence_quality": "out_of_sample",
+  "est_monthly_net_usd": {
+   "capital_100": 0,
+   "capital_500": 0,
+   "capital_1000": 0,
+   "capital_5000": 0
+  },
+  "capital_required_for_100_per_month": null,
+  "risk": "Negative expectancy: systematic losses of 2-6 cents per contract",
+  "automation_potential": "high",
+  "complexity": "medium",
+  "operating_cost_monthly_usd": 0,
+  "human_hours_per_week": 1,
+  "confidence": "high",
+  "failure_modes": [
+   "Free forecasts are stale and less skilled than what the market already prices",
+   "Open-Meteo free tier is non-commercial only"
+  ],
+  "legal_feasibility": "Kalshi is CFTC-regulated; US 18+ (21+ in some states per platform team). Weather series bar persons employed by the source agencies (NWS/The Weather Company) and holders of MNPI.",
+  "verdict": "Rejected",
+  "key_files": [
+   "research/04_weather/scripts/08_model.py",
+   "research/04_weather/scripts/09_backtest_h1.py",
+   "research/04_weather/h1_results.csv"
+  ]
+ },
+ {
+  "id": "W1b",
+  "name": "Model-vs-market using the freshest NBM run available at decision time (Open-Meteo Single Runs) + METAR obs so far",
+  "platform": "Kalshi",
+  "market_category": "Weather: daily max temperature (20 US cities)",
+  "edge_source": "Fresh NBM + station bias correction vs market quotes",
+  "evidence_summary": "Model MAE 1.86F (eve) / 1.68F (morn) vs market-implied MAE 1.15F / 0.98F on the same 1019/1087 events. Market puts 0.42/0.49 average probability on the realized bracket vs the model's 0.25/0.27. Trading loses at every threshold (0 to 0.20) in both splits: test theta=0.05 eve n=1978, -2.4 c/contract (95% CI -3.9 to -0.9); morn n=1905, -3.4 c (95% CI -4.8 to -1.9). 0 of 20 series positive in validation. In a logistic regression on market logit + model logit, the model coefficient is significantly NEGATIVE (eve -0.27 +/- 0.08, morn -0.24 +/- 0.07): when the model disagrees with the market, the market is right.",
+  "evidence_quality": "out_of_sample",
+  "est_monthly_net_usd": {
+   "capital_100": 0,
+   "capital_500": 0,
+   "capital_1000": 0,
+   "capital_5000": 0
+  },
+  "capital_required_for_100_per_month": null,
+  "risk": "Negative expectancy",
+  "automation_potential": "high",
+  "complexity": "medium",
+  "operating_cost_monthly_usd": 0,
+  "human_hours_per_week": 1,
+  "confidence": "high",
+  "failure_modes": [
+   "Market already prices sharper information (station MOS, the settlement-source forecast, high-frequency obs)"
+  ],
+  "legal_feasibility": "As W1a",
+  "verdict": "Rejected",
+  "key_files": [
+   "research/04_weather/scripts/10_fetch_single_runs.py",
+   "research/04_weather/scripts/15_h1_fresh.py",
+   "research/04_weather/scripts/17_market_implied.py",
+   "research/04_weather/h1_fresh_results.csv",
+   "research/04_weather/market_implied_vs_model.csv"
+  ]
+ },
+ {
+  "id": "W1c",
+  "name": "Naive price-bucket rule: buy YES favorites (mid >= 0.5) at the evening-before decision time",
+  "platform": "Kalshi",
+  "market_category": "Weather: daily max temperature",
+  "edge_source": "Possible favorite-longshot bias in bracket ladders",
+  "evidence_summary": "Picked after the fact from a 19-bucket calibration table, so there is a multiple-testing risk. Validation +4.9 c/contract (n=365, CI 0.1 to 9.6); test -0.8 c (n=376, CI -5.7 to +3.9). Morning: +0.8 then -2.7 c. Did not replicate.",
+  "evidence_quality": "out_of_sample",
+  "est_monthly_net_usd": {
+   "capital_100": 0,
+   "capital_500": 0,
+   "capital_1000": 0,
+   "capital_5000": 0
+  },
+  "capital_required_for_100_per_month": null,
+  "risk": "No demonstrated edge",
+  "automation_potential": "high",
+  "complexity": "low",
+  "operating_cost_monthly_usd": 0,
+  "human_hours_per_week": 0.5,
+  "confidence": "medium",
+  "failure_modes": [
+   "Data-mined bucket",
+   "Only 61 days of data"
+  ],
+  "legal_feasibility": "As W1a",
+  "verdict": "Rejected",
+  "key_files": [
+   "research/04_weather/scripts/16_calibration.py",
+   "research/04_weather/calibration_by_bucket.csv"
+  ]
+ },
+ {
+  "id": "W2",
+  "name": "Observation-lag sniping: buy NO on brackets made impossible by the latest METAR running max",
+  "platform": "Kalshi",
+  "market_category": "Weather: daily max temperature",
+  "edge_source": "Stale quotes after a public observation settles part of the ladder",
+  "evidence_summary": "2,243 dead-bracket signals (19 cities x 61 days). Only 4 still had a positive bid 7-9 minutes after the METAR (1 cent each). 1-minute drill-down on 119 sampled signals where the bid was >= 5c in the hour before: 74% had collapsed before the METAR valid time, 89% within 2 minutes, 100% within 3 minutes. Mean bid left at +2 min was 1.9c. The CLI high was below the METAR maximum in 0.4% of station-days (once by 6F), so tail risk is up to $1 per contract.",
+  "evidence_quality": "historical_backtest",
+  "est_monthly_net_usd": {
+   "capital_100": 0,
+   "capital_500": 0,
+   "capital_1000": 0,
+   "capital_5000": 0
+  },
+  "capital_required_for_100_per_month": null,
+  "risk": "A latency race lost to faster bots, plus CLI-vs-METAR settlement-discrepancy tail risk",
+  "automation_potential": "high",
+  "complexity": "high",
+  "operating_cost_monthly_usd": null,
+  "human_hours_per_week": 2,
+  "confidence": "high",
+  "failure_modes": [
+   "Competitors react within seconds, often before the METAR, using higher-frequency data",
+   "Settlement value can differ from METAR"
+  ],
+  "legal_feasibility": "As W1a",
+  "verdict": "Rejected",
+  "key_files": [
+   "research/04_weather/scripts/11_h2_obs_lag.py",
+   "research/04_weather/scripts/12_h2_minute.py",
+   "research/04_weather/h2_minute_summary.csv"
+  ]
+ },
+ {
+  "id": "W3",
+  "name": "Bracket-ladder arbitrage (sum of asks < 1 or sum of bids > 1)",
+  "platform": "Kalshi",
+  "market_category": "Weather: daily max temperature",
+  "edge_source": "Incoherent prices across the 6-market partition",
+  "evidence_summary": "30,305 event-hours with full quotes. Median sum of asks 1.07 (1.05-1.07 in popular cities, 1.14-1.17 in obscure ones); median sum of bids 0.96. Only 23 event-hours (0.08%) show an apparent edge, all <= 2 cents, consistent with non-synchronous hourly candle closes. Not tradeable.",
+  "evidence_quality": "historical_backtest",
+  "est_monthly_net_usd": {
+   "capital_100": 0,
+   "capital_500": 0,
+   "capital_1000": 0,
+   "capital_5000": 0
+  },
+  "capital_required_for_100_per_month": null,
+  "risk": "None found to take",
+  "automation_potential": "high",
+  "complexity": "low",
+  "operating_cost_monthly_usd": 0,
+  "human_hours_per_week": 0,
+  "confidence": "high",
+  "failure_modes": [
+   "Overround exceeds fees, so no arbitrage exists"
+  ],
+  "legal_feasibility": "As W1a",
+  "verdict": "Rejected",
+  "key_files": [
+   "research/04_weather/scripts/13_h3_ladder.py"
+  ]
+ },
+ {
+  "id": "W4",
+  "name": "Passive market making in obscure-city weather ladders (wide spreads, overround 1.14-1.17)",
+  "platform": "Kalshi",
+  "market_category": "Weather: daily max/min temperature, low-volume cities (SDF, TTN, SAN, low-temp series)",
+  "edge_source": "Spread capture; Kalshi 'quadratic' weather series charge makers no fee",
+  "evidence_summary": "NOT backtested. Spreads are 4-13c in obscure and low-temperature series vs 1-2c in NYC/LAX/MIA/CHI, but market-implied forecasts in obscure cities are just as sharp (MAE 0.85-1.23F), so adverse selection is likely. Depth and traded volume are small: $1.2k-2.4k/day traded in TTN/SAN/SDF, a few $ at the touch overnight.",
+  "evidence_quality": "none",
+  "est_monthly_net_usd": {
+   "capital_100": null,
+   "capital_500": null,
+   "capital_1000": null,
+   "capital_5000": null
+  },
+  "capital_required_for_100_per_month": null,
+  "risk": "Adverse selection from better-informed takers; inventory risk on settlement",
+  "automation_potential": "high",
+  "complexity": "high",
+  "operating_cost_monthly_usd": 0,
+  "human_hours_per_week": 3,
+  "confidence": "low",
+  "failure_modes": [
+   "Fills come mostly when informed traders know better",
+   "Queue position unknown",
+   "Thin volume caps profit"
+  ],
+  "legal_feasibility": "As W1a; requires API keys (account) to operate",
+  "verdict": "Requires additional data",
+  "key_files": [
+   "research/04_weather/scripts/06_orderbook_collector.py",
+   "research/04_weather/scripts/14_depth.py",
+   "research/04_weather/depth_by_series.csv"
+  ]
+ }
+]

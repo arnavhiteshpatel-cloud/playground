@@ -139,7 +139,7 @@
   "platform": "Kalshi",
   "market_category": "Economics - monthly CPI",
   "edge_source": "Public nowcast (Cleveland Fed) mapped to strike probabilities",
-  "evidence_summary": "~47 monthly events per series (Dec 2022-Oct 2026). Market Brier beats model in every split/horizon (e.g. headline 1d test 0.098 vs 0.130); P&L <=0 / insignificant; power far too low (~700 independent bets needed to detect a 3c edge).",
+  "evidence_summary": "~47 monthly events per series (Dec 2022-Oct 2026), split val(<2025)/test. Headline CPI: market Brier beats model in all 4 cells (e.g. 1d test 0.098 vs 0.130) and P&L negative in all 4 (theta=0.05: -0.69 to -2.79 per 51-71 one-lot trades). Core CPI: P&L slightly positive in all 4 cells (+0.58..+3.25 per 51-66 trades, ~+1 to +5 c/contract) but every 95% CI (per-event bootstrap) includes 0 and model Brier is worse than or equal to market mid (nowcast is a 12-month moving average), so likely noise. Power: ~700 independent bets needed to detect a 3c edge (~60 years of releases).",
   "evidence_quality": "out_of_sample",
   "est_monthly_net_usd": {
    "capital_100": null,
@@ -153,13 +153,13 @@
   "complexity": "low",
   "operating_cost_monthly_usd": 0,
   "human_hours_per_week": 0.5,
-  "confidence": "medium",
+  "confidence": "low",
   "failure_modes": [
    "core nowcast is a 12-month moving average",
    "small n"
   ],
   "legal_feasibility": "Legal on Kalshi",
-  "verdict": "Rejected",
+  "verdict": "Theoretically interesting but unsupported",
   "key_files": [
    "research/05_econ_structural/b06_cpi_model.py",
    "research/05_econ_structural/out/cpi_summary.csv",

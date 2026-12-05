@@ -31,10 +31,35 @@ def load():
     books = pd.concat([pd.read_parquet(f) for f in sorted(glob.glob(str(RAW / "books_*.parquet")))], ignore_index=True)
     sels = pd.concat([pd.read_parquet(f) for f in sorted(glob.glob(str(RAW / "selection_*.parquet")))], ignore_index=True)
     sels = sels.drop_duplicates("slug", keep="last").set_index("slug")
+    # polymarket.us/rewards (2026-12-05): "Reward pool — the total amount paid out for a time period, shared
+    # across the program's markets — never summed per market." -> per-market pool = pool / #markets in program.
+    progs = pd.read_parquet(sorted(glob.glob(str(RAW / "programs_*.parquet")))[-1])
+    nmk = progs.groupby(["programId", "period"]).slug.nunique()
+    sels["n_markets_in_program"] = [int(nmk.get((r.programId, r.period), 1)) for r in sels.itertuples()]
+    sels["program_pool"] = sels["rewardPool"]
+    sels["rewardPool"] = sels["program_pool"] / sels["n_markets_in_program"]
     return books.sort_values(["slug", "ts"]), sels
 
 
+def in_window(p, ts):
+    """True if a snapshot at unix time ts lies inside the program's reward window per the documented rules.
+    Unknown windows return False (no reward credited)."""
+    t = pd.Timestamp(ts, unit="s", tz="UTC")
+    st = pd.Timestamp(p["start"]) if isinstance(p.get("start"), str) else None
+    en = pd.Timestamp(p["end"]) if isinstance(p.get("end"), str) and p.get("end") else None
+    ev = pd.Timestamp(p["eventStartTime"]) if isinstance(p.get("eventStartTime"), str) and p.get("eventStartTime") else None
+    if st is not None and t < st: return False
+    if en is not None: return t < en
+    per = p.get("period")
+    if per in ("daily", "daily_event"): return True                       # per-ET-day pools
+    if per == "day_of": return ev is not None and ev - pd.Timedelta(hours=6) <= t < ev
+    if per == "early": return ev is not None and t < ev - pd.Timedelta(hours=6)
+    return False                                                            # 'live': game state unknown -> excluded
+
+
 def period_seconds(p):
+    if p.get("period") in ("daily", "daily_event") and not (isinstance(p.get("end"), str) and p.get("end")):
+        return 24 * 3600
     if isinstance(p.get("end"), str) and p.get("end"):
         return (pd.Timestamp(p["end"]) - pd.Timestamp(p["start"])).total_seconds()
     if p.get("period") == "early" and isinstance(p.get("eventStartTime"), str):
@@ -145,6 +170,8 @@ def simulate(g, prog, q, inv_cap, settle_px=None):
         spread_ok = True
         if ms is not None:
             spread_ok = okb and oka and (pa - pb) <= 2 * ms + 1e-9
+        if dt > 0 and not in_window(prog, r.ts):
+            dt = 0.0
         if dt > 0:
             secs_q += dt
             if spread_ok:
@@ -170,7 +197,12 @@ def main(q=200, inv_mult=2):
         if slug not in sels.index: continue
         prog = sels.loc[slug].to_dict()
         res = simulate(g, prog, q, q * inv_mult, settles.get(slug))
-        rows.append({"slug": slug, "category": prog.get("category"), **res})
+        # Docs: "Rewards under $1.00 are not paid out" (earnings are reported per market per ET day).
+        hrs = res["hours_observed"]
+        res["reward_per_day_proj"] = res["reward"] / hrs * 24 if hrs > 0 else 0.0
+        res["paid_per_day_proj"] = res["reward_per_day_proj"] if res["reward_per_day_proj"] >= 1.0 else 0.0
+        rows.append({"slug": slug, "category": prog.get("category"), "program": prog.get("programId"),
+                     "n_mkts": prog.get("n_markets_in_program"), **res})
     df = pd.DataFrame(rows)
     df["reward_per_hour"] = df.reward / df.hours_observed
     df["net_per_hour"] = df.net / df.hours_observed

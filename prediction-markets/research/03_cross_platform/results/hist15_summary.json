@@ -1,0 +1,56 @@
+{
+ "btc": {
+  "n_minute_marks": 17461,
+  "n_windows": 1293,
+  "app_tier1": {
+   "frac_marks_net_pos": 0.0759,
+   "frac_marks_persistent": 0.0228,
+   "windows_with_any_persistent": 264,
+   "mean_net_when_pos_c": 0.97,
+   "median_net_when_persistent_c": 0.36
+  },
+  "api_promo": {
+   "frac_marks_net_pos": 0.1092,
+   "frac_marks_persistent": 0.028,
+   "windows_with_any_persistent": 310,
+   "mean_net_when_pos_c": 0.96,
+   "median_net_when_persistent_c": 0.34
+  },
+  "api_list": {
+   "frac_marks_net_pos": 0.081,
+   "frac_marks_persistent": 0.0229,
+   "windows_with_any_persistent": 266,
+   "mean_net_when_pos_c": 1.04,
+   "median_net_when_persistent_c": 0.4
+  },
+  "gross_frac_box_lt_1": 0.2731,
+  "median_best_box": 1.0
+ },
+ "eth": {
+  "n_minute_marks": 17377,
+  "n_windows": 1293,
+  "app_tier1": {
+   "frac_marks_net_pos": 0.0795,
+   "frac_marks_persistent": 0.0258,
+   "windows_with_any_persistent": 273,
+   "mean_net_when_pos_c": 1.14,
+   "median_net_when_persistent_c": 0.36
+  },
+  "api_promo": {
+   "frac_marks_net_pos": 0.107,
+   "frac_marks_persistent": 0.0306,
+   "windows_with_any_persistent": 310,
+   "mean_net_when_pos_c": 1.13,
+   "median_net_when_persistent_c": 0.44
+  },
+  "api_list": {
+   "frac_marks_net_pos": 0.0842,
+   "frac_marks_persistent": 0.0261,
+   "windows_with_any_persistent": 275,
+   "mean_net_when_pos_c": 1.2,
+   "median_net_when_persistent_c": 0.4
+  },
+  "gross_frac_box_lt_1": 0.2029,
+  "median_best_box": 1.004
+ }
+}

@@ -26,8 +26,8 @@ x = x[x.ticker.isin(c.ticker.unique())].copy()
 print("live prints with candles", len(x), "markets", x.ticker.nunique())
 
 def asof(times, col):
-    tmp = pd.DataFrame({"ticker": x.ticker.values, "q": times}).reset_index().sort_values("q")
-    cc = c[["ticker", "end_ts", col]].dropna().sort_values("end_ts")
+    tmp = pd.DataFrame({"ticker": x.ticker.values, "q": np.asarray(times, float)}).reset_index().sort_values("q")
+    cc = c[["ticker", "end_ts", col]].dropna().astype({"end_ts": float}).sort_values("end_ts")
     r = pd.merge_asof(tmp, cc, left_on="q", right_on="end_ts", by="ticker", direction="backward")
     return r.sort_values("index")[col].values
 

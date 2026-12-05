@@ -1,0 +1,222 @@
+{
+  "as_of": "2026-12-05",
+  "perspective": "US-resident adult retail individual, state unknown, no VPN/offshore",
+  "notes": "Status codes: viable_automatable = official retail API + legal for most US adults; viable_manual = app-only or broker UI; eliminated = not legally/practically accessible. 'verified' fields come from primary sources saved under data/raw/01_platforms/docs/ (paths given). 'secondary' = press / third-party only. See FEES.md for fee formulas and pm/fees_verified.py for code.",
+  "platforms": [
+    {
+      "name": "Kalshi",
+      "entity": "KalshiEX LLC (CFTC DCM; clearing via Kalshi Klear LLC DCO)",
+      "status": "viable_automatable",
+      "age_min": 18,
+      "state_exclusions": {
+        "whole_platform": ["UT (Kalshi geo-blocked Utah ~2026-11-23 after criminal charges, secondary)", "LA (ex parte TRO 2026-11-12; Kalshi catalog dark in LA, secondary; PI hearing 2026-11-30 outcome not verified)"],
+        "sports_only_or_categories": ["NV (9th Cir. ruled vs Kalshi 2026-08-28; sports/election/entertainment geofenced)", "MD (4th Cir. affirmed vs Kalshi 2026-11-18)", "MI (PI 2026-09-01 bars sports contracts)", "WA (King County order 2026-08-13: sports/politics/entertainment)", "OH (6th Cir. affirmed denial of Kalshi PI 2026-09-25; enforcement risk)", "TN (6th Cir. vacated Kalshi PI; mandate held pending rehearing petition filed 2026-10-09)"],
+        "source_quality": "secondary (press, court reporting); verify the in-app geofence for the user's state"
+      },
+      "api": {"rest": true, "websocket": "yes (authenticated)", "fix": true, "official_sdks": true,
+               "public_unauthenticated_market_data": true,
+               "automated_trading_permitted": "yes - API is offered to retail, documented at docs.kalshi.com; Advanced rate tier requires a request",
+               "source": "docs.kalshi.com (local: docs/kalshi_getting_started_*.md, ka_13823854-kalshi-api.txt)"},
+      "api_key_scopes": "Ed25519 or RSA keys with scopes incl. read, write, write::trade, write::transfer, read::portfolio_balance; a trade-only key (read + write::trade, no write::transfer) is possible; IP allowlist supported. No external-withdrawal API endpoint found. Source: docs/kalshi_getting_started_api_keys.md, kalshi_generate_api_key.md",
+      "demo_env": "yes: demo-api.kalshi.co / external-api.demo.kalshi.co (docs/kalshi_getting_started_demo_env.md)",
+      "historical_data": "free public /historical/* endpoints (markets, trades, candlesticks) after the live-data cutoff (docs/kalshi_getting_started_historical_data.md)",
+      "fees": {
+        "taker": "0.07 * C * P * (1-P) * fee_multiplier (multiplier 1.0 on 17,409 series; 0.5 MLB; 0.0 on 14 series)",
+        "maker": "0 on fee_type 'quadratic' (most series); 0.25x taker formula on 160 'quadratic_with_maker_fees' series (most sports + KXFED/KXCPI/KXPAYROLLS etc.); 0.5x on 3 combo series",
+        "rounding": "direct members: trade fee ceil to $0.000001, balance floored to $0.0001 with per-order accumulator (~exact formula). FCM members (via Robinhood/Webull/etc.): $0.01 grid. Old 'ceil to cent per order' is outdated for direct members.",
+        "deposit_withdrawal": "ACH free (min deposit $10); debit-card deposit up to 2%; debit-card and ACH withdrawals free",
+        "interest": "3.50% APY on cash + positions, >= $250 average balance, variable",
+        "source": "FEES.md section 1; docs/kalshi_getting_started_fee_rounding.md; docs/cftc/kalshi_taker_rebate_program_20261014.txt; data/raw/01_platforms/kalshi_series_fees.parquet"
+      },
+      "tick_and_min_order": "price grid per market (price_ranges); 3,996/4,000 sampled open markets use linear_cent ($0.01); fractional contracts 0.01 granularity where enabled; up to 4 dp prices on finer grids",
+      "position_limits": "per-contract position/notional limits set in each contract's terms (often $25k-$7M+ by market); check the market rulebook",
+      "rate_limits": "token bucket, Basic: 200 read tokens/s, 100 write tokens/s, 10 tokens per default request (~20 reads/s, ~10 order writes/s); Advanced tier on request; higher tiers by volume share (docs/kalshi_getting_started_rate_limits.md)",
+      "settlement": "binary $1/$0 per contract at determination per contract rules; cash settled to balance; outcome review windows per market (docs/kalshi_getting_started_market_settlement.md)",
+      "incentives": {
+        "liquidity_incentive_program": "per-market pools $1-$1,000/day; score sampled every second; Reference Price = level at which cumulative depth reaches 1/5 of Target Size; score = size * DF^(ticks behind reference); both sides must meet Target Size (100-20,000 contracts) else snapshot excluded and pool scaled; periods <= 31 days; $1 min payout per market program; PROGRAM END DATE 2027-01-01; excludes FCM/IB customers and non-US users (docs/ka_13823851-liquidity-incentive-program.txt)",
+        "sports_prop_combo_legs_program": "pool = 25% of combo fees; score S = prod(1+F_i) - 1 over legs; paid monthly (docs/ka_17184676-...txt)",
+        "volume_incentive_program": "TERMINATED by CFTC filing 2026-09-28",
+        "taker_rebate_program": "2026-10-27..2027-12-31, self-clearing members; tiers Effective Volume sum C*p(1-p) >= 2M/20M/100M per month -> 15/30/50% rebate; unreachable for retail",
+        "dlp_and_market_maker_program": "requires Market Maker Agreement / approval / auction; not retail",
+        "referral": "referral program exists (docs/ka_13823783-kalshi-referral-program-faq.txt); not an edge"
+      },
+      "kyc": "SSN, name, DOB, address, ID check (docs/ka_13823782-...txt)",
+      "tax_forms": "1099-INT (interest), 1099-MISC (rewards/incentives >= IRS threshold), 1099-B/1099-DA only for crypto; trade PnL statement provided, no 1099-B for event contracts (docs/ka_13823849-what-tax-documentation-does-kalshi-provide.txt)",
+      "bot_restrictions": "API trading allowed; rulebook prohibits manipulation, wash/self-trading, spoofing",
+      "liquidity_notes": "deepest US event-contract venue; coordinator is analysing incentive_programs data separately"
+    },
+    {
+      "name": "Polymarket US",
+      "entity": "QCX LLC d/b/a Polymarket US (CFTC DCM + DCO)",
+      "status": "viable_automatable",
+      "age_min": 18,
+      "state_exclusions": {
+        "whole_platform": ["LA (exchange emergency rule: liquidation-only for all contracts)", "NV (does not operate, secondary CBS Sports 2026-12-04)"],
+        "sports_only_or_categories": ["MI (sports closed; positions to be closed by 2026-11-25)", "UT (liquidation-only for sports, entertainment/culture, politics, effective by 2026-12-02)"],
+        "source": "docs/pmus_notices/ (Michigan, Louisiana, Utah emergency rules)"
+      },
+      "api": {"rest": true, "websocket": "yes (authenticated: two WS endpoints)", "fix": "yes (FIX referenced in docs; institutional)",
+               "official_sdks": "Python and TypeScript",
+               "public_unauthenticated_market_data": "yes: gateway.polymarket.us/v1/{markets,market/slug/..,markets/{slug}/book,incentives}",
+               "automated_trading_permitted": "yes - 'Polymarket US provides a Retail API' (docs/pmus_learn_faq_api.md); keys created at polymarket.us/developer after KYC",
+               "source": "docs/pmus_api-reference_introduction.md, pmus_api-reference_authentication.md"},
+      "api_key_scopes": "Ed25519 key; no scope / trade-only / withdrawal-permission controls documented (not verified either way)",
+      "demo_env": "none found",
+      "historical_data": "public market, book and stats endpoints; no bulk historical archive found (not verified)",
+      "fees": {
+        "taker": "Theta * C * p * (1-p), banker's-rounded to the cent per fill. API: Theta 0.0695 with 70% of API taker fees rebated daily through 2026-12-31 (net ~0.021). App: 0.11 (<$10k 30d), 0.10, 0.09, 0.0695.",
+        "maker": "0; maker rebate only at >= $10M 30-day maker volume (0.35-1.04%)",
+        "combos": "maker 0.03*C*p*(1-p); taker C*p*[Theta(1-p) + 0.06(1-p)^4]",
+        "deposit_withdrawal": "since 2026-12-01: card/PayPal/CashApp 2%, stablecoin 0.05%, ACH free; first deposit fee waived",
+        "source": "docs/pmus_fees.md; docs/pmus_notices/ (API taker fee notice)"
+      },
+      "tick_and_min_order": "per-market orderPriceMinTickSize (0.01 typical; some 0.001); fractional quantities supported (docs/pmus_learn_trading_basics_fractional-shares.md)",
+      "position_limits": "app single market buy capped at $1,000,000; contract-specific limits in rules",
+      "rate_limits": "Retail API 25 req/s per IP; 'Order Processing Max Delay Exceeded' rejects are transient (docs/pmus_api-reference_rate-limits.md)",
+      "maintenance": "weekly Thursday 06:00-08:00 ET; ALL resting orders cancelled; books reopen empty",
+      "settlement": "binary $1/$0 per contract via QCX DCO",
+      "incentives": {
+        "liquidity_incentive_program": "score per second = sum over orders within the Target-Size walk from the best price of DF^(ticks from best) * size; side not reaching targetSize scores 0; optional maxSpread test on size-adjusted prices (failed second forfeited); each side normalised to 1.0; period types early/day_of/live/daily/daily_event; $1 minimum payout; paid within 5+2 business days; listed as 'Open' (no signup) but under 'Institutional Incentive Programs' heading - retail eligibility terms notice (2026-11-03) returned 404, UNVERIFIED (docs/pmus_incentives_liquidity.md)",
+        "live_pool_census_2026-12-05": "26,577 markets / 28,914 active liquidity periods, total active pool $2,808,054; no volume programs active (data/raw/01_platforms/pmus_incentives_20261205T0036.parquet)",
+        "volume_incentive_program": "share of taker notional, only trades 3c-97c count; none active at census",
+        "liquidity_provider_program": "requires $1M monthly notional, application, ECP status if natural person -> not retail"
+      },
+      "kyc": "Google/Apple sign-up, DOB, phone, legal name, address, SSN; ID + selfie if needed (docs/pmus_learn_get-started_signup.md)",
+      "tax_forms": "not verified (no official tax page found); expect 1099-MISC for rewards",
+      "bot_restrictions": "market integrity policy (insider/MNPI, manipulation); no anti-bot clause found in public docs; ToS page JS-rendered and not read",
+      "liquidity_notes": "LIP snapshot: 262 sampled programs, 49% of books met qualification at the snapshot; median best spread 1c on daily_event/live programs"
+    },
+    {
+      "name": "Interactive Brokers ForecastTrader / ForecastEx",
+      "entity": "ForecastEx LLC (CFTC DCM + DCO), accessed via IBKR LLC (FCM)",
+      "status": "viable_automatable",
+      "age_min": 18,
+      "state_exclusions": "ForecastEx lists mostly economic/climate/political contracts; IBKR also routes Kalshi and CME event contracts which inherit their state geofences (not verified per state)",
+      "api": {"rest": "IBKR Client Portal Web API", "tws_api": "yes: secType OPT, exchange FORECASTX, YES=Call, NO=Put, limit orders only", "fix": "IBKR FIX (institutional)",
+               "automated_trading_permitted": "yes (standard IBKR API)", "source": "docs/other/ (IBKR ForecastTrader pages, ForecastEx FAQ)"},
+      "api_key_scopes": "IBKR uses account login sessions (TWS/IB Gateway); read-only API mode exists in TWS settings; withdrawals not possible via TWS API",
+      "demo_env": "IBKR paper trading account (forecast contracts availability in paper not verified)",
+      "historical_data": "IBKR historical bars via API (limited); ForecastEx publishes market data",
+      "fees": {"forecastex": "$0.00 commission + $0.01/contract exchange fee each side, any price", "kalshi_via_ibkr": "$0.01 commission + $0.01 exchange fee per contract", "interest": "3.38% APY incentive coupon on position market value (ForecastEx)", "source": "docs/other/ ibkr pricing commissions-events"},
+      "tick_and_min_order": "$0.01 price increments; 1 contract min",
+      "position_limits": "retail: lesser of 1% of NAV or $1M (secondary)",
+      "settlement": "$1 / $0 per contract at resolution",
+      "incentives": "incentive coupon only; no retail maker program found",
+      "kyc": "full IBKR brokerage KYC",
+      "tax_forms": "IBKR reporting for event contracts not verified",
+      "bot_restrictions": "none beyond normal IBKR rules"
+    },
+    {
+      "name": "Robinhood Prediction Markets",
+      "entity": "Robinhood Derivatives LLC (FCM) routing to KalshiEX, ForecastEx, Rothera, Crypto.com Derivatives North America",
+      "status": "viable_manual",
+      "age_min": 18,
+      "state_exclusions": "MD, MI, NV: no sports contracts; OH, LA: no new sports positions; UT: no new sports/culture/elections/politics (Robinhood help center)",
+      "api": {"automated_trading_permitted": "no official API for event contracts found"},
+      "fees": "commission k*p*(1-p)*C with k = 10% (5% Gold), rounded up, capped $0.01/contract, plus exchange fee up to $0.01/contract",
+      "tax_forms": "'Robinhood doesn't provide a 1099 for event contract trades' (help center) - user must self-track",
+      "notes": "FCM customers excluded from Kalshi LIP; cent-grid fee rounding applies"
+    },
+    {
+      "name": "Coinbase (prediction markets)",
+      "status": "viable_manual",
+      "entity": "Coinbase Financial Markets (FCM) routing to Kalshi; in-house markets planned 1H 2027 (secondary)",
+      "api": {"automated_trading_permitted": "no public event-contract API verified"},
+      "notes": "named in Louisiana TRO (2026-11-12); FCM customer -> excluded from Kalshi LIP"
+    },
+    {
+      "name": "Webull (prediction markets)",
+      "status": "viable_manual",
+      "entity": "Webull (FCM) routing to Kalshi",
+      "api": {"automated_trading_permitted": "no public event-contract API verified"},
+      "notes": "FCM customer -> cent rounding, excluded from Kalshi LIP"
+    },
+    {
+      "name": "Crypto.com Prediction / Predict Pro",
+      "entity": "Crypto.com | Derivatives North America (CDNA, CFTC DCM)",
+      "status": "viable_manual (API: market data REST only, trading API for institutions on request)",
+      "api": {"rest_market_data": "yes per crypto.com/exchange/api (prediction data via REST; WebSocket 'coming soon')", "trading_api_retail": "not verified; market makers told to contact for institutional/FIX access", "source": "https://crypto.com/us/product-news/predict-pro-the-exchange-grade-way-to-trade-real-world-events (secondary for details)"},
+      "notes": "named in Louisiana TRO; sports-heavy catalog"
+    },
+    {
+      "name": "DraftKings Predictions",
+      "entity": "DraftKings Exchange (DKEX, ex-Railbird DCM)",
+      "status": "viable_manual",
+      "fees": "draft DKEX fee schedule: taker $0.01/contract for prices 3-98c, maker $0.0025 (docs/cftc/dkex_fee_schedule_20260917.txt)",
+      "api": {"automated_trading_permitted": "no public retail API verified"},
+      "notes": "sports-centric; exposed to the same state litigation"
+    },
+    {
+      "name": "FanDuel Predicts",
+      "entity": "FanDuel x CME Group (CME-listed event contracts via FanDuel FCM)",
+      "status": "viable_manual",
+      "api": {"automated_trading_permitted": "no public retail API verified"},
+      "notes": "available in all 50 states for non-sports; sports in ~18 states (secondary)"
+    },
+    {
+      "name": "Novig",
+      "entity": "Novig (DCM via Ludlow Exchange, designated June 2026, secondary)",
+      "status": "viable_manual (API unverified)",
+      "age_min": 21,
+      "state_exclusions": "not AZ, not NV (secondary); named in LA TRO",
+      "api": {"automated_trading_permitted": "third-party sources disagree whether a self-serve trading API exists (docs.novig.com not checked); treat as unverified"}
+    },
+    {
+      "name": "ProphetX",
+      "entity": "ProphetX (DCM/DCO designated June 2026, secondary)",
+      "status": "viable_manual (API exists, retail terms unverified)",
+      "state_exclusions": "not NV; named in LA TRO",
+      "fees": "reportedly 2% of net winnings (secondary)",
+      "api": {"automated_trading_permitted": "third-party guides describe Trading/Market-Data/Parlay(RFQ) APIs and FIX at docs.prophetx.co; market maker program in CFTC rulebook filings; not verified from primary docs"}
+    },
+    {
+      "name": "Gemini Predictions",
+      "entity": "Gemini Titan (DCM)",
+      "status": "viable_manual (API exists, not evaluated in depth)",
+      "api": {"rest": "developer.gemini.com/rest-api/prediction-markets/* lists events endpoints"},
+      "notes": "named in LA TRO; not analysed further for time"
+    },
+    {
+      "name": "PredictIt",
+      "entity": "Aristotle / PredictIt Exchange (DCM+DCO approved Sept 2025; new 'PredictIt Exchange DCM, Inc.' filing pending as of 2026-09-24)",
+      "status": "viable_manual (no API trading; high fees)",
+      "fees": "10% of profits per contract + 5% withdrawal fee historically; withdrawal fee reportedly removed 2026-09 (secondary, conflicting)",
+      "position_limits": "$3,500 per contract (raised from $850 in 2025, secondary)",
+      "notes": "fee structure makes systematic small-edge strategies non-viable"
+    },
+    {
+      "name": "Polymarket (international, polymarket.com CLOB)",
+      "status": "eliminated",
+      "reason": "US is 'close-only' in the official geoblock list; opening positions from the US would require VPN/offshore use, which is excluded (docs/poly_api-reference_geoblock.md)",
+      "reference_rules": "fee C*feeRate*p(1-p) feeRate 0-0.05; makers pay 0; maker rebates and taker rebates require >= $200k 30-day weighted volume; liquidity rewards quadratic score sampled 1,440x/day (docs/poly_programs_*.md)"
+    },
+    {"name": "Betfair Exchange", "status": "eliminated", "reason": "no US access for exchange sports betting (NJ product is a sportsbook/horse racing only, secondary); offshore use excluded"},
+    {"name": "Smarkets", "status": "eliminated", "reason": "no US product live as of 2026-12-05 (US prediction-market plans announced Sept 2026, secondary)"},
+    {"name": "Matchbook", "status": "eliminated", "reason": "no US access found"},
+    {"name": "Sporttrade", "status": "eliminated (for this project)", "reason": "state-licensed sports exchange in a handful of states (secondary: ~5); no CFTC designation found; no public trading API; state-dependent"},
+    {"name": "Manifold", "status": "note_only", "reason": "play money (mana), no cash-out; useful only as a free forecasting sandbox"},
+    {"name": "Underdog / Fanatics / other sportsbook-affiliated prediction products", "status": "viable_manual (not evaluated)", "reason": "app-only FCM front-ends onto existing DCMs; same state litigation exposure; no API"}
+  ],
+  "legal_summary": {
+    "federal": "Kalshi, Polymarket US (QCX), ForecastEx, CDNA, DKEX, Novig, ProphetX, Gemini Titan, PredictIt/Aristotle are CFTC-registered DCMs (some secondary). CFTC has sued Utah over state enforcement.",
+    "state_litigation_late_2026": [
+      "6th Cir. 2026-09-25: affirmed denial of PI (Ohio, KalshiEX v. Schuler); vacated PI (Tennessee, KalshiEX v. Orgel); rehearing petition 2026-10-09 holds mandate",
+      "9th Cir. 2026-08-28 ruled vs Kalshi (Nevada); rehearing denied 2026-11-04",
+      "4th Cir. 2026-11-18 affirmed vs Kalshi (Maryland)",
+      "3rd Cir. 2026-04-06 ruled for Kalshi (New Jersey); cert petition pending",
+      "D. Utah 2026-08-04 summary judgment vs Kalshi; Utah criminal charges 2026-10-28; Kalshi blocked Utah ~2026-11-23",
+      "Louisiana ex parte TRO 2026-11-12 vs Kalshi, Polymarket US, Robinhood, Crypto.com, Coinbase, Novig, Underdog, Gemini, ProphetX",
+      "Michigan PI 2026-09-01 vs Kalshi sports; Polymarket US stipulated exit from MI sports",
+      "Washington King County order 2026-08-13",
+      "Massachusetts PI stayed pending SJC; Arizona criminal counts enjoined; Illinois: Kalshi holds an injunction; NY/CT/IA may enforce"
+    ],
+    "source_quality": "court outcomes from press/secondary reporting gathered 2026-12-05; exchange emergency rules (Polymarket US) are primary",
+    "vpn_offshore": "excluded by project rules and by platform terms (Polymarket intl geoblock)"
+  },
+  "tax_summary": {
+    "status": "no IRS guidance specific to event contracts; treatment unsettled (capital gain/loss on a derivative vs Section 1256 (unlikely: event contracts are not regulated futures/options on broad indices per most commentators) vs gambling income)",
+    "forms": "Kalshi: 1099-INT for interest, 1099-MISC for incentive rewards; no 1099-B for event contracts. Robinhood: no 1099 for event contracts. Polymarket US: not verified.",
+    "obbba": "if treated as gambling, 2026+ OBBBA limits gambling-loss deduction to 90% of losses (secondary)",
+    "recordkeeping": "keep full fill-level records (time, market, side, price, qty, fee), rewards and interest; download platform PnL statements; consult a tax professional"
+  }
+}

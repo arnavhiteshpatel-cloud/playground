@@ -32,8 +32,11 @@ def flat(tk, cs):
 def main(series):
     mk = pd.concat([pd.read_parquet(RAW / f"markets_{s}.parquet") for s in series])
     mk["day"] = mk.close_time.dt.strftime("%Y-%m-%d")
-    for day, dd in mk.groupby("day"):
-        f = OUT / f"{day}.parquet"
+    tag = "-".join(x.replace("KX", "").replace("15M", "") for x in series)
+    days = sorted(mk.day.unique(), reverse=True)  # newest first
+    for day in days:
+        dd = mk[mk.day == day]
+        f = OUT / f"{tag}_{day}.parquet"
         if f.exists(): continue
         dd = dd.sort_values("close_time")
         rows = []
@@ -52,6 +55,12 @@ def main(series):
             t1 = int(max(x.close_time for x in chunk).timestamp())
             res = k.batch_candlesticks([x.ticker for x in chunk], t0, t1, 1)
             for tk, cs in res.items(): rows += flat(tk, cs)
+            # older archived markets are not served by the batch endpoint -> per-market fallback
+            for x in chunk:
+                if x.ticker not in res:
+                    cs = k.candlesticks(x.series, x.ticker, int(x.open_time.timestamp() - 60),
+                                        int(x.close_time.timestamp()), 1, historical=True, cache=False)
+                    rows += flat(x.ticker, cs)
             i = j
         pd.DataFrame(rows).to_parquet(f)
         print(day, len(dd), len(rows), flush=True)

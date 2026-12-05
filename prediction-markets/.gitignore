@@ -7,3 +7,4 @@ __pycache__/
 data/raw/
 research/**/*.parquet
 research/**/*.csv.gz
+research/**/*.log

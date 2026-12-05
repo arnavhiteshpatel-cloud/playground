@@ -3,7 +3,8 @@
   * 1-minute candles over the final 24 h before the last close
 Batch endpoint (<=100 tickers, <=10,000 periods per request). Settled => cache=True.
 Candles are sparse (emitted only for periods with activity); the analysis forward-fills.
-Output: data/raw/05_econ_structural/cd_universe_p1.parquet, cd_universe_p60.parquet
+Usage: python a02_collect_candles.py SHARD NSHARDS (run shards in parallel)
+Output: data/raw/05_econ_structural/cd_universe_p1_s{k}.parquet, cd_universe_p60_s{k}.parquet
 """
 import sys, math
 from pathlib import Path
@@ -50,17 +51,21 @@ def fetch(tickers, t0, t1, period):
 
 r1, r60 = [], []
 evs = mk.groupby("event_ticker")
+SHARD, NSH = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, 1)
+MAXREQ = 4  # cap 1-min requests per event: window = min(24h, MAXREQ*10000/n minutes)
 for i, (e, g) in enumerate(evs):
+    if i % NSH != SHARD: continue
     ot = g.open_time.map(to_ts).min(); ct = g.close_time.map(to_ts).max()
     tk = g.ticker.tolist()
     t1 = int(ct) // 60 * 60 + 60
-    t0 = int(max(ot, ct - 86400)) // 60 * 60
+    win = min(86400, max(3600, MAXREQ * 10000 // len(tk) * 60))
+    t0 = int(max(ot, ct - win)) // 60 * 60
     r1 += fetch(tk, t0, t1, 1)
     if ct - ot > 86400:
         h0 = int(max(ot, ct - 30 * 86400)) // 3600 * 3600
         r60 += fetch(tk, h0, int(ct) // 3600 * 3600 + 3600, 60)
     if i % 50 == 0:
         print(i, evs.ngroups, len(r1), len(r60), flush=True)
-pd.DataFrame(r1).to_parquet(RAW / "cd_universe_p1.parquet")
-pd.DataFrame(r60).to_parquet(RAW / "cd_universe_p60.parquet")
+pd.DataFrame(r1).to_parquet(RAW / f"cd_universe_p1_s{SHARD}.parquet")
+pd.DataFrame(r60).to_parquet(RAW / f"cd_universe_p60_s{SHARD}.parquet")
 print("done", len(r1), len(r60))

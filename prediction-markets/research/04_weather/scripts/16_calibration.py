@@ -1,9 +1,9 @@
-"""Market calibration at decision times (EVE/MORN snapshots built by 09_backtest_h1.py):
+"""Market calibration at decision times (EVE/MORN snapshots built by 15_h1_fresh.py):
 realized YES frequency by price bucket, and naive rules (buy YES / buy NO by price bucket)
 at executable quotes after fees. Tests for favorite-longshot bias without any weather model."""
 from common import *
 from pm.stats import bootstrap_ci
-R = pd.read_parquet(D / "h1_snapshots.parquet")
+R = pd.read_parquet(D / "h1_fresh_snapshots.parquet")
 R = R[(R.bid > 0) & (R.ask < 1)]
 R["mid"] = (R.bid + R.ask) / 2
 bins = [0, 0.05, 0.10, 0.2, 0.35, 0.5, 0.65, 0.8, 0.9, 0.95, 1.0]

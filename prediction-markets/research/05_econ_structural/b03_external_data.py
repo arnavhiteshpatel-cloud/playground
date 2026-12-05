@@ -1,6 +1,7 @@
 """Part B: free public external data.
   * RBOB gasoline front-month futures (RB=F) and WTI (CL=F) daily OHLC from Yahoo Finance chart API
-  * FRED: GASREGW (EIA weekly US regular retail gas), CPIAUCSL, ICSA (initial claims, SA)
+  * FRED: GASREGW (EIA weekly US regular retail gas), CPIAUCSL, ICSA (initial claims, SA),
+    DGASNYH (NY Harbor conventional gasoline spot, daily), DCOILWTICO (WTI spot, daily)
 Outputs parquet files in data/raw/05_econ_structural/.
 """
 import sys, io
@@ -25,9 +26,12 @@ def yahoo(sym, rng="5y"):
 
 
 for sym, name in [("RB=F", "rbob"), ("CL=F", "wti")]:
-    df = yahoo(sym); df.to_parquet(RAW / f"yahoo_{name}_daily.parquet"); print(name, len(df), df.date.max())
+    try:
+        df = yahoo(sym); df.to_parquet(RAW / f"yahoo_{name}_daily.parquet"); print(name, len(df), df.date.max())
+    except Exception as e:
+        print("yahoo failed", sym, e)
 
-for sid in ["GASREGW", "CPIAUCSL", "ICSA"]:
+for sid in ["GASREGW", "CPIAUCSL", "ICSA", "DGASNYH", "DCOILWTICO"]:
     txt = get_text("https://fred.stlouisfed.org/graph/fredgraph.csv", {"id": sid})
     df = pd.read_csv(io.StringIO(txt)); df.columns = ["date", "value"]
     df["value"] = pd.to_numeric(df.value, errors="coerce")

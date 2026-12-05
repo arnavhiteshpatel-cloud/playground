@@ -18,7 +18,7 @@
                "automated_trading_permitted": "yes - API is offered to retail, documented at docs.kalshi.com; Advanced rate tier requires a request",
                "source": "docs.kalshi.com (local: docs/kalshi_getting_started_*.md, ka_13823854-kalshi-api.txt)"},
       "api_key_scopes": "Ed25519 or RSA keys with scopes incl. read, write, write::trade, write::transfer, read::portfolio_balance; a trade-only key (read + write::trade, no write::transfer) is possible; IP allowlist supported. No external-withdrawal API endpoint found. Source: docs/kalshi_getting_started_api_keys.md, kalshi_generate_api_key.md",
-      "demo_env": "yes: demo-api.kalshi.co / external-api.demo.kalshi.co (docs/kalshi_getting_started_demo_env.md)",
+      "demo_env": "yes: external-api.demo.kalshi.co (docs/kalshi_getting_started_demo_env.md)",
       "historical_data": "free public /historical/* endpoints (markets, trades, candlesticks) after the live-data cutoff (docs/kalshi_getting_started_historical_data.md)",
       "fees": {
         "taker": "0.07 * C * P * (1-P) * fee_multiplier (multiplier 1.0 on 17,409 series; 0.5 MLB; 0.0 on 14 series)",
@@ -29,7 +29,7 @@
         "source": "FEES.md section 1; docs/kalshi_getting_started_fee_rounding.md; docs/cftc/kalshi_taker_rebate_program_20261014.txt; data/raw/01_platforms/kalshi_series_fees.parquet"
       },
       "tick_and_min_order": "price grid per market (price_ranges); 3,996/4,000 sampled open markets use linear_cent ($0.01); fractional contracts 0.01 granularity where enabled; up to 4 dp prices on finer grids",
-      "position_limits": "per-contract position/notional limits set in each contract's terms (often $25k-$7M+ by market); check the market rulebook",
+      "position_limits": "per-contract position limits are set in each contract's terms (values not verified here); check the market rulebook",
       "rate_limits": "token bucket, Basic: 200 read tokens/s, 100 write tokens/s, 10 tokens per default request (~20 reads/s, ~10 order writes/s); Advanced tier on request; higher tiers by volume share (docs/kalshi_getting_started_rate_limits.md)",
       "settlement": "binary $1/$0 per contract at determination per contract rules; cash settled to balance; outcome review windows per market (docs/kalshi_getting_started_market_settlement.md)",
       "incentives": {
@@ -214,7 +214,7 @@
     "vpn_offshore": "excluded by project rules and by platform terms (Polymarket intl geoblock)"
   },
   "tax_summary": {
-    "status": "no IRS guidance specific to event contracts; treatment unsettled (capital gain/loss on a derivative vs Section 1256 (unlikely: event contracts are not regulated futures/options on broad indices per most commentators) vs gambling income)",
+    "status": "no IRS guidance specific to event contracts; treatment unsettled (capital gain/loss on a derivative vs Section 1256 (not established; no platform issues 1256 reporting) vs gambling income)",
     "forms": "Kalshi: 1099-INT for interest, 1099-MISC for incentive rewards; no 1099-B for event contracts. Robinhood: no 1099 for event contracts. Polymarket US: not verified.",
     "obbba": "if treated as gambling, 2026+ OBBBA limits gambling-loss deduction to 90% of losses (secondary)",
     "recordkeeping": "keep full fill-level records (time, market, side, price, qty, fee), rewards and interest; download platform PnL statements; consult a tax professional"

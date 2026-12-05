@@ -5,3 +5,5 @@ __pycache__/
 *.sqlite
 *.sqlite-*
 data/raw/
+research/**/*.parquet
+research/**/*.csv.gz

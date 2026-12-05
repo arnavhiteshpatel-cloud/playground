@@ -1,0 +1,2 @@
+signals 3980
+high m=0 no minedge=0.0: signals=2243 tradable=4 n=4 mean_pnl=0.0116 CI=(0.0093,0.0163) total=0.05 losses=0 worst=0.009 med_px=0.990 med_vol_next_h=1444 days=3

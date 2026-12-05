@@ -12,17 +12,21 @@ import glob, json, sys
 import numpy as np, pandas as pd
 from xplib import *
 
-MAX_SKEW = float(sys.argv[1]) if len(sys.argv) > 1 else 3.0   # max PM-book age (s) vs Kalshi read
+# NOTE: PM-US transactTime turned out to be the time of the last book CHANGE (quiet books show ages of
+# hours), while the CDN caches responses <= 30 s. So no age filter is applied by default (inf); staleness
+# of a sweep row is <= 30 s. Robust evidence = gaps that persist across >= 2 consecutive sweeps (7+ min apart).
+MAX_SKEW = float(sys.argv[1]) if len(sys.argv) > 1 else float("inf")
 RES = Path(__file__).parent / "results"; RES.mkdir(exist_ok=True)
 REG = ["pm_api_promo", "pm_api_list", "pm_app_tier1"]
 
 
 def load(kind="sweep"):
-    fs = sorted(glob.glob(str(RAW / "snapshots" / f"{kind}_*.parquet")))
+    fs = sorted(glob.glob(str(RAW / "snapshots" / f"{kind}_*.parquet")) + glob.glob(str(RAW / "snapshots" / "v1_no_pm_age" / f"{kind}_*.parquet")),
+                key=lambda f: Path(f).name)
     if not fs: return pd.DataFrame()
     df = pd.concat([pd.read_parquet(f).assign(file=Path(f).name) for f in fs], ignore_index=True)
     # freshness filter: PM-US REST books can be up to 30 s old (CDN cache); age = Kalshi read - PM transactTime
-    age = df["pm_age_s"] if "pm_age_s" in df else df["skew_s"]
+    age = df["pm_age_s"].fillna(df["skew_s"]) if "pm_age_s" in df else df["skew_s"]
     df["skew_ok"] = age.abs() <= MAX_SKEW
     gs = pd.to_datetime(df.get("pm_game_start"), utc=True, errors="coerce")
     df["in_play"] = (df.category == "sports_ml") & gs.notna() & (gs.map(lambda x: x.timestamp() if pd.notna(x) else np.inf) <= df.ts)
@@ -117,5 +121,5 @@ if __name__ == "__main__":
     s["hot_durations_pm_api_promo"] = hot_durations("pm_api_promo")
     s["hot_durations_pm_app_tier1"] = hot_durations("pm_app_tier1")
     s["max_pm_book_age_s"] = MAX_SKEW
-    (RES / f"summary_age{int(MAX_SKEW)}.json").write_text(json.dumps(s, indent=1, default=float))
+    (RES / f"summary_age{MAX_SKEW:g}.json").write_text(json.dumps(s, indent=1, default=float))
     print(json.dumps(s, indent=1, default=float))

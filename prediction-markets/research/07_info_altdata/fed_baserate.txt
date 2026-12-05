@@ -1,0 +1,43 @@
+hist 10 KXFEDMENTION-26JUL
+events 15 markets 588 transcripts available for 1.0
+matcher vs Kalshi settlement agreement: 0.99 n 588
+                  event                   word  y  said_same_day_transcript
+285  KXFEDMENTION-26JAN             Renovation  1                         0
+408  KXFEDMENTION-25SEP         Cut (3+ times)  1                         0
+573  KXFEDMENTION-25JAN  Unemployment 8+ times  1                         0
+574  KXFEDMENTION-25JAN        Tariff 5+ times  1                         0
+575  KXFEDMENTION-25JAN        Price 15+ times  1                         0
+585  KXFEDMENTION-25JAN    Inflation 40+ times  1                         0
+with quotes: 438 events 12
+Brier mid 0.1233  Brier base_k 0.1599
+[base_k] n=438 Brier model=0.1599 mid=0.1233
+  logit coefs [const, logit(mid), logit(model)] [-0.216  0.963  0.146] p [0.148 0.    0.158]
+[base_same_chair] n=438 Brier model=0.1588 mid=0.1233
+  logit coefs [const, logit(mid), logit(model)] [-0.239  0.976  0.107] p [0.103 0.    0.263]
+
+Threshold sweep on TRAIN (2025) -> chosen e applied once to TEST (2026); per-contract PnL
+  base_k e=0.05 train n=180 mean/ctr=0.0557
+  base_k e=0.10 train n=127 mean/ctr=0.0789
+  base_k e=0.15 train n=92 mean/ctr=0.0863
+  base_k e=0.20 train n=70 mean/ctr=0.0886
+  base_k e=0.30 train n=45 mean/ctr=0.0511
+  ==> TEST base_k e=0.2 n=42 mean/ctr=-0.0263 CI95=[-0.1348  0.0934] total/ctr-unit=-1.11
+  base_same_chair e=0.05 train n=180 mean/ctr=0.0557
+  base_same_chair e=0.10 train n=127 mean/ctr=0.0789
+  base_same_chair e=0.15 train n=92 mean/ctr=0.0863
+  base_same_chair e=0.20 train n=70 mean/ctr=0.0886
+  base_same_chair e=0.30 train n=45 mean/ctr=0.0511
+  ==> TEST base_same_chair e=0.2 n=40 mean/ctr=0.0053 CI95=[-0.1222  0.1283] total/ctr-unit=0.21
+baseline buy NO on all: n=438 mean/ctr=0.0209 CI=[-0.0127  0.0527]
+              n    mid    yes   base
+b                                   
+(0.0, 0.1]   84  0.055  0.048  0.058
+(0.1, 0.2]   84  0.149  0.095  0.122
+(0.2, 0.35]  80  0.263  0.175  0.264
+(0.35, 0.5]  35  0.419  0.429  0.361
+(0.5, 0.65]  35  0.587  0.600  0.461
+(0.65, 0.8]  28  0.716  0.571  0.513
+(0.8, 0.9]   29  0.855  0.759  0.737
+(0.9, 1.0]   63  0.955  0.968  0.847
+
+[exited with code 0]

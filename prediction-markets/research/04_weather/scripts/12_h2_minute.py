@@ -8,6 +8,10 @@ from pm.http import get_json
 
 R = pd.read_parquet(D / "h2_signals.parquet")
 S = R[(R.side == "no") & (R.margin == 0) & (R.bid_pre >= 0.05)].copy()
+NMAX = int(sys.argv[1]) if len(sys.argv) > 1 else 120
+if len(S) > NMAX:   # random sample (seeded) to limit API load
+    S = S.sample(NMAX, random_state=0)
+print("signals analysed:", len(S))
 mk = load_markets().set_index("ticker")
 out = []
 for r in S.itertuples():

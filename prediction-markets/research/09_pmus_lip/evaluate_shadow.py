@@ -1,4 +1,7 @@
-"""Offline evaluation of a hypothetical Polymarket US LIP market-making quote from shadow-collector data.
+"""SUPERSEDED for reward estimates by research/audit_C_pmus_lip/c6_rescore.py (per-event pool split, all active
+periods per market, fills capped by traded volume). Kept for reproducibility of the coordinator's first pass.
+
+Offline evaluation of a hypothetical Polymarket US LIP market-making quote from shadow-collector data.
 
 Model (conservative by design):
   * Quote q contracts at the best bid and best ask (YES book); join the BACK of the queue; re-quote to the

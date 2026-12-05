@@ -1,0 +1,16 @@
+[
+ {"id": "PMUS-LIP-FARM", "name": "Polymarket US liquidity-reward farming (two-sided resting quotes in thin rewarded markets)",
+  "platform": "Polymarket US", "market_category": "All rewarded non-in-game markets (finance, politics, science, culture, crypto daily, sports pre-game)",
+  "edge_source": "Exchange-funded liquidity rewards (non-predictive); thin books let a small quote take a large score share",
+  "evidence_summary": "2 h of public order books (shadow collector) + 7 days of 1-min BBO; independent audit reproduced the scorer exactly. Modelled reward high but rests on an ambiguous pool-split rule, one outlier market (ends 2026-12-31), and unmeasured adverse selection; negative at -3c per fill.",
+  "evidence_quality": "historical_backtest",
+  "est_monthly_net_usd": {"capital_100": 20, "capital_500": 96, "capital_1000": 200, "capital_5000": 779},
+  "capital_required_for_100_per_month": 1000,
+  "risk": "Adverse selection with heavy tail; program churn; pool-split misreading; incumbents re-diluting; promotional-credit payout risk",
+  "automation_potential": "high", "complexity": "medium", "operating_cost_monthly_usd": 0, "human_hours_per_week": 1,
+  "confidence": "low",
+  "failure_modes": ["pool split is program-wide not per-event (rewards ~200x lower)", "fills adversely selected (-3c/fill makes it negative)", "outlier market ends 2026-12-31", "rewards paid as non-withdrawable credits", "retail API eligibility in practice", "competition adds size"],
+  "legal_feasibility": "CFTC-regulated DCM; open to all participants in good standing per CFTC filing (amended 2026-04-07); not available in UT, LA; MI sports closed",
+  "verdict": "Requires additional data",
+  "key_files": ["research/09_pmus_lip/REPORT.md", "research/audit_C_pmus_lip/AUDIT.md"]}
+]

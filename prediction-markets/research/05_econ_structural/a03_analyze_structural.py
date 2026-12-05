@@ -138,8 +138,18 @@ for e, g in mk.groupby("event_ticker"):
             res[f"frac_{k}"] = float(m.mean()); res[f"max_{k}"] = float(v.max())
             if k.endswith("direct1") or k.endswith("gross"):
                 for (t0, dur, mx, mean) in episodes(m, v, grid, step):
+                    i0 = int(np.searchsorted(grid, t0)); i1 = i0 + int(dur // step)
+                    # leg volumes traded inside the episode window (all legs of the event)
+                    vol_in = sum(float(cands[t][(cands[t].ts >= t0) & (cands[t].ts < t0 + dur)].vol.sum())
+                                 for t in tk if t in cands)
+                    imax = i0 + int(np.argmax(v[i0:i1]))
+                    if k.startswith("yes"): legpx = A[:, imax]
+                    elif k.startswith("no"): legpx = B[:, imax]
+                    else: legpx = np.r_[A[:, imax], B[:, imax]]
                     ep_rows.append({**base, "period": period, "check": k, "start": t0, "dur_s": dur,
-                                    "max_edge": mx, "mean_edge": mean})
+                                    "max_edge": mx, "mean_edge": mean, "vol_in_episode": vol_in,
+                                    "legs_px_at_max": ",".join(f"{x:.2f}" for x in legpx[:60]),
+                                    "max_leg_px": float(np.max(legpx[legpx < 1])) if (legpx < 1).any() else np.nan})
         ev_rows.append(res)
 
 EV = pd.DataFrame(ev_rows); EP = pd.DataFrame(ep_rows)

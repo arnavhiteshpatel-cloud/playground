@@ -219,6 +219,7 @@ def _pair(cat, k, m, orient, grade, note):
         "pmus_rules": (m.get("description") or "")[:1500],
         "pmus_tick": m.get("orderPriceMinTickSize"), "pmus_min_qty": m.get("minimumTradeQty"),
         "pm_long_is_k_yes": orient, "equivalence": grade, "note": note,
+        "pm_game_start": m.get("gameStartTime") if cat == "sports_ml" else None,
     }
 
 

@@ -8,13 +8,18 @@ MAKER_COEF = 0.0175
 
 
 def kalshi_fee(price: float, count: float, maker: bool = False, maker_fees_enabled: bool = False,
-               multiplier: float = 1.0, cent_rounding: bool = True) -> float:
+               multiplier: float = 1.0, precision: float = 0.0001) -> float:
+    """Fee for one order. Per docs.kalshi.com/getting_started/fee_rounding (2026-12):
+    trade fee is rounded up to $0.000001 and the balance change is aligned to the
+    member's precision — $0.0001 for direct members (account opened on kalshi.com),
+    $0.01 for FCM/non-direct members. Rounding residue accumulates per order and is
+    rebated, so per-order fee ~= ceil(raw / precision) * precision (slightly conservative)."""
     if maker and not maker_fees_enabled:
         return 0.0
     coef = (MAKER_COEF if maker else TAKER_COEF) * multiplier
     raw = coef * count * price * (1.0 - price)
-    if cent_rounding:   # conservative: round up to the next cent per order
-        return math.ceil(round(raw * 100, 9)) / 100.0
+    if precision:
+        return math.ceil(round(raw / precision, 9)) * precision
     return raw
 
 

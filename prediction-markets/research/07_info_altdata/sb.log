@@ -1,0 +1,23 @@
+KXFIRSTSUPERBOWLSONG-26FEB09-TIT 13025
+KXSUPERBOWLAD-SB2026-GEMI 346
+KXSUPERBOWLAD-SB2026-AMAZ 2767
+KXSUPERBOWLAD-SB2026-LIQU 434
+KXSUPERBOWLAD-SB2026-NETF 1358
+KXSUPERBOWLAD-SB2026-COIN 1132
+KXSUPERBOWLAD-SB2026-HIMS 4021
+KXSUPERBOWLAD-SB2026-TMOBILE 240
+KXSUPERBOWLAD-SB2026-PEPSI 344
+KXSUPERBOWLAD-SB2026-OPENAI 548
+KXFIRSTSUPERBOWLSONG-26FEB09-CHA 3413
+KXFIRSTSUPERBOWLSONG-26FEB09-MON 12407
+                             ticker                               t0  p_before         dt90         dt99  ctr_below90_after_t0  gross_below90  close_minus_t0_s                     note
+0  KXFIRSTSUPERBOWLSONG-26FEB09-TIT 2026-02-09 01:18:37.543129+00:00      0.59    42.719885    43.824110               68592.0       23301.78        512.456871                      NaN
+1         KXSUPERBOWLAD-SB2026-AMAZ 2026-02-09 02:32:47.734708+00:00      0.58          NaN          NaN               35659.0        8690.34        323.265292                      NaN
+2         KXSUPERBOWLAD-SB2026-COIN                              NaT       NaN          NaN          NaN                   NaN            NaN               NaN  no clean jump in window
+3         KXSUPERBOWLAD-SB2026-GEMI                              NaT       NaN          NaN          NaN                   NaN            NaN               NaN  no clean jump in window
+4         KXSUPERBOWLAD-SB2026-HIMS 2026-02-09 02:59:53.408222+00:00      0.58  1018.524766  1018.524766              110372.0       29727.02       1152.591778                      NaN
+5         KXSUPERBOWLAD-SB2026-LIQU                              NaT       NaN          NaN          NaN                   NaN            NaN               NaN  no clean jump in window
+6         KXSUPERBOWLAD-SB2026-NETF 2026-02-09 00:08:01.736317+00:00      0.56    23.619332    54.006440               20938.0        4616.32        508.263683                      NaN
+7       KXSUPERBOWLAD-SB2026-OPENAI                              NaT       NaN          NaN          NaN                   NaN            NaN               NaN  no clean jump in window
+8        KXSUPERBOWLAD-SB2026-PEPSI                              NaT       NaN          NaN          NaN                   NaN            NaN               NaN  no clean jump in window
+9      KXSUPERBOWLAD-SB2026-TMOBILE                              NaT       NaN          NaN          NaN                   NaN            NaN               NaN  no clean jump in window

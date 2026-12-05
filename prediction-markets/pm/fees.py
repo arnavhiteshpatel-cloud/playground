@@ -26,3 +26,16 @@ def kalshi_fee_per_contract_approx(price: float, maker: bool = False, **kw) -> f
     """Fee per contract ignoring per-order cent rounding (good for large orders)."""
     coef = (kw.get('coef_maker', 0.0175) if maker else kw.get('coef_taker', 0.07)) * kw.get('multiplier', 1.0)
     return coef * price * (1 - price)
+
+
+# NOTE (coordinator, 2026-12-05): per docs.kalshi.com/getting_started/fee_rounding.md, direct
+# members' balances are aligned to $0.0001 (not $0.01); rounding residue is accumulated per order
+# and rebated. kalshi_fee() above rounds to the cent and therefore OVERSTATES fees on small orders.
+# Prefer kalshi_fee_direct() for direct (kalshi.com) accounts.
+def kalshi_fee_direct(price: float, contracts: float, maker: bool = False, coef_taker: float = 0.07,
+                      coef_maker: float = 0.0175, multiplier: float = 1.0,
+                      maker_fees_enabled: bool = False) -> float:
+    if maker and not maker_fees_enabled:
+        return 0.0
+    raw = (coef_maker if maker else coef_taker) * multiplier * contracts * price * (1.0 - price)
+    return math.ceil(round(raw / 0.0001, 9)) * 0.0001

@@ -24,10 +24,11 @@ CUT = pd.Timestamp(k.cutoff()["trades_created_ts"])
 LOW = 0.60
 PER_SERIES = int(sys.argv[1]) if len(sys.argv) > 1 else 12
 MIN_VOL = 1500
+WINDOW_H = 4
 
 
 def get_trades(m) -> pd.DataFrame:
-    fp = TR / f"{m.ticker}.parquet"
+    fp = TR / f"{m.ticker}_w{WINDOW_H}.parquet"
     if fp.exists():
         return pd.read_parquet(fp)
     close = pd.Timestamp(m.close_time)
@@ -36,8 +37,13 @@ def get_trades(m) -> pd.DataFrame:
     if opn < CUT: tiers.append(True)
     if close >= CUT - pd.Timedelta(days=1): tiers.append(False)
     rows = []
+    # only the last WINDOW_H hours before close: the resolution jump of an early-closing /
+    # broadcast market happens there; keeps request count low on the shared rate budget
+    min_ts = int((close - pd.Timedelta(hours=WINDOW_H)).timestamp())
+    max_ts = int((close + pd.Timedelta(minutes=5)).timestamp())
+    if close - pd.Timedelta(hours=WINDOW_H) >= CUT: tiers = [False]
     for h in tiers:
-        rows += list(k.trades(ticker=m.ticker, historical=h, cache=h))
+        rows += list(k.trades(ticker=m.ticker, min_ts=min_ts, max_ts=max_ts, historical=h, cache=h))
     df = pd.DataFrame(rows)
     if len(df):
         df = df.drop_duplicates("trade_id")
@@ -121,7 +127,7 @@ def main():
                   "volume": m.volume_fp, "close_time": m.close_time, "can_close_early": m.can_close_early,
                   "n_trades": len(df)})
         res.append(a)
-        if j % 50 == 0: print(j, m.ticker, flush=True)
+        if j % 20 == 0: print(j, m.ticker, flush=True)
     out = pd.DataFrame(res)
     out.to_parquet(RAW / "jumps.parquet")
     print("saved", len(out))

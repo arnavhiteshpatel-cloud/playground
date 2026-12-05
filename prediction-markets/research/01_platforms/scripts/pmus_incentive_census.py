@@ -24,8 +24,11 @@ def fetch(statuses):
 
 if __name__ == "__main__":
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M")
-    allp = {s: fetch(s) for s in ("active", "pending")}
-    (out / f"pmus_incentives_{stamp}.json").write_text(json.dumps(allp))
+    if len(sys.argv) > 1:  # re-analyse a saved snapshot
+        allp = json.loads(Path(sys.argv[1]).read_text()); stamp = Path(sys.argv[1]).stem.split("_")[-1]
+    else:
+        allp = {s: fetch(s) for s in ("active", "pending")}
+        (out / f"pmus_incentives_{stamp}.json").write_text(json.dumps(allp))
     rows = []
     for st, progs in allp.items():
         for m in progs:
@@ -38,7 +41,9 @@ if __name__ == "__main__":
     df["start"] = pd.to_datetime(df["start"]); df["end"] = pd.to_datetime(df["end"])
     df["days"] = (df["end"] - df["start"]).dt.total_seconds() / 86400
     df["pool_per_day"] = df["rewardPool"] / df["days"]
-    g = df.groupby(["status", "programType", "category", "subcategory", "period"]).agg(
+    for c in ("targetSize", "discountFactor", "maxSpread", "minTakerNotional"):
+        if c not in df: df[c] = float("nan")
+    g = df.groupby(["status", "programType", "category", "subcategory", "period"], dropna=False).agg(
         n=("programId", "size"), pool=("rewardPool", "sum"), med_pool=("rewardPool", "median"),
         med_days=("days", "median"), med_target=("targetSize", "median"), med_df=("discountFactor", "median"),
         med_maxspread=("maxSpread", "median"), min_taker=("minTakerNotional", "max"))

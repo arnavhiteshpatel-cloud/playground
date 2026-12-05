@@ -61,17 +61,25 @@ def ob(g):
     return rows
 
 def mk(g):
-    d = get_json(B + "/markets", {"tickers": ",".join(t for _, t in g), "limit": 1000})
+    try:
+        d = get_json(B + "/markets", {"tickers": ",".join(t for _, t in g), "limit": 1000}, max_retries=12)
+    except Exception as e:
+        print("mk err", str(e)[:120], flush=True); return []
     return d.get("markets", [])
 
 rows, mrows = [], []
 with ThreadPoolExecutor(3) as ex:
     for r in ex.map(ob, groups): rows += r
-    for r in ex.map(mk, [g[i:i+50] for g in groups for i in (0, 50)]): mrows += r
 df = pd.DataFrame(rows, columns=["ticker", "group", "side", "price", "qty", "ts"])
 df.to_parquet(OUT / f"ob_{now}.parquet")
+print("orderbooks saved", len(df), flush=True)
+if len(sys.argv) > 2 and sys.argv[2] == "skipmeta":
+    sys.exit(0)
+with ThreadPoolExecutor(3) as ex:
+    for r in ex.map(mk, [g[i:i+50] for g in groups for i in (0, 50)]): mrows += r
 keep = ["ticker", "event_ticker", "status", "yes_bid_dollars", "yes_ask_dollars", "yes_bid_size_fp", "yes_ask_size_fp",
         "volume_24h_fp", "volume_fp", "open_interest_fp", "liquidity_dollars", "price_level_structure", "close_time", "last_price_dollars"]
 m = pd.DataFrame([{k: x.get(k) for k in keep} for x in mrows]); m["snap"] = now
 m.to_parquet(OUT / f"mkts_{now}.parquet")
+m.to_parquet(OUT / "mkts_static.parquet")
 print("saved", len(df), "levels;", len(m), "markets")

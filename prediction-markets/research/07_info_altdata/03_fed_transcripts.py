@@ -26,6 +26,13 @@ def presser_dates():
             print("skip", p, e); continue
         dates |= set(re.findall(r"fomcpresconf(\d{8})\.htm", t))
         dates |= set(re.findall(r"FOMCpresconf(\d{8})\.pdf", t))
+    # dates of Kalshi KXFEDMENTION events (some pages omit links, e.g. 2026-01-28)
+    mp = RAW / "markets_mentions.parquet"
+    if mp.exists():
+        m = pd.read_parquet(mp)
+        m = m[m.series == "KXFEDMENTION"]
+        ct = pd.to_datetime(m.close_time, format="ISO8601", utc=True).dt.tz_convert("America/New_York")
+        dates |= set(ct.dt.strftime("%Y%m%d"))
     return sorted(dates)
 
 
@@ -37,6 +44,8 @@ def main():
             b = get_bytes(url)
         except Exception as e:
             print("miss", d, e); continue
+        if not b.startswith(b"%PDF"):
+            print("not pdf", d); continue
         with pdfplumber.open(io.BytesIO(b)) as pdf:
             txt = "\n".join((pg.extract_text() or "") for pg in pdf.pages)
         out.append({"date": d, "text": txt, "n_words": len(txt.split())})

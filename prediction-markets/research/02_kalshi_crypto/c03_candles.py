@@ -33,7 +33,9 @@ def main(series):
     mk = pd.concat([pd.read_parquet(RAW / f"markets_{s}.parquet") for s in series])
     mk["day"] = mk.close_time.dt.strftime("%Y-%m-%d")
     tag = "-".join(x.replace("KX", "").replace("15M", "") for x in series)
+    import os
     days = sorted(mk.day.unique(), reverse=True)  # newest first
+    days = [d for d in days if d >= os.environ.get("MIN_DAY", "2000-01-01")]
     for day in days:
         dd = mk[mk.day == day]
         f = OUT / f"{tag}_{day}.parquet"

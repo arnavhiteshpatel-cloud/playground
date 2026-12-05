@@ -32,10 +32,12 @@ def test_parse_book_converts_no_bids_to_yes_asks():
 
 
 def test_fee_rounds_up_per_order():
-    assert fees.kalshi_fee(0.5, 1) == 0.02     # 0.07*.25 = 0.0175 -> 0.02
-    assert fees.kalshi_fee(0.5, 100) == 1.75
+    assert fees.kalshi_fee(0.5, 1) == pytest.approx(0.0175)            # direct member, $0.0001 grid
+    assert fees.kalshi_fee(0.5, 1, precision=0.01) == pytest.approx(0.02)  # FCM member, cent grid
+    assert fees.kalshi_fee(0.37, 3) == pytest.approx(0.0490)          # 0.048951 rounded up
+    assert fees.kalshi_fee(0.5, 100) == pytest.approx(1.75)
     assert fees.kalshi_fee(0.5, 10, maker=True) == 0.0
-    assert fees.kalshi_fee(0.5, 100, maker=True, maker_fees_enabled=True) == 0.44
+    assert fees.kalshi_fee(0.5, 100, maker=True, maker_fees_enabled=True) == pytest.approx(0.4375)
 
 
 def test_ev_accounts_for_fee():

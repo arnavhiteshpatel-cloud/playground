@@ -1,9 +1,13 @@
-"""Fetch 1-min candles for both team markets of each settled game event, window
-[start-24h-15m, start+4.5h], via the batch endpoint (2 events per call when they share
-start time). Stores compact per-minute rows in parquet parts (resumable).
-Usage: python fetch_candles.py SERIES [max_events]
+"""Fetch 1-min Kalshi candles for ONE team market per settled game event (ticker A =
+alphabetically first; side B is traded as NO on A at 1 - bid_A), window
+[start-24h-5m, start+150m] (1,595 periods).
+ - markets settled after the historical cutoff: batch endpoint, packed (<=10,000 periods/request)
+ - markets settled before the cutoff: GET /historical/markets/{ticker}/candlesticks (1 req/market;
+   the batch endpoint returns nothing for archived markets).
+Compact rows -> data/raw/06_sports/candles/<series>/*.parquet ; resumable via _done.txt
+Usage: python fetch_candles.py SERIES [max_hist_events]
 """
-import sys, json, time, random
+import sys, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
@@ -11,7 +15,8 @@ import pandas as pd, numpy as np
 from pm import kalshi
 
 OUT = ROOT / "data" / "raw" / "06_sports"
-PRE, POST = 24 * 3600 + 15 * 60, int(4.5 * 3600)
+PRE, POST = 24 * 3600 + 5 * 60, 150 * 60
+COLS = ["ticker", "ts", "bid_o", "bid_c", "bid_l", "ask_o", "ask_c", "ask_h", "px_c", "px_h", "px_l", "vol", "oi"]
 
 
 def f(x):
@@ -20,61 +25,68 @@ def f(x):
 
 
 def compact(tk, cs):
-    rows = []
-    for c in cs:
-        b, a, p = c.get("yes_bid", {}), c.get("yes_ask", {}), c.get("price", {})
-        rows.append((tk, int(c["end_period_ts"]), f(b.get("open_dollars")), f(b.get("close_dollars")),
-                     f(b.get("low_dollars")), f(a.get("open_dollars")), f(a.get("close_dollars")),
-                     f(a.get("high_dollars")), f(p.get("close_dollars")), f(p.get("high_dollars")), f(p.get("low_dollars")),
-                     f(c.get("volume_fp")), f(c.get("open_interest_fp"))))
-    return rows
+    return [(tk, int(c["end_period_ts"]), f(c.get("yes_bid", {}).get("open_dollars")), f(c.get("yes_bid", {}).get("close_dollars")),
+             f(c.get("yes_bid", {}).get("low_dollars")), f(c.get("yes_ask", {}).get("open_dollars")),
+             f(c.get("yes_ask", {}).get("close_dollars")), f(c.get("yes_ask", {}).get("high_dollars")),
+             f(c.get("price", {}).get("close_dollars")), f(c.get("price", {}).get("high_dollars")),
+             f(c.get("price", {}).get("low_dollars")), f(c.get("volume_fp")), f(c.get("open_interest_fp"))) for c in cs]
 
 
-COLS = ["ticker", "ts", "bid_o", "bid_c", "bid_l", "ask_o", "ask_c", "ask_h", "px_c", "px_h", "px_l", "vol", "oi"]
+def pack(recs):
+    groups, cur = [], []
+    for r in recs:
+        trial = cur + [r]
+        span = (max(x["start_ts"] for x in trial) + POST - min(x["start_ts"] for x in trial) + PRE) / 60
+        if cur and (span * len(trial) > 9900 or len(trial) > 100):
+            groups.append(cur); cur = [r]
+        else: cur = trial
+    if cur: groups.append(cur)
+    return groups
 
 
-def main(series, max_events=None):
+def main(series, max_hist=None):
+    co = kalshi.to_ts(kalshi.cutoff()["market_settled_ts"])
+    m = pd.read_parquet(OUT / "markets.parquet", columns=["ticker", "settlement_ts"])
+    sts = dict(zip(m.ticker, pd.to_datetime(m.settlement_ts, utc=True, format="ISO8601").map(lambda x: x.timestamp())))
     ev = pd.read_parquet(OUT / "events.parquet")
-    ev = ev[ev.series == series].sort_values("start_ts")
-    if max_events and len(ev) > max_events:
-        ev = ev.sample(max_events, random_state=0).sort_values("start_ts")
+    ev = ev[ev.series == series].sort_values("start_ts").copy()
+    ev["tk"] = ev.tickers.str.split(",").str[0]
+    ev["live"] = ev.tk.map(sts) >= co
+    live = ev[ev.live]; hist = ev[~ev.live]
+    if max_hist and len(hist) > max_hist: hist = hist.sample(max_hist, random_state=0).sort_values("start_ts")
     partdir = OUT / "candles" / series; partdir.mkdir(parents=True, exist_ok=True)
-    done = set()
-    for p in partdir.glob("*.parquet"):
-        done |= set(pd.read_parquet(p, columns=["event_ticker"]).event_ticker.unique())
     donefile = partdir / "_done.txt"
-    if donefile.exists(): done |= set(donefile.read_text().split())
-    todo = ev[~ev.event_ticker.isin(done)]
-    print(series, "events", len(ev), "todo", len(todo), flush=True)
-    groups = []
-    for st, g in todo.groupby("start_ts"):
-        recs = g.to_dict("records")
-        for i in range(0, len(recs), 2): groups.append(recs[i:i + 2])
-    buf, pend, n, t0 = [], [], 0, time.time()
+    done = set(donefile.read_text().split()) if donefile.exists() else set()
+    buf, pend, t0, n = [], [], time.time(), 0
 
-    def flush(buf, pend):
-        if buf:
-            pd.DataFrame(buf, columns=COLS + ["event_ticker"]).to_parquet(partdir / f"part_{int(time.time()*1000)}.parquet")
-        with open(donefile, "a") as fh:
-            for e in pend: fh.write(e + "\n")
-    for grp in groups:
-        st = int(grp[0]["start_ts"])
-        tks, emap = [], {}
-        for r in grp:
-            for tk in r["tickers"].split(","):
-                tks.append(tk); emap[tk] = r["event_ticker"]
-        try:
-            d = kalshi.batch_candlesticks(tks, st - PRE, st + POST, 1)
-        except Exception as e:
-            print("ERR", grp[0]["event_ticker"], str(e)[:200], flush=True); continue
+    def flush():
+        nonlocal buf, pend
+        if buf: pd.DataFrame(buf, columns=COLS + ["event_ticker"]).to_parquet(partdir / f"p_{int(time.time()*1000)}.parquet")
+        if pend:
+            with open(donefile, "a") as fh: fh.write("\n".join(pend) + "\n")
+        buf, pend = [], []
+
+    lg = pack(live[~live.event_ticker.isin(done)].to_dict("records"))
+    hl = hist[~hist.event_ticker.isin(done)].to_dict("records")
+    print(series, "live events", len(live), "batch reqs", len(lg), "| hist events", len(hl), flush=True)
+    for grp in lg:
+        lo = min(x["start_ts"] for x in grp) - PRE; hi = max(x["start_ts"] for x in grp) + POST
+        emap = {r["tk"]: r["event_ticker"] for r in grp}
+        try: d = kalshi.batch_candlesticks(list(emap), lo, hi, 1)
+        except Exception as e: print("ERR", str(e)[:200], flush=True); continue
         for tk, cs in d.items():
-            for row in compact(tk, cs): buf.append(row + (emap.get(tk, ""),))
-        pend += [r["event_ticker"] for r in grp]
-        n += 1
-        if len(buf) > 200000 or n % 200 == 0:
-            flush(buf, pend); buf, pend = [], []
-            print(series, n, "/", len(groups), f"{(time.time()-t0)/n:.2f}s/req", flush=True)
-    flush(buf, pend)
+            st = [r["start_ts"] for r in grp if r["tk"] == tk][0]
+            buf += [row + (emap[tk],) for row in compact(tk, cs) if st - PRE <= row[1] <= st + POST]
+        pend += list(emap.values()); n += 1
+        if n % 20 == 0: flush(); print(series, "batch", n, f"{(time.time()-t0)/n:.2f}s/req", flush=True)
+    flush()
+    for r in hl:
+        try: cs = kalshi.candlesticks(series, r["tk"], r["start_ts"] - PRE, r["start_ts"] + POST, 1, historical=True)
+        except Exception as e: print("ERR", r["tk"], str(e)[:200], flush=True); continue
+        buf += [row + (r["event_ticker"],) for row in compact(r["tk"], cs)]
+        pend.append(r["event_ticker"]); n += 1
+        if n % 100 == 0: flush(); print(series, "hist", n, f"{(time.time()-t0)/n:.2f}s/req", flush=True)
+    flush()
     print(series, "DONE", n, flush=True)
 
 

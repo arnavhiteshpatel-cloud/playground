@@ -1,0 +1,6 @@
+close                train(clean OOS)  mean=+2.25c  one-sided p=0.0697  Bonferroni x38=1.000
+close                test              mean=+2.47c  one-sided p=0.0159  Bonferroni x38=0.604
+close                pooled            mean=+2.37c  one-sided p=0.0064  Bonferroni x38=0.243
+worse_next_open+1c   train(clean OOS)  mean=+1.29c  one-sided p=0.1709  Bonferroni x38=1.000
+worse_next_open+1c   test              mean=+1.58c  one-sided p=0.0646  Bonferroni x38=1.000
+worse_next_open+1c   pooled            mean=+1.45c  one-sided p=0.0498  Bonferroni x38=1.000

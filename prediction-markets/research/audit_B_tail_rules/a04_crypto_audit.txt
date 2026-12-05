@@ -1,0 +1,46 @@
+=== 1. reproduction on Team 02's sample (their fill = worse of ask close / next-minute ask open)
+POOLED: n=5064 days=64 mean=+0.43c CI[0.01 0.83] p1(<=0)=0.024 loss=2.74% BE-loss=3.17% px=0.9659
+  KXBTC15M: n=1655 days=64 mean=+0.23c CI[-0.58  1.  ] p1(<=0)=0.287 loss=3.02% BE-loss=3.25% px=0.9651
+  KXETH15M: n=1647 days=64 mean=+0.85c CI[0.2  1.45] p1(<=0)=0.006 loss=2.31% BE-loss=3.16% px=0.9661
+  KXSOL15M: n=875 days=33 mean=+0.28c CI[-0.63  1.21] p1(<=0)=0.271 loss=2.86% BE-loss=3.14% px=0.9663
+  KXXRP15M: n=887 days=33 mean=+0.17c CI[-0.75  1.06] p1(<=0)=0.340 loss=2.93% BE-loss=3.10% px=0.9667
+  cluster by 15-min window (cross-asset): [-0.06  0.9 ]  by day: [0.01 0.83]
+  mirrored NO rule pooled (for symmetry): -0.21c n=5484
+
+=== 2. execution stress on Team 02 sample
+  [close +0.0c] pooled: n=5064 days=64 mean=+0.43c CI[0.01 0.84] p1(<=0)=0.023 loss=2.74% BE-loss=3.18% px=0.9658
+  [close +0.1c] pooled: n=5064 days=64 mean=+0.34c CI[-0.08  0.74] p1(<=0)=0.060 loss=2.74% BE-loss=3.09% px=0.9668
+  [close +0.2c] pooled: n=5064 days=64 mean=+0.25c CI[-0.18  0.65] p1(<=0)=0.124 loss=2.74% BE-loss=2.99% px=0.9678
+  [close +0.5c] pooled: n=5064 days=64 mean=-0.03c CI[-0.46  0.37] p1(<=0)=0.563 loss=2.74% BE-loss=2.71% px=0.9708
+  [close +1.0c] pooled: n=5064 days=64 mean=-0.50c CI[-0.92 -0.1 ] p1(<=0)=0.993 loss=2.74% BE-loss=2.25% px=0.9758
+  [team02 +0.0c] pooled: n=5064 days=64 mean=+0.43c CI[0.01 0.83] p1(<=0)=0.024 loss=2.74% BE-loss=3.17% px=0.9659
+  [team02 +0.1c] pooled: n=5064 days=64 mean=+0.34c CI[-0.09  0.74] p1(<=0)=0.062 loss=2.74% BE-loss=3.08% px=0.9669
+  [team02 +0.2c] pooled: n=5064 days=64 mean=+0.24c CI[-0.18  0.65] p1(<=0)=0.127 loss=2.74% BE-loss=2.99% px=0.9679
+  [team02 +0.5c] pooled: n=5064 days=64 mean=-0.04c CI[-0.46  0.37] p1(<=0)=0.575 loss=2.74% BE-loss=2.71% px=0.9709
+  [team02 +1.0c] pooled: n=5064 days=64 mean=-0.50c CI[-0.93 -0.1 ] p1(<=0)=0.994 loss=2.74% BE-loss=2.24% px=0.9759
+  [next_min_high +0.0c] pooled: n=5064 days=64 mean=-1.44c CI[-1.87 -1.04] p1(<=0)=1.000 loss=2.74% BE-loss=1.30% px=0.9860
+  [next_min_high +0.1c] pooled: n=5064 days=64 mean=-1.52c CI[-1.95 -1.12] p1(<=0)=1.000 loss=2.74% BE-loss=1.22% px=0.9868
+  [next_min_high +0.2c] pooled: n=5064 days=64 mean=-1.60c CI[-2.03 -1.2 ] p1(<=0)=1.000 loss=2.74% BE-loss=1.15% px=0.9876
+  [next_min_high +0.5c] pooled: n=5064 days=64 mean=-1.80c CI[-2.23 -1.4 ] p1(<=0)=1.000 loss=2.74% BE-loss=0.94% px=0.9899
+  [next_min_high +1.0c] pooled: n=5064 days=64 mean=-2.09c CI[-2.52 -1.69] p1(<=0)=1.000 loss=2.74% BE-loss=0.65% px=0.9930
+  entry minute distribution: {1: 1, 2: 7, 3: 34, 4: 64, 5: 163, 6: 274, 7: 392, 8: 444, 9: 561, 10: 641, 11: 693, 12: 664, 13: 675, 14: 451}
+  spread at entry (c): {'count': 5064.0, 'mean': 0.21, 'std': 0.23, 'min': 0.1, '25%': 0.1, '50%': 0.1, '75%': 0.2, 'max': 2.9}
+
+=== 3. multiple testing
+  one-sided bootstrap p=0.024; Bonferroni x28 cells -> 0.67; x56 (both sides x 4 assets x 7 buckets) -> 1.00
+  day-clustered z=2.05
+
+=== 4. FRESH data never used by Team 02
+  SOL/XRP Oct 5-31: n=1521 days=27 mean=+0.81c CI[0.06 1.49] p1(<=0)=0.015 loss=2.30% BE-loss=3.11% px=0.9666
+     [next_min_high +0.0c] SOL/XRP Oct 5-31: n=1521 days=27 mean=-0.95c CI[-1.69 -0.28] p1(<=0)=0.998 loss=2.30% BE-loss=1.35% px=0.9855
+     [team02 +0.5c] SOL/XRP Oct 5-31: n=1521 days=27 mean=+0.34c CI[-0.41  1.02] p1(<=0)=0.176 loss=2.30% BE-loss=2.64% px=0.9716
+  all 4, Dec 4-5: n=83 days=2 mean=+1.94c CI[1.84 3.92] p1(<=0)=0.000 loss=1.20% BE-loss=3.15% px=0.9662
+     [next_min_high +0.0c] all 4, Dec 4-5: n=83 days=2 mean=-0.01c CI[-0.1   1.95] p1(<=0)=0.763 loss=1.20% BE-loss=1.20% px=0.9871
+     [team02 +0.5c] all 4, Dec 4-5: n=83 days=2 mean=+1.48c CI[1.38 3.45] p1(<=0)=0.000 loss=1.20% BE-loss=2.68% px=0.9712
+  ALL FRESH: n=1604 days=29 mean=+0.87c CI[0.13 1.51] p1(<=0)=0.009 loss=2.24% BE-loss=3.11% px=0.9666
+     [next_min_high +0.0c] ALL FRESH: n=1604 days=29 mean=-0.90c CI[-1.63 -0.26] p1(<=0)=0.998 loss=2.24% BE-loss=1.34% px=0.9855
+     [team02 +0.5c] ALL FRESH: n=1604 days=29 mean=+0.40c CI[-0.34  1.05] p1(<=0)=0.141 loss=2.24% BE-loss=2.64% px=0.9716
+
+  ALL DATA (seen + fresh): ALL: n=6668 days=66 mean=+0.54c CI[0.14 0.89] p1(<=0)=0.004 loss=2.62% BE-loss=3.16% px=0.9661
+  print("  weekly means (c):", allp.groupby(allp.close_time.dt.to_period("W")).pnl.mean().mul(100).round(2).to_dict())
+  weekly means (c): {Period('2026-09-28/2026-10-04', 'W-SUN'): -0.53, Period('2026-10-05/2026-10-11', 'W-SUN'): 0.8, Period('2026-10-12/2026-10-18', 'W-SUN'): -0.15, Period('2026-10-19/2026-10-25', 'W-SUN'): 1.21, Period('2026-10-26/2026-11-01', 'W-SUN'): 1.01, Period('2026-11-02/2026-11-08', 'W-SUN'): 0.06, Period('2026-11-09/2026-11-15', 'W-SUN'): -0.21, Period('2026-11-16/2026-11-22', 'W-SUN'): 0.74, Period('2026-11-23/2026-11-29', 'W-SUN'): 0.2, Period('2026-11-30/2026-12-06', 'W-SUN'): 1.81}

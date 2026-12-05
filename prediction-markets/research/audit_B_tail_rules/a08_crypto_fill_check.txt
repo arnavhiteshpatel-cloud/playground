@@ -1,0 +1,6 @@
+windows truncated at 5,000 prints: 0.0425
+markets sampled 400; with a YES-taker print <= assumed fill within 60s: 97.8%
+  median contracts printed at <= assumed fill: 753.13  by series: {'KXBTC15M': 10886.415, 'KXETH15M': 710.91, 'KXSOL15M': 346.26, 'KXXRP15M': 368.375}
+  rule PnL on sample: all -0.11c (n=400); fillable -0.19c (n=391); not fillable +3.68c (n=9)
+actual YES-taker prints at (0.95,0.98] in those windows: prints=99200 markets=395; per-market-mean pnl +0.01c; count-weighted +1.49c; avg px 0.9691
+  market-cluster CI95 (c): [-1.77  1.53]

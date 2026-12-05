@@ -1,0 +1,55 @@
+KXRT series fee_type: quadratic fee_multiplier: 1
+
+RT qualifying sides now (best ask in [0.85,0.97]) by event:
+                h  strikes   at_best  best_plus_1c      le97
+event                                                       
+KXRT-VIO     61.0        2     721.0        5380.0   11077.0
+KXRT-ZER    229.0        9   10689.0       77091.0   26707.0
+KXRT-AVE    397.0        6   56057.0      173066.0  181190.0
+KXRT-DUNE   397.0        5   19179.0       31695.0   54446.0
+KXRT-JUM    565.0        2   97982.0       97987.0  100941.0
+KXRT-WER    565.0        3   50098.0       50303.0   59773.0
+KXRT-ANG    565.0        3  149759.0      149759.0  155409.0
+KXRT-PEN    733.0        4  204743.0      205043.0  239887.0
+KXRT-ART    901.0        3   15367.0       15434.0   19916.0
+KXRT-BEE   1069.0        3  218345.0      218645.0  220170.0
+KXRT-CHI   1069.0        2   92709.0       92709.0   93875.0
+
+near-certain sides with NO ask at all (best ask missing) -- strikes where takers cannot buy the sure side:
+21 of 142 strikes
+          ticker     event                 close side  best_ask  n_best   d_le97    d_le99  d_best_1c  h_to_close
+36   KXRT-VIO-40  KXRT-VIO  2026-12-07T15:00:00Z  YES      0.85    15.0  6709.96  14079.21     2063.0   60.704111
+239  KXRT-VIO-45  KXRT-VIO  2026-12-07T15:00:00Z   NO      0.95   706.0  4367.00  14925.00     3317.0   60.704111
+
+(b) RT historical volume proxy for the 24h rule's trades (contracts traded in the strike, all prices):
+        v_pre6   v_post6
+count    219.0     219.0
+mean    2277.0    7440.0
+std     5561.0   18217.0
+min        0.0       0.0
+10%       16.0     194.0
+25%      147.0     921.0
+50%      691.0    2443.0
+75%     1787.0    7016.0
+90%     5282.0   15898.0
+max    49055.0  164702.0
+per film (sum over qualifying strikes):
+         v_pre6   v_post6
+count     92.0      92.0
+mean    5421.0   17710.0
+std    12895.0   41259.0
+min        0.0      24.0
+25%      447.0    3085.0
+50%     2367.0    7724.0
+75%     5100.0   16640.0
+max    99040.0  335824.0
+
+(c) crypto: Team 02 order-book samples, YES mid in (0.95,0.98]
+samples total 541, qualifying 10
+          ask_sz     le98      le99
+series                             
+KXBTC15M  1067.0  49151.0  130626.0
+KXSOL15M    61.0   1588.0   10555.0
+series
+KXBTC15M    6
+KXSOL15M    4

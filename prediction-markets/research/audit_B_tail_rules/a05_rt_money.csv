@@ -1,0 +1,25 @@
+scenario,K,mean,p05,p50,p95,P_ge100,P_loss,medMaxDD12,p90MaxDD12,P_ruin12
+"T07-as-claimed: close fill, no slip, 500 ctr cap, empirical outcomes",100,8.7,-22.3,11.2,30.9,0.0,0.209,34.9,68.5,0.004
+"T07-as-claimed: close fill, no slip, 500 ctr cap, empirical outcomes",250,22.6,-54.7,28.7,78.5,0.011,0.206,85.0,171.6,0.004
+"T07-as-claimed: close fill, no slip, 500 ctr cap, empirical outcomes",500,45.3,-110.0,57.1,158.4,0.234,0.205,170.1,350.2,0.003
+"T07-as-claimed: close fill, no slip, 500 ctr cap, empirical outcomes",1000,89.5,-219.6,114.6,312.0,0.551,0.206,339.0,684.7,0.004
+"T07-as-claimed: close fill, no slip, 500 ctr cap, empirical outcomes",2000,138.9,-354.9,186.0,502.7,0.665,0.222,634.3,1160.6,0.002
+"T07-as-claimed: close fill, no slip, 500 ctr cap, empirical outcomes",5000,245.9,-313.6,262.1,733.8,0.729,0.173,523.1,1023.6,0.0
+"close fill, no slip, 2000 cap, posterior loss rate",100,9.0,-23.8,11.4,30.9,0.0,0.178,30.9,91.2,0.053
+"close fill, no slip, 2000 cap, posterior loss rate",250,22.8,-60.4,29.1,78.8,0.012,0.18,77.9,231.3,0.049
+"close fill, no slip, 2000 cap, posterior loss rate",500,46.2,-118.7,58.3,156.9,0.233,0.177,156.7,453.1,0.048
+"close fill, no slip, 2000 cap, posterior loss rate",1000,91.8,-240.1,117.0,314.9,0.56,0.18,314.2,941.8,0.052
+"close fill, no slip, 2000 cap, posterior loss rate",2000,183.1,-483.2,232.6,630.4,0.717,0.179,607.6,1877.0,0.052
+"close fill, no slip, 2000 cap, posterior loss rate",5000,461.6,-1098.2,560.2,1528.6,0.783,0.175,1503.7,3806.8,0.035
+"AUDIT CENTRAL: worse(close,next open)+1c, 2000 cap, posterior loss",100,6.1,-26.6,9.1,26.0,0.0,0.204,31.8,102.4,0.069
+"AUDIT CENTRAL: worse(close,next open)+1c, 2000 cap, posterior loss",250,16.1,-65.7,23.4,66.8,0.003,0.199,79.5,250.0,0.068
+"AUDIT CENTRAL: worse(close,next open)+1c, 2000 cap, posterior loss",500,31.5,-133.4,46.7,133.9,0.148,0.204,160.5,523.2,0.071
+"AUDIT CENTRAL: worse(close,next open)+1c, 2000 cap, posterior loss",1000,64.4,-262.8,93.3,267.0,0.474,0.2,318.8,1004.8,0.069
+"AUDIT CENTRAL: worse(close,next open)+1c, 2000 cap, posterior loss",2000,130.6,-526.4,188.5,531.9,0.669,0.199,637.5,2045.4,0.068
+"AUDIT CENTRAL: worse(close,next open)+1c, 2000 cap, posterior loss",5000,310.7,-1262.3,447.2,1289.3,0.745,0.206,1605.0,4652.5,0.064
+AUDIT CENTRAL but 500 cap,100,6.3,-25.4,9.1,26.2,0.0,0.199,31.8,99.6,0.06
+AUDIT CENTRAL but 500 cap,250,15.8,-65.7,23.1,66.0,0.003,0.201,80.2,250.2,0.069
+AUDIT CENTRAL but 500 cap,500,32.2,-130.7,46.7,132.8,0.146,0.199,160.5,497.5,0.066
+AUDIT CENTRAL but 500 cap,1000,63.6,-259.9,91.2,261.7,0.466,0.201,321.0,974.2,0.065
+AUDIT CENTRAL but 500 cap,2000,99.2,-408.7,150.0,426.2,0.616,0.22,486.0,1630.4,0.051
+AUDIT CENTRAL but 500 cap,5000,127.2,-571.7,191.2,585.0,0.645,0.238,683.3,2162.7,0.012

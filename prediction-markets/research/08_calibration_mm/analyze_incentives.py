@@ -177,7 +177,8 @@ best = SM.sort_values("net_month_static", ascending=False).groupby("capital").he
 print("\nBest (S, placement) per capital level (static books; net of modelled adverse selection; 'extreme' quoting excluded):")
 print(best.round(2).to_string())
 print("\nBy category: share valid, median depth at best, pool/day")
-print(R.groupby("category").agg(n=("ticker", "nunique"), valid=("valid_now", "mean"), pool_day=("pool_day", "sum"),
+RL = R[R.snap == R.snap.max()]
+print(RL.groupby("category").agg(n=("ticker", "nunique"), valid=("valid_now", "mean"), pool_day=("pool_day", "sum"),
       med_depth_best_yes=("yes_depth_best", "median"), med_vol24=("vol24", "median")).round(2).to_string())
 
 # ---------------- conservative portfolio: quiet markets only, reference-level placement --------------

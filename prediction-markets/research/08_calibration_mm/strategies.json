@@ -1,0 +1,238 @@
+[
+ {
+  "platform": "Kalshi",
+  "automation_potential": "high",
+  "legal_feasibility": "Legal for US retail on a CFTC DCM; public-data research only, no account opened",
+  "id": "K-FAV-TAKE",
+  "name": "Buy favorites at 0.90-0.98 (taker)",
+  "market_category": "All non-combo",
+  "edge_source": "Favorite-longshot bias (hypothesised)",
+  "evidence_summary": "16,507 events (one entry each), 2026 Jan-Dec: -0.97%/$ [-1.36,-0.61]; train -1.04%, valid -1.03%, test -0.79% [-1.72,+0.14]; win 93.8%, PF 0.84, 1c worse -1.94%, max DD $1,651 at $10/entry, 1/12 months profitable. 0 BH survivors across 211 segment tests.",
+  "evidence_quality": "strong (large n, chronological split, BH)",
+  "est_monthly_net_usd": {
+   "capital_100": -1,
+   "capital_500": -5,
+   "capital_1000": -10,
+   "capital_5000": -50
+  },
+  "capital_required_for_100_per_month": null,
+  "risk": "High tail risk: ~94% small wins, losses = full stake",
+  "complexity": "low",
+  "operating_cost_monthly_usd": 0,
+  "human_hours_per_week": 1,
+  "confidence": "high",
+  "failure_modes": [
+   "Fees exceed mispricing",
+   "1c slippage doubles loss",
+   "single upset wipes ~18 wins"
+  ],
+  "verdict": "Rejected",
+  "key_files": [
+   "research/08_calibration_mm/backtest_strategies.py",
+   "research/08_calibration_mm/out/strategies_stdout.txt",
+   "research/08_calibration_mm/out/strategy_details.json"
+  ]
+ },
+ {
+  "platform": "Kalshi",
+  "automation_potential": "high",
+  "legal_feasibility": "Legal for US retail on a CFTC DCM; public-data research only, no account opened",
+  "id": "K-NO-LONGSHOT",
+  "name": "Buy NO when YES <=0.10 / <=0.05 (taker)",
+  "market_category": "All non-combo",
+  "edge_source": "Longshot overpricing",
+  "evidence_summary": "YES<=10c: 12,287 events -0.58%/$ [-1.00,-0.16], test -0.12%; YES<=5c: 8,349 events -0.32% [-0.71,+0.03], test +0.29% [-0.45,+0.99] n.s. but negative on train/valid and -1.22% with 1c worse fill. YES at 2-5c priced 3.64c resolves 2.21%: bias ~1.4c, smaller than fees+spread.",
+  "evidence_quality": "strong",
+  "est_monthly_net_usd": {
+   "capital_100": 0,
+   "capital_500": -2,
+   "capital_1000": -3,
+   "capital_5000": -15
+  },
+  "capital_required_for_100_per_month": null,
+  "risk": "High tail risk: 95-97% win rate, loss = full stake",
+  "complexity": "low",
+  "operating_cost_monthly_usd": 0,
+  "human_hours_per_week": 1,
+  "confidence": "high",
+  "failure_modes": [
+   "Edge < fee + 1 tick",
+   "clustered upsets"
+  ],
+  "verdict": "Rejected",
+  "key_files": [
+   "research/08_calibration_mm/backtest_strategies.py",
+   "research/08_calibration_mm/analyze_calibration.py",
+   "research/08_calibration_mm/out/calibration_by_taker_price.csv"
+  ]
+ },
+ {
+  "platform": "Kalshi",
+  "automation_potential": "high",
+  "legal_feasibility": "Legal for US retail on a CFTC DCM; public-data research only, no account opened",
+  "id": "K-SEG-BH",
+  "name": "Category x time-to-close segmented taker rules (7 rules x 11 categories x 4 ttc)",
+  "market_category": "Per-category",
+  "edge_source": "Segment-specific miscalibration",
+  "evidence_summary": "211 segment tests (n>=30) with Poisson-binomial z-test vs break-even; Benjamini-Hochberg q=0.10 on train (Jan-Jun 2026): 0 survivors.",
+  "evidence_quality": "strong (multiple-testing controlled)",
+  "est_monthly_net_usd": {
+   "capital_100": null,
+   "capital_500": null,
+   "capital_1000": null,
+   "capital_5000": null
+  },
+  "capital_required_for_100_per_month": null,
+  "risk": "Data-mining risk",
+  "complexity": "medium",
+  "operating_cost_monthly_usd": 0,
+  "human_hours_per_week": 2,
+  "confidence": "high",
+  "failure_modes": [
+   "No surviving segment"
+  ],
+  "verdict": "Rejected",
+  "key_files": [
+   "research/08_calibration_mm/backtest_strategies.py",
+   "research/08_calibration_mm/out/strategy_segments.csv"
+  ]
+ },
+ {
+  "platform": "Kalshi",
+  "automation_potential": "high",
+  "legal_feasibility": "Legal for US retail on a CFTC DCM; public-data research only, no account opened",
+  "id": "K-PASSIVE-MM",
+  "name": "Small-account passive market making (back of queue)",
+  "market_category": "Sports, Crypto (Climate/Weather noted)",
+  "edge_source": "Spread capture from uninformed takers",
+  "evidence_summary": "Per-print maker net +0.80c [+0.49,+1.14] (2026, all quarters positive) but contract-weighted 0.00c; >1000-lot takers informed (maker -0.73c). Live-tier markouts (183k prints): 60m +0.39c [-0.88,+1.47]; prints where touch moved through price (back-of-queue fills, 44%) settle -3.50c/ct vs +3.12c otherwise. Back-of-queue 100-lot: Sports ~-$1.08/day, Crypto ~-$9.50/day. Climate/Weather +$2.79/day on only 70 markets/2.3k prints, CI includes losses.",
+  "evidence_quality": "moderate (live tier Oct-Dec only, 1-min candle mids, queue proxy)",
+  "est_monthly_net_usd": {
+   "capital_100": -30,
+   "capital_500": -30,
+   "capital_1000": -30,
+   "capital_5000": -100
+  },
+  "capital_required_for_100_per_month": null,
+  "risk": "Adverse selection; inventory jump risk to settlement",
+  "complexity": "high",
+  "operating_cost_monthly_usd": 20,
+  "human_hours_per_week": 5,
+  "confidence": "medium",
+  "failure_modes": [
+   "Filled only when price moves through",
+   "front-of-queue incumbents/DLP capture flow",
+   "maker fees on ~160 series"
+  ],
+  "verdict": "Rejected (Climate/Weather: Requires additional data)",
+  "key_files": [
+   "research/08_calibration_mm/analyze_markouts.py",
+   "research/08_calibration_mm/mm_feasibility.py",
+   "research/08_calibration_mm/out/markouts_by_category.csv",
+   "research/08_calibration_mm/out/mm_feasibility.csv"
+  ]
+ },
+ {
+  "platform": "Kalshi",
+  "automation_potential": "high",
+  "legal_feasibility": "Legal for US retail on a CFTC DCM; public-data research only, no account opened",
+  "id": "K-LIP-FARM",
+  "name": "Kalshi Liquidity Incentive Program: resting reference-price bids in quiet incentivised markets",
+  "market_category": "Entertainment, Economics, Financials, Politics, Science/Tech (quiet LIP markets)",
+  "edge_source": "Exchange-paid liquidity rewards ($161k/day pools; score share x pool x valid-time)",
+  "evidence_summary": "8,587 programs, all Target 1000/DF 0.5, $161k/day; 80.8% of markets currently valid. Static simulation of exact rules: 100-lot at reference earns median 5.5%/month gross of capital (q75 32.6%, q90 70.6%). Conservative static portfolio (quiet markets, 50% haircut, 5c AS/fill) $242/$838/$1,398/$4,076 per month at $100/$500/$1k/$5k -- treated as upper bound; planning figures below are 10% of that. Ranking stable over 40 min (Spearman 0.98) but multi-day persistence and competition response unmeasured. Program terminates 2027-01-01.",
+  "evidence_quality": "weak (3 static snapshots, simulated, no prospective validation)",
+  "est_monthly_net_usd": {
+   "capital_100": 24,
+   "capital_500": 84,
+   "capital_1000": 140,
+   "capital_5000": 408
+  },
+  "capital_required_for_100_per_month": 650,
+  "risk": "Medium: news jumps on resting bids (e.g. Rotten Tomatoes, geopolitics), dilution, program end/cuts, bona-fide quoting review",
+  "complexity": "medium",
+  "operating_cost_monthly_usd": 15,
+  "human_hours_per_week": 3,
+  "confidence": "low",
+  "failure_modes": [
+   "LIP ends 2027-01-01 (~4 weeks)",
+   "competitors add size -> share collapses",
+   "jump losses exceed rewards",
+   "pool cuts",
+   "FCM/broker accounts and MM-agreement holders excluded"
+  ],
+  "verdict": "Suitable for prospective paper trading",
+  "key_files": [
+   "research/08_calibration_mm/analyze_incentives.py",
+   "research/08_calibration_mm/lip_monitor.py",
+   "research/08_calibration_mm/sample_orderbooks.py",
+   "research/08_calibration_mm/out/incentives_summary.txt",
+   "research/08_calibration_mm/out/incentive_conservative_portfolio.csv",
+   "research/08_calibration_mm/out/incentive_capacity.csv"
+  ]
+ },
+ {
+  "platform": "Kalshi",
+  "automation_potential": "high",
+  "legal_feasibility": "Legal for US retail on a CFTC DCM; public-data research only, no account opened",
+  "id": "K-LIP-EXTREME",
+  "name": "Farm LIP depth by quoting at 1-3c extremes",
+  "market_category": "LIP markets with extreme prices",
+  "edge_source": "Cheap capital per qualifying contract",
+  "evidence_summary": "2,418 incentive markets where qualifying quotes would sit at <=3c; capital per score unit tiny but rules/bona-fide-intent review and gaming risk; excluded from all estimates.",
+  "evidence_quality": "weak",
+  "est_monthly_net_usd": {
+   "capital_100": null,
+   "capital_500": null,
+   "capital_1000": null,
+   "capital_5000": null
+  },
+  "capital_required_for_100_per_month": null,
+  "risk": "Regulatory/account (gaming), jump",
+  "complexity": "medium",
+  "operating_cost_monthly_usd": 15,
+  "human_hours_per_week": 3,
+  "confidence": "low",
+  "failure_modes": [
+   "Payout clawback / account action for non-bona-fide quoting"
+  ],
+  "verdict": "Rejected",
+  "key_files": [
+   "research/08_calibration_mm/analyze_incentives.py"
+  ]
+ },
+ {
+  "platform": "Polymarket US",
+  "automation_potential": "high",
+  "legal_feasibility": "Legal for US retail on a CFTC DCM; public-data research only, no account opened",
+  "id": "PMUS-LIP",
+  "name": "Polymarket US liquidity incentives (static estimate)",
+  "market_category": "Sports (daily_event, day_of, live)",
+  "edge_source": "Exchange-paid liquidity rewards",
+  "evidence_summary": "Public gateway: 28,882 programs, ~$2.73M live-now pools. 245 books: 73.9% valid without own order; 100-lot median 10.5% share, ~$31/period on ~$95 capital; 'live' periods $172/period but in-game adverse selection high. Coordinator shadow-test in research/09_pmus_lip supersedes.",
+  "evidence_quality": "weak (static)",
+  "est_monthly_net_usd": {
+   "capital_100": null,
+   "capital_500": null,
+   "capital_1000": null,
+   "capital_5000": null
+  },
+  "capital_required_for_100_per_month": null,
+  "risk": "In-game adverse selection, dilution",
+  "complexity": "medium",
+  "operating_cost_monthly_usd": 15,
+  "human_hours_per_week": 3,
+  "confidence": "low",
+  "failure_modes": [
+   "Live-game jumps",
+   "competition"
+  ],
+  "verdict": "Requires additional data",
+  "key_files": [
+   "research/08_calibration_mm/poly_us_incentives.py",
+   "research/08_calibration_mm/analyze_polyus.py",
+   "research/08_calibration_mm/out/polyus_stdout.txt",
+   "research/08_calibration_mm/out/polyus_incentive_sim.csv"
+  ]
+ }
+]

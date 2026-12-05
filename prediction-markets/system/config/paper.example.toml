@@ -1,6 +1,8 @@
 # Paper-trading configuration. Copy to ~/.pmbot/paper.toml and edit.
 mode = "paper"
-strategy = "noop"              # replaced by the chosen strategy after research/audit
+# The two rules that survived research + adversarial audit, as PAPER-ONLY experiments
+# (research/audit_B_tail_rules/AUDIT.md). Their purpose is to measure real executable fills.
+strategy = "crypto15_fav+rt_tail"
 starting_paper_balance = 500.0
 loop_seconds = 5.0
 data_dir = "~/.pmbot/data"
@@ -11,17 +13,31 @@ kill_switch_file = "~/.pmbot/KILL"
 paper_latency_s = 0.5          # simulated order round-trip before the book is re-read
 paper_depth_fraction = 0.5     # only half of each displayed level is assumed fillable
 
+[strategy_params.crypto15_fav]     # KXBTC15M/ETH/SOL/XRP: buy YES at a 95-98c ask, minutes 1-14, once per market
+lo = 0.95
+hi = 0.98
+contracts = 50
+max_cost_per_entry = 50.0
+assumed_edge = 0.0025              # research prior (+0.25c/contract); used only for the risk min-edge check
+
+[strategy_params.rt_tail]          # KXRT: 23-25 h before close, buy the side whose ask is 85-97c, once per market
+lo = 0.85
+hi = 0.97
+contracts = 100
+max_cost_per_entry = 100.0
+assumed_edge = 0.015
+
 [risk]
-max_order_usd = 10
-max_market_exposure_usd = 25
-max_event_exposure_usd = 50
-max_total_exposure_usd = 150
-max_daily_loss_usd = 20
-max_weekly_loss_usd = 50
+max_order_usd = 100
+max_market_exposure_usd = 100
+max_event_exposure_usd = 300
+max_total_exposure_usd = 500
+max_daily_loss_usd = 100
+max_weekly_loss_usd = 200
 max_open_orders = 20
 max_orders_per_minute = 30
 stale_data_seconds = 10
-min_edge_usd_per_contract = 0.01
+min_edge_usd_per_contract = 0.002
 
 [notify]
 macos = true

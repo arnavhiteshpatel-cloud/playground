@@ -1,0 +1,197 @@
+[
+ {
+  "id": "T05-A1",
+  "name": "Kalshi mutually-exclusive basket arbitrage (all-YES on exhaustive / all-NO on any ME event)",
+  "platform": "Kalshi",
+  "market_category": "All multi-market MECNET events (weather, politics, crypto, econ, sports, entertainment)",
+  "edge_source": "Riskless structural mispricing: sum of YES asks < $1 (exhaustive) or sum of YES bids > $1 + fees",
+  "evidence_summary": "1,033 settled events (Oct 6-Dec 4 2026), 1-min candles: after direct-member taker fees, valid all-YES in 3.0% of 198 exhaustive events (all episodes 60-120 s, median edge $0.0066/basket), all-NO in 0.6% of 497 (median $0.0055); FCM rounding: ~0. Pre-fee gaps (27% of ME events) are erased by fees. Live: 5 rounds x ~650 ME events: 0 valid net-positive. Apparent large gaps (Netflix #1 movie, sum asks $0.26) are non-exhaustive events.",
+  "evidence_quality": "historical_backtest",
+  "est_monthly_net_usd": {
+   "capital_100": 0,
+   "capital_500": 0,
+   "capital_1000": 0,
+   "capital_5000": 0
+  },
+  "capital_required_for_100_per_month": null,
+  "risk": "Leg risk (non-atomic batches), stale-quote phantom signals, exhaustiveness traps, collateral-return lock-in",
+  "automation_potential": "high (but needs authenticated WebSocket + multi-leg execution)",
+  "complexity": "high",
+  "operating_cost_monthly_usd": 0,
+  "human_hours_per_week": 2,
+  "confidence": "medium",
+  "failure_modes": [
+   "violations exist only for <=2 min and mostly with zero traded volume",
+   "market makers keep quotes inside after-fee band",
+   "non-exhaustive named-outcome events masquerade as arbs",
+   "partial fills leave naked legs"
+  ],
+  "legal_feasibility": "Legal for US adults 18+ on Kalshi (CFTC DCM); state restrictions mainly affect sports contracts",
+  "verdict": "Rejected",
+  "key_files": [
+   "research/05_econ_structural/a03_analyze_structural.py",
+   "research/05_econ_structural/a07_summarize_structural.py",
+   "research/05_econ_structural/a05_analyze_live.py",
+   "research/05_econ_structural/out/structural_summary.csv"
+  ]
+ },
+ {
+  "id": "T05-A2",
+  "name": "Kalshi monotone strike-ladder arbitrage (buy YES lower strike, buy NO higher strike when crossed)",
+  "platform": "Kalshi",
+  "market_category": "DIRECNET 'above X' ladders (commodities, crypto, econ, financials, science/tech)",
+  "edge_source": "Riskless implication violation P(>X1) >= P(>X2)",
+  "evidence_summary": "529 ladder events: net-positive (direct fees) in 1.5% of events, 11 episodes, median edge $0.0065/pair, median 240 s, mostly deep-ITM/OTM legs (0.97-0.99 or <=0.03) e.g. KXWTI, KXSILVERD; upper bound edge x volume ~ $15 across sample. Live: 1,158 ladder snapshots, 0 violations even pre-fee.",
+  "evidence_quality": "historical_backtest",
+  "est_monthly_net_usd": {
+   "capital_100": 0,
+   "capital_500": 0,
+   "capital_1000": 0,
+   "capital_5000": null
+  },
+  "capital_required_for_100_per_month": null,
+  "risk": "Leg risk; tail-only depth; competition",
+  "automation_potential": "high",
+  "complexity": "high",
+  "operating_cost_monthly_usd": 0,
+  "human_hours_per_week": 2,
+  "confidence": "medium",
+  "failure_modes": [
+   "edges ~0.5 cents/contract",
+   "episodes in tails with little depth",
+   "sub-minute duration requires streaming"
+  ],
+  "legal_feasibility": "Legal on Kalshi for US adults",
+  "verdict": "Rejected",
+  "key_files": [
+   "research/05_econ_structural/a03_analyze_structural.py",
+   "research/05_econ_structural/out/structural_episodes_valid.csv"
+  ]
+ },
+ {
+  "id": "T05-A3",
+  "name": "Linked-series arbitrage (range brackets vs above/below ladder, same underlying & expiry)",
+  "platform": "Kalshi",
+  "market_category": "Crypto (KXBTC/KXBTCD, KXETH/KXETHD); index pairs not testable during window",
+  "edge_source": "Riskless cross-series consistency",
+  "evidence_summary": "2,106 live strike comparisons: 0 positive even before fees; 99th pct best gross edge -$0.01.",
+  "evidence_quality": "live",
+  "est_monthly_net_usd": {
+   "capital_100": 0,
+   "capital_500": 0,
+   "capital_1000": 0,
+   "capital_5000": 0
+  },
+  "capital_required_for_100_per_month": null,
+  "risk": "n/a",
+  "automation_potential": "high",
+  "complexity": "medium",
+  "operating_cost_monthly_usd": 0,
+  "human_hours_per_week": 1,
+  "confidence": "medium",
+  "failure_modes": [
+   "books are cross-hedged by market makers"
+  ],
+  "legal_feasibility": "Legal on Kalshi",
+  "verdict": "Rejected",
+  "key_files": [
+   "research/05_econ_structural/a06_cross_series.py",
+   "research/05_econ_structural/out/live_cross_series.csv"
+  ]
+ },
+ {
+  "id": "T05-B1",
+  "name": "AAA daily gas price nowcast vs KXAAAGASD ladder",
+  "platform": "Kalshi",
+  "market_category": "Economics - daily gas (very liquid, 0.5-1M contracts/day)",
+  "edge_source": "Public-data nowcast (lagged AAA + NY Harbor gasoline spot) vs market",
+  "evidence_summary": "Model RMSE 0.95-1.20c beats random walk (1.4-2.0c) but market-implied median RMSE is 0.28c at 21 UTC. 24/24 validation variants lose. Frozen out-of-sample test Sep 1-Dec 4 2026: 587 trades, -$23.29, mean -$0.040/contract (95% CI -0.053..-0.026), 0/4 profitable months; Brier model 0.075 vs mid 0.019.",
+  "evidence_quality": "out_of_sample",
+  "est_monthly_net_usd": {
+   "capital_100": -5,
+   "capital_500": null,
+   "capital_1000": null,
+   "capital_5000": null
+  },
+  "capital_required_for_100_per_month": null,
+  "risk": "Adverse selection against traders with real-time station-level data",
+  "automation_potential": "high",
+  "complexity": "medium",
+  "operating_cost_monthly_usd": 0,
+  "human_hours_per_week": 1,
+  "confidence": "high",
+  "failure_modes": [
+   "market already embeds real-time retail price feeds",
+   "free data lags by a day"
+  ],
+  "legal_feasibility": "Legal on Kalshi",
+  "verdict": "Rejected",
+  "key_files": [
+   "research/05_econ_structural/b05_gas_model.py",
+   "research/05_econ_structural/b07_gas_market_implied.py",
+   "research/05_econ_structural/out/gas_validation_grid.csv",
+   "research/05_econ_structural/out/gas_test_sensitivity.csv"
+  ]
+ },
+ {
+  "id": "T05-B2",
+  "name": "Cleveland Fed inflation nowcast vs KXCPI / KXCPICORE",
+  "platform": "Kalshi",
+  "market_category": "Economics - monthly CPI",
+  "edge_source": "Public nowcast (Cleveland Fed) mapped to strike probabilities",
+  "evidence_summary": "~47 monthly events per series (Dec 2022-Oct 2026). Market Brier beats model in every split/horizon (e.g. headline 1d test 0.098 vs 0.130); P&L <=0 / insignificant; power far too low (~700 independent bets needed to detect a 3c edge).",
+  "evidence_quality": "out_of_sample",
+  "est_monthly_net_usd": {
+   "capital_100": null,
+   "capital_500": null,
+   "capital_1000": null,
+   "capital_5000": null
+  },
+  "capital_required_for_100_per_month": null,
+  "risk": "Model inferior to market; one bet per month",
+  "automation_potential": "medium",
+  "complexity": "low",
+  "operating_cost_monthly_usd": 0,
+  "human_hours_per_week": 0.5,
+  "confidence": "medium",
+  "failure_modes": [
+   "core nowcast is a 12-month moving average",
+   "small n"
+  ],
+  "legal_feasibility": "Legal on Kalshi",
+  "verdict": "Rejected",
+  "key_files": [
+   "research/05_econ_structural/b06_cpi_model.py",
+   "research/05_econ_structural/out/cpi_summary.csv",
+   "research/05_econ_structural/b01_cleveland_nowcast.py"
+  ]
+ },
+ {
+  "id": "T05-B3",
+  "name": "Other scheduled releases (jobless claims, TSA, mortgage rates, payrolls, U3, Fed, GDP)",
+  "platform": "Kalshi",
+  "market_category": "Economics",
+  "edge_source": "Public nowcasts",
+  "evidence_summary": "Not backtested: weak free inputs vs consensus-informed markets (gas/CPI precedent), small n (monthly/weekly), KXTSAD thin (~1.6k contracts/event, 56 events).",
+  "evidence_quality": "none",
+  "est_monthly_net_usd": {
+   "capital_100": null,
+   "capital_500": null,
+   "capital_1000": null,
+   "capital_5000": null
+  },
+  "capital_required_for_100_per_month": null,
+  "risk": "unknown",
+  "automation_potential": "medium",
+  "complexity": "medium",
+  "operating_cost_monthly_usd": 0,
+  "human_hours_per_week": 1,
+  "confidence": "low",
+  "failure_modes": [
+   "same information disadvantage as gas/CPI"
+  ],
+  "legal_feasibility": "Legal on Kalshi",
+  "verdict": "Theoretically interesting but unsupported",
+  "key_files": []
+ }
+]

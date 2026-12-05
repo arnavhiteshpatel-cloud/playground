@@ -28,11 +28,24 @@ class Noop(Strategy):
 
 REGISTRY = {
     "noop": "pmbot.strategies:Noop",
+    "crypto15_fav": "pmbot.strategies.tail:Crypto15Favourite",
+    "rt_tail": "pmbot.strategies.tail:RottenTomatoesTail",
 }
 
 
-def load(name: str):
-    if name not in REGISTRY:
-        raise KeyError(f"unknown strategy {name}; known: {sorted(REGISTRY)}")
+def _cls(name: str):
     mod, cls = REGISTRY[name].split(":")
     return getattr(importlib.import_module(mod), cls)
+
+
+def load(name: str):
+    """Return a factory(api, params, ledger). "a+b" runs several strategies in one process."""
+    names = [n.strip() for n in name.split("+") if n.strip()]
+    for n in names:
+        if n not in REGISTRY:
+            raise KeyError(f"unknown strategy {n}; known: {sorted(REGISTRY)}")
+    if len(names) == 1:
+        return _cls(names[0])
+    from .tail import Multi
+    return lambda api, params, ledger: Multi(api, params, ledger, [_cls(n)(api, params, ledger) for n in names])
+

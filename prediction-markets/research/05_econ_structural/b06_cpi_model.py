@@ -87,7 +87,8 @@ def trades(m, theta):
     return pd.DataFrame(out)
 
 
-M = pd.concat([run("KXCPI", "CPI Inflation"), run("KXCPICORE", "Core CPI Inflation")], ignore_index=True)
+M = pd.concat([run(s, n) for s, n in [("KXCPI", "CPI Inflation"), ("KXCPICORE", "Core CPI Inflation")]
+               if (RAW / f"cd_{s}_p60.parquet").exists()], ignore_index=True)
 M.to_csv(OUTD / "cpi_model_vs_market.csv", index=False)
 M["mid"] = (M.bid + M.ask) / 2
 M["period"] = np.where(M.close < pd.Timestamp("2025-01-01", tz="UTC"), "val", "test")

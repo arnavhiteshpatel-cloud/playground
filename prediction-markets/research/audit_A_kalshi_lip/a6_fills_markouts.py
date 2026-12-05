@@ -13,7 +13,7 @@ import numpy as np, pandas as pd
 D = ROOT / "data/raw/audit_A_kalshi_lip"; O = Path(__file__).parent / "out"; O.mkdir(exist_ok=True)
 T = pd.read_parquet(D / "trades.parquet"); C = pd.read_parquet(D / "candles.parquet")
 sm = pd.read_parquet(D / "settled_meta.parquet").set_index("ticker") if (D / "settled_meta.parquet").exists() else pd.DataFrame()
-T["ts"] = pd.to_datetime(T.created_time, utc=True).astype("int64") // 10**9
+T["ts"] = (pd.to_datetime(T.created_time, utc=True) - pd.Timestamp("1970-01-01", tz="UTC")) // pd.Timedelta(seconds=1)
 T["yp"] = T.yes_price_dollars.astype(float); T["q"] = T.count_fp.astype(float)
 T["minute"] = (T.ts // 60) * 60 + 60      # candle end_period_ts convention
 C["bid"] = pd.to_numeric(C["yes_bid.close_dollars"], errors="coerce"); C["ask"] = pd.to_numeric(C["yes_ask.close_dollars"], errors="coerce")
@@ -24,15 +24,16 @@ for (tk, grp), c in C.groupby(["ticker", "grp"]):
     t0, t1 = int(c.end_period_ts.min()), int(c.end_period_ts.max())
     grid = pd.DataFrame({"m": np.arange(t0, t1 + 60, 60)})
     g = grid.merge(c[["end_period_ts", "bid", "ask"]].rename(columns={"end_period_ts": "m"}), on="m", how="left").ffill()
-    g = g[(g.bid > 0) & (g.ask < 1) & (g.ask > g.bid)]
-    if len(g) < 60: continue
-    g["mid"] = (g.bid + g.ask) / 2
+    ok = (g.bid > 0) & (g.ask < 1) & (g.ask > g.bid)
+    if ok.sum() < 60: continue
+    g.loc[~ok, ["bid", "ask"]] = np.nan   # no quoting when previous minute book is one-sided/crossed
+    g["mid"] = ((g.bid + g.ask) / 2).ffill()
     mid_at = pd.Series(g.mid.values, index=g.m.values)
-    days = (g.m.max() - g.m.min()) / 86400
+    days = ok.sum() / 1440
     if grp == "settled" and tk in sm.index:
         final = 1.0 if sm.loc[tk, "result"] == "yes" else 0.0
     else:
-        final = float(g.mid.iloc[-1])
+        final = float(g.mid.dropna().iloc[-1])
     tt = T[(T.ticker == tk)]
     for k in (0, 1, 2):
         qb = g.set_index("m")[["bid", "ask"]].shift(1)     # quotes set from previous minute

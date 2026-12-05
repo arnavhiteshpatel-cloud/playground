@@ -46,6 +46,14 @@ class Ledger:
     def has_order(self, client_order_id: str) -> bool:
         return self.db.execute("SELECT 1 FROM orders WHERE client_order_id=?", (client_order_id,)).fetchone() is not None
 
+    def has_ticker_order(self, ticker: str, mode: str | None = None) -> bool:
+        """True if any order was ever submitted for this market (one attempt per market rules)."""
+        if mode:
+            r = self.db.execute("SELECT 1 FROM orders WHERE ticker=? AND mode=? LIMIT 1", (ticker, mode))
+        else:
+            r = self.db.execute("SELECT 1 FROM orders WHERE ticker=? LIMIT 1", (ticker,))
+        return r.fetchone() is not None
+
     def add_order(self, **o):
         cols = ",".join(o); qs = ",".join("?" * len(o))
         self.db.execute(f"INSERT INTO orders({cols}) VALUES({qs})", tuple(o.values()))

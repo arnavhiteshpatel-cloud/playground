@@ -60,7 +60,7 @@ for C in CAPS:
                      month_mean=round(m30.mean()), month_p10=round(np.percentile(m30, 10)), month_p50=round(np.median(m30)),
                      month_p90=round(np.percentile(m30, 90)), P_month_ge_100=round((m30 >= 100).mean(), 2), P_month_loss=round((m30 < 0).mean(), 2),
                      total_9d_after_2wk_test_mean=round(t9.mean()), total_9d_p10=round(np.percentile(t9, 10)), total_9d_p90=round(np.percentile(t9, 90)),
-                     total_23d_no_test_mean=round(t23.mean())))
+                     total_23d_no_test_mean=round(t23.mean()), P_9d_ge_100=round((t9 >= 100).mean(), 2), P_23d_ge_100=round((t23 >= 100).mean(), 2)))
 Rz = pd.DataFrame(rows); Rz.to_csv(O / f"corrected_estimate_{VAR}.csv", index=False)
 pd.set_option("display.width", 250)
 print("fresh/static ratio", round(r_fresh, 3), " fill-rate pooled", round(F.side.notna().sum() / per.days.sum(), 3), "/mkt-day; mean per-fill loss c", round(-100 * F.moF.mean(), 2))

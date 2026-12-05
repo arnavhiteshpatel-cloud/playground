@@ -35,4 +35,4 @@ other_tv_politics    65.49    64.27    56.44    43.53    27.16    28.26    22.93
 sports               44.09    30.52    17.02    14.15    12.91    85.30    83.98     0.78     0.00     0.00     0.00     0.00     0.00     0.00     0.00     0.00     0.00
 trump                34.00    73.13    46.31    59.87    41.49    26.35    51.07    28.87    19.62    39.48     9.66     0.03     0.01     0.04     0.00     0.00     0.00
 
-spike <0.6 -> traded >=0.95 within the hour: n=760 resolved NO 0.075; closed the hour >=0.95: n=662 resolved NO 0.008
+spike <0.6 -> traded >=0.95 within the hour: n=958 resolved NO 0.089; closed the hour >=0.95: n=829 resolved NO 0.010

@@ -1,0 +1,66 @@
+markets 6843 events 349 series 167 range 2025-01-29 19:00:00+00:00 2026-12-03 21:00:00+00:00
+                n    mid    ask    bid  yes_rate  yes_ci_lo  yes_ci_hi
+b                                                                     
+(0.0, 0.05]   315  0.033  0.046  0.019     0.029      0.013      0.048
+(0.05, 0.1]   532  0.077  0.101  0.053     0.075      0.053      0.098
+(0.1, 0.2]   1013  0.150  0.183  0.116     0.142      0.121      0.164
+(0.2, 0.3]    759  0.250  0.297  0.203     0.274      0.242      0.307
+(0.3, 0.4]    599  0.348  0.421  0.275     0.319      0.282      0.357
+(0.4, 0.5]    509  0.450  0.538  0.363     0.446      0.403      0.489
+(0.5, 0.6]    505  0.553  0.617  0.489     0.525      0.479      0.568
+(0.6, 0.7]    655  0.650  0.696  0.605     0.588      0.550      0.624
+(0.7, 0.8]    628  0.753  0.794  0.712     0.747      0.712      0.780
+(0.8, 0.9]    720  0.853  0.882  0.824     0.835      0.808      0.862
+(0.9, 0.95]   319  0.927  0.944  0.911     0.931      0.903      0.956
+(0.95, 1.0]   289  0.970  0.979  0.962     0.983      0.965      0.997
+median spread 0.040000000000000036
+train 1183 test 5660
+TRAIN grid (per contract, after fees) -- 18 variants tried
+   side    lo    hi    n    mean                  ci
+0    NO  0.01  0.10  174  0.0188   [-0.0105, 0.0432]
+1    NO  0.10  0.20  195  0.0332   [-0.0127, 0.0755]
+2    NO  0.20  0.35  230  0.0108   [-0.0444, 0.0639]
+3    NO  0.35  0.50  146 -0.0310   [-0.1108, 0.0491]
+4    NO  0.50  0.65  153  0.0555   [-0.0274, 0.1337]
+5    NO  0.65  0.80  150  0.0178   [-0.0556, 0.0955]
+6    NO  0.80  0.95  161 -0.0171   [-0.0606, 0.0321]
+7    NO  0.01  0.30  510  0.0255    [-0.002, 0.0516]
+8    NO  0.70  0.99  293 -0.0179     [-0.0528, 0.02]
+9   YES  0.01  0.10  100 -0.0512  [-0.0736, -0.0193]
+10  YES  0.10  0.20  175 -0.1083   [-0.1394, -0.073]
+11  YES  0.20  0.35  237 -0.0899  [-0.1387, -0.0394]
+12  YES  0.35  0.50  154 -0.0715    [-0.1476, 0.004]
+13  YES  0.50  0.65  144 -0.1562   [-0.234, -0.0765]
+14  YES  0.65  0.80  185 -0.1431  [-0.2134, -0.0732]
+15  YES  0.80  0.95  181 -0.0642  [-0.1189, -0.0128]
+16  YES  0.01  0.30  425 -0.0907  [-0.1171, -0.0633]
+17  YES  0.70  0.99  363 -0.0576  [-0.0961, -0.0198]
+selected on train: {'side': 'NO', 'lo': np.float64(0.5), 'hi': np.float64(0.65), 'n': np.int64(153), 'mean': np.float64(0.055492503267973864), 'ci': array([-0.0274,  0.1337])}
+TEST (touched once): n=742 mean/ctr=-0.0266 CI95=[-0.0612  0.0096]
+  event-level mean -0.0348 CI95 [-0.0757  0.0078] (n_events=249)
+TEST baseline BUY_NO_ALL: n=5660 mean/ctr=-0.0529 CI95=[-0.0634 -0.0421]
+                        size   mean
+series                             
+KXTRUMPMENTION           116  0.012
+KXWORLDNEWSMENTION        73 -0.028
+KXVANCEMENTION            64  0.092
+KXTRUMPMENTIONB           59  0.018
+KXBERNIEMENTION           54  0.012
+KXFEDMENTION              50  0.031
+KXLASTWORDMENTION         32 -0.095
+KXDEBATEMENTION           20 -0.080
+KXTRUMPSAY                17 -0.091
+KXPSAKIMENTION            14 -0.013
+KXTHEWEEKNIGHTMENTION     12  0.044
+KXSECPRESSMENTION         11  0.210
+KXNCAABMENTION            10 -0.054
+KXBURNHAMMENTION           9 -0.088
+KXFOXNEWSMENTION           9  0.003
+KXPOLITICSMENTION          9  0.335
+KXOBAMAMENTION             8 -0.187
+KXHEGSETHMENTION           8 -0.317
+KXCONGRESSMENTION          7 -0.013
+KXSPECIALREPORTMENTION     7 -0.186
+/home/user/playground/prediction-markets/pm/stats.py:50: UserWarning: Converting to PeriodArray/Index representation will drop timezone information.
+  m = pnl.groupby(t.dt.to_period("M")).sum()
+{'n_trades': 742, 'total_net': -19.7384, 'mean_per_trade': -0.0266, 'mean_ci95': (-0.06120315744609164, 0.009585553706199448), 'win_rate': 0.4124, 'avg_win': 0.5527, 'avg_loss': -0.4332, 'profit_factor': 0.8955, 'max_drawdown': 26.6801, 'worst_month': -14.8605, 'pct_months_profitable': 0.5, 'mean_month': -3.2897}

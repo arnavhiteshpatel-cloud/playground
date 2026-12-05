@@ -1,0 +1,27 @@
+
+===== H=24h: 202 trades, 82 events
+ TRAIN: n=100 events=39 mean pnl/ctr=0.0226 event-cluster CI95=[-0.009   0.0448] win=0.980 mean px=0.954 mean ret/$=0.0241 worst=-0.935
+   by side: {'size': {'NO': 46, 'YES': 54}, 'mean': {'NO': 0.0165, 'YES': 0.0277}}
+   size-capped $: total=629.0 over 6 months; capital per event (sum px*size) median=600
+ TEST: n=102 events=43 mean pnl/ctr=0.0346 event-cluster CI95=[0.0283 0.0418] win=1.000 mean px=0.963 mean ret/$=0.0375 worst=0.009
+   by side: {'size': {'NO': 49, 'YES': 53}, 'mean': {'NO': 0.0392, 'YES': 0.0303}}
+   size-capped $: total=1467.1 over 5 months; capital per event (sum px*size) median=749
+  TEST summary (per contract): {'n_trades': 102, 'total_net': 3.5259170000000024, 'mean_per_trade': 0.03456781372549022, 'mean_ci95': (0.02793028725490198, 0.04147093284313726), 'win_rate': 1.0, 'avg_win': 0.03456781372549022, 'avg_loss': nan, 'profit_factor': inf, 'max_drawdown': 0.0, 'worst_month': 0.130746, 'pct_months_profitable': 1.0}
+  losing trades:             ticker side    px                        ct
+76240  KXRT-WUT-62  YES  0.88 2026-02-16 15:00:00+00:00
+75496  KXRT-WHI-60   NO  0.93 2026-02-09 15:00:00+00:00
+
+===== H=48h: 278 trades, 86 events
+ TRAIN: n=133 events=43 mean pnl/ctr=0.0245 event-cluster CI95=[0.0022 0.041 ] win=0.985 mean px=0.958 mean ret/$=0.0266 worst=-0.953
+   by side: {'size': {'NO': 56, 'YES': 77}, 'mean': {'NO': 0.0412, 'YES': 0.0124}}
+   size-capped $: total=533.7 over 6 months; capital per event (sum px*size) median=780
+ TEST: n=145 events=43 mean pnl/ctr=0.0141 event-cluster CI95=[-0.0144  0.0355] win=0.979 mean px=0.963 mean ret/$=0.0158 worst=-0.981
+   by side: {'size': {'NO': 67, 'YES': 78}, 'mean': {'NO': 0.0384, 'YES': -0.0068}}
+   size-capped $: total=938.7 over 5 months; capital per event (sum px*size) median=1106
+  TEST summary (per contract): {'n_trades': 145, 'total_net': 2.0437170000000013, 'mean_per_trade': 0.01409460000000001, 'mean_ci95': (-0.010685171034482749, 0.03426834810344827), 'win_rate': 0.9793103448275862, 'avg_win': 0.03420069718309861, 'avg_loss': -0.9375940000000001, 'profit_factor': 1.7265820813699753, 'max_drawdown': 2.223221, 'worst_month': -1.0643999999999998, 'pct_months_profitable': 0.8}
+  losing trades:              ticker side    px                        ct
+76216   KXRT-WUT-62  YES  0.95 2026-02-16 15:00:00+00:00
+99870   KXRT-STA-62  YES  0.91 2026-05-25 14:00:00+00:00
+125696  KXRT-ONE-46  YES  0.93 2026-08-10 14:00:00+00:00
+128702  KXRT-ONE-45  YES  0.98 2026-08-10 14:00:00+00:00
+31396   KXRT-OTH-18  YES  0.89 2026-10-12 14:00:00+00:00

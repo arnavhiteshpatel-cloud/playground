@@ -21,18 +21,18 @@ Best (S, placement) per capital level (static books; net of modelled adverse sel
 53  250  best     5000         22            34140.88        7027.00        2880.98          31259.91              14189.47       4806.67
 
 By category: share valid, median depth at best, pool/day
-                           n  valid   pool_day  med_depth_best_yes  med_vol24
-category                                                                     
-Climate and Weather      266   1.00   16911.14            11364.49        0.0
-Commodities               69   1.00    5600.21              591.40        0.0
-Crypto                   417   1.00   25811.91            14340.00        0.0
-Economics                844   0.91   51123.00             4873.01        0.0
-Elections               1349   0.98   44293.72            77724.24        0.0
-Entertainment           2045   0.74  122030.49             1980.00        0.0
-Financials              1918   0.64   94788.21             2031.00        0.0
-Politics                 533   0.94   60504.31             1166.56        0.0
-Science and Technology   546   0.71   30576.88              349.39       10.7
-Sports                   470   0.77   22874.73             1305.20        0.0
+                           n  valid  pool_day  med_depth_best_yes  med_vol24
+category                                                                    
+Climate and Weather      266   1.00   5637.05            11290.51        0.0
+Commodities               69   1.00   1866.74              638.00        0.0
+Crypto                   417   1.00   8603.97            20618.00        0.0
+Economics                844   0.91  17041.00             4971.50        0.0
+Elections               1349   0.98  14764.57            77859.94        0.0
+Entertainment           2045   0.74  40676.83             1981.94        0.0
+Financials              1918   0.64  31767.68             2000.00        0.0
+Politics                 533   0.94  20168.10             1208.83        0.0
+Science and Technology   546   0.71  10192.29              319.32       10.7
+Sports                   470   0.77   7624.91             1256.00        0.0
 
 CONSERVATIVE portfolio (quiet markets, ref-level quotes, 50% competition haircut, 5c AS per fill):
    capital  n_markets  net_month  gross_month_before_haircut  capital_used  median_roc_month_pct

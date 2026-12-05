@@ -1,0 +1,18 @@
+liquidity programs 28882 live-now programs 26544 sum pool live-now $ 2734491
+                 n       pool        T    DF  maxspread
+period                                                 
+daily           41    16400.0  15000.0  0.30        NaN
+daily_event   7044   478301.9   2000.0  0.40       0.06
+day_of       16452   931796.0   3000.0  0.25        NaN
+early          180     7440.0  10000.0  0.40        NaN
+live          2827  1300553.0    800.0  0.35        NaN
+books evaluated 245  valid now (no own order): 0.739
+S=50: median share 0.049, mean reward/period $26.58, median capital $48, mean reward/$cap/period 0.5812
+S=100: median share 0.105, mean reward/period $30.75, median capital $95, mean reward/$cap/period 0.3434
+S=250: median share 0.217, mean reward/period $38.32, median capital $238, mean reward/$cap/period 0.1743
+S=1000: median share 0.476, mean reward/period $56.06, median capital $950, mean reward/$cap/period 0.0725
+                pool  valid_0  share_100  rew_100  cap_100
+period                                                    
+daily_event   66.430    0.536      0.134    3.484   74.064
+day_of        55.593    0.834      0.234   13.562   79.231
+live         412.839    0.742      0.287  171.831   72.806

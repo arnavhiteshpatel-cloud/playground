@@ -41,7 +41,7 @@ def main(series):
     df.to_csv(RES / f"inplay_lag_{series}.csv", index=False)
     big = df[df.jump.abs() >= 0.03]
     print(series, "scoring plays", len(df), "with |jump|>=3c", len(big), "sign consistent", big.sign_ok.mean())
-    print("t50 (s, rel. Kalshi feed first_seen) quantiles:", big.t50.quantile([.1, .25, .5, .75, .9]).round(1).to_dict())
+    print("t50 (s, rel. ESPN play wallclock) quantiles:", big.t50.quantile([.1, .25, .5, .75, .9]).round(1).to_dict())
     print("t90 quantiles:", big.t90.quantile([.1, .25, .5, .75, .9]).round(1).to_dict())
     print("share of plays where 50% of move happened within 0 s of play wallclock:", (big.t50 < 0).mean().round(3))
     print("Kalshi feed first_seen minus ESPN play wallclock (s):", df.kalshi_feed_minus_espn.quantile([.1, .5, .9]).round(1).to_dict())

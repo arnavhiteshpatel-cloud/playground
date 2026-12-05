@@ -18,7 +18,7 @@ RAW = ROOT / "data/raw/07_info_altdata"
 OUT = RAW / "mention_candles_hourly.parquet"
 CUT = pd.Timestamp(k.cutoff()["market_settled_ts"])
 N_HIST = int(sys.argv[1]) if len(sys.argv) > 1 else 4
-TOP_SERIES = 45
+TOP_SERIES = 30
 WINDOW_H = 72
 
 

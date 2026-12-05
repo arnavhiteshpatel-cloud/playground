@@ -57,11 +57,10 @@ for s in a.series:
                 except Exception as e2:
                     print("fail", m.ticker, e2); cs = []
             for c in cs:
-                rows.append({"ticker": m.ticker, "ts": c["end_period_ts"],
-                             "bid_o": f(c["yes_bid"].get("open_dollars")), "bid_c": f(c["yes_bid"].get("close_dollars")),
-                             "ask_o": f(c["yes_ask"].get("open_dollars")), "ask_c": f(c["yes_ask"].get("close_dollars")),
-                             "px_c": f(c["price"].get("close_dollars")), "vol": f(c.get("volume_fp")),
-                             "oi": f(c.get("open_interest_fp"))})
+                n = kalshi.normalize_candle(c)  # handles both tier namings
+                rows.append({"ticker": m.ticker, "ts": n["ts"], "bid_o": n["yes_bid_open"], "bid_c": n["yes_bid_close"],
+                             "ask_o": n["yes_ask_open"], "ask_c": n["yes_ask_close"], "px_c": n["price_close"],
+                             "vol": n["volume"], "oi": n["open_interest"]})
             t = te
         if i % 50 == 0: print(s, i, len(mk), flush=True)
     cd = pd.DataFrame(rows)

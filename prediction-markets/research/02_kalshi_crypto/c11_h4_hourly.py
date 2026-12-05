@@ -75,4 +75,19 @@ for nm, d in (("first half", cd[cd.day < half]), ("second half", cd[cd.day >= ha
         ey = d.p_bm - d.ask_c - fy; en = d.bid_c - d.p_bm - fn
         pnl = np.r_[(d.y - d.ask_c - fy)[ey > thr], (d.bid_c - d.y - fn)[(en > thr) & ~(ey > thr)]]
         print(f"BM taker {nm} thr {thr}: n {len(pnl)} mean {pnl.mean() if len(pnl) else np.nan:.4f}")
-cd.to_parquet(DER / f"h4_{series}_panel.parquet")
+cd.drop(columns=["bin"]).to_parquet(DER / f"h4_{series}_panel.parquet")
+
+# ---- robustness: BM-taker by side, by time-to-close, with event-day clustering and trend split
+fy = kalshi_taker_fee(cd.ask_c.values); fn = kalshi_taker_fee(1 - cd.bid_c.values)
+cd["ey"] = cd.p_bm - cd.ask_c - fy; cd["en"] = cd.bid_c - cd.p_bm - fn
+ev_ret = cd.groupby("event_ticker").apply(lambda d: np.nan, include_groups=False)
+for thr in (0.02, 0.05):
+    T = pd.concat([cd[cd.ey > thr].assign(side="yes", pnl=lambda d: d.pnl_yes),
+                   cd[(cd.en > thr) & ~(cd.ey > thr)].assign(side="no", pnl=lambda d: d.pnl_no)])
+    T = T.sort_values("s", ascending=False)
+    first = T.groupby(["event_ticker", "side"]).head(1)                       # one entry per event & side
+    for nm, d in (("all snapshots", T), ("first per event/side", first)):
+        print(f"thr {thr} {nm}: n {len(d)} mean {d.pnl.mean():.4f} CI {bci(d, 'pnl')} | by side",
+              d.groupby("side").pnl.agg(["count", "mean"]).round(4).to_dict("index"))
+    print("   by s:", T.groupby("s").pnl.agg(["count", "mean"]).round(4).to_dict("index"))
+    print("   by day:", T.groupby("day").pnl.mean().round(4).to_dict())

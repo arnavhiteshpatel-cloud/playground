@@ -30,10 +30,13 @@ def f(x):
 
 
 def parse(t, cs):
-    return [{"ticker": t, "ts": c["end_period_ts"],
-             "bid_o": f(c["yes_bid"].get("open_dollars")), "bid_c": f(c["yes_bid"].get("close_dollars")),
-             "ask_o": f(c["yes_ask"].get("open_dollars")), "ask_c": f(c["yes_ask"].get("close_dollars")),
-             "px_c": f(c["price"].get("close_dollars")), "vol": f(c.get("volume_fp"))} for c in cs]
+    out = []
+    for c in cs:
+        n = kalshi.normalize_candle(c)  # handles both tier namings (historical: close/open, live: *_dollars)
+        out.append({"ticker": t, "ts": n["ts"], "bid_o": n["yes_bid_open"], "bid_c": n["yes_bid_close"],
+                    "ask_o": n["yes_ask_open"], "ask_c": n["yes_ask_close"], "px_c": n["price_close"],
+                    "vol": n["volume"]})
+    return out
 
 
 rows = []

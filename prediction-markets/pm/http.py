@@ -35,6 +35,7 @@ HOST_RATES = {
     "mesonet.agron.iastate.edu": 1.0,
     "api.weather.gov": 2.0,
     "www.deribit.com": 5.0,
+    "gateway.polymarket.us": 10.0,
 }
 DEFAULT_RATE = 2.0
 _session = requests.Session()

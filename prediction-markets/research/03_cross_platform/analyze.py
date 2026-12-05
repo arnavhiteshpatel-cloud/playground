@@ -12,7 +12,7 @@ import glob, json, sys
 import numpy as np, pandas as pd
 from xplib import *
 
-MAX_SKEW = 3.0
+MAX_SKEW = float(sys.argv[1]) if len(sys.argv) > 1 else 3.0   # max PM-book age (s) vs Kalshi read
 RES = Path(__file__).parent / "results"; RES.mkdir(exist_ok=True)
 REG = ["pm_api_promo", "pm_api_list", "pm_app_tier1"]
 
@@ -21,7 +21,9 @@ def load(kind="sweep"):
     fs = sorted(glob.glob(str(RAW / "snapshots" / f"{kind}_*.parquet")))
     if not fs: return pd.DataFrame()
     df = pd.concat([pd.read_parquet(f).assign(file=Path(f).name) for f in fs], ignore_index=True)
-    df["skew_ok"] = df["skew_s"].abs() <= MAX_SKEW if "skew_s" in df else True
+    # freshness filter: PM-US REST books can be up to 30 s old (CDN cache); age = Kalshi read - PM transactTime
+    age = df["pm_age_s"] if "pm_age_s" in df else df["skew_s"]
+    df["skew_ok"] = age.abs() <= MAX_SKEW
     gs = pd.to_datetime(df.get("pm_game_start"), utc=True, errors="coerce")
     df["in_play"] = (df.category == "sports_ml") & gs.notna() & (gs.map(lambda x: x.timestamp() if pd.notna(x) else np.inf) <= df.ts)
     df["segment"] = np.where(df.category == "sports_ml", np.where(df.in_play, "sports_ml_inplay", "sports_ml_pregame"), df.category)
@@ -114,5 +116,6 @@ if __name__ == "__main__":
     s = summarize(df)
     s["hot_durations_pm_api_promo"] = hot_durations("pm_api_promo")
     s["hot_durations_pm_app_tier1"] = hot_durations("pm_app_tier1")
-    (RES / "summary.json").write_text(json.dumps(s, indent=1, default=float))
+    s["max_pm_book_age_s"] = MAX_SKEW
+    (RES / f"summary_age{int(MAX_SKEW)}.json").write_text(json.dumps(s, indent=1, default=float))
     print(json.dumps(s, indent=1, default=float))

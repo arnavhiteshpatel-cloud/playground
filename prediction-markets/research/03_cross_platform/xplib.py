@@ -70,6 +70,17 @@ def pmus_book(slug: str) -> dict | None:
         return None
 
 
+def pmus_book_ts(book: dict) -> float | None:
+    """Snapshot time of a PM-US REST book. The gateway sits behind Cloudflare with
+    Cache-Control max-age=30, so a book can be up to ~30 s old; transactTime is its generation time."""
+    t = (book or {}).get("transactTime")
+    if not t: return None
+    t = t.rstrip("Z")
+    main, _, frac = t.partition(".")
+    from datetime import datetime, timezone
+    return datetime.fromisoformat(main).replace(tzinfo=timezone.utc).timestamp() + (float("0." + frac) if frac else 0.0)
+
+
 def pmus_levels(book: dict) -> tuple[list, list]:
     """Return (bids, asks) for the LONG (Yes) side as [(price, qty)], best first."""
     bids = [(float(x["px"]["value"]), float(x["qty"])) for x in book.get("bids", []) or []]

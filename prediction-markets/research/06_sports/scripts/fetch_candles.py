@@ -24,12 +24,17 @@ def f(x):
     except (TypeError, ValueError): return np.nan
 
 
+def g(d, k):
+    """historical-tier candles use 'close'/'volume'; live tier uses 'close_dollars'/'volume_fp'"""
+    d = d or {}
+    return f(d.get(k + "_dollars", d.get(k)))
+
+
 def compact(tk, cs):
-    return [(tk, int(c["end_period_ts"]), f(c.get("yes_bid", {}).get("open_dollars")), f(c.get("yes_bid", {}).get("close_dollars")),
-             f(c.get("yes_bid", {}).get("low_dollars")), f(c.get("yes_ask", {}).get("open_dollars")),
-             f(c.get("yes_ask", {}).get("close_dollars")), f(c.get("yes_ask", {}).get("high_dollars")),
-             f(c.get("price", {}).get("close_dollars")), f(c.get("price", {}).get("high_dollars")),
-             f(c.get("price", {}).get("low_dollars")), f(c.get("volume_fp")), f(c.get("open_interest_fp"))) for c in cs]
+    return [(tk, int(c["end_period_ts"]), g(c.get("yes_bid"), "open"), g(c.get("yes_bid"), "close"),
+             g(c.get("yes_bid"), "low"), g(c.get("yes_ask"), "open"), g(c.get("yes_ask"), "close"),
+             g(c.get("yes_ask"), "high"), g(c.get("price"), "close"), g(c.get("price"), "high"), g(c.get("price"), "low"),
+             f(c.get("volume_fp", c.get("volume"))), f(c.get("open_interest_fp", c.get("open_interest")))) for c in cs]
 
 
 def pack(recs):

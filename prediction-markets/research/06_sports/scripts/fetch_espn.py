@@ -92,8 +92,10 @@ def main(maxn=None):
             for tk, side in sides.items():
                 to = it.get(side + "TeamOdds", {}) or {}
                 rec[f"{side}_ticker"] = tk
-                rec[f"{side}_ml_close"] = (to.get("close") or {}).get("moneyLine", {}).get("american", to.get("moneyLine"))
-                rec[f"{side}_ml_open"] = (to.get("open") or {}).get("moneyLine", {}).get("american")
+                v = (to.get("close") or {}).get("moneyLine", {}).get("american", to.get("moneyLine"))
+                rec[f"{side}_ml_close"] = None if v is None else str(v)
+                v = (to.get("open") or {}).get("moneyLine", {}).get("american")
+                rec[f"{side}_ml_open"] = None if v is None else str(v)
             out.append(rec)
         print(s, "matched with odds", sum(1 for x in out if x["series"] == s), flush=True)
         pd.DataFrame(out).to_parquet(OUT / "espn_odds.parquet")

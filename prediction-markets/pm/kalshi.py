@@ -132,3 +132,23 @@ def batch_candlesticks(tickers: list[str], start_ts: int, end_ts: int,
         tk = m.get("market_ticker") or m.get("ticker") or (tickers[i] if i < len(tickers) else str(i))
         out[tk] = m.get("candlesticks", [])
     return out
+
+
+def normalize_candle(c: dict) -> dict:
+    """Flatten a candle from EITHER tier into floats. WARNING: the historical tier uses field names
+    `close`/`open`/`high`/`low`, `volume`, `open_interest`, while the live tier uses `close_dollars`...,
+    `volume_fp`, `open_interest_fp`. Parsing only one naming silently yields NaNs for the other tier.
+    Returns keys: ts, {price,yes_bid,yes_ask}_{open,high,low,close}, price_mean, volume, open_interest."""
+    def f(x):
+        try:
+            return float(x)
+        except (TypeError, ValueError):
+            return float("nan")
+    out = {"ts": int(c.get("end_period_ts", 0))}
+    for grp in ("price", "yes_bid", "yes_ask"):
+        g = c.get(grp) or {}
+        for k in ("open", "high", "low", "close", "mean"):
+            out[f"{grp}_{k}"] = f(g.get(f"{k}_dollars", g.get(k)))
+    out["volume"] = f(c.get("volume_fp", c.get("volume")))
+    out["open_interest"] = f(c.get("open_interest_fp", c.get("open_interest")))
+    return out

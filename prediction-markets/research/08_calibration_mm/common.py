@@ -38,7 +38,8 @@ def load_trades():
 
 
 def load_markets():
-    m = pd.read_parquet(D / "markets.parquet")
+    fs = [D / "markets.parquet"] + sorted((D / "markets_parts").glob("*.parquet"))
+    m = pd.concat([pd.read_parquet(f) for f in fs if f.exists()], ignore_index=True).drop_duplicates("ticker", keep="last")
     m["settle_val"] = pd.to_numeric(m.settlement_value_dollars, errors="coerce")
     m.loc[m.settle_val.isna() & m.result.eq("yes"), "settle_val"] = 1.0
     m.loc[m.settle_val.isna() & m.result.eq("no"), "settle_val"] = 0.0
@@ -66,7 +67,9 @@ def merged(include_mve=True):
     x["v_taker"] = np.where(x.taker_yes, x.settle_val, 1 - x.settle_val)
     pq = x.yes_price * (1 - x.yes_price)
     x["fee_taker"] = TAKER_COEF * x.fee_multiplier * pq
-    x["fee_maker"] = np.where(x.fee_type.str.startswith("quadratic_with"), MAKER_COEF * x.fee_multiplier * pq, 0.0)
+    mk = np.select([x.fee_type.eq("quadratic_with_maker_fees"), x.fee_type.eq("quadratic_with_combo_maker_fees")],
+                   [MAKER_COEF, 2 * MAKER_COEF], 0.0)        # combo maker multiplier 0.5 (Team 01 FEES.md)
+    x["fee_maker"] = mk * x.fee_multiplier * pq
     x["gross_taker"] = x.v_taker - x.p_taker           # $ per contract
     x["net_taker"] = x.gross_taker - x.fee_taker
     x["gross_maker"] = -x.gross_taker

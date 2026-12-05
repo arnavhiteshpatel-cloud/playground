@@ -46,8 +46,8 @@ def fit_models(train):
     ms = {}
     ms["A_bm"] = None
     ms["B_logit_U"] = make_pipeline(StandardScaler(), LogisticRegression(C=1.0, max_iter=2000)).fit(train[Ulin], train.y)
-    prm = dict(objective="binary", learning_rate=0.03, num_leaves=15, min_child_samples=200,
-               subsample=0.8, subsample_freq=1, colsample_bytree=0.8, reg_lambda=5.0, verbose=-1, n_estimators=400)
+    prm = dict(objective="binary", learning_rate=0.03, num_leaves=7, min_child_samples=1000,
+               subsample=0.8, subsample_freq=1, colsample_bytree=0.8, reg_lambda=20.0, verbose=-1, n_estimators=150)
     ms["C_lgb_U"] = lgb.LGBMClassifier(**prm).fit(train[U], train.y)
     ms["D_logit_M"] = make_pipeline(StandardScaler(), LogisticRegression(C=1.0, max_iter=2000)).fit(train[Mlin], train.y)
     ms["E_lgb_M"] = lgb.LGBMClassifier(**prm).fit(train[M], train.y)

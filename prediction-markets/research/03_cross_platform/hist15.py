@@ -1,6 +1,7 @@
 """Historical (14-day) executable-gap study for 15-minute crypto Up/Down: Kalshi KX*15M vs Polymarket US.
 These contracts were verified identical (basis.py: 1320/1320 identical open & close index values).
 
+Alignment: PM-US history points are bucket-START labelled; we pair Kalshi candle ending T with PM point T-60.
 Data: Kalshi 1-min candles (yes_bid / yes_ask OHLC, batch endpoint) and Polymarket-US /v1/price-history
 (1-min 'longPrice' = best Yes ask, 'shortPrice' = 1 - best Yes bid). Both are stamped at minute boundaries.
 No depth is available historically (top-of-book only) -> sizes come from the live collector.
@@ -55,12 +56,16 @@ def run(asset, days):
             pm = {int(x["timestamp"]): (x.get("longPrice"), x.get("shortPrice")) for x in ph}
             for c in kmap.get(w.k_ticker, []):
                 T = int(c["end_period_ts"])
-                if T <= ws or T > we - 60 or T not in pm: continue
+                # PM-US price-history points are labelled with the START of their 1-min bucket
+                # (empirically: |K_mid - PM_mid| median 0.0085 with this alignment vs 0.054 unshifted),
+                # Kalshi candles with the END -> the PM state at minute-end T is the point labelled T-60.
+                Tp = T - 60
+                if T <= ws or T > we - 60 or Tp not in pm: continue
                 ya, yb = c.get("yes_ask") or {}, c.get("yes_bid") or {}
                 rows.append({"asset": asset, "window_start": w.window_start, "T": T, "minute": (T - ws) // 60,
                              "k_ask_c": f(ya.get("close_dollars")), "k_ask_o": f(ya.get("open_dollars")),
                              "k_bid_c": f(yb.get("close_dollars")), "k_bid_o": f(yb.get("open_dollars")),
-                             "pm_yes_ask": pm[T][0], "pm_no_ask": pm[T][1], "k_vol": f(c.get("volume_fp")),
+                             "pm_yes_ask": pm[Tp][0], "pm_no_ask": pm[Tp][1], "k_vol": f(c.get("volume_fp")),
                              "k_up": w.k_up})
     df = pd.DataFrame(rows).sort_values(["window_start", "T"]).reset_index(drop=True)
     df.to_parquet(OUT / f"hist15_{asset}.parquet", index=False)

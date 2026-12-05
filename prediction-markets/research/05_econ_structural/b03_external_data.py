@@ -25,14 +25,19 @@ def yahoo(sym, rng="5y"):
     return df.dropna(subset=["close"])
 
 
-for sym, name in [("RB=F", "rbob"), ("CL=F", "wti")]:
+for sym, name in []:  # Yahoo returns HTTP 429 to this sandbox (2026-12-05); disabled -> FRED DGASNYH used instead
     try:
         df = yahoo(sym); df.to_parquet(RAW / f"yahoo_{name}_daily.parquet"); print(name, len(df), df.date.max())
     except Exception as e:
         print("yahoo failed", sym, e)
 
+import subprocess, time
+# NOTE: python-requests to fred.stlouisfed.org times out from this sandbox (curl works), so FRED is
+# fetched with curl, sequentially with a 1 s pause (5 small requests; FRED is not an exchange).
 for sid in ["GASREGW", "CPIAUCSL", "ICSA", "DGASNYH", "DCOILWTICO"]:
-    txt = get_text("https://fred.stlouisfed.org/graph/fredgraph.csv", {"id": sid})
+    txt = subprocess.run(["curl", "-s", "-m", "60", f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}"],
+                         capture_output=True, text=True, check=True).stdout
+    time.sleep(1)
     df = pd.read_csv(io.StringIO(txt)); df.columns = ["date", "value"]
     df["value"] = pd.to_numeric(df.value, errors="coerce")
     df.to_parquet(RAW / f"fred_{sid}.parquet"); print(sid, len(df), df.date.iloc[-1])

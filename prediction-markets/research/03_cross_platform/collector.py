@@ -92,6 +92,9 @@ def sweep(pairs, tag):
                         a[c + "_k2"] = b[c]
             for r in rr:
                 r["k_ts"] = kts[k]; r["pm_ts"] = pts[s]; r["skew_s"] = round(pts[s] - kts[k], 2)
+                # PM-US REST books are Cloudflare-cached (max-age=30): true book time = transactTime
+                r["pm_book_ts"] = pmus_book_ts(pmb[s])
+                r["pm_age_s"] = round(kts[k] - r["pm_book_ts"], 2) if r["pm_book_ts"] else None
                 r["pm_game_start"] = p.get("pm_game_start")
             rows += rr
     stamp = datetime.fromtimestamp(ts, timezone.utc).strftime("%Y%m%dT%H%M%SZ")

@@ -17,7 +17,7 @@ def dec(a):
 
 od = pd.read_parquet(RAW / "espn_odds.parquet")
 P = pd.read_parquet(RES / "pairs.parquet")
-P = P[P.off == -5][["event_ticker", "ticker", "ex_ask_a", "ex_bid_a", "series", "start_ts_a"]]
+P = P[P.off == -5][["event_ticker", "ticker", "ex_ask_a", "ex_bid_a", "start_ts_a"]]
 d = od.merge(P, on="event_ticker")
 rows = []
 for r in d.itertuples():

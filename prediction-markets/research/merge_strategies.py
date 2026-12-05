@@ -31,6 +31,7 @@ def load():
                          "hours_wk": s.get("human_hours_per_week"), "confidence": s.get("confidence"),
                          "verdict": s.get("verdict"), "evidence": (s.get("evidence_summary") or "").replace("\n", " ")})
     df = pd.DataFrame(rows)
+    df["verdict"] = df.verdict.where(~df.verdict.fillna("").str.startswith("Rejected ("), "Rejected")
     df["rank"] = df.verdict.map({v: i for i, v in enumerate(ORDER)}).fillna(len(ORDER))
     return df.sort_values(["rank", "team", "id"]).drop(columns="rank")
 
